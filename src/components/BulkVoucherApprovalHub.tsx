@@ -22,6 +22,7 @@ import {
   X,
   History,
   Trash2,
+  FileSpreadsheet,
 } from 'lucide-react';
 import {
   useAccounting,
@@ -397,16 +398,27 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
           </p>
         </div>
 
-        {/* Dynamic Cloud Auto-Sync Assurance Pill */}
-        <div className="flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-white border border-emerald-200 text-emerald-700 text-xs font-semibold shadow-inner">
-          <div className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
-          <div className="text-[11px] leading-tight">
-            <div className="font-bold text-slate-900 flex items-center gap-1">
-              <span>Automatic Cloud Sync Active</span>
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-            </div>
-            <div className="text-slate-500 text-[10px]">
-              Approvals save directly to Firebase · No manual backups required
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => (window as any).__APLUS_OPEN_TOOL__?.('voucher_import_export')}
+            className="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 border border-[#E2E8F0] text-slate-800 text-xs font-bold flex items-center gap-1.5 shadow-2xs transition-colors cursor-pointer"
+          >
+            <FileSpreadsheet className="w-4 h-4 text-indigo-600" />
+            <span>Import / Export Vouchers</span>
+          </button>
+
+          {/* Dynamic Cloud Auto-Sync Assurance Pill */}
+          <div className="flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-white border border-emerald-200 text-emerald-700 text-xs font-semibold shadow-inner">
+            <div className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
+            <div className="text-[11px] leading-tight">
+              <div className="font-bold text-slate-900 flex items-center gap-1">
+                <span>Automatic Cloud Sync Active</span>
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+              </div>
+              <div className="text-slate-500 text-[10px]">
+                Approvals save directly to Firebase · No manual backups required
+              </div>
             </div>
           </div>
         </div>

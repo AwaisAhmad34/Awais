@@ -9,6 +9,14 @@ import {
   formatAccountingPKR,
 } from '../src/utils/accountingFormat';
 import { resolveOrganizationBrand } from '../src/utils/organizationBrand';
+import {
+  buildVouchersCsv,
+  buildVouchersJson,
+  parseVouchersImport,
+  buildPettyCashCsv,
+  buildPettyCashJson,
+  parsePettyCashImport,
+} from '../src/utils/voucherPettyCashIo';
 
 const ROOT = process.cwd();
 const readSource = (relPath: string) =>
@@ -545,6 +553,127 @@ test('Update 16: Luminous Aurora design system tokens and UI surfaces preserve p
   // 3. Official printable A4 voucher & report templates remain crisp black-on-white
   assert.ok(a4.includes('a4-voucher-sheet bg-white text-black'));
   assert.ok(css.includes('@media print'));
+});
+
+test('Update 17: Voucher and Petty Cash CSV/JSON import & export round-trips, duplicate policy, and UI integration', () => {
+  const sampleCampuses: any[] = [
+    { id: 'c-main', code: 'MAIN', name: 'Main Campus', clientId: 'client-1' },
+    { id: 'c-other', code: 'OTH', name: 'External Tenant', clientId: 'client-2' },
+  ];
+  const sampleHeads: any[] = [
+    { id: 'acc-cash', code: '100-4-01', name: 'Cash in Hand', category: 'Asset' },
+    { id: 'acc-stat', code: '500-3-01', name: 'Stationery Expense', category: 'Expense' },
+  ];
+
+  // 1. Voucher CSV Export -> Parse Round-trip
+  const sampleVouchers: any[] = [
+    {
+      id: 'tx-1',
+      voucherNo: 'CPV-001',
+      voucherType: 'CPV',
+      campusId: 'c-main',
+      date: '2026-11-30',
+      narration: 'Markers, ink & registers',
+      chequeNo: 'CASH-1',
+      status: 'Approved',
+      preparedBy: 'Accountant',
+      totalDebit: 4500,
+      totalCredit: 4500,
+      entries: [
+        { id: 'e1', accountId: 'acc-stat', accountCode: '500-3-01', accountName: 'Stationery Expense', description: 'Markers', debit: 4500, credit: 0 },
+        { id: 'e2', accountId: 'acc-cash', accountCode: '100-4-01', accountName: 'Cash in Hand', description: 'Cash paid', debit: 0, credit: 4500 },
+      ],
+    },
+  ];
+  const voucherCsv = buildVouchersCsv(sampleVouchers, sampleCampuses);
+  assert.ok(voucherCsv.includes('CPV-001'));
+  assert.ok(voucherCsv.includes('"Markers, ink & registers"'));
+
+  const voucherJson = buildVouchersJson(sampleVouchers, { campusScopeLabel: 'Main Campus' });
+  const parsedFromJson = parseVouchersImport(voucherJson, {
+    accountHeads: sampleHeads,
+    campuses: sampleCampuses,
+    allowedCampusIds: ['c-main'],
+    defaultCampusId: 'c-main',
+    duplicatePolicy: 'skip',
+    existingVouchers: [{ voucherNo: 'CPV-001', campusId: 'c-main' }],
+  });
+  assert.equal(parsedFromJson.validItems.length, 0);
+  assert.equal(parsedFromJson.skippedCount, 1);
+
+  const renumbered = parseVouchersImport(voucherCsv, {
+    accountHeads: sampleHeads,
+    campuses: sampleCampuses,
+    allowedCampusIds: ['c-main'],
+    defaultCampusId: 'c-main',
+    duplicatePolicy: 'auto_renumber',
+    existingVouchers: [{ voucherNo: 'CPV-001', campusId: 'c-main' }],
+  });
+  assert.equal(renumbered.validItems.length, 1);
+  assert.equal(renumbered.validItems[0].voucherNo, 'CPV-001-IMP-1');
+  assert.equal(renumbered.validItems[0].totalDebit, 4500);
+
+  // Cross-tenant rejection on vouchers for non-super-admin
+  const crossTenantCsv = 'voucherNo,voucherType,campusId,date,debitAccountCode,creditAccountCode,amount,narration\nCPV-999,CPV,c-other,2026-11-30,500-3-01,100-4-01,500,Cross tenant attempt\n';
+  const crossBlocked = parseVouchersImport(crossTenantCsv, {
+    accountHeads: sampleHeads,
+    campuses: sampleCampuses,
+    allowedCampusIds: ['c-main'],
+    defaultCampusId: 'c-main',
+    isSuperAdmin: false,
+  });
+  assert.equal(crossBlocked.validItems.length, 0);
+  assert.equal(crossBlocked.skippedCount, 1);
+
+  // 2. Petty Cash CSV/JSON Export -> Parse Round-trip
+  const samplePc: any[] = [
+    {
+      id: 'pc-1',
+      voucherNo: 'PCV-001',
+      campusId: 'c-main',
+      date: '2026-11-30',
+      type: 'Disbursement',
+      payee: 'Al-Karam Book Depot',
+      category: 'Stationery',
+      accountId: 'acc-stat',
+      accountCode: '500-3-01',
+      amount: 2500,
+      narration: 'Office paper & files',
+      receiptNo: 'BILL-88',
+      approvedBy: 'Principal',
+    },
+  ];
+  const pcCsv = buildPettyCashCsv(samplePc, sampleCampuses);
+  assert.ok(pcCsv.includes('PCV-001'));
+  const pcJson = buildPettyCashJson(samplePc, { campusScopeLabel: 'Main Campus' });
+  const parsedPc = parsePettyCashImport(pcJson, {
+    accountHeads: sampleHeads,
+    campuses: sampleCampuses,
+    allowedCampusIds: ['c-main'],
+    defaultCampusId: 'c-main',
+    duplicatePolicy: 'skip',
+    existingPettyCash: [],
+  });
+  assert.equal(parsedPc.validItems.length, 1);
+  assert.equal(parsedPc.validItems[0].payee, 'Al-Karam Book Depot');
+  assert.equal(parsedPc.validItems[0].amount, 2500);
+
+  // 3. UI & Tool Dispatcher Wiring across Voucher, Petty Cash & Modals
+  const topBar = readSource('src/components/AplusTopBar.tsx');
+  const engine = readSource('src/core/aplusEngine.js');
+  const bulkHub = readSource('src/components/BulkVoucherApprovalHub.tsx');
+  const superModal = readSource('src/components/SuperAdminImportModal.tsx');
+
+  assert.ok(topBar.includes("case 'voucher_import_export':"));
+  assert.ok(topBar.includes("case 'petty_cash_import_export':"));
+  assert.ok(topBar.includes('<VoucherPettyCashImportExportModal'));
+  assert.ok(engine.includes("window.__APLUS_OPEN_TOOL__?.(`voucher_import_export`)"));
+  assert.ok(engine.includes("window.__APLUS_OPEN_TOOL__?.(`petty_cash_import_export`)"));
+  assert.ok(engine.includes('Import / Export Vouchers'));
+  assert.ok(engine.includes('Import / Export Petty Cash'));
+  assert.ok(bulkHub.includes("voucher_import_export"));
+  assert.ok(superModal.includes('Export Vouchers CSV'));
+  assert.ok(superModal.includes('Export Petty Cash CSV'));
 });
 
 

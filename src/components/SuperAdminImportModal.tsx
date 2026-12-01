@@ -28,6 +28,12 @@ import {
   pullMasterCloudSnapshot,
 } from '../services/firebaseSync';
 import { importAll157ChartOfAccountsToCloud } from '../services/productionResetService';
+import {
+  buildPettyCashCsv,
+  buildPettyCashJson,
+  buildVouchersCsv,
+  buildVouchersJson,
+} from '../utils/voucherPettyCashIo';
 
 interface SuperAdminImportModalProps {
   isOpen: boolean;
@@ -1010,7 +1016,38 @@ export const SuperAdminImportModal: React.FC<SuperAdminImportModalProps> = ({
                     </code>
                   </p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    onClick={() => {
+                      const csv = buildVouchersCsv(transactions, campuses);
+                      triggerDownload(
+                        `Accord_Vouchers_Export_${new Date().toISOString().slice(0, 10)}.csv`,
+                        csv
+                      );
+                      showStatus('success', `Exported ${transactions.length} vouchers to CSV.`);
+                    }}
+                    className="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Export Vouchers CSV</span>
+                  </button>
+                  <button
+                    onClick={() => {
+                      const json = buildVouchersJson(transactions, {
+                        campusScopeLabel: 'All Registered Campuses',
+                      });
+                      triggerDownload(
+                        `Accord_Vouchers_Export_${new Date().toISOString().slice(0, 10)}.json`,
+                        json,
+                        'application/json;charset=utf-8;'
+                      );
+                      showStatus('success', `Exported ${transactions.length} vouchers to JSON.`);
+                    }}
+                    className="px-3 py-2 bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <FileJson className="w-3.5 h-3.5 text-indigo-600" />
+                    <span>Export JSON</span>
+                  </button>
                   <button
                     onClick={() =>
                       triggerDownload(
@@ -1021,7 +1058,7 @@ export const SuperAdminImportModal: React.FC<SuperAdminImportModalProps> = ({
                     className="px-3 py-2 bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>Sample Vouchers CSV</span>
+                    <span>Sample CSV</span>
                   </button>
                   <button
                     onClick={() => fileInputRef.current?.click()}
@@ -1084,7 +1121,38 @@ export const SuperAdminImportModal: React.FC<SuperAdminImportModalProps> = ({
                     </code>
                   </p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    onClick={() => {
+                      const csv = buildPettyCashCsv(pettyCashTransactions, campuses);
+                      triggerDownload(
+                        `Accord_Petty_Cash_Export_${new Date().toISOString().slice(0, 10)}.csv`,
+                        csv
+                      );
+                      showStatus('success', `Exported ${pettyCashTransactions.length} petty cash entries to CSV.`);
+                    }}
+                    className="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Export Petty Cash CSV</span>
+                  </button>
+                  <button
+                    onClick={() => {
+                      const json = buildPettyCashJson(pettyCashTransactions, {
+                        campusScopeLabel: 'All Registered Campuses',
+                      });
+                      triggerDownload(
+                        `Accord_Petty_Cash_Export_${new Date().toISOString().slice(0, 10)}.json`,
+                        json,
+                        'application/json;charset=utf-8;'
+                      );
+                      showStatus('success', `Exported ${pettyCashTransactions.length} petty cash entries to JSON.`);
+                    }}
+                    className="px-3 py-2 bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <FileJson className="w-3.5 h-3.5 text-indigo-600" />
+                    <span>Export JSON</span>
+                  </button>
                   <button
                     onClick={() =>
                       triggerDownload(
@@ -1095,7 +1163,7 @@ export const SuperAdminImportModal: React.FC<SuperAdminImportModalProps> = ({
                     className="px-3 py-2 bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>Sample Petty Cash CSV</span>
+                    <span>Sample CSV</span>
                   </button>
                   <button
                     onClick={() => fileInputRef.current?.click()}

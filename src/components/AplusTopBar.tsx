@@ -29,6 +29,10 @@ import {
   triggerInstantCloudSyncAndLoad,
 } from '../services/firebaseSync';
 import { SuperAdminImportModal } from './SuperAdminImportModal';
+import {
+  VoucherPettyCashImportExportModal,
+  VoucherPettyCashTab,
+} from './VoucherPettyCashImportExportModal';
 import { VoucherA4PrintStudioModal } from './PrintableVoucherA4Layout';
 import { PlatformSiteAdminHub } from './PlatformSiteAdminHub';
 import { ConfigurableApprovalMatrixModule } from './ConfigurableApprovalMatrixModule';
@@ -138,6 +142,8 @@ export const AplusTopBar: React.FC<AplusTopBarProps> = ({
   const [selectedVoucherForDetail, setSelectedVoucherForDetail] = useState<Transaction | null>(null);
   const [isExpressVoucherOpen, setIsExpressVoucherOpen] = useState(false);
   const [isExpressPettyCashOpen, setIsExpressPettyCashOpen] = useState(false);
+  const [isVpcImportExportOpen, setIsVpcImportExportOpen] = useState(false);
+  const [vpcImportExportTab, setVpcImportExportTab] = useState<VoucherPettyCashTab>('vouchers');
   const [isSidebarMinimized, setIsSidebarMinimized] = useState<boolean>(() => {
     if (typeof window !== 'undefined') {
       return localStorage.getItem('aplus_sidebar_minimized') === 'true';
@@ -493,6 +499,14 @@ export const AplusTopBar: React.FC<AplusTopBarProps> = ({
         if (!isReadOnlyRole && isModuleAllowed('pettycash')) {
           setIsExpressPettyCashOpen(true);
         }
+        break;
+      case 'voucher_import_export':
+        setVpcImportExportTab('vouchers');
+        setIsVpcImportExportOpen(true);
+        break;
+      case 'petty_cash_import_export':
+        setVpcImportExportTab('pettycash');
+        setIsVpcImportExportOpen(true);
         break;
       case 'global_search':
         setIsGlobalSearchOpen(true);
@@ -1016,6 +1030,12 @@ export const AplusTopBar: React.FC<AplusTopBarProps> = ({
           onClose={() => setIsImportModalOpen(false)}
         />
       )}
+
+      <VoucherPettyCashImportExportModal
+        isOpen={isVpcImportExportOpen}
+        initialTab={vpcImportExportTab}
+        onClose={() => setIsVpcImportExportOpen(false)}
+      />
 
       {/* 7-DAY PHYSICAL CASH RECONCILIATION TOAST NOTIFICATION SYSTEM */}
       {justCertifiedRecord ? (
