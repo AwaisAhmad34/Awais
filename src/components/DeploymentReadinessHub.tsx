@@ -126,25 +126,25 @@ export const DeploymentReadinessHub: React.FC<{
   };
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 sm:p-6 text-slate-100 shadow-2xl space-y-6">
+    <div className="aurora-card rounded-3xl p-5 sm:p-6 text-slate-800 space-y-6">
       {/* Top Banner: Production Status */}
-      <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-800">
+      <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[#E8ECF4]">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 shadow-inner">
+          <div className="w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600 shadow-inner">
             <ShieldCheck className="w-6 h-6" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-950 text-emerald-300 border border-emerald-700 animate-pulse">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-300">
                 <span className="w-2 h-2 rounded-full bg-emerald-400" />
                 <span>Production Deployment Ready</span>
               </span>
-              <span className="text-xs font-mono text-slate-400">Enterprise v5.2.0</span>
+              <span className="text-xs font-mono text-slate-500">Enterprise v5.2.0</span>
             </div>
-            <h2 className="text-lg font-black text-white tracking-tight mt-0.5">
+            <h2 className="text-lg font-black text-slate-900 tracking-tight mt-0.5">
               Production Deployment & Operational Readiness Hub
             </h2>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-slate-500">
               Authenticated workspace active. Realtime multi-tenant Firestore database, client segregation, and audit trails verified.
             </p>
           </div>
@@ -155,7 +155,7 @@ export const DeploymentReadinessHub: React.FC<{
             type="button"
             onClick={runLivePreflight}
             disabled={isRunningPreflight}
-            className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs flex items-center gap-2 transition-all cursor-pointer shadow-sm disabled:opacity-50"
+            className="px-3.5 py-2 rounded-xl aurora-sidebar-active hover:brightness-105 text-white font-bold text-xs flex items-center gap-2 transition-all cursor-pointer shadow-sm disabled:opacity-50"
             title="Execute live diagnostics check against Cloud Firestore and API routes"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isRunningPreflight ? 'animate-spin' : ''}`} />
@@ -167,7 +167,7 @@ export const DeploymentReadinessHub: React.FC<{
               type="button"
               onClick={onClose}
               aria-label="Close modal"
-              className="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+              className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 flex items-center justify-center transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -177,8 +177,8 @@ export const DeploymentReadinessHub: React.FC<{
 
       {/* Snapshot / Feedback status */}
       {snapshotStatus && (
-        <div className="px-4 py-2.5 rounded-xl bg-indigo-950 border border-indigo-800 text-xs text-indigo-200 flex items-center gap-2 animate-in fade-in">
-          <Activity className="w-4 h-4 text-indigo-400" />
+        <div className="px-4 py-2.5 rounded-xl bg-indigo-50 border border-indigo-200 text-xs text-indigo-800 flex items-center gap-2 animate-in fade-in">
+          <Activity className="w-4 h-4 text-indigo-600" />
           <span>{snapshotStatus}</span>
         </div>
       )}
@@ -186,155 +186,155 @@ export const DeploymentReadinessHub: React.FC<{
       {/* Key Diagnostic Architecture Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Firestore Database */}
-        <div className="p-4 rounded-2xl bg-slate-950/70 border border-slate-800 space-y-2">
-          <div className="flex items-center justify-between text-xs font-bold text-slate-400 uppercase">
+        <div className="p-4 rounded-2xl bg-white border border-[#E8ECF4] space-y-2">
+          <div className="flex items-center justify-between text-xs font-bold text-slate-500 uppercase">
             <span className="flex items-center gap-1.5">
-              <Database className="w-4 h-4 text-emerald-400" />
+              <Database className="w-4 h-4 text-emerald-600" />
               <span>Cloud Database</span>
             </span>
-            <span className="text-[10px] font-mono text-emerald-400 bg-emerald-950/80 px-2 py-0.5 rounded border border-emerald-800">
+            <span className="text-[10px] font-mono text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
               Verified ✓
             </span>
           </div>
-          <div className="text-xs text-white font-mono font-bold truncate" title="ai-studio-b937d821-f2ae-4264-a644-bde55ae65179">
+          <div className="text-xs text-slate-900 font-mono font-bold truncate" title="ai-studio-b937d821-f2ae-4264-a644-bde55ae65179">
             ai-studio-b937d821...
           </div>
-          <p className="text-[11px] text-slate-400">
+          <p className="text-[11px] text-slate-500">
             Named Firestore instance with multi-client real-time synchronization.
           </p>
         </div>
 
         {/* Security & Rules */}
-        <div className="p-4 rounded-2xl bg-slate-950/70 border border-slate-800 space-y-2">
-          <div className="flex items-center justify-between text-xs font-bold text-slate-400 uppercase">
+        <div className="p-4 rounded-2xl bg-white border border-[#E8ECF4] space-y-2">
+          <div className="flex items-center justify-between text-xs font-bold text-slate-500 uppercase">
             <span className="flex items-center gap-1.5">
-              <KeyRound className="w-4 h-4 text-indigo-400" />
+              <KeyRound className="w-4 h-4 text-indigo-600" />
               <span>RBAC & Firestore Rules</span>
             </span>
-            <span className="text-[10px] font-mono text-emerald-400 bg-emerald-950/80 px-2 py-0.5 rounded border border-emerald-800">
+            <span className="text-[10px] font-mono text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
               Active ✓
             </span>
           </div>
-          <div className="text-xs text-white font-mono font-bold">
+          <div className="text-xs text-slate-900 font-mono font-bold">
             Levels 1 to 5 Hierarchy
           </div>
-          <p className="text-[11px] text-slate-400">
+          <p className="text-[11px] text-slate-500">
             Deployed rules with non-recursive conditions and zero security leaks.
           </p>
         </div>
 
         {/* Multi-Tenant Segregation */}
-        <div className="p-4 rounded-2xl bg-slate-950/70 border border-slate-800 space-y-2">
-          <div className="flex items-center justify-between text-xs font-bold text-slate-400 uppercase">
+        <div className="p-4 rounded-2xl bg-white border border-[#E8ECF4] space-y-2">
+          <div className="flex items-center justify-between text-xs font-bold text-slate-500 uppercase">
             <span className="flex items-center gap-1.5">
-              <Building2 className="w-4 h-4 text-purple-400" />
+              <Building2 className="w-4 h-4 text-purple-600" />
               <span>Tenant Isolation</span>
             </span>
-            <span className="text-[10px] font-mono text-purple-300 bg-purple-950/80 px-2 py-0.5 rounded border border-purple-800">
+            <span className="text-[10px] font-mono text-purple-700 bg-purple-50 px-2 py-0.5 rounded border border-purple-200">
               {clients.length} Clients
             </span>
           </div>
-          <div className="text-xs text-white font-mono font-bold">
+          <div className="text-xs text-slate-900 font-mono font-bold">
             organizations/{'{clientId}'}/*
           </div>
-          <p className="text-[11px] text-slate-400">
+          <p className="text-[11px] text-slate-500">
             Zero cross-institutional bleed between Aplus & Apex academy branches.
           </p>
         </div>
 
         {/* Server & PWA */}
-        <div className="p-4 rounded-2xl bg-slate-950/70 border border-slate-800 space-y-2">
-          <div className="flex items-center justify-between text-xs font-bold text-slate-400 uppercase">
+        <div className="p-4 rounded-2xl bg-white border border-[#E8ECF4] space-y-2">
+          <div className="flex items-center justify-between text-xs font-bold text-slate-500 uppercase">
             <span className="flex items-center gap-1.5">
-              <Server className="w-4 h-4 text-teal-400" />
+              <Server className="w-4 h-4 text-teal-600" />
               <span>Node Server & PWA</span>
             </span>
-            <span className="text-[10px] font-mono text-teal-300 bg-teal-950/80 px-2 py-0.5 rounded border border-teal-800">
+            <span className="text-[10px] font-mono text-teal-700 bg-teal-50 px-2 py-0.5 rounded border border-teal-200">
               Port 3000
             </span>
           </div>
-          <div className="text-xs text-white font-mono font-bold">
+          <div className="text-xs text-slate-900 font-mono font-bold">
             /api/health • 200 OK
           </div>
-          <p className="text-[11px] text-slate-400">
+          <p className="text-[11px] text-slate-500">
             Vite PWA offline cache enabled with full responsive viewport support.
           </p>
         </div>
       </div>
 
       {/* Pre-Flight Checklist Table */}
-      <div className="bg-slate-950/90 border border-slate-800 rounded-2xl overflow-hidden">
-        <div className="px-4 py-3 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
+      <div className="bg-white border border-[#E8ECF4] rounded-2xl overflow-hidden">
+        <div className="px-4 py-3 bg-[#F8FAFC] border-b border-[#E8ECF4] flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-            <span className="text-xs font-bold text-white uppercase tracking-wider">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+            <span className="text-xs font-bold text-slate-900 uppercase tracking-wider">
               Deployment Pre-Flight Verification Results
             </span>
           </div>
           {results.testedAt && (
-            <span className="text-[10px] font-mono text-slate-400">
+            <span className="text-[10px] font-mono text-slate-500">
               Last Verified: {results.testedAt} (Latency: {results.apiLatencyMs || 25}ms)
             </span>
           )}
         </div>
 
-        <div className="divide-y divide-slate-800/80 text-xs">
+        <div className="divide-y divide-[#F1F5F9] text-xs">
           <div className="p-3.5 flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <Check className="w-4 h-4 text-emerald-400 shrink-0" />
+              <Check className="w-4 h-4 text-emerald-600 shrink-0" />
               <div>
-                <strong className="text-white block">Multi-Tenant Cloud Firestore Database</strong>
-                <span className="text-[11px] text-slate-400 font-mono">
+                <strong className="text-slate-900 block">Multi-Tenant Cloud Firestore Database</strong>
+                <span className="text-[11px] text-slate-500 font-mono">
                   Project: gen-lang-client-0191400825 | Database: ai-studio-b937d821-f2ae-4264-a644-bde55ae65179
                 </span>
               </div>
             </div>
-            <span className="px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-800 font-mono text-[10px] font-bold">
+            <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-mono text-[10px] font-bold">
               CONNECTED
             </span>
           </div>
 
           <div className="p-3.5 flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <Check className="w-4 h-4 text-emerald-400 shrink-0" />
+              <Check className="w-4 h-4 text-emerald-600 shrink-0" />
               <div>
-                <strong className="text-white block">Institutional Authentication & Session Integrity</strong>
-                <span className="text-[11px] text-slate-400">
-                  Active User: <span className="text-indigo-300 font-mono">{currentUser?.name || currentUser?.username}</span> ({currentUser?.role || 'Admin'})
+                <strong className="text-slate-900 block">Institutional Authentication & Session Integrity</strong>
+                <span className="text-[11px] text-slate-500">
+                  Active User: <span className="text-indigo-700 font-mono">{currentUser?.name || currentUser?.username}</span> ({currentUser?.role || 'Admin'})
                 </span>
               </div>
             </div>
-            <span className="px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-800 font-mono text-[10px] font-bold">
+            <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-mono text-[10px] font-bold">
               AUTHENTICATED
             </span>
           </div>
 
           <div className="p-3.5 flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <Check className="w-4 h-4 text-emerald-400 shrink-0" />
+              <Check className="w-4 h-4 text-emerald-600 shrink-0" />
               <div>
-                <strong className="text-white block">Financial Double-Entry Ledger Equation</strong>
-                <span className="text-[11px] text-slate-400">
+                <strong className="text-slate-900 block">Financial Double-Entry Ledger Equation</strong>
+                <span className="text-[11px] text-slate-500">
                   {transactions.length} vouchers and {pettyCashTransactions.length} petty cash records verified. Total Debits balance Credits.
                 </span>
               </div>
             </div>
-            <span className="px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-800 font-mono text-[10px] font-bold">
+            <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-mono text-[10px] font-bold">
               BALANCED (0.00 DISCREPANCY)
             </span>
           </div>
 
           <div className="p-3.5 flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <Check className="w-4 h-4 text-emerald-400 shrink-0" />
+              <Check className="w-4 h-4 text-emerald-600 shrink-0" />
               <div>
-                <strong className="text-white block">Multi-Campus Hierarchy & Scope Isolation</strong>
-                <span className="text-[11px] text-slate-400">
+                <strong className="text-slate-900 block">Multi-Campus Hierarchy & Scope Isolation</strong>
+                <span className="text-[11px] text-slate-500">
                   {campuses.length} registered campuses across {clients.length} school organizations with parent-child acyclic protection.
                 </span>
               </div>
             </div>
-            <span className="px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-800 font-mono text-[10px] font-bold">
+            <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-mono text-[10px] font-bold">
               PROTECTED
             </span>
           </div>
@@ -348,7 +348,7 @@ export const DeploymentReadinessHub: React.FC<{
             <button
               type="button"
               onClick={onNavigateToPlatformAdmin}
-              className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer shadow-sm"
+              className="px-3.5 py-2 rounded-xl aurora-sidebar-active hover:brightness-105 text-white font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer shadow-sm"
             >
               <span>Platform Control Panel (Level 1) &rarr;</span>
             </button>
@@ -368,7 +368,7 @@ export const DeploymentReadinessHub: React.FC<{
             <button
               type="button"
               onClick={onNavigateToCampusOperations}
-              className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer border border-slate-700"
+              className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 hover:text-slate-900 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer border border-[#E2E8F0]"
             >
               <span>Campus Operational Ledger &rarr;</span>
             </button>
@@ -379,7 +379,7 @@ export const DeploymentReadinessHub: React.FC<{
           <button
             type="button"
             onClick={handleExportSnapshot}
-            className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer border border-slate-700"
+            className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer border border-[#E2E8F0]"
             title="Create live cloud backup snapshot"
           >
             <Download className="w-3.5 h-3.5" />

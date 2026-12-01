@@ -623,7 +623,7 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
   if (viewMode === 'classic') {
     return (
       <div className="space-y-4">
-        <div className="flex items-center justify-between bg-slate-900 text-white p-4 rounded-2xl">
+        <div className="flex items-center justify-between bg-white text-slate-900 border-b border-[#E8ECF4] p-4 rounded-2xl">
           <div className="flex items-center gap-2">
             <History className="w-5 h-5 text-amber-400" />
             <h3 className="font-black text-sm">Classic Activity Stream Mode</h3>
@@ -643,7 +643,7 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
   return (
     <div className="space-y-6">
       {/* Top Banner & Security Header */}
-      <div className="bg-gradient-to-r from-slate-950 via-slate-900 to-indigo-950 text-white p-6 rounded-3xl border border-slate-800 shadow-xl space-y-4">
+      <div className="bg-gradient-to-r from-violet-50 via-white to-sky-50 text-slate-900 text-slate-900 p-6 rounded-3xl border border-[#E8ECF4] shadow-xl space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">
             <div className="w-12 h-12 rounded-2xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-400 shadow-inner">
@@ -671,14 +671,14 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
               className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-2 shadow-xs transition-colors cursor-pointer"
               title="Verify cryptographic integrity of all audit entries"
             >
-              <Fingerprint className="w-4 h-4 text-emerald-200" />
+              <Fingerprint className="w-4 h-4 text-emerald-700" />
               <span>Verify Cryptographic Integrity</span>
             </button>
 
             <button
               onClick={syncFromCloud}
               disabled={syncingCloud}
-              className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-xs flex items-center gap-2 transition-colors cursor-pointer"
+              className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-[#E2E8F0] text-slate-700 font-bold text-xs flex items-center gap-2 transition-colors cursor-pointer"
             >
               <RefreshCw className={`w-4 h-4 ${syncingCloud ? 'animate-spin' : ''}`} />
               <span>Pull Cloud Logs</span>
@@ -686,7 +686,7 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
 
             <button
               onClick={handleExportCsv}
-              className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-xs flex items-center gap-2 transition-colors cursor-pointer"
+              className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-[#E2E8F0] text-slate-700 font-bold text-xs flex items-center gap-2 transition-colors cursor-pointer"
             >
               <Download className="w-4 h-4 text-blue-400" />
               <span>Export CSV</span>
@@ -694,7 +694,7 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
 
             <button
               onClick={handlePrintAuditReport}
-              className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-xs flex items-center gap-2 transition-colors cursor-pointer"
+              className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-[#E2E8F0] text-slate-700 font-bold text-xs flex items-center gap-2 transition-colors cursor-pointer"
             >
               <Printer className="w-4 h-4 text-amber-400" />
               <span>Print Audit Register</span>
@@ -704,7 +704,7 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
 
         {/* Cryptographic Verification Banner */}
         {verificationBanner && (
-          <div className="p-3.5 rounded-2xl bg-emerald-950/80 border border-emerald-500/50 flex flex-wrap items-center justify-between gap-3 text-xs text-emerald-100 animate-in fade-in duration-200">
+          <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-500/50 flex flex-wrap items-center justify-between gap-3 text-xs text-emerald-100 animate-in fade-in duration-200">
             <div className="flex items-center gap-2.5">
               <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
               <span>
@@ -715,7 +715,7 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
                 audit trail entries match their original SHA-256 integrity signatures and UTC timestamps.
               </span>
             </div>
-            <span className="font-mono text-[11px] text-emerald-300">
+            <span className="font-mono text-[11px] text-emerald-600">
               Verified at {new Date(verificationBanner.timestamp).toLocaleTimeString()}
             </span>
           </div>
@@ -728,7 +728,7 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
           onClick={() => setActionFilter('ALL')}
           className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
             actionFilter === 'ALL'
-              ? 'bg-slate-900 border-slate-900 text-white shadow-xs'
+              ? 'bg-white border-slate-900 text-slate-800 shadow-xs'
               : 'bg-white border-slate-200 hover:border-slate-300 text-slate-800'
           }`}
         >
@@ -826,7 +826,7 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
           onClick={() => setActionFilter('OTHER')}
           className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
             actionFilter === 'OTHER'
-              ? 'bg-slate-800 border-slate-800 text-white shadow-xs'
+              ? 'bg-slate-100 border-[#E8ECF4] text-slate-800 shadow-xs'
               : 'bg-white border-slate-200 hover:border-slate-300 text-slate-800'
           }`}
         >
@@ -1137,9 +1137,9 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
 
       {/* Forensic Audit & Diff Inspector Modal */}
       {inspectedLog && (
-        <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+        <div className="fixed inset-0 z-50 bg-slate-900/35 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
           <div className="bg-white rounded-2xl max-w-3xl w-full border border-slate-300 shadow-2xl overflow-hidden my-8 text-xs">
-            <div className="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+            <div className="bg-white text-slate-900 border-b border-[#E8ECF4] px-6 py-4 flex items-center justify-between">
               <div className="space-y-0.5">
                 <div className="text-[10px] font-mono text-emerald-400 uppercase tracking-wider">
                   Forensic Audit Record Inspector • Verified Signature
@@ -1150,7 +1150,7 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
               </div>
               <button
                 onClick={() => setInspectedLog(null)}
-                className="text-slate-400 hover:text-white p-1 cursor-pointer"
+                className="text-slate-400 hover:text-slate-900 p-1 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1482,7 +1482,7 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
               <div className="flex justify-end pt-3 border-t border-slate-200">
                 <button
                   onClick={() => setInspectedLog(null)}
-                  className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-bold cursor-pointer"
+                  className="px-4 py-2 aurora-btn-primary hover:brightness-105 text-white rounded-xl font-bold cursor-pointer"
                 >
                   Close Forensic Inspector
                 </button>

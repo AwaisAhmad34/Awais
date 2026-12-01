@@ -604,9 +604,9 @@ export const PettyCashCategoryAnalytics: React.FC<{
     const monthTotal = nonZero.reduce((s: number, p: any) => s + Number(p.value || 0), 0);
 
     return (
-      <div className="bg-slate-900 text-white p-3.5 rounded-xl shadow-xl border border-slate-700 text-xs min-w-[250px]">
-        <div className="flex items-center justify-between border-b border-slate-700 pb-2 mb-2">
-          <span className="font-bold text-slate-100">{label}</span>
+      <div className="bg-white text-slate-900 border-b border-[#E8ECF4] p-3.5 rounded-xl shadow-xl border border-[#E2E8F0] text-xs min-w-[250px]">
+        <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2 mb-2">
+          <span className="font-bold text-slate-900">{label}</span>
           <span className="font-mono font-bold text-emerald-400">{formatPKR(monthTotal)}</span>
         </div>
         {nonZero.length === 0 ? (
@@ -622,7 +622,7 @@ export const PettyCashCategoryAnalytics: React.FC<{
                       className="w-2.5 h-2.5 rounded-xs shrink-0"
                       style={{ backgroundColor: entry.color || entry.fill }}
                     />
-                    <span className="text-slate-200 truncate">{entry.name}</span>
+                    <span className="text-slate-700 truncate">{entry.name}</span>
                   </div>
                   <div className="flex items-center gap-2 shrink-0 font-mono">
                     <span className="font-semibold text-white">{formatPKR(Number(entry.value))}</span>
@@ -641,7 +641,7 @@ export const PettyCashCategoryAnalytics: React.FC<{
     <section className="max-w-7xl mx-auto px-4 sm:px-6 mb-6 print:hidden">
       <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
         {/* Header Bar */}
-        <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 text-white px-5 py-4 flex flex-wrap items-center justify-between gap-4">
+        <div className="bg-gradient-to-r from-violet-50/85 via-white to-sky-50/80 text-slate-900 px-5 py-4 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-blue-500/20 border border-blue-400/30 flex items-center justify-center text-blue-300 shrink-0">
               <BarChart3 className="w-5 h-5" />
@@ -660,7 +660,7 @@ export const PettyCashCategoryAnalytics: React.FC<{
 
           <div className="flex flex-wrap items-center gap-2">
             {/* Campus Selector */}
-            <div className="flex items-center gap-1.5 bg-slate-800/90 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs">
+            <div className="flex items-center gap-1.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg px-2.5 py-1.5 text-xs">
               <Building2 className="w-3.5 h-3.5 text-slate-400" />
               <select
                 value={currentCampusId}
@@ -680,7 +680,7 @@ export const PettyCashCategoryAnalytics: React.FC<{
             </div>
 
             {/* Month Filter */}
-            <div className="flex items-center gap-1.5 bg-slate-800/90 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs">
+            <div className="flex items-center gap-1.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg px-2.5 py-1.5 text-xs">
               <Calendar className="w-3.5 h-3.5 text-slate-400" />
               <select
                 value={selectedMonth}
@@ -700,14 +700,14 @@ export const PettyCashCategoryAnalytics: React.FC<{
             </div>
 
             {/* Chart Mode Segmented Switcher */}
-            <div className="flex items-center bg-slate-800 p-0.5 rounded-lg border border-slate-700">
+            <div className="flex items-center bg-slate-100 p-0.5 rounded-lg border border-[#E2E8F0]">
               <button
                 type="button"
                 onClick={() => setChartType('stacked')}
                 className={`px-2.5 py-1 rounded-md text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
                   chartType === 'stacked'
                     ? 'bg-blue-600 text-white shadow-2xs'
-                    : 'text-slate-300 hover:text-white'
+                    : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 <BarChart3 className="w-3.5 h-3.5" />
@@ -719,7 +719,7 @@ export const PettyCashCategoryAnalytics: React.FC<{
                 className={`px-2.5 py-1 rounded-md text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
                   chartType === 'donut'
                     ? 'bg-blue-600 text-white shadow-2xs'
-                    : 'text-slate-300 hover:text-white'
+                    : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 <PieChartIcon className="w-3.5 h-3.5" />
@@ -731,7 +731,7 @@ export const PettyCashCategoryAnalytics: React.FC<{
                 className={`px-2.5 py-1 rounded-md text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
                   chartType === 'trend'
                     ? 'bg-blue-600 text-white shadow-2xs'
-                    : 'text-slate-300 hover:text-white'
+                    : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 <TrendingUp className="w-3.5 h-3.5" />
@@ -751,7 +751,7 @@ export const PettyCashCategoryAnalytics: React.FC<{
             <button
               type="button"
               onClick={handleExportCsv}
-              className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 border border-[#E2E8F0] text-slate-700 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
               title="Export Monthly Petty Cash Category Matrix to CSV"
             >
               <Download className="w-3.5 h-3.5" />
@@ -761,7 +761,7 @@ export const PettyCashCategoryAnalytics: React.FC<{
             <button
               type="button"
               onClick={() => setIsCollapsed((v) => !v)}
-              className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-xs flex items-center gap-1 transition-colors cursor-pointer"
+              className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 border border-[#E2E8F0] text-slate-700 font-bold text-xs flex items-center gap-1 transition-colors cursor-pointer"
               title={isCollapsed ? 'Expand Recharts Petty Cash Analytics' : 'Collapse Recharts Petty Cash Analytics'}
             >
               <span>{isCollapsed ? 'Expand Chart' : 'Collapse'}</span>
@@ -1065,7 +1065,7 @@ export const PettyCashCategoryAnalytics: React.FC<{
                     <Tooltip
                       formatter={(value: any, name: any) => [formatPKR(Number(value)), name]}
                       contentStyle={{
-                        backgroundColor: '#0f172a',
+                        backgroundColor: '#ffffff',
                         borderColor: '#334155',
                         borderRadius: '10px',
                         color: '#ffffff',
@@ -1100,7 +1100,7 @@ export const PettyCashCategoryAnalytics: React.FC<{
                     <Tooltip
                       formatter={(value: any, name: any) => [formatPKR(Number(value)), name]}
                       contentStyle={{
-                        backgroundColor: '#0f172a',
+                        backgroundColor: '#ffffff',
                         borderColor: '#334155',
                         borderRadius: '10px',
                         color: '#ffffff',
@@ -1195,8 +1195,8 @@ export const PettyCashCategoryAnalytics: React.FC<{
               ))}
             </div>
 
-            <div className="bg-slate-900 text-white px-4 py-3 flex items-center justify-between text-xs font-mono">
-              <span className="font-bold text-slate-300">TOTAL CATEGORIZED</span>
+            <div className="bg-white text-slate-900 border-b border-[#E8ECF4] px-4 py-3 flex items-center justify-between text-xs font-mono">
+              <span className="font-bold text-slate-600">TOTAL CATEGORIZED</span>
               <span className="font-black text-emerald-400 text-sm">
                 {formatPKR(totalSpentInScope)}
               </span>

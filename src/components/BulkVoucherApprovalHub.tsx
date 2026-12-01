@@ -372,40 +372,40 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
       case 'JV':
         return { label: 'JV', full: 'Journal Voucher', bg: 'bg-purple-600', text: 'text-white' };
       default:
-        return { label: type, full: type, bg: 'bg-slate-700', text: 'text-white' };
+        return { label: type, full: type, bg: 'bg-slate-700', text: 'text-slate-900' };
     }
   };
 
   return (
     <div className={`space-y-4 ${embedded ? '' : 'max-w-7xl mx-auto p-4 sm:p-6'}`}>
       {/* Header & Auto-Sync Live Status Banner */}
-      <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 border border-indigo-900/60 rounded-2xl p-4 sm:p-5 text-white shadow-xl flex flex-wrap items-center justify-between gap-4">
+      <div className="aurora-card bg-gradient-to-r from-violet-50/90 via-white to-sky-50/80 border-[#E8ECF4] rounded-2xl p-4 sm:p-5 text-slate-800 flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <span className="p-1.5 rounded-lg bg-indigo-500 text-white font-bold">
               <CheckSquare className="w-5 h-5" />
             </span>
-            <h2 className="text-base sm:text-lg font-black tracking-tight text-white">
+            <h2 className="text-base sm:text-lg font-black tracking-tight text-slate-900">
               Bulk Voucher Approval & Batch Verification
             </h2>
             <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-400 text-slate-950">
               {queueCounts.pending} Pending
             </span>
           </div>
-          <p className="text-xs text-slate-300 max-w-2xl leading-relaxed">
+          <p className="text-xs text-slate-600 max-w-2xl leading-relaxed">
             Campus administrators can select multiple pending vouchers simultaneously, review line-item debit/credit integrity, and batch approve or reject them in a single operation.
           </p>
         </div>
 
         {/* Dynamic Cloud Auto-Sync Assurance Pill */}
-        <div className="flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-slate-950/70 border border-emerald-500/40 text-emerald-300 text-xs font-semibold shadow-inner">
-          <div className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
+        <div className="flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-white border border-emerald-200 text-emerald-700 text-xs font-semibold shadow-inner">
+          <div className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
           <div className="text-[11px] leading-tight">
-            <div className="font-bold text-white flex items-center gap-1">
+            <div className="font-bold text-slate-900 flex items-center gap-1">
               <span>Automatic Cloud Sync Active</span>
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
             </div>
-            <div className="text-slate-400 text-[10px]">
+            <div className="text-slate-500 text-[10px]">
               Approvals save directly to Firebase · No manual backups required
             </div>
           </div>
@@ -419,24 +419,24 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
           aria-live="polite"
           className={`p-3.5 rounded-xl border flex items-center justify-between gap-3 text-xs font-bold transition-all shadow-md animate-in fade-in slide-in-from-top-2 ${
             toastMessage.type === 'success'
-              ? 'bg-emerald-950/90 border-emerald-500 text-emerald-200'
+              ? 'bg-emerald-50 border-emerald-500 text-emerald-800'
               : toastMessage.type === 'error'
-              ? 'bg-rose-950/90 border-rose-500 text-rose-200'
-              : 'bg-indigo-950/90 border-indigo-500 text-indigo-200'
+              ? 'bg-rose-50 border-rose-500 text-rose-800'
+              : 'bg-indigo-50 border-indigo-500 text-indigo-800'
           }`}
         >
           <div className="flex items-center gap-2">
             {toastMessage.type === 'success' ? (
-              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
             ) : (
-              <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
             )}
             <span>{toastMessage.text}</span>
           </div>
           <button
             type="button"
             onClick={() => setToastMessage(null)}
-            className="text-slate-400 hover:text-white cursor-pointer"
+            className="text-slate-500 hover:text-slate-900 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -460,7 +460,7 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
               <Clock className="w-3.5 h-3.5" />
               <span>Pending Approvals</span>
               <span className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-black ${
-                activeQueue === 'Pending' ? 'bg-slate-950 text-amber-300' : 'bg-slate-300 text-slate-800'
+                activeQueue === 'Pending' ? 'bg-[#F8FAFC] text-amber-700' : 'bg-slate-300 text-slate-800'
               }`}>
                 {queueCounts.pending}
               </span>
@@ -478,7 +478,7 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
               <CheckCircle2 className="w-3.5 h-3.5" />
               <span>Approved Queue</span>
               <span className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-black ${
-                activeQueue === 'Approved' ? 'bg-emerald-950 text-emerald-200' : 'bg-slate-300 text-slate-800'
+                activeQueue === 'Approved' ? 'bg-emerald-50 text-emerald-800' : 'bg-slate-300 text-slate-800'
               }`}>
                 {queueCounts.approved}
               </span>
@@ -496,7 +496,7 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
               <XCircle className="w-3.5 h-3.5" />
               <span>Rejected Queue</span>
               <span className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-black ${
-                activeQueue === 'Rejected' ? 'bg-rose-950 text-rose-200' : 'bg-slate-300 text-slate-800'
+                activeQueue === 'Rejected' ? 'bg-rose-50 text-rose-800' : 'bg-slate-300 text-slate-800'
               }`}>
                 {queueCounts.rejected}
               </span>
@@ -507,13 +507,13 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
               onClick={() => setActiveQueue('ALL')}
               className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer ${
                 activeQueue === 'ALL'
-                  ? 'bg-slate-900 text-white shadow-md ring-2 ring-slate-800/30'
+                  ? 'aurora-sidebar-active text-white shadow-md'
                   : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
               }`}
             >
               <span>All Vouchers</span>
               <span className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-black ${
-                activeQueue === 'ALL' ? 'bg-slate-800 text-slate-200' : 'bg-slate-300 text-slate-800'
+                activeQueue === 'ALL' ? 'bg-slate-100 text-slate-800' : 'bg-slate-300 text-slate-800'
               }`}>
                 {queueCounts.all}
               </span>
@@ -536,14 +536,14 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-center">
           {/* Search bar with Recent Searches History Dropdown */}
           <div className="lg:col-span-5 relative">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
               onFocus={() => setShowRecentSearches(true)}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search voucher # (e.g. CPV-001), narration, payee, amount..."
-              className="w-full pl-10 pr-16 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:bg-white focus:ring-2 focus:ring-indigo-500"
+              className="w-full pl-10 pr-16 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-medium text-slate-900 placeholder:text-slate-500 focus:outline-hidden focus:bg-white focus:ring-2 focus:ring-indigo-500"
             />
             <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
               {recentSearches.length > 0 && (
@@ -551,7 +551,7 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
                   type="button"
                   onClick={() => setShowRecentSearches((prev) => !prev)}
                   className={`p-1 rounded-md transition-colors cursor-pointer ${
-                    showRecentSearches ? 'bg-indigo-100 text-indigo-700' : 'text-slate-400 hover:text-indigo-600'
+                    showRecentSearches ? 'bg-indigo-100 text-indigo-700' : 'text-slate-500 hover:text-indigo-600'
                   }`}
                   title="View Recent Voucher Searches (IndexedDB)"
                 >
@@ -562,7 +562,7 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  className="text-slate-400 hover:text-slate-700 cursor-pointer p-1"
+                  className="text-slate-500 hover:text-slate-700 cursor-pointer p-1"
                   title="Clear search"
                 >
                   <X className="w-3.5 h-3.5" />
@@ -587,7 +587,7 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
                       onClick={() => {
                         clearAllRecentVoucherSearches().then(() => setRecentSearches([]));
                       }}
-                      className="text-[10px] text-slate-400 hover:text-rose-600 font-mono transition-colors cursor-pointer"
+                      className="text-[10px] text-slate-500 hover:text-rose-600 font-mono transition-colors cursor-pointer"
                       title="Clear search history"
                     >
                       Clear All
@@ -595,7 +595,7 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
                     <button
                       type="button"
                       onClick={() => setShowRecentSearches(false)}
-                      className="text-slate-400 hover:text-slate-700 cursor-pointer"
+                      className="text-slate-500 hover:text-slate-700 cursor-pointer"
                     >
                       <X className="w-3 h-3" />
                     </button>
@@ -622,7 +622,7 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
                       }}
                     >
                       <div className="flex items-center gap-2 min-w-0">
-                        <Clock className="w-3 h-3 text-slate-400 group-hover:text-indigo-600 shrink-0" />
+                        <Clock className="w-3 h-3 text-slate-500 group-hover:text-indigo-600 shrink-0" />
                         <span className="text-xs font-bold text-slate-800 truncate group-hover:text-indigo-700">
                           {rec.query}
                         </span>
@@ -639,7 +639,7 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
                       </div>
 
                       <div className="flex items-center gap-2 shrink-0 ml-2">
-                        <span className="text-[10px] text-slate-400 font-mono">
+                        <span className="text-[10px] text-slate-500 font-mono">
                           {new Date(rec.timestamp).toLocaleDateString([], { month: 'short', day: 'numeric' })}
                         </span>
                         <button
@@ -648,7 +648,7 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
                             e.stopPropagation();
                             deleteRecentVoucherSearch(rec.id).then((updated) => setRecentSearches(updated));
                           }}
-                          className="p-1 rounded text-slate-300 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                          className="p-1 rounded text-slate-600 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
                           title="Remove this search"
                         >
                           <Trash2 className="w-3 h-3" />
@@ -717,18 +717,18 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
 
       {/* Sticky Batch Action Bar (Appears when 1 or more vouchers are selected) */}
       {selectedVouchers.length > 0 && (
-        <div className="sticky top-2 z-30 bg-slate-900 border-2 border-indigo-500 text-white rounded-2xl p-4 shadow-2xl flex flex-wrap items-center justify-between gap-4 animate-in fade-in slide-in-from-top-2">
+        <div className="sticky top-2 z-30 bg-white border-2 border-indigo-400 text-slate-800 rounded-2xl p-4 shadow-[0_14px_32px_-10px_rgba(79,70,229,0.22)] flex flex-wrap items-center justify-between gap-4 animate-in fade-in slide-in-from-top-2">
           <div className="flex flex-wrap items-center gap-4">
             <div className="flex items-center gap-2.5">
               <span className="w-8 h-8 rounded-xl bg-amber-400 text-slate-950 font-mono font-black text-sm flex items-center justify-center">
                 {selectedVouchers.length}
               </span>
               <div>
-                <div className="text-xs font-bold text-white">
+                <div className="text-xs font-bold text-slate-900">
                   {selectedVouchers.length === 1 ? '1 Voucher Selected' : `${selectedVouchers.length} Vouchers Selected for Batch Action`}
                 </div>
-                <div className="text-[11px] font-mono text-slate-300">
-                  Total Dr: <strong className="text-emerald-400">{formatPKR(selectedTotalDebit)}</strong> · Total Cr: <strong className="text-emerald-400">{formatPKR(selectedTotalCredit)}</strong>
+                <div className="text-[11px] font-mono text-slate-600">
+                  Total Dr: <strong className="text-emerald-600">{formatPKR(selectedTotalDebit)}</strong> · Total Cr: <strong className="text-emerald-600">{formatPKR(selectedTotalCredit)}</strong>
                 </div>
               </div>
             </div>
@@ -736,7 +736,7 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
             <button
               type="button"
               onClick={handleClearSelection}
-              className="text-xs text-slate-400 hover:text-white underline cursor-pointer"
+              className="text-xs text-slate-500 hover:text-slate-900 underline cursor-pointer"
             >
               Deselect All
             </button>
@@ -749,7 +749,7 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
               value={batchRemarks}
               onChange={(e) => setBatchRemarks(e.target.value)}
               placeholder="Optional approval note or rejection reason..."
-              className="flex-1 min-w-[200px] px-3.5 py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs text-white placeholder:text-slate-400 focus:outline-hidden focus:border-indigo-400"
+              className="flex-1 min-w-[200px] px-3.5 py-2 rounded-xl bg-slate-100 border border-[#E2E8F0] text-xs text-slate-900 placeholder:text-slate-500 focus:outline-hidden focus:border-indigo-400"
             />
 
             <button
@@ -820,13 +820,13 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
               {filteredTransactions.length === 0 ? (
                 <tr>
                   <td colSpan={10} className="py-12 text-center text-slate-500 space-y-2">
-                    <div className="w-12 h-12 rounded-2xl bg-slate-100 border border-slate-200 flex items-center justify-center mx-auto text-slate-400">
+                    <div className="w-12 h-12 rounded-2xl bg-slate-100 border border-slate-200 flex items-center justify-center mx-auto text-slate-500">
                       <FileText className="w-6 h-6" />
                     </div>
                     <div className="font-bold text-slate-700 text-sm">
                       No vouchers match the selected queue or filters
                     </div>
-                    <p className="text-xs text-slate-400 max-w-sm mx-auto">
+                    <p className="text-xs text-slate-500 max-w-sm mx-auto">
                       {activeQueue === 'Pending'
                         ? 'All vouchers for this campus have been reviewed and approved.'
                         : 'Adjust your search query, campus filter, or date range to inspect other transactions.'}
@@ -922,7 +922,7 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
                             <button
                               type="button"
                               onClick={() => handleToggleExpandRow(tx.id)}
-                              className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
+                              className="p-1 rounded-lg text-slate-500 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
                               title="Toggle breakdown line items inline"
                             >
                               {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
@@ -962,7 +962,7 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
                             <button
                               type="button"
                               onClick={() => setInspectVoucher(tx)}
-                              className="p-1 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 cursor-pointer"
+                              className="p-1 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 cursor-pointer"
                               title="Open read-only voucher detail & A4 print view"
                             >
                               <Printer className="w-3.5 h-3.5" />

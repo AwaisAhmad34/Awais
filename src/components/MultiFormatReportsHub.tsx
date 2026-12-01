@@ -804,27 +804,27 @@ export const MultiFormatReportsHub: React.FC<{
     <div className="space-y-4">
       {/* TOP 10-FORMAT SELECTOR COMMAND BAR */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-4 print:hidden">
-        <div className="bg-slate-900 text-white rounded-2xl border border-slate-800 p-4 sm:p-5 shadow-sm space-y-4">
+        <div className="aurora-card p-4 sm:p-5 text-slate-800 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-300 shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-400/40 flex items-center justify-center text-amber-700 shrink-0">
                 <Layers className="w-5 h-5" />
               </div>
               <div>
-                <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-amber-300">
+                <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-amber-700">
                   <span>18 Official Financial Report Formats & Multi-Pattern Templates</span>
                   <span>·</span>
                   <span>Format #1 is Our Main Standard Format</span>
                 </div>
-                <h2 className="text-base sm:text-lg font-black text-white">
+                <h2 className="text-base sm:text-lg font-black text-slate-900">
                   Select Report Format (1 to 18) — Covers All Trial Balances, All General Ledgers, P&L, B/S, Cash Flow & Visual Print Themes
                 </h2>
               </div>
             </div>
 
-            <div className="flex items-center gap-2 text-xs font-mono bg-slate-800/90 px-3 py-1.5 rounded-xl border border-slate-700">
-              <span className="text-slate-400">Active Format:</span>
-              <strong className="text-emerald-300">{activeFormatObj.shortTitle}</strong>
+            <div className="flex items-center gap-2 text-xs font-mono bg-slate-100 px-3 py-1.5 rounded-xl border border-[#E2E8F0]">
+              <span className="text-slate-500">Active Format:</span>
+              <strong className="text-emerald-700">{activeFormatObj.shortTitle}</strong>
             </div>
           </div>
 
@@ -841,27 +841,27 @@ export const MultiFormatReportsHub: React.FC<{
                   className={`text-left p-2.5 rounded-xl border transition-all cursor-pointer flex items-start gap-2.5 ${
                     isSelected
                       ? fmt.isMain
-                        ? 'bg-amber-400 text-slate-950 border-amber-300 shadow-xs font-black'
-                        : 'bg-emerald-500 text-slate-950 border-emerald-400 shadow-xs font-black'
+                        ? 'aurora-sidebar-active text-white border-transparent font-bold'
+                        : 'aurora-sidebar-active text-white border-transparent font-bold'
                       : fmt.isMain
-                      ? 'bg-slate-800/90 hover:bg-slate-800 text-amber-200 border-amber-500/40 font-bold'
-                      : 'bg-slate-800/60 hover:bg-slate-800 text-slate-200 border-slate-700/80 font-semibold'
+                      ? 'bg-amber-50/70 hover:bg-amber-50 text-amber-900 border-amber-200 font-bold'
+                      : 'bg-slate-100 hover:bg-slate-100 text-slate-800 border-[#E2E8F0] font-semibold'
                   }`}
                 >
                   <IconComp
                     className={`w-4 h-4 mt-0.5 shrink-0 ${
                       isSelected
-                        ? 'text-slate-950'
+                        ? 'text-slate-900'
                         : fmt.isMain
-                        ? 'text-amber-400'
-                        : 'text-slate-400'
+                        ? 'text-amber-600'
+                        : 'text-slate-500'
                     }`}
                   />
                   <div className="min-w-0">
                     <div className="text-xs leading-tight truncate">{fmt.shortTitle}</div>
                     <div
                       className={`text-[10px] mt-0.5 line-clamp-1 ${
-                        isSelected ? 'text-slate-900 font-semibold' : 'text-slate-400'
+                        isSelected ? 'text-slate-900/85 font-medium' : 'text-slate-500'
                       }`}
                     >
                       {fmt.isMain ? 'Default Main Format We Use' : fmt.subtitle}
@@ -874,25 +874,25 @@ export const MultiFormatReportsHub: React.FC<{
 
           {/* Secondary Filter & Export Bar for all active formats */}
           {(!LegacyReportsHub || selectedFormat !== 'format_1_main') && (
-            <div className="pt-3 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3">
+            <div className="pt-3 border-t border-[#E8ECF4] flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2">
                 {/* Campus Selector */}
                 <div className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 border ${
                   isCampusAdmin
-                    ? 'bg-amber-950/40 border-amber-500/50 text-amber-300'
-                    : 'bg-slate-800 border-slate-700 text-white'
+                    ? 'bg-amber-50 border-amber-200 text-amber-700'
+                    : 'bg-slate-100 border-[#E2E8F0] text-slate-900'
                 }`}>
-                  <Building2 className={`w-3.5 h-3.5 ${isCampusAdmin ? 'text-amber-400' : 'text-slate-400'}`} />
+                  <Building2 className={`w-3.5 h-3.5 ${isCampusAdmin ? 'text-amber-600' : 'text-slate-500'}`} />
                   {isCampusAdmin ? (
-                    <div className="flex items-center gap-1.5 text-xs font-bold text-amber-200">
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-amber-800">
                       <span>{resolvedCampusObj?.name || currentUser?.campusName || 'Main Campus'} ({resolvedCampusObj?.code || activeCampusId})</span>
-                      <span className="text-[9px] bg-amber-400/20 text-amber-300 border border-amber-400/30 px-1 py-0.2 rounded font-mono uppercase">Locked</span>
+                      <span className="text-[9px] bg-amber-400/20 text-amber-700 border border-amber-400/30 px-1 py-0.2 rounded font-mono uppercase">Locked</span>
                     </div>
                   ) : (
                     <select
                       value={currentCampusId}
                       onChange={(e) => setCurrentCampusId(e.target.value)}
-                      className="bg-transparent text-xs font-bold text-white focus:outline-none cursor-pointer"
+                      className="bg-transparent text-xs font-bold text-slate-900 focus:outline-none cursor-pointer"
                     >
                       <option value="all" className="text-slate-900">
                         {isClientOwner && !isTenantSuperAdmin
@@ -909,31 +909,31 @@ export const MultiFormatReportsHub: React.FC<{
                 </div>
 
                 {/* Date From */}
-                <div className="flex items-center gap-1.5 bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5">
-                  <span className="text-[11px] text-slate-400">From</span>
+                <div className="flex items-center gap-1.5 bg-slate-100 border border-[#E2E8F0] rounded-lg px-2.5 py-1.5">
+                  <span className="text-[11px] text-slate-500">From</span>
                   <input
                     type="date"
                     value={dateFrom}
                     onChange={(e) => setDateFrom(e.target.value)}
-                    className="bg-transparent text-xs font-mono font-bold text-white focus:outline-none"
+                    className="bg-transparent text-xs font-mono font-bold text-slate-900 focus:outline-none"
                   />
                 </div>
 
                 {/* Date To */}
-                <div className="flex items-center gap-1.5 bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5">
-                  <span className="text-[11px] text-slate-400">To</span>
+                <div className="flex items-center gap-1.5 bg-slate-100 border border-[#E2E8F0] rounded-lg px-2.5 py-1.5">
+                  <span className="text-[11px] text-slate-500">To</span>
                   <input
                     type="date"
                     value={dateTo}
                     onChange={(e) => setDateTo(e.target.value)}
-                    className="bg-transparent text-xs font-mono font-bold text-white focus:outline-none"
+                    className="bg-transparent text-xs font-mono font-bold text-slate-900 focus:outline-none"
                   />
                 </div>
 
                 <button
                   type="button"
                   onClick={() => setSelectedFormat('format_1_main')}
-                  className="px-3 py-1.5 rounded-lg bg-amber-400/20 hover:bg-amber-400/30 border border-amber-400/40 text-amber-300 text-xs font-bold cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg bg-amber-400/20 hover:bg-amber-400/30 border border-amber-400/40 text-amber-700 text-xs font-bold cursor-pointer"
                 >
                   ★ Back to Format 1 (Main Format)
                 </button>
@@ -963,7 +963,7 @@ export const MultiFormatReportsHub: React.FC<{
                 <button
                   type="button"
                   onClick={handleExportCsvFormat}
-                  className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold text-xs flex items-center gap-1.5 cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-600 text-slate-800 font-bold text-xs flex items-center gap-1.5 cursor-pointer"
                 >
                   <FileSpreadsheet className="w-3.5 h-3.5" />
                   <span>CSV</span>
@@ -1004,17 +1004,17 @@ export const MultiFormatReportsHub: React.FC<{
       {/* ACCESS CONTROL GUARD: If report is disabled for client or role is insufficient */}
       {!reportAccess.allowed && (
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12">
-          <div className="bg-slate-900 border border-rose-900/60 rounded-3xl p-8 sm:p-12 text-center space-y-4 shadow-xl">
-            <div className="w-16 h-16 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-400 flex items-center justify-center mx-auto shadow-inner">
+          <div className="bg-white border border-rose-200 rounded-3xl p-8 sm:p-12 text-center space-y-4 shadow-xl">
+            <div className="w-16 h-16 rounded-2xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center mx-auto shadow-inner">
               <Lock className="w-8 h-8" />
             </div>
             <div>
-              <h3 className="text-xl font-black text-white">Financial Report Access Restricted</h3>
-              <p className="text-xs text-rose-300 max-w-xl mx-auto mt-2 font-mono bg-rose-950/60 py-2 px-3 rounded-xl border border-rose-900">
+              <h3 className="text-xl font-black text-slate-900">Financial Report Access Restricted</h3>
+              <p className="text-xs text-rose-700 max-w-xl mx-auto mt-2 font-mono bg-rose-50 py-2 px-3 rounded-xl border border-rose-200">
                 {reportAccess.reason || 'This financial report is not authorized for your organization or user role by Platform Site Admin policy.'}
               </p>
             </div>
-            <div className="text-xs text-slate-400 max-w-md mx-auto">
+            <div className="text-xs text-slate-500 max-w-md mx-auto">
               Platform Site Administrators can grant or revoke report permissions per client organization from the Multi-Campus Management Hub under <strong>Client Report Permissions</strong>.
             </div>
           </div>

@@ -214,18 +214,18 @@ export const DataMigrationControlCenter: React.FC<DataMigrationControlCenterProp
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in">
-      <div className="bg-slate-900 border border-slate-700/80 rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden text-slate-100">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/35 backdrop-blur-md animate-in fade-in">
+      <div className="bg-white border border-[#E2E8F0] rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden text-slate-900">
         {/* Header */}
-        <div className="px-6 py-4 border-b border-slate-800 flex items-center justify-between bg-slate-950/80">
+        <div className="px-6 py-4 border-b border-[#E8ECF4] flex items-center justify-between bg-[#F8FAFC]">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-indigo-900/60 border border-indigo-700 text-indigo-300 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-600 flex items-center justify-center">
               <Database className="w-5 h-5" />
             </div>
             <div>
               <h2 className="text-base font-bold text-white flex items-center gap-2">
                 <span>Multi-Client Persistent Cloud Migration Center</span>
-                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-900 text-indigo-200 uppercase">
+                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-50 text-indigo-700 uppercase">
                   Authoritative Store
                 </span>
               </h2>
@@ -238,7 +238,7 @@ export const DataMigrationControlCenter: React.FC<DataMigrationControlCenterProp
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+            className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 flex items-center justify-center transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -247,10 +247,10 @@ export const DataMigrationControlCenter: React.FC<DataMigrationControlCenterProp
         {/* Content Body */}
         <div className="p-6 overflow-y-auto space-y-6 flex-1 text-xs">
           {/* Step 1: Backup Protection */}
-          <div className="p-4 rounded-xl bg-slate-950/80 border border-slate-800 space-y-3">
+          <div className="p-4 rounded-xl bg-[#F8FAFC] border border-[#E8ECF4] space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="w-6 h-6 rounded-full bg-emerald-900/80 text-emerald-300 flex items-center justify-center font-bold text-xs">
+                <span className="w-6 h-6 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold text-xs">
                   1
                 </span>
                 <h3 className="text-sm font-bold text-white">Protect Existing Records (Non-Destructive)</h3>
@@ -276,10 +276,10 @@ export const DataMigrationControlCenter: React.FC<DataMigrationControlCenterProp
           </div>
 
           {/* Step 2: Dry Run Validation Report */}
-          <div className="p-4 rounded-xl bg-slate-950/80 border border-slate-800 space-y-3">
+          <div className="p-4 rounded-xl bg-[#F8FAFC] border border-[#E8ECF4] space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="w-6 h-6 rounded-full bg-indigo-900/80 text-indigo-300 flex items-center justify-center font-bold text-xs">
+                <span className="w-6 h-6 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold text-xs">
                   2
                 </span>
                 <h3 className="text-sm font-bold text-white">Migration Dry Run Validation</h3>
@@ -287,7 +287,7 @@ export const DataMigrationControlCenter: React.FC<DataMigrationControlCenterProp
               <button
                 type="button"
                 onClick={runDryRun}
-                className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-[11px] flex items-center gap-1 transition-all cursor-pointer"
+                className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-[11px] flex items-center gap-1 transition-all cursor-pointer"
               >
                 <RefreshCw className="w-3 h-3" />
                 <span>Re-scan Records</span>
@@ -296,19 +296,19 @@ export const DataMigrationControlCenter: React.FC<DataMigrationControlCenterProp
 
             {dryRunReport && (
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
-                <div className="p-2.5 rounded-lg bg-slate-900 border border-slate-800">
+                <div className="p-2.5 rounded-lg bg-white border border-[#E8ECF4]">
                   <span className="text-slate-400 text-[10px] uppercase font-bold block">Vouchers</span>
                   <span className="text-base font-black text-white">{dryRunReport.totalVouchers}</span>
                 </div>
-                <div className="p-2.5 rounded-lg bg-slate-900 border border-slate-800">
+                <div className="p-2.5 rounded-lg bg-white border border-[#E8ECF4]">
                   <span className="text-slate-400 text-[10px] uppercase font-bold block">Petty Cash</span>
                   <span className="text-base font-black text-white">{dryRunReport.totalPettyCash}</span>
                 </div>
-                <div className="p-2.5 rounded-lg bg-slate-900 border border-slate-800">
+                <div className="p-2.5 rounded-lg bg-white border border-[#E8ECF4]">
                   <span className="text-slate-400 text-[10px] uppercase font-bold block">Campuses</span>
                   <span className="text-base font-black text-white">{dryRunReport.totalCampuses}</span>
                 </div>
-                <div className="p-2.5 rounded-lg bg-slate-900 border border-slate-800">
+                <div className="p-2.5 rounded-lg bg-white border border-[#E8ECF4]">
                   <span className="text-slate-400 text-[10px] uppercase font-bold block">Chart of Accounts</span>
                   <span className="text-base font-black text-white">{dryRunReport.totalAccountHeads}</span>
                 </div>
@@ -320,7 +320,7 @@ export const DataMigrationControlCenter: React.FC<DataMigrationControlCenterProp
                 {dryRunReport.warnings.map((w, idx) => (
                   <div
                     key={idx}
-                    className="p-2 rounded-lg bg-amber-950/60 border border-amber-800/80 text-amber-200 text-[11px] flex items-center gap-2"
+                    className="p-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-700 text-[11px] flex items-center gap-2"
                   >
                     <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                     <span>{w}</span>
@@ -331,9 +331,9 @@ export const DataMigrationControlCenter: React.FC<DataMigrationControlCenterProp
           </div>
 
           {/* Step 3: Explicit Tenant and Campus Target Assignment */}
-          <div className="p-4 rounded-xl bg-slate-950/80 border border-slate-800 space-y-3">
+          <div className="p-4 rounded-xl bg-[#F8FAFC] border border-[#E8ECF4] space-y-3">
             <div className="flex items-center gap-2">
-              <span className="w-6 h-6 rounded-full bg-purple-900/80 text-purple-300 flex items-center justify-center font-bold text-xs">
+              <span className="w-6 h-6 rounded-full bg-violet-50 text-violet-600 flex items-center justify-center font-bold text-xs">
                 3
               </span>
               <h3 className="text-sm font-bold text-white">Target Tenant & Hierarchy Scope</h3>
@@ -341,11 +341,11 @@ export const DataMigrationControlCenter: React.FC<DataMigrationControlCenterProp
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
               <div>
-                <label className="font-bold text-slate-300 block mb-1">Target Organization Client</label>
+                <label className="font-bold text-slate-600 block mb-1">Target Organization Client</label>
                 <select
                   value={targetClientId}
                   onChange={(e) => setTargetClientId(e.target.value)}
-                  className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white font-bold"
+                  className="w-full bg-white border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-800 font-bold"
                 >
                   {clients.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -356,16 +356,16 @@ export const DataMigrationControlCenter: React.FC<DataMigrationControlCenterProp
                   <option value="client-apex">Apex Academy (client-apex)</option>
                 </select>
                 <span className="text-[10px] text-slate-400 block mt-1">
-                  Destination path: <code className="text-indigo-300">organizations/{targetClientId}/*</code>
+                  Destination path: <code className="text-indigo-600">organizations/{targetClientId}/*</code>
                 </span>
               </div>
 
               <div>
-                <label className="font-bold text-slate-300 block mb-1">Default Fallback Campus</label>
+                <label className="font-bold text-slate-600 block mb-1">Default Fallback Campus</label>
                 <select
                   value={defaultCampusId}
                   onChange={(e) => setDefaultCampusId(e.target.value)}
-                  className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white font-bold"
+                  className="w-full bg-white border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-800 font-bold"
                 >
                   {campuses.map((camp) => (
                     <option key={camp.id} value={camp.id}>
@@ -382,13 +382,13 @@ export const DataMigrationControlCenter: React.FC<DataMigrationControlCenterProp
 
           {/* Migration Result Banner */}
           {migrationResult && (
-            <div className="p-3.5 rounded-xl bg-indigo-950/80 border border-indigo-700/80 text-white space-y-1">
+            <div className="p-3.5 rounded-xl bg-indigo-50 border border-indigo-200 text-slate-900 space-y-1">
               <div className="flex items-center gap-2 font-bold">
-                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                 <span>{migrationResult}</span>
               </div>
               {migratedCounts && (
-                <p className="text-[11px] text-indigo-200">
+                <p className="text-[11px] text-indigo-700">
                   Committed: {migratedCounts.vouchers} vouchers, {migratedCounts.pettyCash} petty cash slips, {migratedCounts.campuses} campuses, {migratedCounts.accounts} account heads.
                 </p>
               )}
@@ -397,7 +397,7 @@ export const DataMigrationControlCenter: React.FC<DataMigrationControlCenterProp
         </div>
 
         {/* Footer Actions */}
-        <div className="px-6 py-4 border-t border-slate-800 bg-slate-950/80 flex items-center justify-between">
+        <div className="px-6 py-4 border-t border-[#E8ECF4] bg-[#F8FAFC] flex items-center justify-between">
           <span className="text-[11px] text-slate-400">
             Idempotent migration: running multiple times updates without duplicating IDs.
           </span>
@@ -405,7 +405,7 @@ export const DataMigrationControlCenter: React.FC<DataMigrationControlCenterProp
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-xl text-slate-400 hover:text-white font-bold cursor-pointer"
+              className="px-4 py-2 rounded-xl text-slate-400 hover:text-slate-900 font-bold cursor-pointer"
             >
               Close
             </button>

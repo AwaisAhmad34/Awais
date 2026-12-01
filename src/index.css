@@ -229,6 +229,85 @@
 }
 
 /* ========================================================================== */
+/* ACCORD LEDGER — LUMINOUS AURORA DESIGN SYSTEM TOKENS                       */
+/* ========================================================================== */
+
+@layer base {
+  body {
+    font-family: 'Plus Jakarta Sans', 'Public Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+    background-color: #f8f9fc;
+    color: #0f172a;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+}
+
+.aurora-page-bg {
+  background-color: #f8f9fc;
+  background-image:
+    radial-gradient(ellipse 85% 42% at 50% -10%, rgba(124, 58, 237, 0.08), rgba(56, 189, 248, 0.05) 55%, transparent 100%);
+}
+
+.aurora-card {
+  background-color: #ffffff;
+  border: 1px solid #e8ecf4;
+  border-radius: 1rem;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03), 0 8px 24px -14px rgba(79, 70, 229, 0.1);
+}
+
+.aurora-sidebar-active {
+  background: linear-gradient(112deg, #6d28d9 0%, #6366f1 52%, #38bdf8 100%) !important;
+  color: #ffffff !important;
+  box-shadow: 0 10px 22px -8px rgba(99, 102, 241, 0.52);
+}
+
+.aurora-btn-primary {
+  background: linear-gradient(135deg, #6d28d9 0%, #4f46e5 55%, #0ea5e9 100%);
+  color: #ffffff;
+  box-shadow: 0 8px 18px -6px rgba(99, 102, 241, 0.45);
+}
+.aurora-btn-primary:hover {
+  filter: brightness(1.05);
+  box-shadow: 0 10px 22px -6px rgba(99, 102, 241, 0.55);
+}
+
+.aurora-kpi-card {
+  background-color: #ffffff;
+  border: 1px solid #e8ecf4;
+  border-radius: 1rem;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03), 0 10px 26px -16px rgba(79, 70, 229, 0.12);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+.aurora-kpi-card:hover {
+  transform: translateY(-1px);
+  border-color: #d8dff0;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04), 0 14px 28px -14px rgba(99, 102, 241, 0.18);
+}
+
+.aurora-kpi-violet {
+  background-color: #ffffff;
+  background-image: radial-gradient(circle at 90% 12%, rgba(192, 132, 252, 0.24) 0%, rgba(232, 121, 249, 0.11) 36%, rgba(255, 255, 255, 0) 74%);
+  border: 1px solid #e8ecf4;
+}
+
+.aurora-kpi-amber {
+  background-color: #ffffff;
+  background-image: radial-gradient(circle at 90% 12%, rgba(253, 224, 71, 0.24) 0%, rgba(251, 146, 60, 0.12) 36%, rgba(255, 255, 255, 0) 74%);
+  border: 1px solid #e8ecf4;
+}
+
+.aurora-kpi-emerald {
+  background-color: #ffffff;
+  background-image: radial-gradient(circle at 90% 12%, rgba(110, 231, 183, 0.26) 0%, rgba(52, 211, 153, 0.12) 36%, rgba(255, 255, 255, 0) 74%);
+  border: 1px solid #e8ecf4;
+}
+
+.aurora-kpi-rose {
+  background-color: #ffffff;
+  background-image: radial-gradient(circle at 90% 12%, rgba(244, 114, 182, 0.24) 0%, rgba(167, 139, 250, 0.12) 36%, rgba(255, 255, 255, 0) 74%);
+  border: 1px solid #e8ecf4;
+}
+
+/* ========================================================================== */
 /* VISIBLE ELEGANT SCROLLBARS (User Request: Show scroll bar across application) */
 /* ========================================================================== */
 
@@ -246,12 +325,12 @@ body,
 }
 
 ::-webkit-scrollbar-track {
-  background: rgba(15, 23, 42, 0.05);
+  background: rgba(15, 23, 42, 0.04);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(100, 116, 139, 0.45);
+  background: rgba(148, 163, 184, 0.55);
   border-radius: 9999px;
   border: 2px solid transparent;
   background-clip: content-box;
@@ -261,25 +340,6 @@ body,
   background: rgba(99, 102, 241, 0.7);
   border: 2px solid transparent;
   background-clip: content-box;
-}
-
-.dark ::-webkit-scrollbar-thumb,
-.bg-slate-900 ::-webkit-scrollbar-thumb,
-.bg-slate-950 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.45);
-  border: 2px solid transparent;
-  background-clip: content-box;
-}
-
-.bg-slate-900 main:not(.no-scrollbar)::-webkit-scrollbar-track,
-.bg-slate-950 main:not(.no-scrollbar)::-webkit-scrollbar-track {
-  background: rgba(15, 23, 42, 0.45);
-}
-
-.bg-slate-900 main:not(.no-scrollbar),
-.bg-slate-950 main:not(.no-scrollbar) {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(148, 163, 184, 0.55) rgba(15, 23, 42, 0.45);
 }
 
 /* Hide scrollbars while maintaining full scroll functionality */
@@ -330,5 +390,3 @@ body.sidebar-minimized aside.w-72 button {
 body.sidebar-minimized aside.w-72 svg {
   margin: 0 auto !important;
 }
-
-

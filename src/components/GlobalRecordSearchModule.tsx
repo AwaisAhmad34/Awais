@@ -246,30 +246,30 @@ export const GlobalRecordSearchModule: React.FC = () => {
   return (
     <div className="space-y-6 animate-in fade-in duration-200">
       {/* Banner */}
-      <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-2">
+      <div className="aurora-card bg-gradient-to-r from-violet-50/75 via-white to-sky-50/75 border border-[#E8ECF4] rounded-3xl p-6 space-y-2">
         <div className="flex items-center gap-2">
-          <span className="text-[10px] font-mono font-bold uppercase tracking-wider bg-indigo-500/10 text-indigo-300 border border-indigo-500/30 px-2 py-0.5 rounded-full">
+          <span className="text-[10px] font-mono font-bold uppercase tracking-wider bg-indigo-50 text-indigo-700 border border-indigo-200 px-2 py-0.5 rounded-full">
             Enterprise Index Engine
           </span>
-          <span className="text-[10px] font-mono font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded-full">
+          <span className="text-[10px] font-mono font-bold uppercase tracking-wider bg-emerald-50 text-emerald-600 border border-emerald-200 px-2 py-0.5 rounded-full">
             Real-Time Cross-Campus Query
           </span>
         </div>
-        <h3 className="text-xl font-black text-white tracking-tight flex items-center gap-2">
-          <Search className="w-5 h-5 text-indigo-400" />
+        <h3 className="text-xl font-black text-slate-900 tracking-tight flex items-center gap-2">
+          <Search className="w-5 h-5 text-indigo-600" />
           <span>Global Multi-Campus Record Search & Explorer</span>
         </h3>
-        <p className="text-xs text-slate-300 max-w-2xl">
+        <p className="text-xs text-slate-600 max-w-2xl">
           Search across the entire multi-tenant platform in real time. Query vouchers, petty cash transactions, chart of accounts codes, campus configurations, user accounts, and deleted trash records from a single central terminal.
         </p>
       </div>
 
       {/* Query Bar */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+      <div className="bg-white border border-[#E8ECF4] rounded-2xl p-4 space-y-3">
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
           {/* Search Query Input */}
           <div className="md:col-span-1">
-            <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
+            <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">
               Search Keywords
             </label>
             <div className="relative">
@@ -279,20 +279,20 @@ export const GlobalRecordSearchModule: React.FC = () => {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Voucher #, code, payee, narration, user..."
-                className="w-full bg-slate-950 border border-slate-700 rounded-xl pl-9 pr-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500"
+                className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl pl-9 pr-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-indigo-500"
               />
             </div>
           </div>
 
           {/* Entity Category Filter */}
           <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
+            <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">
               Entity Category
             </label>
             <select
               value={selectedEntityCategory}
               onChange={(e) => setSelectedEntityCategory(e.target.value)}
-              className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500"
+              className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-indigo-500"
             >
               <option value="all">All Entity Categories</option>
               <option value="Voucher">General Ledger Vouchers (BPV, BRV, CPV, CRV, JV)</option>
@@ -306,13 +306,13 @@ export const GlobalRecordSearchModule: React.FC = () => {
 
           {/* Campus Scope Filter */}
           <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
+            <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">
               Campus Scope
             </label>
             <select
               value={selectedCampusId}
               onChange={(e) => setSelectedCampusId(e.target.value)}
-              className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500"
+              className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-indigo-500"
             >
               <option value="all">All Campuses (Consolidated)</option>
               {campuses.map((c) => (
@@ -326,12 +326,12 @@ export const GlobalRecordSearchModule: React.FC = () => {
       </div>
 
       {/* Results Feed */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-lg">
-        <div className="p-4 border-b border-slate-800 flex items-center justify-between">
-          <span className="text-xs font-bold text-white uppercase tracking-wider">
+      <div className="bg-white border border-[#E8ECF4] rounded-2xl overflow-hidden shadow-lg">
+        <div className="p-4 border-b border-[#E8ECF4] flex items-center justify-between">
+          <span className="text-xs font-bold text-slate-900 uppercase tracking-wider">
             Search Results ({searchResults.length})
           </span>
-          <span className="text-[11px] text-slate-400">
+          <span className="text-[11px] text-slate-500">
             {searchQuery
               ? `Filtered by query: "${searchQuery}"`
               : 'Enter keywords or choose category filters to search'}
@@ -341,33 +341,33 @@ export const GlobalRecordSearchModule: React.FC = () => {
         {searchResults.length === 0 ? (
           <div className="py-14 text-center space-y-2">
             <Search className="w-8 h-8 text-slate-600 mx-auto" />
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-slate-500">
               {searchQuery
                 ? 'No records found matching your search criteria.'
                 : 'Type any voucher number, account head, payee or keyword above to query all records.'}
             </p>
           </div>
         ) : (
-          <div className="divide-y divide-slate-800">
+          <div className="divide-y divide-[#F1F5F9]">
             {searchResults.map((item) => (
               <div
                 key={item.id}
-                className="p-4 hover:bg-slate-800/40 transition-colors flex items-center justify-between gap-4"
+                className="p-4 hover:bg-slate-100 transition-colors flex items-center justify-between gap-4"
               >
                 <div className="flex items-start gap-3 min-w-0">
                   <div
                     className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${
                       item.category === 'Voucher'
-                        ? 'bg-indigo-500/20 text-indigo-400 border border-indigo-500/30'
+                        ? 'bg-indigo-50 text-indigo-600 border border-indigo-200'
                         : item.category === 'PettyCash'
-                        ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
+                        ? 'bg-amber-50 text-amber-600 border border-amber-200'
                         : item.category === 'AccountHead'
-                        ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                        ? 'bg-emerald-50 text-emerald-600 border border-emerald-200'
                         : item.category === 'Campus'
-                        ? 'bg-sky-500/20 text-sky-400 border border-sky-500/30'
+                        ? 'bg-sky-500/20 text-sky-600 border border-sky-500/30'
                         : item.category === 'RecycleBin'
-                        ? 'bg-rose-500/20 text-rose-400 border border-rose-500/30'
-                        : 'bg-purple-500/20 text-purple-400 border border-purple-500/30'
+                        ? 'bg-rose-50 text-rose-600 border border-rose-200'
+                        : 'bg-purple-50 text-purple-600 border border-purple-500/30'
                     }`}
                   >
                     {item.category === 'Voucher' && <FileText className="w-4 h-4" />}
@@ -380,29 +380,29 @@ export const GlobalRecordSearchModule: React.FC = () => {
 
                   <div className="min-w-0 space-y-0.5">
                     <div className="flex items-center gap-2">
-                      <span className="font-mono font-bold text-xs text-white">
+                      <span className="font-mono font-bold text-xs text-slate-900">
                         {item.identifier}
                       </span>
-                      <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-slate-800 text-slate-300">
+                      <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-slate-100 text-slate-600">
                         {item.category}
                       </span>
-                      <span className="text-[10px] text-slate-400 font-mono">
+                      <span className="text-[10px] text-slate-500 font-mono">
                         {item.dateOrTime}
                       </span>
                     </div>
 
-                    <h4 className="text-xs font-semibold text-slate-200 truncate">
+                    <h4 className="text-xs font-semibold text-slate-800 truncate">
                       {item.title}
                     </h4>
-                    <p className="text-[11px] text-slate-400 truncate">
-                      {item.subtitle} • <span className="text-indigo-300">{item.campusName}</span>
+                    <p className="text-[11px] text-slate-500 truncate">
+                      {item.subtitle} • <span className="text-indigo-700">{item.campusName}</span>
                     </p>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-4 shrink-0">
                   {item.amount !== undefined && (
-                    <span className="font-mono font-bold text-xs text-emerald-400">
+                    <span className="font-mono font-bold text-xs text-emerald-600">
                       PKR {item.amount.toLocaleString()}
                     </span>
                   )}
@@ -410,7 +410,7 @@ export const GlobalRecordSearchModule: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setInspectedItem({ type: item.category, payload: item.payload })}
-                    className="p-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors cursor-pointer border border-slate-700"
+                    className="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 transition-colors cursor-pointer border border-[#E2E8F0]"
                     title="Inspect complete payload"
                   >
                     <Eye className="w-4 h-4" />
@@ -424,35 +424,35 @@ export const GlobalRecordSearchModule: React.FC = () => {
 
       {/* JSON / Entity Inspection Modal */}
       {inspectedItem && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md animate-in fade-in duration-200">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl w-full max-w-3xl max-h-[85vh] flex flex-col overflow-hidden text-slate-100">
-            <div className="px-6 py-4 border-b border-slate-800 flex items-center justify-between bg-slate-950">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/35 backdrop-blur-md animate-in fade-in duration-200">
+          <div className="bg-white border border-[#E8ECF4] rounded-3xl shadow-2xl w-full max-w-3xl max-h-[85vh] flex flex-col overflow-hidden text-slate-900">
+            <div className="px-6 py-4 border-b border-[#E8ECF4] flex items-center justify-between bg-[#F8FAFC]">
               <div className="flex items-center gap-2">
-                <span className="text-xs font-mono font-bold text-indigo-400 uppercase">
+                <span className="text-xs font-mono font-bold text-indigo-600 uppercase">
                   {inspectedItem.type} Details
                 </span>
-                <span className="text-sm font-bold text-white">Record Payload Inspector</span>
+                <span className="text-sm font-bold text-slate-900">Record Payload Inspector</span>
               </div>
               <button
                 type="button"
                 onClick={() => setInspectedItem(null)}
-                className="text-slate-400 hover:text-white"
+                className="text-slate-500 hover:text-slate-900"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <div className="p-6 overflow-y-auto flex-1 font-mono text-xs">
-              <pre className="bg-slate-950 border border-slate-800 rounded-2xl p-4 text-emerald-300 overflow-x-auto">
+              <pre className="bg-[#F8FAFC] border border-[#E8ECF4] rounded-2xl p-4 text-emerald-700 overflow-x-auto">
                 {JSON.stringify(inspectedItem.payload, null, 2)}
               </pre>
             </div>
 
-            <div className="px-6 py-3 border-t border-slate-800 bg-slate-950 flex justify-end">
+            <div className="px-6 py-3 border-t border-[#E8ECF4] bg-[#F8FAFC] flex justify-end">
               <button
                 type="button"
                 onClick={() => setInspectedItem(null)}
-                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold"
+                className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold"
               >
                 Close Inspector
               </button>

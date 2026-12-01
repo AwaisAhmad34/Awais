@@ -432,7 +432,7 @@ export const BudgetVarianceWidget: React.FC<{
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6 mb-8 print:hidden">
       <div className="bg-white rounded-2xl border border-slate-300 shadow-xs overflow-hidden">
         {/* Top Widget Header */}
-        <div className="bg-slate-900 text-white px-6 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div className="bg-white text-slate-900 border-b border-[#E8ECF4] px-6 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div className="space-y-0.5">
             <div className="flex items-center gap-2 text-[11px] font-mono text-emerald-400">
               <Layers className="w-3.5 h-3.5 shrink-0" />
@@ -443,14 +443,14 @@ export const BudgetVarianceWidget: React.FC<{
             <h2 className="text-base sm:text-lg font-black tracking-tight">
               Departmental Budget vs. Actual Expense Variance Analysis
             </h2>
-            <p className="text-xs text-slate-300">
+            <p className="text-xs text-slate-600">
               Real-time comparison of posted ledger expenses (`500-1` to `500-9` / IDs `5001`–`5065`) against institutional department budgets
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             {/* Period Horizon Selector */}
-            <div className="flex items-center bg-slate-800 p-1 rounded-xl border border-slate-700">
+            <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-[#E2E8F0]">
               {(['annual', 'quarterly', 'monthly'] as const).map((h) => (
                 <button
                   key={h}
@@ -459,7 +459,7 @@ export const BudgetVarianceWidget: React.FC<{
                   className={`px-2.5 py-1 rounded-lg text-xs font-bold capitalize transition-colors cursor-pointer ${
                     horizon === h
                       ? 'bg-blue-600 text-white'
-                      : 'text-slate-300 hover:text-white'
+                      : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
                   {h}
@@ -472,7 +472,7 @@ export const BudgetVarianceWidget: React.FC<{
               value={selectedCampusId}
               onChange={(e) => setSelectedCampusId(e.target.value)}
               disabled={!isSuperAdmin}
-              className="px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-white cursor-pointer disabled:opacity-60"
+              className="px-3 py-1.5 rounded-xl bg-slate-100 border border-[#E2E8F0] text-xs font-bold text-slate-800 cursor-pointer disabled:opacity-60"
             >
               <option value="all">All Campuses (Consolidated)</option>
               {(campuses || []).map((c: any) => (
@@ -488,7 +488,7 @@ export const BudgetVarianceWidget: React.FC<{
               className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
                 isEditingBudgets
                   ? 'bg-amber-500 text-slate-950'
-                  : 'bg-white/10 hover:bg-white/20 text-white'
+                  : 'bg-white hover:bg-[#F8FAFC] text-slate-700 border border-[#E2E8F0] shadow-2xs'
               }`}
             >
               <Sliders className="w-3.5 h-3.5" />
@@ -498,9 +498,9 @@ export const BudgetVarianceWidget: React.FC<{
             <button
               type="button"
               onClick={handleExportCsv}
-              className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="px-3 py-1.5 rounded-xl bg-white hover:bg-[#F8FAFC] text-slate-700 border border-[#E2E8F0] shadow-2xs text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
             >
-              <Download className="w-3.5 h-3.5 text-emerald-300" />
+              <Download className="w-3.5 h-3.5 text-emerald-600" />
               <span>Export CSV</span>
             </button>
           </div>
@@ -568,7 +568,7 @@ export const BudgetVarianceWidget: React.FC<{
                 onClick={() => setStatusFilter('ALL')}
                 className={`px-2 py-1 rounded text-[11px] font-bold cursor-pointer ${
                   statusFilter === 'ALL'
-                    ? 'bg-slate-900 text-white'
+                    ? 'bg-white text-slate-900 border-b border-[#E8ECF4]'
                     : 'bg-white border border-slate-300 text-slate-700'
                 }`}
               >

@@ -371,11 +371,11 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="express-voucher-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/80 backdrop-blur-xs animate-in fade-in duration-150 voucher-print-modal-backdrop"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-900/35 backdrop-blur-xs animate-in fade-in duration-150 voucher-print-modal-backdrop"
     >
       <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden text-slate-800 voucher-print-modal-card">
         {/* Header */}
-        <div className="px-5 py-3.5 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white flex items-center justify-between border-b border-indigo-900 print:hidden">
+        <div className="px-5 py-3.5 bg-gradient-to-r from-violet-50/90 via-white to-sky-50/80 text-slate-900 flex items-center justify-between border-b border-indigo-200 print:hidden">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center font-black shadow-xs">
               <Zap className="w-4 h-4 fill-current" />
@@ -383,11 +383,11 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
             <div>
               <h2 id="express-voucher-title" className="text-sm sm:text-base font-black flex items-center gap-2">
                 <span>Express Voucher Entry</span>
-                <span className="text-[10px] bg-indigo-800/80 text-indigo-200 px-2 py-0.5 rounded-full font-mono font-bold">
+                <span className="text-[10px] bg-indigo-100 text-indigo-700 border border-indigo-200 px-2 py-0.5 rounded-full font-mono font-bold">
                   Overlay Mode
                 </span>
               </h2>
-              <p className="text-[11px] text-slate-300">
+              <p className="text-[11px] text-slate-600">
                 Rapid double-entry posting without page reload • Auto-saved to global Firestore
               </p>
             </div>
@@ -396,7 +396,7 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg bg-slate-800/80 hover:bg-rose-900/80 text-slate-300 hover:text-white transition-colors cursor-pointer"
+            className="p-1.5 rounded-lg bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-slate-900 transition-colors cursor-pointer"
             aria-label="Close express voucher overlay"
           >
             <X className="w-4 h-4" />
@@ -448,7 +448,7 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
                 <button
                   type="button"
                   onClick={handlePrintCreatedVoucher}
-                  className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
+                  className="px-4 py-2 rounded-xl aurora-sidebar-active hover:brightness-105 text-white font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
                 >
                   <Printer className="w-3.5 h-3.5" />
                   <span>Print Official Voucher</span>
@@ -457,7 +457,7 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
                 <button
                   type="button"
                   onClick={handleResetForAnother}
-                  className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-900 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Create Another Voucher</span>
@@ -534,13 +534,13 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
                         className={`py-1.5 rounded-lg font-mono font-black text-xs transition-all cursor-pointer border ${
                           isSelected
                             ? t === 'CPV'
-                              ? 'bg-rose-600 text-white border-rose-700 shadow-xs'
+                              ? 'bg-rose-600 text-white border-rose-300 shadow-xs'
                               : t === 'CRV'
                               ? 'bg-teal-600 text-white border-teal-700 shadow-xs'
                               : t === 'BPV'
                               ? 'bg-blue-600 text-white border-blue-700 shadow-xs'
                               : t === 'BRV'
-                              ? 'bg-emerald-600 text-white border-emerald-700 shadow-xs'
+                              ? 'bg-emerald-600 text-white border-emerald-300 shadow-xs'
                               : 'bg-purple-600 text-white border-purple-700 shadow-xs'
                             : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-300 font-semibold'
                         }`}
@@ -609,7 +609,7 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
                   Voucher Date:
                 </label>
                 <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5">
-                  <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                  <Calendar className="w-3.5 h-3.5 text-slate-500" />
                   <input
                     type="date"
                     value={date}
@@ -769,8 +769,8 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
                   disabled={isSubmitting || !isBalanced}
                   className={`px-5 py-2 rounded-xl text-xs font-black flex items-center gap-2 transition-all cursor-pointer shadow-sm ${
                     isBalanced && !isSubmitting
-                      ? 'bg-gradient-to-r from-emerald-600 via-teal-600 to-indigo-600 hover:opacity-95 text-white shadow-emerald-500/20'
-                      : 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                      ? 'bg-gradient-to-r from-emerald-600 via-teal-600 to-indigo-600 hover:opacity-95 text-slate-900 shadow-emerald-500/20'
+                      : 'bg-slate-200 text-slate-500 cursor-not-allowed'
                   }`}
                 >
                   <Zap className="w-3.5 h-3.5 fill-current" />

@@ -1922,12 +1922,12 @@ export const PlatformSiteAdminHub: React.FC<{
 
   if (!isSuperAdminAccountOnly) {
     return (
-      <div className="bg-slate-900 border border-rose-800/60 rounded-3xl p-8 text-center text-slate-200 max-w-lg mx-auto my-12 shadow-2xl">
-        <div className="w-14 h-14 rounded-2xl bg-rose-950/80 border border-rose-700/60 text-rose-400 flex items-center justify-center mx-auto mb-4">
+      <div className="aurora-card border-rose-200 rounded-3xl p-8 text-center text-slate-800 max-w-lg mx-auto my-12 shadow-[0_20px_50px_-15px_rgba(79,70,229,0.12)]">
+        <div className="w-14 h-14 rounded-2xl bg-rose-50 border border-rose-300 text-rose-600 flex items-center justify-center mx-auto mb-4">
           <ShieldAlert className="w-7 h-7" />
         </div>
-        <h3 className="text-xl font-bold text-white mb-2">Access Restricted: Super Administrator Only</h3>
-        <p className="text-xs text-slate-400 leading-relaxed mb-6">
+        <h3 className="text-xl font-bold text-slate-900 mb-2">Access Restricted: Super Administrator Only</h3>
+        <p className="text-xs text-slate-500 leading-relaxed mb-6">
           {!currentUser || !verifiedSessionProfile
             ? 'An authenticated Platform Super Administrator session is required. Without login, no panel is accessible.'
             : 'The Super Admin Panel is confidential and restricted exclusively to the Super Administration account. Your current account does not have authorization to view or modify platform-wide infrastructure, client organizations, or system security settings.'}
@@ -1939,7 +1939,7 @@ export const PlatformSiteAdminHub: React.FC<{
               onClick={() => {
                 logoutAccount().catch(() => {});
               }}
-              className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
+              className="px-4 py-2 aurora-sidebar-active hover:brightness-105 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
             >
               Return to Sign In
             </button>
@@ -1948,7 +1948,7 @@ export const PlatformSiteAdminHub: React.FC<{
             <button
               type="button"
               onClick={onSwitchToCampusView}
-              className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
+              className="px-4 py-2 aurora-sidebar-active hover:brightness-105 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
             >
               Go to Campus Operational View
             </button>
@@ -1957,7 +1957,7 @@ export const PlatformSiteAdminHub: React.FC<{
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
+              className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-900 rounded-xl text-xs font-bold transition-colors cursor-pointer"
             >
               Close
             </button>
@@ -1968,27 +1968,27 @@ export const PlatformSiteAdminHub: React.FC<{
   }
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl overflow-hidden text-slate-100 w-full max-w-7xl mx-auto flex-1 min-h-0 flex flex-col transition-all">
+    <div className="bg-white border border-[#E8ECF4] rounded-3xl shadow-[0_18px_45px_-16px_rgba(79,70,229,0.12)] overflow-hidden text-slate-800 w-full max-w-7xl mx-auto flex-1 min-h-0 flex flex-col transition-all">
       {/* Platform Creator Header Bar */}
-      <div className="shrink-0 bg-gradient-to-r from-slate-950 via-indigo-950 to-slate-950 px-6 py-3.5 border-b border-slate-800 flex flex-wrap items-center justify-between gap-4">
+      <div className="shrink-0 bg-white/95 backdrop-blur-md px-6 py-3.5 border-b border-[#E8ECF4] flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-2xl bg-indigo-500/20 border border-indigo-500/40 flex items-center justify-center text-indigo-300 shadow-inner">
-            <ShieldCheck className="w-6 h-6 text-indigo-400" />
+          <div className="w-11 h-11 rounded-2xl aurora-btn-primary flex items-center justify-center text-white shrink-0">
+            <ShieldCheck className="w-6 h-6 text-slate-900" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-[10px] font-black uppercase tracking-wider bg-indigo-900/80 text-indigo-300 px-2 py-0.5 rounded border border-indigo-700 font-mono">
+              <span className="text-[10px] font-black uppercase tracking-wider bg-violet-50 text-indigo-700 px-2.5 py-0.5 rounded-md border border-violet-200 font-mono">
                 Level 1 — Original Platform Creator
               </span>
               {settings.maintenanceMode && (
-                <span className="text-[10px] font-black uppercase tracking-wider bg-rose-950 text-rose-300 px-2 py-0.5 rounded border border-rose-700 animate-pulse">
+                <span className="text-[10px] font-black uppercase tracking-wider bg-rose-50 text-rose-700 px-2 py-0.5 rounded border border-rose-200">
                   Maintenance Mode Active
                 </span>
               )}
             </div>
-            <h2 className="text-lg font-black text-white tracking-tight mt-0.5 flex items-center gap-2">
+            <h2 className="text-lg font-black text-slate-900 tracking-tight mt-0.5 flex items-center gap-2">
               <span>{settings.platformName || 'Accord Ledger'} — Multi-Campus Management Hub</span>
-              <span className="text-xs font-mono text-slate-400 font-normal">
+              <span className="text-xs font-mono text-slate-500 font-normal">
                 ({settings.systemVersion})
               </span>
             </h2>
@@ -2002,7 +2002,7 @@ export const PlatformSiteAdminHub: React.FC<{
             className={`px-3 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer ${
               settings.maintenanceMode
                 ? 'bg-rose-600 hover:bg-rose-500 text-white shadow-sm'
-                : 'bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700'
+                : 'bg-slate-100 hover:bg-slate-200 text-slate-600 border border-[#E2E8F0]'
             }`}
             title="Toggle system maintenance lock (restricts logins to Platform Creator)"
           >
@@ -2013,17 +2013,17 @@ export const PlatformSiteAdminHub: React.FC<{
           <button
             type="button"
             onClick={() => setShowDeploymentModal(true)}
-            className="px-3 py-1.5 rounded-xl bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-600/70 text-emerald-300 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer shadow-sm"
+            className="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-600/70 text-emerald-700 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer shadow-sm"
             title="Inspect production deployment readiness checklist and live stack diagnostics"
           >
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
             <span>Deployment Ready ✓</span>
           </button>
 
           <button
             type="button"
             onClick={handleCreateDisasterRecoverySnapshot}
-            className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer shadow-sm"
+            className="px-3 py-1.5 rounded-xl aurora-sidebar-active hover:brightness-105 text-white font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer shadow-sm"
             title="Create live disaster recovery snapshot"
           >
             <CloudUpload className="w-3.5 h-3.5" />
@@ -2034,10 +2034,10 @@ export const PlatformSiteAdminHub: React.FC<{
             <button
               type="button"
               onClick={onSwitchToCampusView}
-              className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer border border-slate-700"
+              className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer border border-[#E2E8F0]"
               title="Open Campus Operational Ledger & Vouchers"
             >
-              <Building2 className="w-3.5 h-3.5 text-indigo-400" />
+              <Building2 className="w-3.5 h-3.5 text-indigo-600" />
               <span>Campus Ledger View</span>
             </button>
           )}
@@ -2046,7 +2046,7 @@ export const PlatformSiteAdminHub: React.FC<{
             <button
               type="button"
               onClick={logout}
-              className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-rose-950 text-slate-300 hover:text-rose-300 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer border border-slate-700 hover:border-rose-800"
+              className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-700 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer border border-[#E2E8F0] hover:border-rose-200"
               title="Sign out of Platform Control Panel"
             >
               <LogOut className="w-3.5 h-3.5" />
@@ -2058,7 +2058,7 @@ export const PlatformSiteAdminHub: React.FC<{
             <button
               type="button"
               onClick={onClose}
-              className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors cursor-pointer"
+              className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 transition-colors cursor-pointer"
               title="Close Platform Site Admin Hub"
             >
               <X className="w-4 h-4" />
@@ -2068,10 +2068,10 @@ export const PlatformSiteAdminHub: React.FC<{
       </div>
 
       {/* Site Owner Relevant Campus & Consolidated Campus Selector Bar */}
-      <div className="shrink-0 bg-slate-950/90 px-6 py-2.5 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
+      <div className="shrink-0 bg-[#F8FAFC] px-6 py-2.5 border-b border-[#E8ECF4] flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="flex items-center gap-1.5 text-xs font-bold text-indigo-300">
-            <Building2 className="w-4 h-4 text-indigo-400" />
+          <div className="flex items-center gap-1.5 text-xs font-bold text-indigo-700">
+            <Building2 className="w-4 h-4 text-indigo-600" />
             <span>Active Campus Scope:</span>
           </div>
 
@@ -2081,7 +2081,7 @@ export const PlatformSiteAdminHub: React.FC<{
             className={`px-3 py-1 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
               isConsolidatedCampusView
                 ? 'bg-indigo-600 border-indigo-500 text-white shadow-xs'
-                : 'bg-slate-900 border-slate-700 text-slate-300 hover:text-white'
+                : 'bg-white border-[#E2E8F0] text-slate-600 hover:text-slate-900'
             }`}
           >
             Consolidated (All Campuses)
@@ -2091,7 +2091,7 @@ export const PlatformSiteAdminHub: React.FC<{
             aria-label="Site Owner Campus Scope Selector"
             value={currentCampusId || 'all'}
             onChange={(e) => setCurrentCampusId(e.target.value)}
-            className="bg-slate-900 border border-slate-700 hover:border-indigo-500 rounded-xl px-3 py-1.5 text-xs font-bold text-white outline-hidden focus:border-indigo-500 cursor-pointer min-w-[240px]"
+            className="bg-white border border-[#E2E8F0] hover:border-indigo-500 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-900 outline-hidden focus:border-indigo-500 cursor-pointer min-w-[240px]"
           >
             <option value="all">
               Consolidated — All Registered Campuses ({campuses.length})
@@ -2105,25 +2105,25 @@ export const PlatformSiteAdminHub: React.FC<{
         </div>
 
         <div className="flex items-center gap-3 text-[11px] font-mono">
-          <span className="text-slate-400">
+          <span className="text-slate-500">
             Scope:{' '}
-            <strong className="text-emerald-400">
+            <strong className="text-emerald-600">
               {isConsolidatedCampusView
                 ? `Consolidated (${campuses.length} Campuses)`
                 : `${currentCampus?.name || currentCampusId} (${currentCampus?.code || 'Branch'})`}
             </strong>
           </span>
           <span className="text-slate-600">|</span>
-          <span className="text-slate-400">
-            Vouchers: <strong className="text-white">{scopedTransactions.length}</strong>
+          <span className="text-slate-500">
+            Vouchers: <strong className="text-slate-900">{scopedTransactions.length}</strong>
           </span>
           <button
             type="button"
             onClick={() => setActiveSection('16_voucher_mgmt')}
-            className="px-2.5 py-1 rounded-lg bg-rose-950/70 hover:bg-rose-900/90 border border-rose-700/70 text-rose-200 font-bold text-[11px] flex items-center gap-1 cursor-pointer transition-colors"
+            className="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-50 border border-rose-300 text-rose-800 font-bold text-[11px] flex items-center gap-1 cursor-pointer transition-colors"
             title="Jump to Voucher Management & Voucher Entry Deletion"
           >
-            <Trash2 className="w-3 h-3 text-rose-400" />
+            <Trash2 className="w-3 h-3 text-rose-600" />
             <span>Voucher Deletion &amp; Audit</span>
           </button>
         </div>
@@ -2134,19 +2134,19 @@ export const PlatformSiteAdminHub: React.FC<{
         <div
           className={`shrink-0 px-6 py-2.5 text-xs font-semibold flex items-center justify-between border-b animate-in fade-in duration-200 ${
             feedbackNotice.type === 'success'
-              ? 'bg-emerald-950/80 border-emerald-800 text-emerald-200'
+              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
               : feedbackNotice.type === 'error'
-              ? 'bg-rose-950/80 border-rose-800 text-rose-200'
-              : 'bg-indigo-950/80 border-indigo-800 text-indigo-200'
+              ? 'bg-rose-50 border-rose-200 text-rose-800'
+              : 'bg-indigo-50 border-indigo-200 text-indigo-800'
           }`}
         >
           <span className="flex items-center gap-2">
             {feedbackNotice.type === 'success' ? (
-              <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
             ) : feedbackNotice.type === 'error' ? (
-              <AlertTriangle className="w-4 h-4 text-rose-400" />
+              <AlertTriangle className="w-4 h-4 text-rose-600" />
             ) : (
-              <HelpCircle className="w-4 h-4 text-indigo-400" />
+              <HelpCircle className="w-4 h-4 text-indigo-600" />
             )}
             <span>{feedbackNotice.message}</span>
           </span>
@@ -2154,7 +2154,7 @@ export const PlatformSiteAdminHub: React.FC<{
             type="button"
             onClick={() => setFeedbackNotice(null)}
             aria-label="Dismiss notice"
-            className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
+            className="p-1 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
           >
             <X className="w-3.5 h-3.5" />
           </button>
@@ -2164,12 +2164,12 @@ export const PlatformSiteAdminHub: React.FC<{
       {/* Main 2-Column Split: Navigation Sidebar + Active Module Workspace */}
       <div className="flex-1 min-h-0 flex flex-col md:flex-row overflow-hidden">
         {/* Left Navigation Sequence (Sections 01 to 12) */}
-        <aside className={`bg-slate-950/90 border-b md:border-b-0 md:border-r border-slate-800/80 flex flex-col min-h-0 max-h-64 md:max-h-none shrink-0 transition-all duration-200 ${isSidebarMinimized ? 'w-full md:w-16' : 'w-full md:w-64'}`}>
-          <div className="shrink-0 p-3 border-b border-slate-800 text-[11px] font-bold text-slate-400 uppercase tracking-wider flex items-center justify-between gap-1">
+        <aside className={`bg-white border-b md:border-b-0 md:border-r border-[#E8ECF4] flex flex-col min-h-0 max-h-64 md:max-h-none shrink-0 transition-all duration-200 ${isSidebarMinimized ? 'w-full md:w-16' : 'w-full md:w-64'}`}>
+          <div className="shrink-0 p-3 border-b border-[#E8ECF4] text-[11px] font-bold text-slate-500 uppercase tracking-wider flex items-center justify-between gap-1">
             {!isSidebarMinimized && (
               <>
                 <span className="truncate">Platform Controls</span>
-                <span className="text-[10px] font-mono font-bold text-indigo-400 bg-indigo-950 px-1.5 py-0.5 rounded border border-indigo-800 shrink-0">
+                <span className="text-[10px] font-mono font-bold text-indigo-600 bg-indigo-50 px-1.5 py-0.5 rounded border border-indigo-200 shrink-0">
                   25 Modules
                 </span>
               </>
@@ -2177,25 +2177,25 @@ export const PlatformSiteAdminHub: React.FC<{
             <button
               type="button"
               onClick={() => setIsSidebarMinimized(!isSidebarMinimized)}
-              className="p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white border border-slate-800 transition-colors cursor-pointer ml-auto"
+              className="p-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-500 hover:text-slate-900 border border-[#E8ECF4] transition-colors cursor-pointer ml-auto"
               title={isSidebarMinimized ? 'Expand sidebar' : 'Minimize sidebar'}
               aria-label={isSidebarMinimized ? 'Expand sidebar' : 'Minimize sidebar'}
             >
-              {isSidebarMinimized ? <ChevronRight className="w-4 h-4 text-indigo-400" /> : <ChevronLeft className="w-4 h-4" />}
+              {isSidebarMinimized ? <ChevronRight className="w-4 h-4 text-indigo-600" /> : <ChevronLeft className="w-4 h-4" />}
             </button>
           </div>
 
           {/* Module Filter Input (when expanded) */}
           {!isSidebarMinimized && (
-            <div className="shrink-0 p-2 border-b border-slate-800">
+            <div className="shrink-0 p-2 border-b border-[#E8ECF4]">
               <div className="relative">
-                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Search className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
                   value={sidebarSearch}
                   onChange={(e) => setSidebarSearch(e.target.value)}
                   placeholder="Search modules..."
-                  className="w-full pl-8 pr-2.5 py-1.5 bg-slate-900 border border-slate-800 rounded-lg text-xs text-white placeholder-slate-500 outline-hidden focus:border-indigo-500"
+                  className="w-full pl-8 pr-2.5 py-1.5 bg-white border border-[#E8ECF4] rounded-lg text-xs text-slate-900 placeholder-slate-500 outline-hidden focus:border-indigo-500"
                 />
               </div>
             </div>
@@ -2245,11 +2245,11 @@ export const PlatformSiteAdminHub: React.FC<{
                           title={`${item.number}. ${item.label} (${item.category})`}
                           className={`w-full py-2 rounded-xl text-xs font-semibold flex flex-col items-center justify-center transition-all cursor-pointer ${
                             isActive
-                              ? 'bg-indigo-600 text-white font-bold shadow-md shadow-indigo-600/30'
-                              : 'text-slate-400 hover:bg-slate-800/60 hover:text-white'
+                              ? 'aurora-sidebar-active text-white font-semibold'
+                              : 'text-slate-600 hover:bg-violet-50/80 hover:text-indigo-700'
                           }`}
                         >
-                          <IconComp className={`w-4 h-4 ${isActive ? 'text-white' : 'text-indigo-400'}`} />
+                          <IconComp className={`w-4 h-4 ${isActive ? 'text-slate-900' : 'text-indigo-600'}`} />
                           <span className="font-mono text-[9px] mt-0.5">{item.number}</span>
                         </button>
                       );
@@ -2262,15 +2262,15 @@ export const PlatformSiteAdminHub: React.FC<{
                         onClick={() => setActiveSection(item.id)}
                         className={`w-full text-left px-2.5 py-2 rounded-xl text-xs font-semibold flex items-center justify-between transition-all cursor-pointer ${
                           isActive
-                            ? 'bg-indigo-600 text-white font-bold shadow-md shadow-indigo-600/30'
-                            : 'text-slate-300 hover:bg-slate-800/60 hover:text-white'
+                            ? 'aurora-sidebar-active text-white font-semibold'
+                            : 'text-slate-600 hover:bg-violet-50/80 hover:text-indigo-700'
                         }`}
                       >
                         <div className="flex items-center gap-2 min-w-0">
-                          <span className={`font-mono text-[10px] w-4 text-center shrink-0 ${isActive ? 'text-indigo-200' : 'text-slate-500'}`}>
+                          <span className={`font-mono text-[10px] w-4 text-center shrink-0 ${isActive ? 'text-indigo-800' : 'text-slate-500'}`}>
                             {item.number}
                           </span>
-                          <IconComp className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-white' : 'text-indigo-400'}`} />
+                          <IconComp className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-slate-900' : 'text-indigo-600'}`} />
                           <span className="truncate text-[11px]">{item.label}</span>
                         </div>
 
@@ -2278,10 +2278,10 @@ export const PlatformSiteAdminHub: React.FC<{
                           <span
                             className={`text-[9px] px-1.5 py-0.2 rounded-full font-mono font-bold shrink-0 ml-1 ${
                               isActive
-                                ? 'bg-indigo-800 text-white'
+                                ? 'bg-white/20 text-slate-900'
                                 : String(item.badge).includes('Alert')
-                                ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
-                                : 'bg-slate-800 text-slate-400'
+                                ? 'bg-rose-50 text-rose-700 border border-rose-200'
+                                : 'bg-slate-100 text-slate-500'
                             }`}
                           >
                             {item.badge}
@@ -2297,12 +2297,12 @@ export const PlatformSiteAdminHub: React.FC<{
 
 
           {/* Creator Credentials & Info Pill */}
-          <div className="shrink-0 p-3 border-t border-slate-800 bg-slate-950 text-[11px] text-slate-400 space-y-1">
+          <div className="shrink-0 p-3 border-t border-[#E8ECF4] bg-[#F8FAFC] text-[11px] text-slate-500 space-y-1">
             <div className="flex items-center justify-between font-mono text-[10px]">
               <span className="text-slate-500">Platform Creator:</span>
-              <span className="text-emerald-400 font-bold">Authenticated ✓</span>
+              <span className="text-emerald-600 font-bold">Authenticated ✓</span>
             </div>
-            <div className="text-white font-bold truncate">
+            <div className="text-slate-900 font-bold truncate">
               {currentUser?.name || 'Platform Creator'}
             </div>
             <div className="text-slate-500 text-[10px]">
@@ -2312,18 +2312,18 @@ export const PlatformSiteAdminHub: React.FC<{
         </aside>
 
         {/* Right Workspace Module Content */}
-        <main className="flex-1 min-h-0 p-5 sm:p-6 overflow-y-auto no-scrollbar bg-slate-900/60">
+        <main className="flex-1 min-h-0 p-5 sm:p-6 overflow-y-auto no-scrollbar bg-[#F8F9FC]">
           {/* ================================================================ */}
           {/* 01: GLOBAL DASHBOARD                                             */}
           {/* ================================================================ */}
           {activeSection === '01_dashboard' && (
             <div className="space-y-6">
               <div>
-                <h3 className="text-base font-black text-white tracking-tight flex items-center gap-2">
-                  <LayoutGrid className="w-5 h-5 text-indigo-400" />
+                <h3 className="text-base font-black text-slate-900 tracking-tight flex items-center gap-2">
+                  <LayoutGrid className="w-5 h-5 text-indigo-600" />
                   <span>Platform Command Center & Real-Time Telemetry</span>
                 </h3>
-                <p className="text-xs text-slate-400 mt-0.5">
+                <p className="text-xs text-slate-500 mt-0.5">
                   Multi-client oversight: School organizations, campus branches, transaction volumes, and system risk monitors.
                 </p>
               </div>
@@ -2333,63 +2333,63 @@ export const PlatformSiteAdminHub: React.FC<{
 
               {/* KPI Metrics Grid */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="bg-slate-950/80 border border-slate-800 rounded-2xl p-4 space-y-1 shadow-xs">
-                  <div className="flex items-center justify-between text-xs font-bold text-slate-400 uppercase">
+                <div className="aurora-kpi-card aurora-kpi-violet p-4 space-y-1">
+                  <div className="flex items-center justify-between text-xs font-bold text-slate-500 uppercase">
                     <span>School Clients</span>
-                    <Building2 className="w-4 h-4 text-indigo-400" />
+                    <Building2 className="w-4 h-4 text-indigo-600" />
                   </div>
-                  <div className="text-2xl font-black text-white font-mono">
+                  <div className="text-2xl font-black text-slate-900 font-mono">
                     {dashboardStats.totalClients}{' '}
-                    <span className="text-xs text-emerald-400 font-normal">
+                    <span className="text-xs text-emerald-600 font-normal">
                       ({dashboardStats.activeClients} Active)
                     </span>
                   </div>
-                  <div className="text-[11px] text-slate-500 pt-1 border-t border-slate-800/80">
+                  <div className="text-[11px] text-slate-500 pt-1 border-t border-[#E8ECF4]">
                     Aplus Network, Beacon Crest & Partner Orgs
                   </div>
                 </div>
 
-                <div className="bg-slate-950/80 border border-slate-800 rounded-2xl p-4 space-y-1 shadow-xs">
-                  <div className="flex items-center justify-between text-xs font-bold text-slate-400 uppercase">
+                <div className="aurora-kpi-card aurora-kpi-emerald p-4 space-y-1">
+                  <div className="flex items-center justify-between text-xs font-bold text-slate-500 uppercase">
                     <span>Campus Branches</span>
-                    <FolderTree className="w-4 h-4 text-emerald-400" />
+                    <FolderTree className="w-4 h-4 text-emerald-600" />
                   </div>
-                  <div className="text-2xl font-black text-white font-mono">
+                  <div className="text-2xl font-black text-slate-900 font-mono">
                     {dashboardStats.totalCampuses}{' '}
-                    <span className="text-xs text-slate-400 font-normal">
+                    <span className="text-xs text-slate-500 font-normal">
                       ({dashboardStats.mainCampuses} Main / {dashboardStats.subCampuses} Sub)
                     </span>
                   </div>
-                  <div className="text-[11px] text-slate-500 pt-1 border-t border-slate-800/80">
+                  <div className="text-[11px] text-slate-500 pt-1 border-t border-[#E8ECF4]">
                     Parent-Child Hierarchical Segregation
                   </div>
                 </div>
 
-                <div className="bg-slate-950/80 border border-slate-800 rounded-2xl p-4 space-y-1 shadow-xs">
-                  <div className="flex items-center justify-between text-xs font-bold text-slate-400 uppercase">
+                <div className="aurora-kpi-card aurora-kpi-amber p-4 space-y-1">
+                  <div className="flex items-center justify-between text-xs font-bold text-slate-500 uppercase">
                     <span>Ledger Transactions</span>
-                    <FileCheck2 className="w-4 h-4 text-purple-400" />
+                    <FileCheck2 className="w-4 h-4 text-purple-600" />
                   </div>
-                  <div className="text-2xl font-black text-white font-mono">
+                  <div className="text-2xl font-black text-slate-900 font-mono">
                     {dashboardStats.totalTx}{' '}
-                    <span className="text-xs text-amber-400 font-normal">
+                    <span className="text-xs text-amber-600 font-normal">
                       ({dashboardStats.pendingTx} Pending)
                     </span>
                   </div>
-                  <div className="text-[11px] text-slate-500 pt-1 border-t border-slate-800/80">
+                  <div className="text-[11px] text-slate-500 pt-1 border-t border-[#E8ECF4]">
                     Total Volume: PKR {(dashboardStats.totalVolume / 1000).toFixed(0)}k
                   </div>
                 </div>
 
-                <div className="bg-slate-950/80 border border-slate-800 rounded-2xl p-4 space-y-1 shadow-xs">
-                  <div className="flex items-center justify-between text-xs font-bold text-slate-400 uppercase">
+                <div className="aurora-kpi-card aurora-kpi-rose p-4 space-y-1">
+                  <div className="flex items-center justify-between text-xs font-bold text-slate-500 uppercase">
                     <span>Security & Health</span>
-                    <Activity className="w-4 h-4 text-teal-400" />
+                    <Activity className="w-4 h-4 text-teal-600" />
                   </div>
-                  <div className="text-2xl font-black text-emerald-400 font-mono">
+                  <div className="text-2xl font-black text-emerald-600 font-mono">
                     Operational
                   </div>
-                  <div className="text-[11px] text-slate-500 pt-1 border-t border-slate-800/80">
+                  <div className="text-[11px] text-slate-500 pt-1 border-t border-[#E8ECF4]">
                     Firestore Live Sync • Zero Fatal Errors
                   </div>
                 </div>
@@ -2401,64 +2401,64 @@ export const PlatformSiteAdminHub: React.FC<{
               />
 
               {/* Hierarchy Architecture Diagram Box */}
-              <div className="bg-slate-950/60 border border-indigo-900/60 rounded-2xl p-5 space-y-3">
+              <div className="bg-white border border-indigo-200 rounded-2xl p-5 space-y-3">
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-sm font-bold text-white">
-                    <ShieldCheck className="w-4 h-4 text-indigo-400" />
+                  <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
+                    <ShieldCheck className="w-4 h-4 text-indigo-600" />
                     <span>5-Tier Site Administration Access Architecture</span>
                   </div>
-                  <span className="text-xs text-indigo-300 font-mono">
+                  <span className="text-xs text-indigo-700 font-mono">
                     ISO 27001 Access Control Matrix
                   </span>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-5 gap-2.5 text-xs">
-                  <div className="bg-slate-900 p-3 rounded-xl border border-indigo-800/80 space-y-1">
-                    <span className="text-[10px] font-mono text-indigo-400 font-bold block">
+                  <div className="bg-white p-3 rounded-xl border border-indigo-200 space-y-1">
+                    <span className="text-[10px] font-mono text-indigo-600 font-bold block">
                       LEVEL 1 (Creator)
                     </span>
-                    <strong className="text-white block">Platform Site Admin</strong>
-                    <p className="text-[11px] text-slate-400">
+                    <strong className="text-slate-900 block">Platform Site Admin</strong>
+                    <p className="text-[11px] text-slate-500">
                       Original platform creator / owner. Full centralized control across all school clients, databases, and global settings.
                     </p>
                   </div>
 
-                  <div className="bg-slate-900 p-3 rounded-xl border border-slate-800 space-y-1">
-                    <span className="text-[10px] font-mono text-purple-400 font-bold block">
+                  <div className="bg-white p-3 rounded-xl border border-[#E8ECF4] space-y-1">
+                    <span className="text-[10px] font-mono text-purple-600 font-bold block">
                       LEVEL 2 (Client Owner)
                     </span>
-                    <strong className="text-white block">School Client Admin</strong>
-                    <p className="text-[11px] text-slate-400">
+                    <strong className="text-slate-900 block">School Client Admin</strong>
+                    <p className="text-[11px] text-slate-500">
                       Owns organization & authorized campuses. Controls institutional budgeting and client-wide users.
                     </p>
                   </div>
 
-                  <div className="bg-slate-900 p-3 rounded-xl border border-slate-800 space-y-1">
-                    <span className="text-[10px] font-mono text-emerald-400 font-bold block">
+                  <div className="bg-white p-3 rounded-xl border border-[#E8ECF4] space-y-1">
+                    <span className="text-[10px] font-mono text-emerald-600 font-bold block">
                       LEVEL 3 (Main Branch)
                     </span>
-                    <strong className="text-white block">Main Campus Admin</strong>
-                    <p className="text-[11px] text-slate-400">
+                    <strong className="text-slate-900 block">Main Campus Admin</strong>
+                    <p className="text-[11px] text-slate-500">
                       Oversees primary campus & delegated sub-campuses. Authorizes major vouchers and float replenishments.
                     </p>
                   </div>
 
-                  <div className="bg-slate-900 p-3 rounded-xl border border-slate-800 space-y-1">
-                    <span className="text-[10px] font-mono text-sky-400 font-bold block">
+                  <div className="bg-white p-3 rounded-xl border border-[#E8ECF4] space-y-1">
+                    <span className="text-[10px] font-mono text-sky-600 font-bold block">
                       LEVEL 4 (Sub Branch)
                     </span>
-                    <strong className="text-white block">Sub-Campus Admin</strong>
-                    <p className="text-[11px] text-slate-400">
+                    <strong className="text-slate-900 block">Sub-Campus Admin</strong>
+                    <p className="text-[11px] text-slate-500">
                       Confined strictly to own sub-campus transactions, daily vouchers, and imprest petty cash drawer.
                     </p>
                   </div>
 
-                  <div className="bg-slate-900 p-3 rounded-xl border border-slate-800 space-y-1">
-                    <span className="text-[10px] font-mono text-amber-400 font-bold block">
+                  <div className="bg-white p-3 rounded-xl border border-[#E8ECF4] space-y-1">
+                    <span className="text-[10px] font-mono text-amber-600 font-bold block">
                       LEVEL 5 (Staff)
                     </span>
-                    <strong className="text-white block">Departmental Staff</strong>
-                    <p className="text-[11px] text-slate-400">
+                    <strong className="text-slate-900 block">Departmental Staff</strong>
+                    <p className="text-[11px] text-slate-500">
                       Accountants, cashiers, fee clerks, and viewers. Restricted to specific vouchers & petty cash slips.
                     </p>
                   </div>
@@ -2479,71 +2479,71 @@ export const PlatformSiteAdminHub: React.FC<{
                 <button
                   type="button"
                   onClick={() => setActiveSection('user_activity_telemetry')}
-                  className="p-3 rounded-xl bg-slate-950 border border-indigo-700/80 hover:border-indigo-500 text-left transition-colors cursor-pointer group shadow-xs"
+                  className="p-3 rounded-xl bg-[#F8FAFC] border border-indigo-300 hover:border-indigo-500 text-left transition-colors cursor-pointer group shadow-xs"
                 >
-                  <Activity className="w-4 h-4 text-indigo-400 group-hover:scale-110 transition-transform mb-1.5" />
-                  <div className="font-bold text-white">Login Telemetry</div>
-                  <div className="text-[10px] text-slate-400">Campus & role frequency</div>
+                  <Activity className="w-4 h-4 text-indigo-600 group-hover:scale-110 transition-transform mb-1.5" />
+                  <div className="font-bold text-slate-900">Login Telemetry</div>
+                  <div className="text-[10px] text-slate-500">Campus & role frequency</div>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setActiveSection('02_clients')}
-                  className="p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-indigo-600 text-left transition-colors cursor-pointer group"
+                  className="p-3 rounded-xl bg-[#F8FAFC] border border-[#E8ECF4] hover:border-indigo-600 text-left transition-colors cursor-pointer group"
                 >
-                  <Building2 className="w-4 h-4 text-indigo-400 group-hover:scale-110 transition-transform mb-1.5" />
-                  <div className="font-bold text-white">Client Registry</div>
-                  <div className="text-[10px] text-slate-400">School organizations</div>
+                  <Building2 className="w-4 h-4 text-indigo-600 group-hover:scale-110 transition-transform mb-1.5" />
+                  <div className="font-bold text-slate-900">Client Registry</div>
+                  <div className="text-[10px] text-slate-500">School organizations</div>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setActiveSection('03_campuses')}
-                  className="p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-emerald-600 text-left transition-colors cursor-pointer group"
+                  className="p-3 rounded-xl bg-[#F8FAFC] border border-[#E8ECF4] hover:border-emerald-600 text-left transition-colors cursor-pointer group"
                 >
-                  <FolderTree className="w-4 h-4 text-emerald-400 group-hover:scale-110 transition-transform mb-1.5" />
-                  <div className="font-bold text-white">Campus Tree</div>
-                  <div className="text-[10px] text-slate-400">Parent-child hierarchy</div>
+                  <FolderTree className="w-4 h-4 text-emerald-600 group-hover:scale-110 transition-transform mb-1.5" />
+                  <div className="font-bold text-slate-900">Campus Tree</div>
+                  <div className="text-[10px] text-slate-500">Parent-child hierarchy</div>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setActiveSection('13_recycle_bin')}
-                  className="p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-amber-500 text-left transition-colors cursor-pointer group"
+                  className="p-3 rounded-xl bg-[#F8FAFC] border border-[#E8ECF4] hover:border-amber-500 text-left transition-colors cursor-pointer group"
                 >
-                  <RotateCcw className="w-4 h-4 text-amber-400 group-hover:scale-110 transition-transform mb-1.5" />
-                  <div className="font-bold text-white">Recycle Bin</div>
-                  <div className="text-[10px] text-slate-400">Voucher & data recovery</div>
+                  <RotateCcw className="w-4 h-4 text-amber-600 group-hover:scale-110 transition-transform mb-1.5" />
+                  <div className="font-bold text-slate-900">Recycle Bin</div>
+                  <div className="text-[10px] text-slate-500">Voucher & data recovery</div>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setActiveSection('14_global_search')}
-                  className="p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-sky-500 text-left transition-colors cursor-pointer group"
+                  className="p-3 rounded-xl bg-[#F8FAFC] border border-[#E8ECF4] hover:border-sky-500 text-left transition-colors cursor-pointer group"
                 >
-                  <Search className="w-4 h-4 text-sky-400 group-hover:scale-110 transition-transform mb-1.5" />
-                  <div className="font-bold text-white">Global Search</div>
-                  <div className="text-[10px] text-slate-400">Multi-campus query</div>
+                  <Search className="w-4 h-4 text-sky-600 group-hover:scale-110 transition-transform mb-1.5" />
+                  <div className="font-bold text-slate-900">Global Search</div>
+                  <div className="text-[10px] text-slate-500">Multi-campus query</div>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setActiveSection('07_account_heads')}
-                  className="p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-purple-600 text-left transition-colors cursor-pointer group"
+                  className="p-3 rounded-xl bg-[#F8FAFC] border border-[#E8ECF4] hover:border-purple-600 text-left transition-colors cursor-pointer group"
                 >
-                  <Layers className="w-4 h-4 text-purple-400 group-hover:scale-110 transition-transform mb-1.5" />
-                  <div className="font-bold text-white">COA & Codes</div>
-                  <div className="text-[10px] text-slate-400">1001-1 child syntax</div>
+                  <Layers className="w-4 h-4 text-purple-600 group-hover:scale-110 transition-transform mb-1.5" />
+                  <div className="font-bold text-slate-900">COA & Codes</div>
+                  <div className="text-[10px] text-slate-500">1001-1 child syntax</div>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setActiveSection('10_audit_security')}
-                  className="p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-rose-600 text-left transition-colors cursor-pointer group"
+                  className="p-3 rounded-xl bg-[#F8FAFC] border border-[#E8ECF4] hover:border-rose-600 text-left transition-colors cursor-pointer group"
                 >
-                  <Activity className="w-4 h-4 text-rose-400 group-hover:scale-110 transition-transform mb-1.5" />
-                  <div className="font-bold text-white">Audit & Security</div>
-                  <div className="text-[10px] text-slate-400">Isolation & security logs</div>
+                  <Activity className="w-4 h-4 text-rose-600 group-hover:scale-110 transition-transform mb-1.5" />
+                  <div className="font-bold text-slate-900">Audit & Security</div>
+                  <div className="text-[10px] text-slate-500">Isolation & security logs</div>
                 </button>
               </div>
             </div>
@@ -2571,35 +2571,35 @@ export const PlatformSiteAdminHub: React.FC<{
             <div className="space-y-5">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                  <h3 className="text-base font-black text-white tracking-tight flex items-center gap-2">
-                    <Building2 className="w-5 h-5 text-indigo-400" />
+                  <h3 className="text-base font-black text-slate-900 tracking-tight flex items-center gap-2">
+                    <Building2 className="w-5 h-5 text-indigo-600" />
                     <span>School Clients & Organizations Registry</span>
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-indigo-950 text-indigo-300 border border-indigo-800">
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
                       {filteredClients.length} / {clients.length} Shown
                     </span>
                   </h3>
-                  <p className="text-xs text-slate-400 mt-0.5">
+                  <p className="text-xs text-slate-500 mt-0.5">
                     Central authority over all school clients, contractual quotas, authorized campuses, and global cloud status flags.
                   </p>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
                   <div className="relative">
-                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <Search className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       type="text"
                       value={clientSearchQuery}
                       onChange={(e) => setClientSearchQuery(e.target.value)}
                       placeholder="Filter by client name or code..."
                       aria-label="Filter school clients by name or code"
-                      className="pl-8 pr-7 py-1.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-500 outline-none w-52 sm:w-64 focus:border-indigo-500"
+                      className="pl-8 pr-7 py-1.5 bg-[#F8FAFC] border border-[#E8ECF4] rounded-xl text-xs text-slate-900 placeholder-slate-500 outline-none w-52 sm:w-64 focus:border-indigo-500"
                     />
                     {clientSearchQuery && (
                       <button
                         type="button"
                         onClick={() => setClientSearchQuery('')}
                         aria-label="Clear school client filter"
-                        className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white cursor-pointer"
+                        className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-900 cursor-pointer"
                       >
                         <X className="w-3.5 h-3.5" />
                       </button>
@@ -2628,7 +2628,7 @@ export const PlatformSiteAdminHub: React.FC<{
                       setClientFormMainCampusPassword(generateDynamicPassword('ADMIN'));
                       setIsClientModalOpen(true);
                     }}
-                    className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer shadow-sm shrink-0"
+                    className="px-3 py-1.5 rounded-xl aurora-sidebar-active hover:brightness-105 text-white font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer shadow-sm shrink-0"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Register New Client</span>
@@ -2637,10 +2637,10 @@ export const PlatformSiteAdminHub: React.FC<{
               </div>
 
               {/* Clients Table */}
-              <div className="border border-slate-800 rounded-2xl overflow-x-auto bg-slate-950/70">
+              <div className="border border-[#E8ECF4] rounded-2xl overflow-x-auto bg-white">
                 <table className="w-full text-left text-xs border-collapse min-w-[760px]">
                   <thead>
-                    <tr className="bg-slate-950 border-b border-slate-800 text-slate-400 font-bold uppercase tracking-wider text-[10px]">
+                    <tr className="bg-[#F8FAFC] border-b border-[#E8ECF4] text-slate-500 font-bold uppercase tracking-wider text-[10px]">
                       <th className="py-3 px-4">Client Organization</th>
                       <th className="py-3 px-4">Plan / Tier</th>
                       <th className="py-3 px-4">Authorized Quota</th>
@@ -2649,14 +2649,14 @@ export const PlatformSiteAdminHub: React.FC<{
                       <th className="py-3 px-4 text-right">Actions (Edit · Modules · Delete)</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800/80">
+                  <tbody className="divide-y divide-[#F1F5F9]">
                     {clients.length === 0 ? (
                       <tr>
-                        <td colSpan={6} className="py-12 px-4 text-center text-slate-400">
+                        <td colSpan={6} className="py-12 px-4 text-center text-slate-500">
                           <div className="flex flex-col items-center justify-center gap-2 max-w-md mx-auto">
                             <Building2 className="w-10 h-10 text-slate-600" />
-                            <span className="font-bold text-white text-sm">No Client Organizations Registered</span>
-                            <span className="text-xs text-slate-400">No school clients are currently registered in the cloud registry. Register your first organization to begin.</span>
+                            <span className="font-bold text-slate-900 text-sm">No Client Organizations Registered</span>
+                            <span className="text-xs text-slate-500">No school clients are currently registered in the cloud registry. Register your first organization to begin.</span>
                             <button
                               type="button"
                               onClick={() => {
@@ -2675,7 +2675,7 @@ export const PlatformSiteAdminHub: React.FC<{
                                 setClientFormMainCampusPassword(generateDynamicPassword('ADMIN'));
                                 setIsClientModalOpen(true);
                               }}
-                              className="mt-2 px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs cursor-pointer shadow-sm"
+                              className="mt-2 px-3.5 py-1.5 rounded-xl aurora-sidebar-active hover:brightness-105 text-white font-bold text-xs cursor-pointer shadow-sm"
                             >
                               + Register First Client Organization
                             </button>
@@ -2684,19 +2684,19 @@ export const PlatformSiteAdminHub: React.FC<{
                       </tr>
                     ) : filteredClients.length === 0 ? (
                       <tr>
-                        <td colSpan={6} className="py-10 px-4 text-center text-slate-400">
+                        <td colSpan={6} className="py-10 px-4 text-center text-slate-500">
                           <div className="flex flex-col items-center justify-center gap-2 max-w-md mx-auto">
                             <Search className="w-8 h-8 text-slate-600" />
-                            <span className="font-bold text-white text-sm">
+                            <span className="font-bold text-slate-900 text-sm">
                               No School Clients Match &ldquo;{clientSearchQuery}&rdquo;
                             </span>
-                            <span className="text-xs text-slate-400">
+                            <span className="text-xs text-slate-500">
                               Try searching by another organization name, school code, contact person, or email.
                             </span>
                             <button
                               type="button"
                               onClick={() => setClientSearchQuery('')}
-                              className="mt-1 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs cursor-pointer border border-slate-700"
+                              className="mt-1 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 font-bold text-xs cursor-pointer border border-[#E2E8F0]"
                             >
                               Clear Search Filter
                             </button>
@@ -2705,23 +2705,23 @@ export const PlatformSiteAdminHub: React.FC<{
                       </tr>
                     ) : (
                       filteredClients.map((c) => (
-                        <tr key={c.id} className="hover:bg-slate-900/60 transition-colors">
+                        <tr key={c.id} className="hover:bg-[#F8FAFC] transition-colors">
                           <td className="py-3 px-4">
                             <div className="flex items-center gap-2.5">
                               {c.logoUrl ? (
                                 <img
                                   src={c.logoUrl}
                                   alt={c.name}
-                                  className="w-7 h-7 rounded-lg object-contain bg-white p-0.5 border border-slate-700 shrink-0"
+                                  className="w-7 h-7 rounded-lg object-contain bg-white p-0.5 border border-[#E2E8F0] shrink-0"
                                 />
                               ) : (
-                                <span className="font-mono text-[10px] font-black px-1.5 py-0.5 rounded bg-indigo-950 text-indigo-300 border border-indigo-800">
+                                <span className="font-mono text-[10px] font-black px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200">
                                   {c.code}
                                 </span>
                               )}
                               <div>
-                                <div className="font-bold text-white text-xs">{c.name}</div>
-                                <div className="text-[10px] text-slate-400 font-mono">
+                                <div className="font-bold text-slate-900 text-xs">{c.name}</div>
+                                <div className="text-[10px] text-slate-500 font-mono">
                                   Code: {c.code} · {c.address || 'Pakistan'}
                                 </div>
                               </div>
@@ -2731,31 +2731,31 @@ export const PlatformSiteAdminHub: React.FC<{
                             <span
                               className={`px-2 py-0.5 rounded-full font-mono font-bold text-[10px] ${
                                 c.tier === 'Enterprise'
-                                  ? 'bg-purple-950 text-purple-300 border border-purple-800'
+                                  ? 'bg-purple-50 text-purple-700 border border-purple-200'
                                   : c.tier === 'Professional'
-                                  ? 'bg-blue-950 text-blue-300 border border-blue-800'
-                                  : 'bg-slate-800 text-slate-300'
+                                  ? 'bg-blue-50 text-blue-700 border border-blue-200'
+                                  : 'bg-slate-100 text-slate-600'
                               }`}
                             >
                               {c.tier}
                             </span>
                           </td>
-                          <td className="py-3 px-4 font-mono text-slate-300">
+                          <td className="py-3 px-4 font-mono text-slate-600">
                             <div>{c.maxCampuses} Max Campuses</div>
                             <div className="text-[10px] text-slate-500">{c.maxUsers} Users Quota</div>
                           </td>
                           <td className="py-3 px-4">
-                            <div className="text-white font-medium">{c.contactPerson}</div>
-                            <div className="text-[10px] text-slate-400 font-mono">{c.contactEmail}</div>
+                            <div className="text-slate-900 font-medium">{c.contactPerson}</div>
+                            <div className="text-[10px] text-slate-500 font-mono">{c.contactEmail}</div>
                           </td>
                           <td className="py-3 px-4">
                             <span
                               className={`px-2 py-0.5 rounded-full font-bold text-[10px] ${
                                 c.status === 'active'
-                                  ? 'bg-emerald-950 text-emerald-300 border border-emerald-800'
+                                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                                   : c.status === 'suspended'
-                                  ? 'bg-rose-950 text-rose-300 border border-rose-800'
-                                  : 'bg-amber-950 text-amber-300 border border-amber-800'
+                                  ? 'bg-rose-50 text-rose-700 border border-rose-200'
+                                  : 'bg-amber-50 text-amber-700 border border-amber-200'
                               }`}
                             >
                               {c.status.toUpperCase()}
@@ -2767,7 +2767,7 @@ export const PlatformSiteAdminHub: React.FC<{
                                 <button
                                   type="button"
                                   onClick={() => handleToggleClientStatus(c.id, 'suspended')}
-                                  className="px-2 py-1 rounded bg-amber-950/70 hover:bg-amber-900 text-amber-300 font-bold text-[10px] border border-amber-800/80 transition-colors cursor-pointer"
+                                  className="px-2 py-1 rounded bg-amber-50 hover:bg-amber-100 text-amber-700 font-bold text-[10px] border border-amber-200 transition-colors cursor-pointer"
                                   title="Suspend client organization"
                                 >
                                   Suspend
@@ -2776,7 +2776,7 @@ export const PlatformSiteAdminHub: React.FC<{
                                 <button
                                   type="button"
                                   onClick={() => handleToggleClientStatus(c.id, 'active')}
-                                  className="px-2 py-1 rounded bg-emerald-950 hover:bg-emerald-900 text-emerald-300 font-bold text-[10px] border border-emerald-800 transition-colors cursor-pointer"
+                                  className="px-2 py-1 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-[10px] border border-emerald-200 transition-colors cursor-pointer"
                                   title="Activate client organization"
                                 >
                                   Activate
@@ -2798,7 +2798,7 @@ export const PlatformSiteAdminHub: React.FC<{
                                   setClientFormLogoUrl(c.logoUrl || '');
                                   setIsClientModalOpen(true);
                                 }}
-                                className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-[10px] transition-colors cursor-pointer"
+                                className="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-[10px] transition-colors cursor-pointer"
                               >
                                 Edit
                               </button>
@@ -2806,17 +2806,17 @@ export const PlatformSiteAdminHub: React.FC<{
                               <button
                                 type="button"
                                 onClick={() => handleOpenManageModules(c)}
-                                className="px-2.5 py-1 rounded bg-indigo-950 hover:bg-indigo-900 text-indigo-300 font-bold text-[10px] border border-indigo-800 transition-colors cursor-pointer flex items-center gap-1"
+                                className="px-2.5 py-1 rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-[10px] border border-indigo-200 transition-colors cursor-pointer flex items-center gap-1"
                                 title="Manage which ERP modules are visible and permitted to this client organization"
                               >
-                                <Sliders className="w-3 h-3 text-indigo-400" />
+                                <Sliders className="w-3 h-3 text-indigo-600" />
                                 <span>Modules ({c.enabledModules?.length || DEFAULT_CLIENT_MODULES.length}/16)</span>
                               </button>
 
                               <button
                                 type="button"
                                 onClick={() => handleDeleteClient(c)}
-                                className="px-2.5 py-1 rounded bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white font-bold text-[10px] border border-rose-500/60 transition-colors cursor-pointer flex items-center gap-1"
+                                className="px-2.5 py-1 rounded bg-rose-600/20 hover:bg-rose-600 text-rose-700 hover:text-slate-900 font-bold text-[10px] border border-rose-500/60 transition-colors cursor-pointer flex items-center gap-1"
                                 title={`Delete client organization '${c.name}'`}
                               >
                                 <Trash2 className="w-3 h-3" />
@@ -2840,24 +2840,24 @@ export const PlatformSiteAdminHub: React.FC<{
             <div className="space-y-5">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                  <h3 className="text-base font-black text-white tracking-tight flex items-center gap-2">
-                    <FolderTree className="w-5 h-5 text-emerald-400" />
+                  <h3 className="text-base font-black text-slate-900 tracking-tight flex items-center gap-2">
+                    <FolderTree className="w-5 h-5 text-emerald-600" />
                     <span>Campus Branches & Hierarchical Relationship Tree</span>
                   </h3>
-                  <p className="text-xs text-slate-400 mt-0.5">
+                  <p className="text-xs text-slate-500 mt-0.5">
                     Main Campus (Level 3) vs Sub-Campus (Level 4) parent-child structure with cycle prevention.
                   </p>
                 </div>
 
                 <div className="flex items-center gap-2">
                   <div className="relative">
-                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                    <Search className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
                     <input
                       type="text"
                       value={campusSearchQuery}
                       onChange={(e) => setCampusSearchQuery(e.target.value)}
                       placeholder="Search campus branches..."
-                      className="pl-8 pr-3 py-1.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-500 outline-none w-40 sm:w-52 focus:border-emerald-500"
+                      className="pl-8 pr-3 py-1.5 bg-[#F8FAFC] border border-[#E8ECF4] rounded-xl text-xs text-slate-900 placeholder-slate-500 outline-none w-40 sm:w-52 focus:border-emerald-500"
                     />
                   </div>
 
@@ -2898,27 +2898,27 @@ export const PlatformSiteAdminHub: React.FC<{
                         key={campus.id}
                         className={`p-4 rounded-2xl border transition-all ${
                           isMain
-                            ? 'bg-slate-950/90 border-emerald-800/80 shadow-md'
-                            : 'bg-slate-950/60 border-slate-800'
+                            ? 'bg-white border-emerald-200 shadow-md'
+                            : 'bg-white border-[#E8ECF4]'
                         }`}
                       >
                         <div className="flex items-start justify-between gap-2 mb-2">
                           <div className="flex items-center gap-2">
-                            <span className="font-mono text-[10px] font-black px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-800">
+                            <span className="font-mono text-[10px] font-black px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
                               {campus.code}
                             </span>
                             <span
                               className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
                                 isMain
-                                  ? 'bg-emerald-900/50 text-emerald-300 border border-emerald-700'
-                                  : 'bg-sky-950/50 text-sky-300 border border-sky-800'
+                                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-300'
+                                  : 'bg-sky-50/50 text-sky-700 border border-sky-200'
                               }`}
                             >
                               {isMain ? 'Main Campus (Parent)' : 'Sub-Campus (Child)'}
                             </span>
                           </div>
                           <div className="text-right space-y-0.5">
-                            <span className="text-[10px] text-indigo-300 font-mono font-bold block">
+                            <span className="text-[10px] text-indigo-700 font-mono font-bold block">
                               Opening Bal: PKR {(Number(campus.openingBalance) || 0).toLocaleString()}
                             </span>
                             <span className="text-[10px] text-slate-500 font-mono block">
@@ -2927,30 +2927,30 @@ export const PlatformSiteAdminHub: React.FC<{
                           </div>
                         </div>
 
-                        <h4 className="text-sm font-bold text-white">{campus.name}</h4>
-                        <p className="text-[11px] text-slate-400 mt-0.5">
+                        <h4 className="text-sm font-bold text-slate-900">{campus.name}</h4>
+                        <p className="text-[11px] text-slate-500 mt-0.5">
                           Accountant: {campus.accountantName || 'Branch Accountant'} • {campus.city || 'Punjab'}
                         </p>
 
                         {/* Parent relationship indicator */}
                         {!isMain && parent && (
-                          <div className="mt-2 text-[11px] text-sky-400 bg-sky-950/40 px-2.5 py-1 rounded-lg border border-sky-900 flex items-center gap-1.5">
+                          <div className="mt-2 text-[11px] text-sky-600 bg-sky-50/40 px-2.5 py-1 rounded-lg border border-sky-900 flex items-center gap-1.5">
                             <span>↳ Reports to Parent:</span>
-                            <strong className="text-white">{parent.name}</strong>
+                            <strong className="text-slate-900">{parent.name}</strong>
                           </div>
                         )}
 
                         {/* Child sub-branches list */}
                         {subBranches.length > 0 && (
-                          <div className="mt-2 pt-2 border-t border-slate-800/80">
-                            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
+                          <div className="mt-2 pt-2 border-t border-[#E8ECF4]">
+                            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">
                               Sub-Campuses ({subBranches.length}):
                             </span>
                             <div className="flex flex-wrap gap-1.5">
                               {subBranches.map((s) => (
                                 <span
                                   key={s.id}
-                                  className="text-[10px] bg-slate-900 px-2 py-0.5 rounded border border-slate-700 text-slate-300 font-mono"
+                                  className="text-[10px] bg-white px-2 py-0.5 rounded border border-[#E2E8F0] text-slate-600 font-mono"
                                 >
                                   {s.code}: {s.name}
                                 </span>
@@ -2960,7 +2960,7 @@ export const PlatformSiteAdminHub: React.FC<{
                         )}
 
                         {/* Direct Sub-Campus, Edit, Delete, and User Quick Creation Buttons */}
-                        <div className="mt-3 pt-2.5 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                        <div className="mt-3 pt-2.5 border-t border-[#E8ECF4] flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-1.5 flex-wrap">
                             <button
                               type="button"
@@ -2974,60 +2974,60 @@ export const PlatformSiteAdminHub: React.FC<{
                                 setNewCampusPassword(generateDynamicPassword(campus.code));
                                 setIsCampusModalOpen(true);
                               }}
-                              className="px-2.5 py-1 rounded-lg bg-emerald-950/90 hover:bg-emerald-900 text-emerald-300 border border-emerald-700/80 text-[11px] font-bold flex items-center gap-1 transition-colors cursor-pointer shadow-sm"
+                              className="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-300 text-[11px] font-bold flex items-center gap-1 transition-colors cursor-pointer shadow-sm"
                               title={`Add a new Sub-Campus child under parent ${campus.name}`}
                             >
-                              <Plus className="w-3 h-3 text-emerald-400" />
+                              <Plus className="w-3 h-3 text-emerald-600" />
                               <span>+ Sub-Campus</span>
                             </button>
 
                             <button
                               type="button"
                               onClick={() => handleOpenEditCampus(campus)}
-                              className="px-2.5 py-1 rounded-lg bg-indigo-950/90 hover:bg-indigo-900 text-indigo-300 border border-indigo-700/80 text-[11px] font-bold flex items-center gap-1 transition-colors cursor-pointer shadow-sm"
+                              className="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-300 text-[11px] font-bold flex items-center gap-1 transition-colors cursor-pointer shadow-sm"
                               title={`Edit campus parameters for ${campus.name}`}
                             >
-                              <Edit3 className="w-3 h-3 text-indigo-400" />
+                              <Edit3 className="w-3 h-3 text-indigo-600" />
                               <span>Edit</span>
                             </button>
 
                             <button
                               type="button"
                               onClick={() => handleOpenDeleteCampus(campus)}
-                              className="px-2.5 py-1 rounded-lg bg-rose-950/90 hover:bg-rose-900 text-rose-300 border border-rose-700/80 text-[11px] font-bold flex items-center gap-1 transition-colors cursor-pointer shadow-sm"
+                              className="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300 text-[11px] font-bold flex items-center gap-1 transition-colors cursor-pointer shadow-sm"
                               title={`Delete campus ${campus.name} (safely moves to Global Recycle Bin)`}
                             >
-                              <Trash2 className="w-3 h-3 text-rose-400" />
+                              <Trash2 className="w-3 h-3 text-rose-600" />
                               <span>Delete</span>
                             </button>
 
                             <button
                               type="button"
                               onClick={() => handleDownloadCampusBackend(campus)}
-                              className="px-2.5 py-1 rounded-lg bg-blue-950/90 hover:bg-blue-900 text-blue-300 border border-blue-700/80 text-[11px] font-bold flex items-center gap-1 transition-colors cursor-pointer shadow-sm"
+                              className="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-900 text-blue-700 border border-blue-700/80 text-[11px] font-bold flex items-center gap-1 transition-colors cursor-pointer shadow-sm"
                               title={`Download complete backend database and transactions for ${campus.name}`}
                             >
-                              <Download className="w-3 h-3 text-blue-400" />
+                              <Download className="w-3 h-3 text-blue-600" />
                               <span>Backend</span>
                             </button>
 
                             <button
                               type="button"
                               onClick={() => handleOpenAddUserModal(campus.id)}
-                              className="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 text-[11px] font-bold flex items-center gap-1 transition-colors cursor-pointer shadow-sm"
+                              className="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 text-slate-600 border border-[#E2E8F0] text-[11px] font-bold flex items-center gap-1 transition-colors cursor-pointer shadow-sm"
                               title={`Create a login user account assigned to ${campus.name}`}
                             >
-                              <UserPlus className="w-3 h-3 text-slate-400" />
+                              <UserPlus className="w-3 h-3 text-slate-500" />
                               <span>+ Add User</span>
                             </button>
                           </div>
 
                           <div className="flex items-center gap-1.5 text-xs">
-                            <span className="text-slate-400 text-[10px]">Parent:</span>
+                            <span className="text-slate-500 text-[10px]">Parent:</span>
                             <select
                               value={campus.parentCampusId || 'none'}
                               onChange={(e) => handleUpdateCampusParent(campus.id, e.target.value)}
-                              className="bg-slate-900 text-white border border-slate-700 rounded-lg px-2 py-0.5 text-[11px] outline-none focus:border-indigo-500 cursor-pointer"
+                              className="bg-white text-slate-900 border border-[#E2E8F0] rounded-lg px-2 py-0.5 text-[11px] outline-none focus:border-indigo-500 cursor-pointer"
                             >
                               <option value="none">-- Main (None) --</option>
                               {campuses
@@ -3058,31 +3058,31 @@ export const PlatformSiteAdminHub: React.FC<{
             <div className="space-y-5">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                  <h3 className="text-base font-black text-white tracking-tight flex items-center gap-2">
-                    <Users className="w-5 h-5 text-indigo-400" />
+                  <h3 className="text-base font-black text-slate-900 tracking-tight flex items-center gap-2">
+                    <Users className="w-5 h-5 text-indigo-600" />
                     <span>Multi-Tenant User Accounts Directory</span>
                   </h3>
-                  <p className="text-xs text-slate-400 mt-0.5">
+                  <p className="text-xs text-slate-500 mt-0.5">
                     User mapping across School Clients, Campus Branches, and Role Clearances.
                   </p>
                 </div>
 
                 <div className="flex items-center gap-2">
                   <div className="relative">
-                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                    <Search className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
                     <input
                       type="text"
                       value={userSearchQuery}
                       onChange={(e) => setUserSearchQuery(e.target.value)}
                       placeholder="Search users..."
-                      className="pl-8 pr-3 py-1.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-500 outline-none w-40 sm:w-52 focus:border-indigo-500"
+                      className="pl-8 pr-3 py-1.5 bg-[#F8FAFC] border border-[#E8ECF4] rounded-xl text-xs text-slate-900 placeholder-slate-500 outline-none w-40 sm:w-52 focus:border-indigo-500"
                     />
                   </div>
 
                   <button
                     type="button"
                     onClick={() => handleOpenAddUserModal()}
-                    className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer shadow-sm shrink-0"
+                    className="px-3 py-1.5 rounded-xl aurora-sidebar-active hover:brightness-105 text-white font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer shadow-sm shrink-0"
                   >
                     <UserPlus className="w-3.5 h-3.5" />
                     <span>+ Generate New Login</span>
@@ -3091,18 +3091,18 @@ export const PlatformSiteAdminHub: React.FC<{
               </div>
 
               {lastCreatedCredentialsBanner && (
-                <div className="p-4 rounded-2xl bg-emerald-950/50 border border-emerald-700/80 flex flex-wrap items-center justify-between gap-3 text-xs">
+                <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-300 flex flex-wrap items-center justify-between gap-3 text-xs">
                   <div className="space-y-1">
-                    <div className="flex items-center gap-2 font-black text-emerald-300">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                    <div className="flex items-center gap-2 font-black text-emerald-700">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                       <span>Registered Global Login Credentials Ready</span>
                     </div>
-                    <div className="text-slate-200 font-mono text-[11px] flex flex-wrap gap-x-4 gap-y-1">
-                      <span>Username: <strong className="text-white">{lastCreatedCredentialsBanner.username}</strong></span>
-                      <span>Email: <strong className="text-white">{lastCreatedCredentialsBanner.email}</strong></span>
-                      <span>Password: <strong className="text-amber-300">{lastCreatedCredentialsBanner.password}</strong></span>
-                      <span>Role: <strong className="text-indigo-300">{lastCreatedCredentialsBanner.role}</strong></span>
-                      <span>Access: <strong className="text-emerald-300">{lastCreatedCredentialsBanner.modulesSummary}{lastCreatedCredentialsBanner.readOnly ? ' (Read-Only)' : ''}</strong></span>
+                    <div className="text-slate-800 font-mono text-[11px] flex flex-wrap gap-x-4 gap-y-1">
+                      <span>Username: <strong className="text-slate-900">{lastCreatedCredentialsBanner.username}</strong></span>
+                      <span>Email: <strong className="text-slate-900">{lastCreatedCredentialsBanner.email}</strong></span>
+                      <span>Password: <strong className="text-amber-700">{lastCreatedCredentialsBanner.password}</strong></span>
+                      <span>Role: <strong className="text-indigo-700">{lastCreatedCredentialsBanner.role}</strong></span>
+                      <span>Access: <strong className="text-emerald-700">{lastCreatedCredentialsBanner.modulesSummary}{lastCreatedCredentialsBanner.readOnly ? ' (Read-Only)' : ''}</strong></span>
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
@@ -3121,7 +3121,7 @@ export const PlatformSiteAdminHub: React.FC<{
                     <button
                       type="button"
                       onClick={() => setLastCreatedCredentialsBanner(null)}
-                      className="px-2 py-1.5 rounded-xl text-slate-400 hover:text-white cursor-pointer"
+                      className="px-2 py-1.5 rounded-xl text-slate-500 hover:text-slate-900 cursor-pointer"
                     >
                       Dismiss
                     </button>
@@ -3130,10 +3130,10 @@ export const PlatformSiteAdminHub: React.FC<{
               )}
 
               {/* Users Table */}
-              <div className="border border-slate-800 rounded-2xl overflow-x-auto bg-slate-950/70">
+              <div className="border border-[#E8ECF4] rounded-2xl overflow-x-auto bg-white">
                 <table className="w-full text-left text-xs border-collapse min-w-[780px]">
                   <thead>
-                    <tr className="bg-slate-950 border-b border-slate-800 text-slate-400 font-bold uppercase tracking-wider text-[10px]">
+                    <tr className="bg-[#F8FAFC] border-b border-[#E8ECF4] text-slate-500 font-bold uppercase tracking-wider text-[10px]">
                       <th className="py-3 px-4">User Account</th>
                       <th className="py-3 px-4">Permission Level</th>
                       <th className="py-3 px-4">Organization & Campus</th>
@@ -3141,7 +3141,7 @@ export const PlatformSiteAdminHub: React.FC<{
                       <th className="py-3 px-4 text-right">Actions & Security</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800/80">
+                  <tbody className="divide-y divide-[#F1F5F9]">
                     {deduplicatedUsers
                       .filter(
                         (u) =>
@@ -3157,14 +3157,14 @@ export const PlatformSiteAdminHub: React.FC<{
                         const pLevel = u.permissionLevel || u.role || '';
                         const levelBadge =
                           pLevel === 'level_1_platform_super_admin' || u.isSuperAdmin
-                            ? { text: 'Level 1 Platform Super Admin', cls: 'bg-amber-950 text-amber-300 border border-amber-800' }
+                            ? { text: 'Level 1 Platform Super Admin', cls: 'bg-amber-50 text-amber-700 border border-amber-200' }
                             : pLevel === 'level_2_client_super_admin' || pLevel === 'level_2_client_admin'
-                            ? { text: 'Level 2 Client Owner', cls: 'bg-purple-950 text-purple-300 border border-purple-800' }
+                            ? { text: 'Level 2 Client Owner', cls: 'bg-purple-50 text-purple-700 border border-purple-200' }
                             : pLevel === 'level_3_main_campus_admin'
-                            ? { text: 'Level 3 Main Campus Admin', cls: 'bg-emerald-950 text-emerald-300 border border-emerald-800' }
+                            ? { text: 'Level 3 Main Campus Admin', cls: 'bg-emerald-50 text-emerald-700 border border-emerald-200' }
                             : pLevel === 'level_4_sub_campus_admin' || pLevel === 'level_3_sub_campus_admin'
-                            ? { text: 'Level 4 Sub-Campus Admin', cls: 'bg-sky-950 text-sky-300 border border-sky-800' }
-                            : { text: 'Level 5 Branch Staff', cls: 'bg-indigo-950 text-indigo-300 border border-indigo-800' };
+                            ? { text: 'Level 4 Sub-Campus Admin', cls: 'bg-sky-50 text-sky-700 border border-sky-200' }
+                            : { text: 'Level 5 Branch Staff', cls: 'bg-indigo-50 text-indigo-700 border border-indigo-200' };
                         const modList = Array.isArray(u.allowedModules) ? u.allowedModules : ['all'];
                         const modBadge = modList.includes('all')
                           ? 'All Modules'
@@ -3172,15 +3172,15 @@ export const PlatformSiteAdminHub: React.FC<{
                         const readOnlyBadge = Boolean((u as any).readOnly || isUserReadOnlyRole(u));
 
                         return (
-                          <tr key={`${u.id || u.username || 'user'}-${idx}`} className="hover:bg-slate-900/60 transition-colors">
+                          <tr key={`${u.id || u.username || 'user'}-${idx}`} className="hover:bg-[#F8FAFC] transition-colors">
                             <td className="py-3 px-4">
                               <div className="flex items-center gap-2">
-                                <span className="w-7 h-7 rounded-lg bg-indigo-950 text-indigo-300 font-bold flex items-center justify-center font-mono text-xs border border-indigo-800 shrink-0">
+                                <span className="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-700 font-bold flex items-center justify-center font-mono text-xs border border-indigo-200 shrink-0">
                                   {u.username?.[0]?.toUpperCase() || 'U'}
                                 </span>
                                 <div>
-                                  <div className="font-bold text-white text-xs">{u.name || u.username}</div>
-                                  <div className="text-[10px] text-slate-400 font-mono">
+                                  <div className="font-bold text-slate-900 text-xs">{u.name || u.username}</div>
+                                  <div className="text-[10px] text-slate-500 font-mono">
                                     @{u.username}{u.email ? ` · ${u.email}` : ''}
                                   </div>
                                 </div>
@@ -3191,10 +3191,10 @@ export const PlatformSiteAdminHub: React.FC<{
                                 {levelBadge.text}
                               </span>
                             </td>
-                            <td className="py-3 px-4 font-mono text-slate-300">
+                            <td className="py-3 px-4 font-mono text-slate-600">
                               <div>{targetCampus ? `${targetCampus.name} (${targetCampus.code})` : 'All Campuses'}</div>
                               {targetClient && (
-                                <div className="text-[10px] text-indigo-300">
+                                <div className="text-[10px] text-indigo-700">
                                   Org: {targetClient.name} ({targetClient.code})
                                 </div>
                               )}
@@ -3204,22 +3204,22 @@ export const PlatformSiteAdminHub: React.FC<{
                                 <span
                                   className={`text-[10px] font-mono px-2 py-0.5 rounded border ${
                                     String(u.status || 'active').toLowerCase() === 'active'
-                                      ? 'text-emerald-400 bg-emerald-950/60 border-emerald-800'
-                                      : 'text-rose-300 bg-rose-950/60 border-rose-800'
+                                      ? 'text-emerald-600 bg-emerald-50 border-emerald-200'
+                                      : 'text-rose-700 bg-rose-50 border-rose-200'
                                   }`}
                                 >
                                   {String(u.status || 'active').toLowerCase() === 'active'
                                     ? 'Login Enabled ✓'
                                     : 'Suspended'}
                                 </span>
-                                <span className="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-indigo-300 font-mono font-bold border border-slate-700">
+                                <span className="text-[10px] px-2 py-0.5 rounded bg-slate-100 text-indigo-700 font-mono font-bold border border-[#E2E8F0]">
                                   {u.role || 'Accountant'}
                                 </span>
-                                <span className="text-[10px] px-2 py-0.5 rounded bg-slate-900 text-slate-300 font-mono border border-slate-800">
+                                <span className="text-[10px] px-2 py-0.5 rounded bg-white text-slate-600 font-mono border border-[#E8ECF4]">
                                   {modBadge}
                                 </span>
                                 {readOnlyBadge && (
-                                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-950/80 text-amber-300 font-bold border border-amber-800/70">
+                                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 font-bold border border-amber-200">
                                     Read-Only
                                   </span>
                                 )}
@@ -3233,8 +3233,8 @@ export const PlatformSiteAdminHub: React.FC<{
                                     onClick={() => handleToggleGlobalUserStatus(u)}
                                     className={`px-2 py-1 rounded font-bold text-[10px] transition-colors cursor-pointer border ${
                                       String(u.status || 'active').toLowerCase() === 'active'
-                                        ? 'bg-amber-950/60 hover:bg-amber-700 text-amber-300 hover:text-white border-amber-700/60'
-                                        : 'bg-emerald-950/60 hover:bg-emerald-700 text-emerald-300 hover:text-white border-emerald-700/60'
+                                        ? 'bg-amber-50 hover:bg-amber-700 text-amber-700 hover:text-slate-900 border-amber-300'
+                                        : 'bg-emerald-50 hover:bg-emerald-700 text-emerald-700 hover:text-slate-900 border-emerald-300'
                                     }`}
                                     title={
                                       String(u.status || 'active').toLowerCase() === 'active'
@@ -3250,7 +3250,7 @@ export const PlatformSiteAdminHub: React.FC<{
                                 <button
                                   type="button"
                                   onClick={() => handleOpenAddUserModal(u.campusId || undefined, u)}
-                                  className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-[10px] transition-colors cursor-pointer border border-slate-700"
+                                  className="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-[10px] transition-colors cursor-pointer border border-[#E2E8F0]"
                                   title="Edit user role, scope, or password"
                                 >
                                   Edit
@@ -3259,7 +3259,7 @@ export const PlatformSiteAdminHub: React.FC<{
                                   <button
                                     type="button"
                                     onClick={() => handleDeleteGlobalUser(u)}
-                                    className="px-2.5 py-1 rounded bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white font-bold text-[10px] transition-colors cursor-pointer border border-rose-500/60 flex items-center gap-1"
+                                    className="px-2.5 py-1 rounded bg-rose-600/20 hover:bg-rose-600 text-rose-700 hover:text-slate-900 font-bold text-[10px] transition-colors cursor-pointer border border-rose-500/60 flex items-center gap-1"
                                     title={`Delete user account @${u.username}`}
                                   >
                                     <Trash2 className="w-3 h-3" />
@@ -3283,23 +3283,23 @@ export const PlatformSiteAdminHub: React.FC<{
           {(activeSection === '05_roles_permissions' || activeSection === '06_login_roles') && (
             <div className="space-y-5">
               <div>
-                <h3 className="text-base font-black text-white tracking-tight flex items-center gap-2">
-                  <ShieldCheck className="w-5 h-5 text-indigo-400" />
+                <h3 className="text-base font-black text-slate-900 tracking-tight flex items-center gap-2">
+                  <ShieldCheck className="w-5 h-5 text-indigo-600" />
                   <span>5-Tier Hierarchical RBAC & Action Matrix</span>
                 </h3>
-                <p className="text-xs text-slate-400 mt-0.5">
+                <p className="text-xs text-slate-500 mt-0.5">
                   Formal segregation of duties between Platform Creator, Client Owners, Main Campus Admins, and Branch Cashiers.
                 </p>
               </div>
 
               {/* Master System Credentials PDF Download Card */}
-              <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-indigo-950/50 border border-indigo-800/80 shadow-xs">
+              <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-indigo-50 border border-indigo-200 shadow-xs">
                 <div className="space-y-0.5">
-                  <span className="text-xs font-bold text-white flex items-center gap-1.5">
-                    <Download className="w-3.5 h-3.5 text-emerald-400" />
+                  <span className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                    <Download className="w-3.5 h-3.5 text-emerald-600" />
                     <span>Official Production Credentials Directory (Print-Ready PDF)</span>
                   </span>
-                  <p className="text-[11px] text-indigo-300">
+                  <p className="text-[11px] text-indigo-700">
                     Comprehensive credentials directory covering all 5 clearance tiers for testing, institutional audits, and Vercel production deployment.
                   </p>
                 </div>
@@ -3314,14 +3314,14 @@ export const PlatformSiteAdminHub: React.FC<{
               </div>
 
               {/* Default Access Policy Reference Table (From User Prompt Section 3) */}
-              <div className="border border-slate-800 rounded-2xl overflow-hidden bg-slate-950/70">
-                <div className="p-3 bg-slate-950 border-b border-slate-800 text-xs font-bold text-white flex items-center justify-between">
+              <div className="border border-[#E8ECF4] rounded-2xl overflow-hidden bg-white">
+                <div className="p-3 bg-[#F8FAFC] border-b border-[#E8ECF4] text-xs font-bold text-slate-900 flex items-center justify-between">
                   <span>Default Capability Matrix Policy (Backend Enforced)</span>
-                  <span className="text-[10px] text-emerald-400 font-mono">Strict Scope Policy</span>
+                  <span className="text-[10px] text-emerald-600 font-mono">Strict Scope Policy</span>
                 </div>
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
-                    <tr className="bg-slate-900 border-b border-slate-800 text-slate-400 font-bold uppercase tracking-wider text-[10px]">
+                    <tr className="bg-white border-b border-[#E8ECF4] text-slate-500 font-bold uppercase tracking-wider text-[10px]">
                       <th className="py-2.5 px-4">System Capability</th>
                       <th className="py-2.5 px-4 text-center">Level 1 Platform Admin</th>
                       <th className="py-2.5 px-4 text-center">Level 2 Client Admin</th>
@@ -3329,48 +3329,48 @@ export const PlatformSiteAdminHub: React.FC<{
                       <th className="py-2.5 px-4 text-center">Level 4 Sub-Campus Admin</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800/80 text-[11px]">
+                  <tbody className="divide-y divide-[#F1F5F9] text-[11px]">
                     <tr>
-                      <td className="py-2.5 px-4 font-medium text-white">View All Clients</td>
-                      <td className="py-2.5 px-4 text-center text-emerald-400 font-bold font-mono">Yes</td>
-                      <td className="py-2.5 px-4 text-center text-rose-400 font-bold font-mono">No</td>
-                      <td className="py-2.5 px-4 text-center text-rose-400 font-bold font-mono">No</td>
-                      <td className="py-2.5 px-4 text-center text-rose-400 font-bold font-mono">No</td>
+                      <td className="py-2.5 px-4 font-medium text-slate-900">View All Clients</td>
+                      <td className="py-2.5 px-4 text-center text-emerald-600 font-bold font-mono">Yes</td>
+                      <td className="py-2.5 px-4 text-center text-rose-600 font-bold font-mono">No</td>
+                      <td className="py-2.5 px-4 text-center text-rose-600 font-bold font-mono">No</td>
+                      <td className="py-2.5 px-4 text-center text-rose-600 font-bold font-mono">No</td>
                     </tr>
                     <tr>
-                      <td className="py-2.5 px-4 font-medium text-white">Create Client</td>
-                      <td className="py-2.5 px-4 text-center text-emerald-400 font-bold font-mono">Yes</td>
-                      <td className="py-2.5 px-4 text-center text-rose-400 font-bold font-mono">No</td>
-                      <td className="py-2.5 px-4 text-center text-rose-400 font-bold font-mono">No</td>
-                      <td className="py-2.5 px-4 text-center text-rose-400 font-bold font-mono">No</td>
+                      <td className="py-2.5 px-4 font-medium text-slate-900">Create Client</td>
+                      <td className="py-2.5 px-4 text-center text-emerald-600 font-bold font-mono">Yes</td>
+                      <td className="py-2.5 px-4 text-center text-rose-600 font-bold font-mono">No</td>
+                      <td className="py-2.5 px-4 text-center text-rose-600 font-bold font-mono">No</td>
+                      <td className="py-2.5 px-4 text-center text-rose-600 font-bold font-mono">No</td>
                     </tr>
                     <tr>
-                      <td className="py-2.5 px-4 font-medium text-white">Manage Assigned Campuses</td>
-                      <td className="py-2.5 px-4 text-center text-emerald-400 font-bold font-mono">All Campuses</td>
-                      <td className="py-2.5 px-4 text-center text-blue-300 font-bold font-mono">Authorized Only</td>
-                      <td className="py-2.5 px-4 text-center text-blue-300 font-bold font-mono">Assigned Hierarchy</td>
-                      <td className="py-2.5 px-4 text-center text-amber-300 font-bold font-mono">Own Campus Only</td>
+                      <td className="py-2.5 px-4 font-medium text-slate-900">Manage Assigned Campuses</td>
+                      <td className="py-2.5 px-4 text-center text-emerald-600 font-bold font-mono">All Campuses</td>
+                      <td className="py-2.5 px-4 text-center text-blue-700 font-bold font-mono">Authorized Only</td>
+                      <td className="py-2.5 px-4 text-center text-blue-700 font-bold font-mono">Assigned Hierarchy</td>
+                      <td className="py-2.5 px-4 text-center text-amber-700 font-bold font-mono">Own Campus Only</td>
                     </tr>
                     <tr>
-                      <td className="py-2.5 px-4 font-medium text-white">Configure Global Account Heads</td>
-                      <td className="py-2.5 px-4 text-center text-emerald-400 font-bold font-mono">Yes</td>
-                      <td className="py-2.5 px-4 text-center text-rose-400 font-bold font-mono">No</td>
-                      <td className="py-2.5 px-4 text-center text-rose-400 font-bold font-mono">No</td>
-                      <td className="py-2.5 px-4 text-center text-rose-400 font-bold font-mono">No</td>
+                      <td className="py-2.5 px-4 font-medium text-slate-900">Configure Global Account Heads</td>
+                      <td className="py-2.5 px-4 text-center text-emerald-600 font-bold font-mono">Yes</td>
+                      <td className="py-2.5 px-4 text-center text-rose-600 font-bold font-mono">No</td>
+                      <td className="py-2.5 px-4 text-center text-rose-600 font-bold font-mono">No</td>
+                      <td className="py-2.5 px-4 text-center text-rose-600 font-bold font-mono">No</td>
                     </tr>
                     <tr>
-                      <td className="py-2.5 px-4 font-medium text-white">View Financial Reports</td>
-                      <td className="py-2.5 px-4 text-center text-emerald-400 font-bold font-mono">All (Audited)</td>
-                      <td className="py-2.5 px-4 text-center text-blue-300 font-bold font-mono">Own Organization</td>
-                      <td className="py-2.5 px-4 text-center text-blue-300 font-bold font-mono">Assigned Campuses</td>
-                      <td className="py-2.5 px-4 text-center text-amber-300 font-bold font-mono">Own Campus Only</td>
+                      <td className="py-2.5 px-4 font-medium text-slate-900">View Financial Reports</td>
+                      <td className="py-2.5 px-4 text-center text-emerald-600 font-bold font-mono">All (Audited)</td>
+                      <td className="py-2.5 px-4 text-center text-blue-700 font-bold font-mono">Own Organization</td>
+                      <td className="py-2.5 px-4 text-center text-blue-700 font-bold font-mono">Assigned Campuses</td>
+                      <td className="py-2.5 px-4 text-center text-amber-700 font-bold font-mono">Own Campus Only</td>
                     </tr>
                     <tr>
-                      <td className="py-2.5 px-4 font-medium text-white">Change Global Settings</td>
-                      <td className="py-2.5 px-4 text-center text-emerald-400 font-bold font-mono">Yes</td>
-                      <td className="py-2.5 px-4 text-center text-rose-400 font-bold font-mono">No</td>
-                      <td className="py-2.5 px-4 text-center text-rose-400 font-bold font-mono">No</td>
-                      <td className="py-2.5 px-4 text-center text-rose-400 font-bold font-mono">No</td>
+                      <td className="py-2.5 px-4 font-medium text-slate-900">Change Global Settings</td>
+                      <td className="py-2.5 px-4 text-center text-emerald-600 font-bold font-mono">Yes</td>
+                      <td className="py-2.5 px-4 text-center text-rose-600 font-bold font-mono">No</td>
+                      <td className="py-2.5 px-4 text-center text-rose-600 font-bold font-mono">No</td>
+                      <td className="py-2.5 px-4 text-center text-rose-600 font-bold font-mono">No</td>
                     </tr>
                   </tbody>
                 </table>
@@ -3385,11 +3385,11 @@ export const PlatformSiteAdminHub: React.FC<{
             <div className="space-y-5">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                  <h3 className="text-base font-black text-white tracking-tight flex items-center gap-2">
-                    <Layers className="w-5 h-5 text-purple-400" />
+                  <h3 className="text-base font-black text-slate-900 tracking-tight flex items-center gap-2">
+                    <Layers className="w-5 h-5 text-purple-600" />
                     <span>Global Account Heads & Code Sequence Engine</span>
                   </h3>
-                  <p className="text-xs text-slate-400 mt-0.5">
+                  <p className="text-xs text-slate-500 mt-0.5">
                     Parent-Child Code Architecture (1001 → 1001-1, 1001-2) with transaction immutability protection.
                   </p>
                 </div>
@@ -3416,19 +3416,19 @@ export const PlatformSiteAdminHub: React.FC<{
               </div>
 
               {/* Automatic Child Account Head Generator */}
-              <div className="bg-slate-950/80 border border-purple-900/60 rounded-2xl p-4 sm:p-5 space-y-4">
-                <div className="flex items-center gap-2 text-xs font-bold text-white uppercase tracking-wider">
-                  <Sparkles className="w-4 h-4 text-purple-400" />
+              <div className="bg-[#F8FAFC] border border-purple-200 rounded-2xl p-4 sm:p-5 space-y-4">
+                <div className="flex items-center gap-2 text-xs font-bold text-slate-900 uppercase tracking-wider">
+                  <Sparkles className="w-4 h-4 text-purple-600" />
                   <span>Automatic Parent-Child Account Code Generator</span>
                 </div>
 
                 <form onSubmit={handleCreateChildAccount} className="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
                   <div>
-                    <label className="block text-slate-400 mb-1 font-bold">Select Parent Account</label>
+                    <label className="block text-slate-500 mb-1 font-bold">Select Parent Account</label>
                     <select
                       value={parentAccountSelect}
                       onChange={(e) => setParentAccountSelect(e.target.value)}
-                      className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none cursor-pointer"
+                      className="w-full bg-white border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900 outline-none cursor-pointer"
                     >
                       {accountHeads.map((h) => (
                         <option key={h.code} value={h.code}>
@@ -3439,23 +3439,23 @@ export const PlatformSiteAdminHub: React.FC<{
                   </div>
 
                   <div>
-                    <label className="block text-slate-400 mb-1 font-bold">Generated Child Code</label>
+                    <label className="block text-slate-500 mb-1 font-bold">Generated Child Code</label>
                     <input
                       type="text"
                       readOnly
                       value={suggestedChildCode}
-                      className="w-full bg-slate-900/50 border border-purple-700/60 rounded-xl px-3 py-2 text-purple-300 font-mono font-bold outline-none"
+                      className="w-full bg-[#F8FAFC] border border-purple-300 rounded-xl px-3 py-2 text-purple-700 font-mono font-bold outline-none"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-slate-400 mb-1 font-bold">Child Sub-Account Title</label>
+                    <label className="block text-slate-500 mb-1 font-bold">Child Sub-Account Title</label>
                     <input
                       type="text"
                       value={childAccountName}
                       onChange={(e) => setChildAccountName(e.target.value)}
                       placeholder="e.g. Science Lab Consumables"
-                      className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-purple-500"
+                      className="w-full bg-white border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900 outline-none focus:border-purple-500"
                       required
                     />
                   </div>
@@ -3473,21 +3473,21 @@ export const PlatformSiteAdminHub: React.FC<{
               </div>
 
               {/* Account Heads List with Reference Lock Verification */}
-              <div className="border border-slate-800 rounded-2xl overflow-hidden bg-slate-950/70">
-                <div className="p-3 bg-slate-950 border-b border-slate-800 flex items-center justify-between text-xs">
-                  <span className="font-bold text-white">Registered Account Heads ({accountHeads.length})</span>
+              <div className="border border-[#E8ECF4] rounded-2xl overflow-hidden bg-white">
+                <div className="p-3 bg-[#F8FAFC] border-b border-[#E8ECF4] flex items-center justify-between text-xs">
+                  <span className="font-bold text-slate-900">Registered Account Heads ({accountHeads.length})</span>
                   <input
                     type="text"
                     value={accountSearchQuery}
                     onChange={(e) => setAccountSearchQuery(e.target.value)}
                     placeholder="Search account code or name..."
-                    className="px-3 py-1 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white placeholder-slate-500 outline-none w-56"
+                    className="px-3 py-1 bg-white border border-[#E2E8F0] rounded-lg text-xs text-slate-900 placeholder-slate-500 outline-none w-56"
                   />
                 </div>
 
                 <div className="max-h-96 overflow-y-auto">
                   <table className="w-full text-left text-xs border-collapse">
-                    <thead className="sticky top-0 bg-slate-900 z-10 border-b border-slate-800 text-slate-400 font-bold uppercase tracking-wider text-[10px]">
+                    <thead className="sticky top-0 bg-white z-10 border-b border-[#E8ECF4] text-slate-500 font-bold uppercase tracking-wider text-[10px]">
                       <tr>
                         <th className="py-2.5 px-4">Account Code</th>
                         <th className="py-2.5 px-4">Head Title</th>
@@ -3496,7 +3496,7 @@ export const PlatformSiteAdminHub: React.FC<{
                         <th className="py-2.5 px-4 text-right">Protection Status</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-800/80">
+                    <tbody className="divide-y divide-[#F1F5F9]">
                       {accountHeads
                         .filter(
                           (h) =>
@@ -3506,19 +3506,19 @@ export const PlatformSiteAdminHub: React.FC<{
                         .map((h) => {
                           const refCheck = isAccountCodeReferencedInTransactions(h.code, transactions);
                           return (
-                            <tr key={h.code} className="hover:bg-slate-900/60 transition-colors">
-                              <td className="py-2.5 px-4 font-mono font-bold text-indigo-300">
+                            <tr key={h.code} className="hover:bg-[#F8FAFC] transition-colors">
+                              <td className="py-2.5 px-4 font-mono font-bold text-indigo-700">
                                 {h.code}
                               </td>
-                              <td className="py-2.5 px-4 font-bold text-white">
+                              <td className="py-2.5 px-4 font-bold text-slate-900">
                                 {h.name}
                               </td>
-                              <td className="py-2.5 px-4 text-slate-400">
+                              <td className="py-2.5 px-4 text-slate-500">
                                 {h.category}
                               </td>
                               <td className="py-2.5 px-4 font-mono text-[11px]">
                                 {refCheck.isReferenced ? (
-                                  <span className="text-amber-400 font-semibold">
+                                  <span className="text-amber-600 font-semibold">
                                     {refCheck.usageCount} voucher(s)
                                   </span>
                                 ) : (
@@ -3527,14 +3527,14 @@ export const PlatformSiteAdminHub: React.FC<{
                               </td>
                               <td className="py-2.5 px-4 text-right">
                                 {refCheck.isReferenced ? (
-                                  <span className="text-[10px] bg-amber-950/80 text-amber-300 border border-amber-800 px-2 py-0.5 rounded font-bold font-mono">
+                                  <span className="text-[10px] bg-amber-50 text-amber-700 border border-amber-200 px-2 py-0.5 rounded font-bold font-mono">
                                     Locked (Immutable)
                                   </span>
                                 ) : (
                                   <button
                                     type="button"
                                     onClick={() => handleDeleteOrDeactivateAccount(h)}
-                                    className="text-[10px] bg-rose-950 hover:bg-rose-900 text-rose-300 border border-rose-800 px-2 py-0.5 rounded font-bold transition-colors cursor-pointer"
+                                    className="text-[10px] bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 px-2 py-0.5 rounded font-bold transition-colors cursor-pointer"
                                   >
                                     Delete Unused
                                   </button>
@@ -3595,15 +3595,15 @@ export const PlatformSiteAdminHub: React.FC<{
           {/* ================================================================ */}
           {activeSection === '16_voucher_mgmt' && (
             <div className="space-y-4">
-              <div className="bg-slate-950/90 border border-slate-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="bg-white border border-[#E8ECF4] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-rose-400">
+                  <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-rose-600">
                     Site Owner Governance • Single &amp; Batch Voucher Deletion
                   </div>
-                  <h3 className="text-sm font-black text-white mt-0.5">
+                  <h3 className="text-sm font-black text-slate-900 mt-0.5">
                     Voucher Entry Register &amp; Deletion Control ({isConsolidatedCampusView ? 'Consolidated — All Campuses' : `${currentCampus?.name || 'Relevant Campus'}`})
                   </h3>
-                  <p className="text-[11px] text-slate-400 mt-0.5">
+                  <p className="text-[11px] text-slate-500 mt-0.5">
                     Select Consolidated or a specific Relevant Campus to inspect, edit, or delete individual or multiple voucher entries (archived safely to Global Recycle Bin and removed from cloud).
                   </p>
                 </div>
@@ -3612,7 +3612,7 @@ export const PlatformSiteAdminHub: React.FC<{
                     aria-label="Filter Voucher Management Campus Scope"
                     value={currentCampusId || 'all'}
                     onChange={(e) => setCurrentCampusId(e.target.value)}
-                    className="bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs font-bold text-white outline-hidden focus:border-indigo-500 cursor-pointer"
+                    className="bg-white border border-[#E2E8F0] rounded-xl px-3 py-1.5 text-xs font-bold text-slate-900 outline-hidden focus:border-indigo-500 cursor-pointer"
                   >
                     <option value="all">Consolidated — All Campuses ({campuses.length})</option>
                     {campuses.map((c: any) => (
@@ -3658,7 +3658,7 @@ export const PlatformSiteAdminHub: React.FC<{
             activeSection === 'financial_reports_permissions') && (
             <div className="space-y-5">
               {/* Top Sub-Tab Switcher for Platform Site Admin */}
-              <div className="flex items-center justify-between gap-3 p-1.5 bg-slate-950/80 border border-slate-800 rounded-2xl">
+              <div className="flex items-center justify-between gap-3 p-1.5 bg-[#F8FAFC] border border-[#E8ECF4] rounded-2xl">
                 <div className="flex items-center gap-1">
                   <button
                     type="button"
@@ -3666,7 +3666,7 @@ export const PlatformSiteAdminHub: React.FC<{
                     className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer ${
                       reportsSubTab === 'permissions' || activeSection === 'financial_reports_permissions'
                         ? 'bg-indigo-600 text-white shadow-sm'
-                        : 'text-slate-400 hover:text-white hover:bg-slate-900'
+                        : 'text-slate-500 hover:text-slate-900 hover:bg-white'
                     }`}
                   >
                     <ShieldCheck className="w-4 h-4" />
@@ -3678,7 +3678,7 @@ export const PlatformSiteAdminHub: React.FC<{
                     className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer ${
                       reportsSubTab === 'viewer' && activeSection !== 'financial_reports_permissions'
                         ? 'bg-indigo-600 text-white shadow-sm'
-                        : 'text-slate-400 hover:text-white hover:bg-slate-900'
+                        : 'text-slate-500 hover:text-slate-900 hover:bg-white'
                     }`}
                   >
                     <Scale className="w-4 h-4" />
@@ -3686,7 +3686,7 @@ export const PlatformSiteAdminHub: React.FC<{
                   </button>
                 </div>
 
-                <div className="text-[11px] font-mono text-indigo-400/90 pr-3 hidden sm:block">
+                <div className="text-[11px] font-mono text-indigo-600/90 pr-3 hidden sm:block">
                   {reportsSubTab === 'permissions' || activeSection === 'financial_reports_permissions'
                     ? 'Configuring Client Access Boundaries'
                     : 'Viewing Campus Ledgers & Statements'}
@@ -3746,23 +3746,23 @@ export const PlatformSiteAdminHub: React.FC<{
           {(activeSection === '13_backup_dr' || activeSection === '12_backup_settings') && (
             <div className="space-y-6">
               <div>
-                <h3 className="text-base font-black text-white tracking-tight flex items-center gap-2">
-                  <CloudDownload className="w-5 h-5 text-indigo-400" />
+                <h3 className="text-base font-black text-slate-900 tracking-tight flex items-center gap-2">
+                  <CloudDownload className="w-5 h-5 text-indigo-600" />
                   <span>Platform Disaster Recovery & Master Snapshots</span>
                 </h3>
-                <p className="text-xs text-slate-400 mt-0.5">
+                <p className="text-xs text-slate-500 mt-0.5">
                   Platform owner controls, point-in-time database backups, and emergency recovery utilities.
                 </p>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {/* Disaster Recovery Box */}
-                <div className="bg-slate-950/80 border border-slate-800 rounded-2xl p-5 space-y-3">
-                  <div className="flex items-center gap-2 font-bold text-white text-sm">
-                    <CloudUpload className="w-4 h-4 text-indigo-400" />
+                <div className="bg-[#F8FAFC] border border-[#E8ECF4] rounded-2xl p-5 space-y-3">
+                  <div className="flex items-center gap-2 font-bold text-slate-900 text-sm">
+                    <CloudUpload className="w-4 h-4 text-indigo-600" />
                     <span>Disaster Recovery & Master Snapshots</span>
                   </div>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-slate-500">
                     Creates an encrypted point-in-time snapshot of all school clients, campus ledgers, and Chart of Accounts to Google Cloud Firestore.
                   </p>
                   <div className="text-[11px] text-slate-500 font-mono">
@@ -3771,7 +3771,7 @@ export const PlatformSiteAdminHub: React.FC<{
                   <button
                     type="button"
                     onClick={handleCreateDisasterRecoverySnapshot}
-                    className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs transition-colors cursor-pointer flex items-center justify-center gap-2"
+                    className="w-full py-2.5 rounded-xl aurora-sidebar-active hover:brightness-105 text-white font-bold text-xs transition-colors cursor-pointer flex items-center justify-center gap-2"
                   >
                     <CloudUpload className="w-4 h-4" />
                     <span>Create Full Master Backup Snapshot</span>
@@ -3779,17 +3779,17 @@ export const PlatformSiteAdminHub: React.FC<{
                 </div>
 
                 {/* Maintenance Mode Box */}
-                <div className="bg-slate-950/80 border border-slate-800 rounded-2xl p-5 space-y-3">
-                  <div className="flex items-center gap-2 font-bold text-white text-sm">
-                    <Radio className="w-4 h-4 text-rose-400" />
+                <div className="bg-[#F8FAFC] border border-[#E8ECF4] rounded-2xl p-5 space-y-3">
+                  <div className="flex items-center gap-2 font-bold text-slate-900 text-sm">
+                    <Radio className="w-4 h-4 text-rose-600" />
                     <span>Platform Maintenance Mode</span>
                   </div>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-slate-500">
                     When active, normal client and campus logins are locked out with a maintenance notice. Only the Platform Creator can access the system.
                   </p>
                   <div className="flex items-center justify-between pt-2">
-                    <span className="text-xs font-mono text-slate-300">
-                      Current Mode: <strong className={settings.maintenanceMode ? 'text-rose-400' : 'text-emerald-400'}>{settings.maintenanceMode ? 'ACTIVE (Locked)' : 'NORMAL'}</strong>
+                    <span className="text-xs font-mono text-slate-600">
+                      Current Mode: <strong className={settings.maintenanceMode ? 'text-rose-600' : 'text-emerald-600'}>{settings.maintenanceMode ? 'ACTIVE (Locked)' : 'NORMAL'}</strong>
                     </span>
                     <button
                       type="button"
@@ -3797,7 +3797,7 @@ export const PlatformSiteAdminHub: React.FC<{
                       className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
                         settings.maintenanceMode
                           ? 'bg-rose-600 hover:bg-rose-500 text-white'
-                          : 'bg-slate-800 hover:bg-slate-700 text-slate-200'
+                          : 'bg-slate-100 hover:bg-slate-200 text-slate-800'
                       }`}
                     >
                       {settings.maintenanceMode ? 'Deactivate Lock' : 'Activate Maintenance'}
@@ -3815,18 +3815,18 @@ export const PlatformSiteAdminHub: React.FC<{
             <div className="space-y-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <h3 className="text-base font-black text-white tracking-tight flex items-center gap-2">
-                    <Activity className="w-5 h-5 text-rose-400" />
+                  <h3 className="text-base font-black text-slate-900 tracking-tight flex items-center gap-2">
+                    <Activity className="w-5 h-5 text-rose-600" />
                     <span>Cross-Campus Security & Forensic Audit Logs</span>
                   </h3>
-                  <p className="text-xs text-slate-400 mt-0.5">
+                  <p className="text-xs text-slate-500 mt-0.5">
                     Live detection of permission changes, failed logins, and cross-campus data isolation integrity.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setAuditLogs(getStoredPlatformAuditLogs())}
-                  className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                  className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
                   <span>Refresh Logs</span>
@@ -3901,17 +3901,17 @@ export const PlatformSiteAdminHub: React.FC<{
 
       {/* CLIENT REGISTRATION MODAL */}
       {isClientModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-              <h4 className="text-sm font-black text-white">
+        <div className="fixed inset-0 z-50 bg-slate-900/35 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white border border-[#E2E8F0] rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E8ECF4]">
+              <h4 className="text-sm font-black text-slate-900">
                 {clientFormId ? 'Edit School Client Organization' : 'Register New School Client Organization'}
               </h4>
               <button
                 type="button"
                 onClick={() => setIsClientModalOpen(false)}
                 aria-label="Close modal"
-                className="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+                className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 flex items-center justify-center transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -3919,21 +3919,21 @@ export const PlatformSiteAdminHub: React.FC<{
 
             <form onSubmit={handleSaveClient} className="space-y-3 text-xs">
               <div>
-                <label className="block text-slate-400 mb-1 font-bold">Institution / Network Name</label>
+                <label className="block text-slate-500 mb-1 font-bold">Institution / Network Name</label>
                 <input
                   type="text"
                   value={clientFormName}
                   onChange={(e) => setClientFormName(e.target.value)}
                   placeholder="e.g. Lahore Grammar School Network"
-                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-indigo-500"
+                  className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900 outline-none focus:border-indigo-500"
                   required
                 />
               </div>
 
               <div>
-                <label className="block text-slate-400 mb-1 font-bold">Client Organization Custom Logo (URL or Upload)</label>
+                <label className="block text-slate-500 mb-1 font-bold">Client Organization Custom Logo (URL or Upload)</label>
                 <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-xl border border-slate-700 bg-slate-950 flex items-center justify-center overflow-hidden shrink-0">
+                  <div className="w-12 h-12 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] flex items-center justify-center overflow-hidden shrink-0">
                     {clientFormLogoUrl ? (
                       <img src={clientFormLogoUrl} alt="Logo Preview" className="w-full h-full object-contain p-1 bg-white" />
                     ) : (
@@ -3946,10 +3946,10 @@ export const PlatformSiteAdminHub: React.FC<{
                       value={clientFormLogoUrl}
                       onChange={(e) => setClientFormLogoUrl(e.target.value)}
                       placeholder="https://example.com/logo.png or choose file"
-                      className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-white text-xs outline-none focus:border-indigo-500"
+                      className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-1.5 text-slate-900 text-xs outline-none focus:border-indigo-500"
                     />
                     <div className="flex items-center gap-2">
-                      <label className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-indigo-950/80 hover:bg-indigo-900 border border-indigo-700 text-indigo-300 text-[10px] font-bold cursor-pointer">
+                      <label className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 text-indigo-700 text-[10px] font-bold cursor-pointer">
                         <span>Upload Logo</span>
                         <input
                           type="file"
@@ -3973,7 +3973,7 @@ export const PlatformSiteAdminHub: React.FC<{
                         <button
                           type="button"
                           onClick={() => setClientFormLogoUrl('')}
-                          className="text-[10px] text-rose-400 hover:text-rose-300 underline cursor-pointer"
+                          className="text-[10px] text-rose-600 hover:text-rose-700 underline cursor-pointer"
                         >
                           Clear
                         </button>
@@ -3985,22 +3985,22 @@ export const PlatformSiteAdminHub: React.FC<{
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-slate-400 mb-1 font-bold">Client Code Identifier</label>
+                  <label className="block text-slate-500 mb-1 font-bold">Client Code Identifier</label>
                   <input
                     type="text"
                     value={clientFormCode}
                     onChange={(e) => setClientFormCode(e.target.value)}
                     placeholder="e.g. LGS"
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white font-mono font-bold outline-none focus:border-indigo-500 uppercase"
+                    className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900 font-mono font-bold outline-none focus:border-indigo-500 uppercase"
                     required
                   />
                 </div>
                 <div>
-                  <label className="block text-slate-400 mb-1 font-bold">Licensing Plan</label>
+                  <label className="block text-slate-500 mb-1 font-bold">Licensing Plan</label>
                   <select
                     value={clientFormTier}
                     onChange={(e: any) => setClientFormTier(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none"
+                    className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900 outline-none"
                   >
                     <option value="Starter">Starter (Up to 3 Campuses)</option>
                     <option value="Professional">Professional (Up to 8 Campuses)</option>
@@ -4011,38 +4011,38 @@ export const PlatformSiteAdminHub: React.FC<{
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-slate-400 mb-1 font-bold">Contact Person</label>
+                  <label className="block text-slate-500 mb-1 font-bold">Contact Person</label>
                   <input
                     type="text"
                     value={clientFormContact}
                     onChange={(e) => setClientFormContact(e.target.value)}
                     placeholder="e.g. Dr. Salman Khan"
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none"
+                    className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900 outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-slate-400 mb-1 font-bold">Contact Email</label>
+                  <label className="block text-slate-500 mb-1 font-bold">Contact Email</label>
                   <input
                     type="email"
                     value={clientFormEmail}
                     onChange={(e) => setClientFormEmail(e.target.value)}
                     placeholder="e.g. director@lgs.edu.pk"
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none"
+                    className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900 outline-none"
                   />
                 </div>
               </div>
 
               {/* Automatically register Primary Main Campus against this Organization */}
               {!clientFormId && (
-                <div className="p-4 rounded-2xl bg-indigo-950/40 border border-indigo-800/80 space-y-3">
+                <div className="p-4 rounded-2xl bg-indigo-50 border border-indigo-200 space-y-3">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <Building2 className="w-4 h-4 text-indigo-400" />
-                      <span className="font-black text-white text-xs">
+                      <Building2 className="w-4 h-4 text-indigo-600" />
+                      <span className="font-black text-slate-900 text-xs">
                         🏛️ Register Main Campus Against Organization
                       </span>
                     </div>
-                    <label className="flex items-center gap-1.5 text-[11px] text-indigo-200 cursor-pointer">
+                    <label className="flex items-center gap-1.5 text-[11px] text-indigo-800 cursor-pointer">
                       <input
                         type="checkbox"
                         checked={clientFormRegisterMainCampus}
@@ -4052,48 +4052,48 @@ export const PlatformSiteAdminHub: React.FC<{
                       <span>Register Main Campus</span>
                     </label>
                   </div>
-                  <p className="text-[11px] text-slate-300">
+                  <p className="text-[11px] text-slate-600">
                     Establishes the Primary Main Campus for this client organization. All subsequent sub-campuses will report to this Main Campus.
                   </p>
 
                   {clientFormRegisterMainCampus && (
-                    <div className="space-y-3 pt-2 border-t border-indigo-900/60">
+                    <div className="space-y-3 pt-2 border-t border-indigo-200">
                       <div className="grid grid-cols-2 gap-3">
                         <div>
-                          <label className="block text-slate-300 mb-1 font-bold">Main Campus Name</label>
+                          <label className="block text-slate-600 mb-1 font-bold">Main Campus Name</label>
                           <input
                             type="text"
                             value={clientFormMainCampusName}
                             onChange={(e) => setClientFormMainCampusName(e.target.value)}
                             placeholder={clientFormName ? `${clientFormName} Main Campus` : "e.g. Central Main Campus"}
-                            className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-indigo-400"
+                            className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900 outline-none focus:border-indigo-400"
                           />
                         </div>
                         <div>
-                          <label className="block text-slate-300 mb-1 font-bold">Main Campus Code</label>
+                          <label className="block text-slate-600 mb-1 font-bold">Main Campus Code</label>
                           <input
                             type="text"
                             value={clientFormMainCampusCode}
                             onChange={(e) => setClientFormMainCampusCode(e.target.value.toUpperCase())}
                             placeholder={clientFormCode ? `${clientFormCode}-MAIN` : "e.g. MAIN"}
-                            className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white font-mono font-bold outline-none uppercase focus:border-indigo-400"
+                            className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900 font-mono font-bold outline-none uppercase focus:border-indigo-400"
                           />
                         </div>
                       </div>
 
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                         <div>
-                          <label className="block text-slate-300 mb-1 font-bold">City / Location</label>
+                          <label className="block text-slate-600 mb-1 font-bold">City / Location</label>
                           <input
                             type="text"
                             value={clientFormMainCampusCity}
                             onChange={(e) => setClientFormMainCampusCity(e.target.value)}
                             placeholder="e.g. Lahore / Islamabad"
-                            className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-indigo-400"
+                            className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900 outline-none focus:border-indigo-400"
                           />
                         </div>
                         <div>
-                          <label className="block text-slate-300 mb-1 font-bold">Opening Balance (PKR)</label>
+                          <label className="block text-slate-600 mb-1 font-bold">Opening Balance (PKR)</label>
                           <input
                             type="number"
                             min="0"
@@ -4101,26 +4101,26 @@ export const PlatformSiteAdminHub: React.FC<{
                             value={clientFormMainCampusOpeningBalance}
                             onChange={(e) => setClientFormMainCampusOpeningBalance(e.target.value)}
                             placeholder="0"
-                            className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white font-mono outline-none focus:border-indigo-400"
+                            className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900 font-mono outline-none focus:border-indigo-400"
                           />
                         </div>
                         <div>
-                          <label className="block text-slate-300 mb-1 font-bold">Imprest Float (PKR)</label>
+                          <label className="block text-slate-600 mb-1 font-bold">Imprest Float (PKR)</label>
                           <input
                             type="number"
                             value={clientFormMainCampusFloat}
                             onChange={(e) => setClientFormMainCampusFloat(e.target.value)}
-                            className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white font-mono outline-none focus:border-indigo-400"
+                            className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900 font-mono outline-none focus:border-indigo-400"
                           />
                         </div>
                         <div>
-                          <label className="block text-slate-300 mb-1 font-bold">Admin Password</label>
+                          <label className="block text-slate-600 mb-1 font-bold">Admin Password</label>
                           <input
                             type="text"
                             value={clientFormMainCampusPassword}
                             onChange={(e) => setClientFormMainCampusPassword(e.target.value)}
                             placeholder="campus"
-                            className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white font-mono outline-none focus:border-indigo-400"
+                            className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900 font-mono outline-none focus:border-indigo-400"
                           />
                         </div>
                       </div>
@@ -4129,11 +4129,11 @@ export const PlatformSiteAdminHub: React.FC<{
                 </div>
               )}
 
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-800">
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#E8ECF4]">
                 <button
                   type="button"
                   onClick={() => setIsClientModalOpen(false)}
-                  className="px-4 py-2 rounded-xl text-slate-400 hover:text-white font-bold"
+                  className="px-4 py-2 rounded-xl text-slate-500 hover:text-slate-900 font-bold"
                 >
                   Cancel
                 </button>
@@ -4153,20 +4153,20 @@ export const PlatformSiteAdminHub: React.FC<{
       {/* CAMPUS / SUB-CAMPUS REGISTRATION MODAL                            */}
       {/* ================================================================ */}
       {isCampusModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl max-w-xl w-full p-6 text-slate-100 max-h-[92vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800 mb-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/35 backdrop-blur-xs animate-in fade-in duration-200">
+          <div className="bg-white border border-[#E8ECF4] rounded-3xl shadow-2xl max-w-xl w-full p-6 text-slate-900 max-h-[92vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E8ECF4] mb-4">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center">
+                <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-200 flex items-center justify-center">
                   <Building2 className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="font-black text-sm text-white">
+                  <h3 className="font-black text-sm text-slate-900">
                     {newCampusParentId !== 'none' && newCampusParentId
                       ? 'Register Sub-Campus under Parent'
                       : 'Register New Campus Branch'}
                   </h3>
-                  <p className="text-[11px] text-slate-400">
+                  <p className="text-[11px] text-slate-500">
                     {newCampusParentId !== 'none' && newCampusParentId
                       ? `Creating a child branch that reports to parent hierarchy.`
                       : `Set up a main campus branch in the institutional directory.`}
@@ -4177,7 +4177,7 @@ export const PlatformSiteAdminHub: React.FC<{
                 type="button"
                 onClick={() => setIsCampusModalOpen(false)}
                 aria-label="Close modal"
-                className="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+                className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 flex items-center justify-center transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -4186,7 +4186,7 @@ export const PlatformSiteAdminHub: React.FC<{
             <form onSubmit={handleCreateCampusOrSubCampus} className="space-y-4 text-xs">
               {/* Assign to School Client Organization */}
               <div>
-                <label className="block text-slate-400 mb-1 font-bold">
+                <label className="block text-slate-500 mb-1 font-bold">
                   Assign to School Client Organization:
                 </label>
                 <select
@@ -4201,7 +4201,7 @@ export const PlatformSiteAdminHub: React.FC<{
                       }
                     }
                   }}
-                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-500 cursor-pointer"
+                  className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900 outline-none focus:border-emerald-500 cursor-pointer"
                 >
                   <option value="">Platform Default (Aplus School System)</option>
                   {clients.map((cl) => (
@@ -4210,22 +4210,22 @@ export const PlatformSiteAdminHub: React.FC<{
                     </option>
                   ))}
                 </select>
-                <p className="text-[10px] text-slate-400 mt-1">
+                <p className="text-[10px] text-slate-500 mt-1">
                   Assigning an organization isolates this campus, its vouchers, and subordinate branches to that specific client.
                 </p>
               </div>
 
               {/* Hierarchy Level Type */}
               <div>
-                <label className="block text-slate-400 mb-1 font-bold">Campus Hierarchy Type</label>
+                <label className="block text-slate-500 mb-1 font-bold">Campus Hierarchy Type</label>
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={() => setNewCampusParentId('none')}
                     className={`py-2 px-3 rounded-xl border text-xs font-bold text-center transition-colors cursor-pointer ${
                       newCampusParentId === 'none'
-                        ? 'bg-emerald-950 text-emerald-300 border-emerald-600'
-                        : 'bg-slate-950 text-slate-400 border-slate-800 hover:border-slate-700'
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-600'
+                        : 'bg-[#F8FAFC] text-slate-500 border-[#E8ECF4] hover:border-[#E2E8F0]'
                     }`}
                   >
                     Main Campus (Parent)
@@ -4242,8 +4242,8 @@ export const PlatformSiteAdminHub: React.FC<{
                     }}
                     className={`py-2 px-3 rounded-xl border text-xs font-bold text-center transition-colors cursor-pointer ${
                       newCampusParentId !== 'none'
-                        ? 'bg-sky-950 text-sky-300 border-sky-600'
-                        : 'bg-slate-950 text-slate-400 border-slate-800 hover:border-slate-700'
+                        ? 'bg-sky-50 text-sky-700 border-sky-600'
+                        : 'bg-[#F8FAFC] text-slate-500 border-[#E8ECF4] hover:border-[#E2E8F0]'
                     }`}
                   >
                     Sub-Campus (Child Branch)
@@ -4253,14 +4253,14 @@ export const PlatformSiteAdminHub: React.FC<{
 
               {/* If Sub-Campus, pick Parent Campus */}
               {newCampusParentId !== 'none' && (
-                <div className="p-3 rounded-xl bg-sky-950/40 border border-sky-800">
-                  <label className="block text-sky-300 mb-1 font-bold">
+                <div className="p-3 rounded-xl bg-sky-50/40 border border-sky-200">
+                  <label className="block text-sky-700 mb-1 font-bold">
                     Select Parent Campus to Report To:
                   </label>
                   <select
                     value={newCampusParentId}
                     onChange={(e) => setNewCampusParentId(e.target.value)}
-                    className="w-full bg-slate-950 border border-sky-700/80 rounded-xl px-3 py-2 text-white outline-none focus:border-sky-400 cursor-pointer"
+                    className="w-full bg-[#F8FAFC] border border-sky-700/80 rounded-xl px-3 py-2 text-slate-900 outline-none focus:border-sky-400 cursor-pointer"
                     required
                   >
                     {campuses
@@ -4281,25 +4281,25 @@ export const PlatformSiteAdminHub: React.FC<{
               {/* Campus Name and Code */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-slate-400 mb-1 font-bold">Campus Branch Name</label>
+                  <label className="block text-slate-500 mb-1 font-bold">Campus Branch Name</label>
                   <input
                     type="text"
                     value={newCampusName}
                     onChange={(e) => setNewCampusName(e.target.value)}
                     placeholder="e.g. Model Town Boys Campus"
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-500"
+                    className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900 outline-none focus:border-emerald-500"
                     required
                   />
                 </div>
 
                 <div>
-                  <label className="block text-slate-400 mb-1 font-bold">Unique Campus Code</label>
+                  <label className="block text-slate-500 mb-1 font-bold">Unique Campus Code</label>
                   <input
                     type="text"
                     value={newCampusCode}
                     onChange={(e) => setNewCampusCode(e.target.value.toUpperCase())}
                     placeholder="e.g. MTB-01"
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white font-mono font-bold outline-none focus:border-emerald-500 uppercase"
+                    className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900 font-mono font-bold outline-none focus:border-emerald-500 uppercase"
                     required
                   />
                 </div>
@@ -4308,24 +4308,24 @@ export const PlatformSiteAdminHub: React.FC<{
               {/* City and Accountant */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-slate-400 mb-1 font-bold">City / Location</label>
+                  <label className="block text-slate-500 mb-1 font-bold">City / Location</label>
                   <input
                     type="text"
                     value={newCampusCity}
                     onChange={(e) => setNewCampusCity(e.target.value)}
                     placeholder="e.g. Gujranwala, Punjab"
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-500"
+                    className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900 outline-none focus:border-emerald-500"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-slate-400 mb-1 font-bold">Branch Accountant / In-Charge</label>
+                  <label className="block text-slate-500 mb-1 font-bold">Branch Accountant / In-Charge</label>
                   <input
                     type="text"
                     value={newCampusAccountant}
                     onChange={(e) => setNewCampusAccountant(e.target.value)}
                     placeholder="e.g. Muhammad Aslam"
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-500"
+                    className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900 outline-none focus:border-emerald-500"
                   />
                 </div>
               </div>
@@ -4333,7 +4333,7 @@ export const PlatformSiteAdminHub: React.FC<{
               {/* Opening Balance, Petty Cash Float and Password */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-slate-400 mb-1 font-bold">
+                  <label className="block text-slate-500 mb-1 font-bold">
                     Opening Balance (PKR) · FY {activePeriod?.fiscalYear || '2026-2027'}
                   </label>
                   <input
@@ -4343,35 +4343,35 @@ export const PlatformSiteAdminHub: React.FC<{
                     value={newCampusOpeningBalance}
                     onChange={(e) => setNewCampusOpeningBalance(e.target.value)}
                     placeholder="0"
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-500 font-mono"
+                    className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900 outline-none focus:border-emerald-500 font-mono"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-slate-400 mb-1 font-bold">Petty Cash Float (PKR)</label>
+                  <label className="block text-slate-500 mb-1 font-bold">Petty Cash Float (PKR)</label>
                   <input
                     type="number"
                     value={newCampusFloat}
                     onChange={(e) => setNewCampusFloat(e.target.value)}
                     placeholder="35000"
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-500 font-mono"
+                    className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900 outline-none focus:border-emerald-500 font-mono"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-slate-400 mb-1 font-bold">Campus Access Key / Password</label>
+                  <label className="block text-slate-500 mb-1 font-bold">Campus Access Key / Password</label>
                   <div className="flex items-center gap-1.5">
                     <input
                       type="text"
                       value={newCampusPassword}
                       onChange={(e) => setNewCampusPassword(e.target.value)}
                       placeholder="e.g. CAMPUS@2026"
-                      className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white font-mono text-xs outline-none focus:border-emerald-500"
+                      className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900 font-mono text-xs outline-none focus:border-emerald-500"
                     />
                     <button
                       type="button"
                       onClick={() => setNewCampusPassword(generateDynamicPassword(newCampusCode || 'CAMP'))}
-                      className="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold shrink-0 border border-slate-700"
+                      className="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold shrink-0 border border-[#E2E8F0]"
                       title="Generate dynamic password"
                     >
                       Gen
@@ -4379,15 +4379,15 @@ export const PlatformSiteAdminHub: React.FC<{
                   </div>
                 </div>
               </div>
-              <p className="text-[10px] text-slate-400 -mt-2">
+              <p className="text-[10px] text-slate-500 -mt-2">
                 Initial Opening Balance automatically seeds the campus&apos;s fiscal-year Cash In Hand (100-4-01) and Capital Funds (200-1-01) ledgers.
               </p>
 
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-800">
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#E8ECF4]">
                 <button
                   type="button"
                   onClick={() => setIsCampusModalOpen(false)}
-                  className="px-4 py-2 rounded-xl text-slate-400 hover:text-white font-bold"
+                  className="px-4 py-2 rounded-xl text-slate-500 hover:text-slate-900 font-bold"
                 >
                   Cancel
                 </button>
@@ -4412,18 +4412,18 @@ export const PlatformSiteAdminHub: React.FC<{
       {/* HIERARCHICAL LOGIN & ACCESS GENERATOR MODAL                       */}
       {/* ================================================================ */}
       {isUserModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl max-w-2xl w-full p-6 text-slate-100 max-h-[92vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800 mb-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/35 backdrop-blur-xs animate-in fade-in duration-200">
+          <div className="bg-white border border-[#E8ECF4] rounded-3xl shadow-2xl max-w-2xl w-full p-6 text-slate-900 max-h-[92vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E8ECF4] mb-4">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 flex items-center justify-center">
+                <div className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-200 flex items-center justify-center">
                   <UserPlus className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="font-black text-sm text-white">
+                  <h3 className="font-black text-sm text-slate-900">
                     {selectedUserToEdit ? 'Edit User Credentials & Scope' : 'Hierarchical Login & Access Generator'}
                   </h3>
-                  <p className="text-[11px] text-slate-400">
+                  <p className="text-[11px] text-slate-500">
                     Multi-tier user provisioning with permission scoping and audit tracking.
                   </p>
                 </div>
@@ -4432,7 +4432,7 @@ export const PlatformSiteAdminHub: React.FC<{
                 type="button"
                 onClick={() => setIsUserModalOpen(false)}
                 aria-label="Close modal"
-                className="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+                className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 flex items-center justify-center transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -4441,7 +4441,7 @@ export const PlatformSiteAdminHub: React.FC<{
             <form onSubmit={handleSaveUserAccount} className="space-y-4 text-xs">
               {/* Step 1: Account Level */}
               <div>
-                <label className="block text-slate-400 mb-1 font-bold">
+                <label className="block text-slate-500 mb-1 font-bold">
                   1. Account Level & Authority Hierarchy
                 </label>
                 <select
@@ -4460,7 +4460,7 @@ export const PlatformSiteAdminHub: React.FC<{
                     setUserFormRole(nextRole);
                     applySelectiveRoleDefaults(nextLevel, nextRole);
                   }}
-                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-indigo-500 font-bold"
+                  className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900 outline-none focus:border-indigo-500 font-bold"
                 >
                   <option value="level_1_platform_super_admin">
                     Level 1 — Platform Super Admin (Platform Creator / Full Central Access)
@@ -4483,7 +4483,7 @@ export const PlatformSiteAdminHub: React.FC<{
               {/* Step 2: Role and Campus */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-slate-400 mb-1 font-bold">2. Assign Selective Role</label>
+                  <label className="block text-slate-500 mb-1 font-bold">2. Assign Selective Role</label>
                   <select
                     value={userFormRole}
                     onChange={(e) => {
@@ -4495,7 +4495,7 @@ export const PlatformSiteAdminHub: React.FC<{
                       userFormLevel === 'level_1_platform_super_admin' ||
                       userFormLevel === 'level_2_client_super_admin'
                     }
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-indigo-500 disabled:opacity-50"
+                    className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900 outline-none focus:border-indigo-500 disabled:opacity-50"
                   >
                     <option value="Accountant">Campus Accountant</option>
                     <option value="Cashier">Petty Cashier (Cash & Petty Cash Focus)</option>
@@ -4509,7 +4509,7 @@ export const PlatformSiteAdminHub: React.FC<{
                 </div>
 
                 <div>
-                  <label className="block text-slate-400 mb-1 font-bold">3. Assigned Campus Branch</label>
+                  <label className="block text-slate-500 mb-1 font-bold">3. Assigned Campus Branch</label>
                   <select
                     value={userFormCampusId}
                     onChange={(e) => {
@@ -4519,7 +4519,7 @@ export const PlatformSiteAdminHub: React.FC<{
                       if ((camp as any)?.clientId) setUserFormClientId((camp as any).clientId);
                     }}
                     disabled={userFormLevel === 'level_1_platform_super_admin'}
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-indigo-500 disabled:opacity-50"
+                    className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900 outline-none focus:border-indigo-500 disabled:opacity-50"
                   >
                     {userFormLevel === 'level_1_platform_super_admin' ? (
                       <option value="all">All Campuses (Central Platform)</option>
@@ -4536,13 +4536,13 @@ export const PlatformSiteAdminHub: React.FC<{
 
               {userFormLevel !== 'level_1_platform_super_admin' && (
                 <div>
-                  <label className="block text-slate-400 mb-1 font-bold">
+                  <label className="block text-slate-500 mb-1 font-bold">
                     Organization / School Client Tenant (Global Cloud Isolation)
                   </label>
                   <select
                     value={userFormClientId}
                     onChange={(e) => setUserFormClientId(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-indigo-500"
+                    className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900 outline-none focus:border-indigo-500"
                   >
                     <option value="">Auto-detect from Selected Campus</option>
                     {clients.map((cl) => (
@@ -4557,25 +4557,25 @@ export const PlatformSiteAdminHub: React.FC<{
               {/* Step 3: Name & Email */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-slate-400 mb-1 font-bold">4. Full Name</label>
+                  <label className="block text-slate-500 mb-1 font-bold">4. Full Name</label>
                   <input
                     type="text"
                     value={userFormName}
                     onChange={(e) => setUserFormName(e.target.value)}
                     placeholder="e.g. Tariq Mehmood"
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-indigo-500"
+                    className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900 outline-none focus:border-indigo-500"
                     required
                   />
                 </div>
 
                 <div>
-                  <label className="block text-slate-400 mb-1 font-bold">5. Verified Email Address</label>
+                  <label className="block text-slate-500 mb-1 font-bold">5. Verified Email Address</label>
                   <input
                     type="email"
                     value={userFormEmail}
                     onChange={(e) => setUserFormEmail(e.target.value)}
                     placeholder="e.g. t.mehmood@school.edu.pk"
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-indigo-500"
+                    className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900 outline-none focus:border-indigo-500"
                   />
                 </div>
               </div>
@@ -4583,19 +4583,19 @@ export const PlatformSiteAdminHub: React.FC<{
               {/* Step 4: Login Username & Dynamic Password */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-slate-400 mb-1 font-bold">6. Login Username</label>
+                  <label className="block text-slate-500 mb-1 font-bold">6. Login Username</label>
                   <input
                     type="text"
                     value={userFormUsername}
                     onChange={(e) => setUserFormUsername(e.target.value.toLowerCase().replace(/\s+/g, ''))}
                     placeholder="e.g. tmehmood"
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white font-mono outline-none focus:border-indigo-500"
+                    className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900 font-mono outline-none focus:border-indigo-500"
                     required
                   />
                 </div>
 
                 <div>
-                  <label className="block text-slate-400 mb-1 font-bold">
+                  <label className="block text-slate-500 mb-1 font-bold">
                     7. Password {selectedUserToEdit ? '(Leave blank to keep existing)' : '(Min 6 chars for Cloud Auth)'}
                   </label>
                   <div className="flex items-center gap-1.5">
@@ -4604,12 +4604,12 @@ export const PlatformSiteAdminHub: React.FC<{
                       value={userFormPassword}
                       onChange={(e) => setUserFormPassword(e.target.value)}
                       placeholder={selectedUserToEdit ? 'Keep unchanged' : 'Secure password'}
-                      className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white font-mono text-xs outline-none focus:border-indigo-500"
+                      className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900 font-mono text-xs outline-none focus:border-indigo-500"
                     />
                     <button
                       type="button"
                       onClick={() => setUserFormPassword(generateDynamicPassword('ACC'))}
-                      className="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold shrink-0 border border-slate-700"
+                      className="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold shrink-0 border border-[#E2E8F0]"
                       title="Generate dynamic secure password"
                     >
                       Gen
@@ -4623,7 +4623,7 @@ export const PlatformSiteAdminHub: React.FC<{
                           );
                           triggerToast('success', 'Credentials copied to clipboard!');
                         }}
-                        className="px-2.5 py-2 rounded-xl bg-indigo-950 hover:bg-indigo-900 text-indigo-300 font-bold shrink-0 border border-indigo-800"
+                        className="px-2.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold shrink-0 border border-indigo-200"
                         title="Copy credentials"
                       >
                         Copy
@@ -4632,13 +4632,13 @@ export const PlatformSiteAdminHub: React.FC<{
                   </div>
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="block text-slate-400 mb-1 font-bold">
+                  <label className="block text-slate-500 mb-1 font-bold">
                     8. Global Login Access Status
                   </label>
                   <select
                     value={userFormStatus}
                     onChange={(e) => setUserFormStatus(e.target.value as 'active' | 'suspended')}
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs outline-none focus:border-indigo-500"
+                    className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900 text-xs outline-none focus:border-indigo-500"
                   >
                     <option value="active">Active — Global Login Enabled Across Devices</option>
                     <option value="suspended">Suspended — Block Portal Login</option>
@@ -4648,12 +4648,12 @@ export const PlatformSiteAdminHub: React.FC<{
 
               {/* Step 9: Delegated Sub-Campuses (Level 3 Main Campus Admin) */}
               {userFormLevel === 'level_3_main_campus_admin' && campuses.length > 1 && (
-                <div className="p-3 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
+                <div className="p-3 rounded-2xl bg-[#F8FAFC] border border-[#E8ECF4] space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-slate-200">
+                    <span className="font-bold text-slate-800">
                       9. Delegated Sub-Campuses ({userFormDelegatedSubCampuses.length} selected)
                     </span>
-                    <span className="text-[10px] text-slate-400">
+                    <span className="text-[10px] text-slate-500">
                       Optional additional branches supervised by this Main Campus Admin
                     </span>
                   </div>
@@ -4667,8 +4667,8 @@ export const PlatformSiteAdminHub: React.FC<{
                             key={c.id}
                             className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg border text-[11px] cursor-pointer ${
                               checked
-                                ? 'bg-indigo-950/60 border-indigo-700 text-white'
-                                : 'bg-slate-900 border-slate-800 text-slate-400'
+                                ? 'bg-indigo-50 border-indigo-300 text-slate-900'
+                                : 'bg-white border-[#E8ECF4] text-slate-500'
                             }`}
                           >
                             <input
@@ -4693,13 +4693,13 @@ export const PlatformSiteAdminHub: React.FC<{
               {/* Step 10: Selective Role Modules & Read-Only Enforcement */}
               {userFormLevel !== 'level_1_platform_super_admin' &&
                 userFormLevel !== 'level_2_client_super_admin' && (
-                  <div className="p-3 rounded-2xl bg-slate-950 border border-indigo-900/70 space-y-2.5">
+                  <div className="p-3 rounded-2xl bg-[#F8FAFC] border border-indigo-200 space-y-2.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <span className="font-bold text-indigo-300 block">
+                        <span className="font-bold text-indigo-700 block">
                           Selective Role Modules ({userFormAllowedModules.length} / {SYSTEM_SELECTIVE_MODULE_LIST.length} active)
                         </span>
-                        <span className="text-[10px] text-slate-400">
+                        <span className="text-[10px] text-slate-500">
                           When this user signs in with their credentials, ONLY checked modules are visible and accessible.
                         </span>
                       </div>
@@ -4707,7 +4707,7 @@ export const PlatformSiteAdminHub: React.FC<{
                         <button
                           type="button"
                           onClick={() => applySelectiveRoleDefaults(userFormLevel, userFormRole)}
-                          className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-[10px] border border-slate-700 cursor-pointer"
+                          className="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-[10px] border border-[#E2E8F0] cursor-pointer"
                         >
                           Role Default
                         </button>
@@ -4717,7 +4717,7 @@ export const PlatformSiteAdminHub: React.FC<{
                             setUserFormRole('Cashier');
                             applySelectiveRoleDefaults('level_5_departmental_staff', 'Cashier');
                           }}
-                          className="px-2 py-1 rounded-lg bg-amber-950/80 hover:bg-amber-900 text-amber-300 font-bold text-[10px] border border-amber-800 cursor-pointer"
+                          className="px-2 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 font-bold text-[10px] border border-amber-200 cursor-pointer"
                         >
                           Cashier Only
                         </button>
@@ -4727,14 +4727,14 @@ export const PlatformSiteAdminHub: React.FC<{
                             setUserFormRole('Auditor');
                             applySelectiveRoleDefaults('level_5_departmental_staff', 'Auditor');
                           }}
-                          className="px-2 py-1 rounded-lg bg-sky-950/80 hover:bg-sky-900 text-sky-300 font-bold text-[10px] border border-sky-800 cursor-pointer"
+                          className="px-2 py-1 rounded-lg bg-sky-50/80 hover:bg-sky-100 text-sky-700 font-bold text-[10px] border border-sky-200 cursor-pointer"
                         >
                           Auditor Read-Only
                         </button>
                         <button
                           type="button"
                           onClick={() => setUserFormAllowedModules(SYSTEM_SELECTIVE_MODULE_LIST.map((m) => m.id))}
-                          className="px-2 py-1 rounded-lg bg-indigo-950 hover:bg-indigo-900 text-indigo-300 font-bold text-[10px] border border-indigo-800 cursor-pointer"
+                          className="px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-[10px] border border-indigo-200 cursor-pointer"
                         >
                           Select All
                         </button>
@@ -4749,8 +4749,8 @@ export const PlatformSiteAdminHub: React.FC<{
                             key={mod.id}
                             className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg border text-[11px] cursor-pointer transition-colors ${
                               checked
-                                ? 'bg-indigo-950/50 border-indigo-700/80 text-white'
-                                : 'bg-slate-900/70 border-slate-800 text-slate-500'
+                                ? 'bg-indigo-50 border-indigo-300 text-slate-900'
+                                : 'bg-[#F8FAFC] border-[#E8ECF4] text-slate-500'
                             }`}
                           >
                             <input
@@ -4771,12 +4771,12 @@ export const PlatformSiteAdminHub: React.FC<{
                       })}
                     </div>
 
-                    <label className="flex items-center justify-between p-2 rounded-xl bg-slate-900 border border-slate-800 cursor-pointer">
+                    <label className="flex items-center justify-between p-2 rounded-xl bg-white border border-[#E8ECF4] cursor-pointer">
                       <div>
-                        <span className="font-bold text-slate-200 block text-[11px]">
+                        <span className="font-bold text-slate-800 block text-[11px]">
                           Enforce Read-Only Mode (Audit / View Access)
                         </span>
-                        <span className="text-[10px] text-slate-400">
+                        <span className="text-[10px] text-slate-500">
                           Prevents creating, editing, approving, or deleting vouchers regardless of visible reports.
                         </span>
                       </div>
@@ -4790,20 +4790,20 @@ export const PlatformSiteAdminHub: React.FC<{
                   </div>
                 )}
 
-              <div className="p-2.5 rounded-xl bg-emerald-950/40 border border-emerald-800/70 text-[11px] text-emerald-200 flex items-center gap-2">
-                <Globe className="w-4 h-4 text-emerald-400 shrink-0" />
+              <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-800 flex items-center gap-2">
+                <Globe className="w-4 h-4 text-emerald-600 shrink-0" />
                 <span>
                   Accounts are provisioned in <strong>Firebase Authentication</strong> &amp; synced live in <strong>Firestore Global DB</strong> (not local cache), enabling immediate sign-in from any device or browser.
                 </span>
               </div>
 
               {/* Action Buttons */}
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-800">
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#E8ECF4]">
                 <button
                   type="button"
                   disabled={isSavingUser}
                   onClick={() => setIsUserModalOpen(false)}
-                  className="px-4 py-2 rounded-xl text-slate-400 hover:text-white font-bold"
+                  className="px-4 py-2 rounded-xl text-slate-500 hover:text-slate-900 font-bold"
                 >
                   Cancel
                 </button>
@@ -4831,16 +4831,16 @@ export const PlatformSiteAdminHub: React.FC<{
       {/* EDIT CAMPUS PARAMETERS MODAL                                      */}
       {/* ================================================================ */}
       {editingCampus && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/85 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl max-w-xl w-full p-6 text-slate-100 max-h-[92vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800 mb-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/35 backdrop-blur-xs animate-in fade-in duration-200">
+          <div className="bg-white border border-[#E8ECF4] rounded-3xl shadow-2xl max-w-xl w-full p-6 text-slate-900 max-h-[92vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E8ECF4] mb-4">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 flex items-center justify-center">
+                <div className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-200 flex items-center justify-center">
                   <Edit3 className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="font-black text-sm text-white">Edit Campus Branch Parameters</h3>
-                  <p className="text-[11px] text-slate-400">
+                  <h3 className="font-black text-sm text-slate-900">Edit Campus Branch Parameters</h3>
+                  <p className="text-[11px] text-slate-500">
                     Modify branch operational details, parent hierarchy, and accountant assignment.
                   </p>
                 </div>
@@ -4849,7 +4849,7 @@ export const PlatformSiteAdminHub: React.FC<{
                 type="button"
                 onClick={() => setEditingCampus(null)}
                 aria-label="Close modal"
-                className="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+                className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 flex items-center justify-center transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -4858,22 +4858,22 @@ export const PlatformSiteAdminHub: React.FC<{
             <form onSubmit={handleSaveEditCampus} className="space-y-4 text-xs">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-slate-400 mb-1 font-bold">Campus Branch Name</label>
+                  <label className="block text-slate-500 mb-1 font-bold">Campus Branch Name</label>
                   <input
                     type="text"
                     value={editCampusName}
                     onChange={(e) => setEditCampusName(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-indigo-500"
+                    className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900 outline-none focus:border-indigo-500"
                     required
                   />
                 </div>
                 <div>
-                  <label className="block text-slate-400 mb-1 font-bold">Campus Code</label>
+                  <label className="block text-slate-500 mb-1 font-bold">Campus Code</label>
                   <input
                     type="text"
                     value={editCampusCode}
                     onChange={(e) => setEditCampusCode(e.target.value.toUpperCase())}
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white font-mono font-bold outline-none focus:border-indigo-500 uppercase"
+                    className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900 font-mono font-bold outline-none focus:border-indigo-500 uppercase"
                     required
                   />
                 </div>
@@ -4881,28 +4881,28 @@ export const PlatformSiteAdminHub: React.FC<{
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-slate-400 mb-1 font-bold">City / Location</label>
+                  <label className="block text-slate-500 mb-1 font-bold">City / Location</label>
                   <input
                     type="text"
                     value={editCampusCity}
                     onChange={(e) => setEditCampusCity(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-indigo-500"
+                    className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900 outline-none focus:border-indigo-500"
                   />
                 </div>
                 <div>
-                  <label className="block text-slate-400 mb-1 font-bold">Branch Accountant</label>
+                  <label className="block text-slate-500 mb-1 font-bold">Branch Accountant</label>
                   <input
                     type="text"
                     value={editCampusAccountant}
                     onChange={(e) => setEditCampusAccountant(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-indigo-500"
+                    className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900 outline-none focus:border-indigo-500"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-slate-400 mb-1 font-bold">
+                  <label className="block text-slate-500 mb-1 font-bold">
                     Opening Balance (PKR) · FY {activePeriod?.fiscalYear || '2026-2027'}
                   </label>
                   <input
@@ -4912,25 +4912,25 @@ export const PlatformSiteAdminHub: React.FC<{
                     value={editCampusOpeningBalance}
                     onChange={(e) => setEditCampusOpeningBalance(e.target.value)}
                     placeholder="0"
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white font-mono outline-none focus:border-indigo-500"
+                    className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900 font-mono outline-none focus:border-indigo-500"
                   />
                 </div>
                 <div>
-                  <label className="block text-slate-400 mb-1 font-bold">Petty Cash Float (PKR)</label>
+                  <label className="block text-slate-500 mb-1 font-bold">Petty Cash Float (PKR)</label>
                   <input
                     type="number"
                     value={editCampusFloat}
                     onChange={(e) => setEditCampusFloat(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white font-mono outline-none focus:border-indigo-500"
+                    className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900 font-mono outline-none focus:border-indigo-500"
                     required
                   />
                 </div>
                 <div>
-                  <label className="block text-slate-400 mb-1 font-bold">Operational Status</label>
+                  <label className="block text-slate-500 mb-1 font-bold">Operational Status</label>
                   <select
                     value={editCampusStatus}
                     onChange={(e) => setEditCampusStatus(e.target.value as any)}
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-indigo-500 cursor-pointer"
+                    className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900 outline-none focus:border-indigo-500 cursor-pointer"
                   >
                     <option value="active">Active (Operational)</option>
                     <option value="inactive">Inactive (Suspended)</option>
@@ -4942,13 +4942,13 @@ export const PlatformSiteAdminHub: React.FC<{
               </p>
 
               <div>
-                <label className="block text-slate-400 mb-1 font-bold">
+                <label className="block text-slate-500 mb-1 font-bold">
                   Parent Campus Hierarchy Relationship:
                 </label>
                 <select
                   value={editCampusParentId}
                   onChange={(e) => setEditCampusParentId(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-indigo-500 cursor-pointer"
+                  className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900 outline-none focus:border-indigo-500 cursor-pointer"
                 >
                   <option value="none">-- Standalone Main Campus (No Parent) --</option>
                   {campuses
@@ -4964,10 +4964,10 @@ export const PlatformSiteAdminHub: React.FC<{
                 </p>
               </div>
 
-              <div className="flex items-center justify-between p-3 rounded-xl bg-slate-950 border border-slate-800">
+              <div className="flex items-center justify-between p-3 rounded-xl bg-[#F8FAFC] border border-[#E8ECF4]">
                 <div>
-                  <span className="font-bold text-white block">Direct Login Access</span>
-                  <span className="text-[11px] text-slate-400">Allow accountants to sign in using this campus identity</span>
+                  <span className="font-bold text-slate-900 block">Direct Login Access</span>
+                  <span className="text-[11px] text-slate-500">Allow accountants to sign in using this campus identity</span>
                 </div>
                 <input
                   type="checkbox"
@@ -4977,17 +4977,17 @@ export const PlatformSiteAdminHub: React.FC<{
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-800">
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#E8ECF4]">
                 <button
                   type="button"
                   onClick={() => setEditingCampus(null)}
-                  className="px-4 py-2 rounded-xl text-slate-400 hover:text-white font-bold"
+                  className="px-4 py-2 rounded-xl text-slate-500 hover:text-slate-900 font-bold"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold transition-colors cursor-pointer shadow-sm flex items-center gap-1.5"
+                  className="px-5 py-2 rounded-xl aurora-sidebar-active hover:brightness-105 text-white font-bold transition-colors cursor-pointer shadow-sm flex items-center gap-1.5"
                 >
                   <Check className="w-4 h-4" />
                   <span>Save Changes</span>
@@ -5002,21 +5002,21 @@ export const PlatformSiteAdminHub: React.FC<{
       {/* DELETE CLIENT ORGANIZATION CONFIRMATION MODAL                     */}
       {/* ================================================================ */}
       {deletingClient && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/85 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-slate-900 border border-rose-900/80 rounded-3xl shadow-2xl max-w-lg w-full p-6 text-slate-100 space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/35 backdrop-blur-xs animate-in fade-in duration-200">
+          <div className="bg-white border border-rose-200 rounded-3xl shadow-2xl max-w-lg w-full p-6 text-slate-900 space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-rose-500/20 text-rose-400 border border-rose-500/30 flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-2xl bg-rose-50 text-rose-600 border border-rose-200 flex items-center justify-center shrink-0">
                   <AlertTriangle className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="font-black text-sm text-white">
+                  <h3 className="font-black text-sm text-slate-900">
                     Confirm Deletion of School Client Organization
                   </h3>
-                  <p className="text-xs text-rose-300 font-bold mt-0.5">
+                  <p className="text-xs text-rose-700 font-bold mt-0.5">
                     {deletingClient.name} ({deletingClient.code})
                   </p>
-                  <p className="text-[11px] text-slate-400 mt-1">
+                  <p className="text-[11px] text-slate-500 mt-1">
                     This removes the client organization from the global cloud registry and archives it in the Global Recycle Bin.
                   </p>
                 </div>
@@ -5025,43 +5025,43 @@ export const PlatformSiteAdminHub: React.FC<{
                 type="button"
                 onClick={() => setDeletingClient(null)}
                 aria-label="Close modal"
-                className="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 flex items-center justify-center transition-colors cursor-pointer shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="p-3 rounded-2xl bg-slate-950 border border-slate-800 space-y-2.5 text-xs">
-              <div className="flex items-center justify-between text-slate-400 text-[11px]">
+            <div className="p-3 rounded-2xl bg-[#F8FAFC] border border-[#E8ECF4] space-y-2.5 text-xs">
+              <div className="flex items-center justify-between text-slate-500 text-[11px]">
                 <span>Linked Campuses:</span>
-                <strong className="text-white font-mono">
+                <strong className="text-slate-900 font-mono">
                   {campuses.filter((c: any) => c.clientId === deletingClient.id).length} branches
                 </strong>
               </div>
-              <div className="flex items-center justify-between text-slate-400 text-[11px]">
+              <div className="flex items-center justify-between text-slate-500 text-[11px]">
                 <span>Linked Global Users:</span>
-                <strong className="text-white font-mono">
+                <strong className="text-slate-900 font-mono">
                   {deduplicatedUsers.filter((u: any) => u.clientId === deletingClient.id && !isProtectedRootOwner(u)).length} accounts
                 </strong>
               </div>
-              <label className="flex items-start gap-2 pt-2 border-t border-slate-800 cursor-pointer">
+              <label className="flex items-start gap-2 pt-2 border-t border-[#E8ECF4] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={deleteClientCleanupLinked}
                   onChange={(e) => setDeleteClientCleanupLinked(e.target.checked)}
                   className="w-4 h-4 rounded accent-rose-600 mt-0.5 cursor-pointer"
                 />
-                <span className="text-[11px] text-slate-300 leading-relaxed">
+                <span className="text-[11px] text-slate-600 leading-relaxed">
                   Also remove linked campuses and organization login accounts from Global Cloud DB.
                 </span>
               </label>
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E8ECF4]">
               <button
                 type="button"
                 onClick={() => setDeletingClient(null)}
-                className="px-4 py-2 rounded-xl text-slate-400 hover:text-white font-bold text-xs cursor-pointer"
+                className="px-4 py-2 rounded-xl text-slate-500 hover:text-slate-900 font-bold text-xs cursor-pointer"
               >
                 Cancel
               </button>
@@ -5082,21 +5082,21 @@ export const PlatformSiteAdminHub: React.FC<{
       {/* DELETE GLOBAL USER CONFIRMATION MODAL                             */}
       {/* ================================================================ */}
       {deletingUser && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/85 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-slate-900 border border-rose-900/80 rounded-3xl shadow-2xl max-w-md w-full p-6 text-slate-100 space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/35 backdrop-blur-xs animate-in fade-in duration-200">
+          <div className="bg-white border border-rose-200 rounded-3xl shadow-2xl max-w-md w-full p-6 text-slate-900 space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-rose-500/20 text-rose-400 border border-rose-500/30 flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-2xl bg-rose-50 text-rose-600 border border-rose-200 flex items-center justify-center shrink-0">
                   <UserX className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="font-black text-sm text-white">
+                  <h3 className="font-black text-sm text-slate-900">
                     Confirm Deletion of Global User Account
                   </h3>
-                  <p className="text-xs text-rose-300 font-bold mt-0.5">
+                  <p className="text-xs text-rose-700 font-bold mt-0.5">
                     {deletingUser.name || deletingUser.username} (@{deletingUser.username})
                   </p>
-                  <p className="text-[11px] text-slate-400 mt-1">
+                  <p className="text-[11px] text-slate-500 mt-1">
                     This revokes login access immediately across all browsers and removes this user from the global directory.
                   </p>
                 </div>
@@ -5106,29 +5106,29 @@ export const PlatformSiteAdminHub: React.FC<{
                 disabled={isDeletingUser}
                 onClick={() => setDeletingUser(null)}
                 aria-label="Close modal"
-                className="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition-colors cursor-pointer shrink-0 disabled:opacity-50"
+                className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 flex items-center justify-center transition-colors cursor-pointer shrink-0 disabled:opacity-50"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="p-3 rounded-2xl bg-slate-950 border border-slate-800 space-y-1.5 text-[11px]">
-              <div className="flex items-center justify-between text-slate-400">
+            <div className="p-3 rounded-2xl bg-[#F8FAFC] border border-[#E8ECF4] space-y-1.5 text-[11px]">
+              <div className="flex items-center justify-between text-slate-500">
                 <span>Email:</span>
-                <strong className="text-white font-mono">{deletingUser.email || '—'}</strong>
+                <strong className="text-slate-900 font-mono">{deletingUser.email || '—'}</strong>
               </div>
-              <div className="flex items-center justify-between text-slate-400">
+              <div className="flex items-center justify-between text-slate-500">
                 <span>Role / Permission:</span>
-                <strong className="text-indigo-300 font-mono">{deletingUser.permissionLevel || deletingUser.role}</strong>
+                <strong className="text-indigo-700 font-mono">{deletingUser.permissionLevel || deletingUser.role}</strong>
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E8ECF4]">
               <button
                 type="button"
                 disabled={isDeletingUser}
                 onClick={() => setDeletingUser(null)}
-                className="px-4 py-2 rounded-xl text-slate-400 hover:text-white font-bold text-xs cursor-pointer"
+                className="px-4 py-2 rounded-xl text-slate-500 hover:text-slate-900 font-bold text-xs cursor-pointer"
               >
                 Cancel
               </button>
@@ -5151,21 +5151,21 @@ export const PlatformSiteAdminHub: React.FC<{
       {/* ================================================================ */}
       {/* ================================================================ */}
       {deletingCampus && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/85 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-slate-900 border border-rose-900/80 rounded-3xl shadow-2xl max-w-lg w-full p-6 text-slate-100 space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/35 backdrop-blur-xs animate-in fade-in duration-200">
+          <div className="bg-white border border-rose-200 rounded-3xl shadow-2xl max-w-lg w-full p-6 text-slate-900 space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-rose-500/20 text-rose-400 border border-rose-500/30 flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-2xl bg-rose-50 text-rose-600 border border-rose-200 flex items-center justify-center shrink-0">
                   <AlertTriangle className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="font-black text-sm text-white">
+                  <h3 className="font-black text-sm text-slate-900">
                     Confirm Deletion of Campus Branch
                   </h3>
-                  <p className="text-xs text-rose-300 font-bold mt-0.5">
+                  <p className="text-xs text-rose-700 font-bold mt-0.5">
                     {deletingCampus.name} ({deletingCampus.code})
                   </p>
-                  <p className="text-[11px] text-slate-400 mt-1">
+                  <p className="text-[11px] text-slate-500 mt-1">
                     Are you sure you want to delete this campus branch from the system?
                   </p>
                 </div>
@@ -5174,7 +5174,7 @@ export const PlatformSiteAdminHub: React.FC<{
                 type="button"
                 onClick={() => setDeletingCampus(null)}
                 aria-label="Close modal"
-                className="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 flex items-center justify-center transition-colors cursor-pointer shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -5186,10 +5186,10 @@ export const PlatformSiteAdminHub: React.FC<{
               const branchTxCount = transactions.filter((t) => t.campusId === deletingCampus.id).length;
 
               return (
-                <div className="space-y-2.5 p-3 rounded-2xl bg-slate-950 border border-slate-800 text-xs">
+                <div className="space-y-2.5 p-3 rounded-2xl bg-[#F8FAFC] border border-[#E8ECF4] text-xs">
                   {childSubs.length > 0 && (
-                    <div className="p-2.5 rounded-xl bg-amber-950/60 border border-amber-800 text-amber-200 text-[11px] space-y-1">
-                      <span className="font-bold flex items-center gap-1.5 text-amber-300">
+                    <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-[11px] space-y-1">
+                      <span className="font-bold flex items-center gap-1.5 text-amber-700">
                         <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                         <span>{childSubs.length} Sub-Campuses Report to this Parent</span>
                       </span>
@@ -5199,30 +5199,30 @@ export const PlatformSiteAdminHub: React.FC<{
                     </div>
                   )}
 
-                  <div className="flex items-center justify-between text-slate-400 text-[11px]">
+                  <div className="flex items-center justify-between text-slate-500 text-[11px]">
                     <span>Linked Vouchers:</span>
-                    <strong className="text-white font-mono">{branchTxCount} transactions</strong>
+                    <strong className="text-slate-900 font-mono">{branchTxCount} transactions</strong>
                   </div>
 
-                  <div className="flex items-center justify-between text-slate-400 text-[11px]">
+                  <div className="flex items-center justify-between text-slate-500 text-[11px]">
                     <span>Imprest Cash Float:</span>
-                    <strong className="text-emerald-400 font-mono">
+                    <strong className="text-emerald-600 font-mono">
                       PKR {(deletingCampus.pettyCashFloat || 0).toLocaleString()}
                     </strong>
                   </div>
 
-                  <div className="p-2 rounded-xl bg-indigo-950/40 border border-indigo-900 text-indigo-300 text-[10px]">
+                  <div className="p-2 rounded-xl bg-indigo-50 border border-indigo-900 text-indigo-700 text-[10px]">
                     🛡️ <strong>Safety Guarantee:</strong> This campus and its metadata will be preserved in the <strong>Global Recycle Bin</strong> for 1-click recovery if needed.
                   </div>
                 </div>
               );
             })()}
 
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E8ECF4]">
               <button
                 type="button"
                 onClick={() => setDeletingCampus(null)}
-                className="px-4 py-2 rounded-xl text-slate-400 hover:text-white font-bold text-xs"
+                className="px-4 py-2 rounded-xl text-slate-500 hover:text-slate-900 font-bold text-xs"
               >
                 Cancel
               </button>
@@ -5243,22 +5243,22 @@ export const PlatformSiteAdminHub: React.FC<{
       {/* CLIENT ERP MODULES GOVERNANCE MODAL                               */}
       {/* ================================================================ */}
       {managingModulesClient && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/85 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl max-w-3xl w-full p-6 text-slate-100 max-h-[94vh] flex flex-col overflow-hidden">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/35 backdrop-blur-xs animate-in fade-in duration-200">
+          <div className="bg-white border border-[#E8ECF4] rounded-3xl shadow-2xl max-w-3xl w-full p-6 text-slate-900 max-h-[94vh] flex flex-col overflow-hidden">
             {/* Modal Header */}
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800 mb-4 shrink-0">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E8ECF4] mb-4 shrink-0">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 flex items-center justify-center">
+                <div className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-200 flex items-center justify-center">
                   <Sliders className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="font-black text-sm text-white flex items-center gap-2">
+                  <h3 className="font-black text-sm text-slate-900 flex items-center gap-2">
                     <span>Manage ERP Modules</span>
-                    <span className="font-mono text-[10px] px-2 py-0.5 rounded bg-indigo-950 text-indigo-300 border border-indigo-800">
+                    <span className="font-mono text-[10px] px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200">
                       {managingModulesClient.name} ({managingModulesClient.code})
                     </span>
                   </h3>
-                  <p className="text-[11px] text-slate-400">
+                  <p className="text-[11px] text-slate-500">
                     Control which accounting, audit, reporting, and governance modules are visible to this client organization.
                   </p>
                 </div>
@@ -5267,29 +5267,29 @@ export const PlatformSiteAdminHub: React.FC<{
                 type="button"
                 onClick={() => setManagingModulesClient(null)}
                 aria-label="Close modal"
-                className="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+                className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 flex items-center justify-center transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             {/* Quick Preset Selector Toolbar */}
-            <div className="p-3 rounded-2xl bg-slate-950 border border-slate-800 mb-4 flex flex-wrap items-center justify-between gap-2 shrink-0">
-              <span className="text-xs font-bold text-slate-300">
+            <div className="p-3 rounded-2xl bg-[#F8FAFC] border border-[#E8ECF4] mb-4 flex flex-wrap items-center justify-between gap-2 shrink-0">
+              <span className="text-xs font-bold text-slate-600">
                 Quick Module Presets:
               </span>
               <div className="flex items-center gap-1.5 flex-wrap">
                 <button
                   type="button"
                   onClick={() => setClientSelectedModules(PLATFORM_CLIENT_MODULES.map((m) => m.id))}
-                  className="px-2.5 py-1 rounded-lg bg-purple-950 hover:bg-purple-900 text-purple-300 border border-purple-800 text-[10px] font-bold transition-colors cursor-pointer"
+                  className="px-2.5 py-1 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 text-[10px] font-bold transition-colors cursor-pointer"
                 >
                   Enterprise (All 16)
                 </button>
                 <button
                   type="button"
                   onClick={() => setClientSelectedModules([...DEFAULT_CLIENT_MODULES])}
-                  className="px-2.5 py-1 rounded-lg bg-indigo-950 hover:bg-indigo-900 text-indigo-300 border border-indigo-800 text-[10px] font-bold transition-colors cursor-pointer"
+                  className="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[10px] font-bold transition-colors cursor-pointer"
                 >
                   Standard ERP (15)
                 </button>
@@ -5298,14 +5298,14 @@ export const PlatformSiteAdminHub: React.FC<{
                   onClick={() =>
                     setClientSelectedModules(['dashboard', 'transaction', 'alltransactions', 'pettycash', 'reports'])
                   }
-                  className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px] font-bold transition-colors cursor-pointer"
+                  className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-[10px] font-bold transition-colors cursor-pointer"
                 >
                   Minimal Cashbook (5)
                 </button>
                 <button
                   type="button"
                   onClick={() => setClientSelectedModules(['dashboard'])}
-                  className="px-2.5 py-1 rounded-lg bg-rose-950/60 hover:bg-rose-900 text-rose-300 border border-rose-800 text-[10px] font-bold transition-colors cursor-pointer"
+                  className="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-bold transition-colors cursor-pointer"
                 >
                   Clear Non-Core
                 </button>
@@ -5321,11 +5321,11 @@ export const PlatformSiteAdminHub: React.FC<{
 
                   return (
                     <div key={category} className="space-y-2">
-                      <div className="flex items-center justify-between text-xs font-bold text-slate-300 pb-1 border-b border-slate-800">
-                        <span className="uppercase tracking-wider text-[11px] text-indigo-400">
+                      <div className="flex items-center justify-between text-xs font-bold text-slate-600 pb-1 border-b border-[#E8ECF4]">
+                        <span className="uppercase tracking-wider text-[11px] text-indigo-600">
                           {category}
                         </span>
-                        <span className="text-[10px] font-mono text-slate-400">
+                        <span className="text-[10px] font-mono text-slate-500">
                           {activeInCategory} / {categoryModules.length} Active
                         </span>
                       </div>
@@ -5341,8 +5341,8 @@ export const PlatformSiteAdminHub: React.FC<{
                               onClick={() => !isCore && handleToggleClientModule(module.id)}
                               className={`p-3 rounded-xl border text-xs transition-all cursor-pointer select-none flex items-start gap-2.5 ${
                                 isChecked
-                                  ? 'bg-slate-950 border-indigo-700/80 shadow-xs'
-                                  : 'bg-slate-950/50 border-slate-800/80 opacity-70 hover:opacity-100 hover:border-slate-700'
+                                  ? 'bg-[#F8FAFC] border-indigo-300 shadow-xs'
+                                  : 'bg-white border-[#E8ECF4] opacity-70 hover:opacity-100 hover:border-[#E2E8F0]'
                               }`}
                             >
                               <input
@@ -5354,14 +5354,14 @@ export const PlatformSiteAdminHub: React.FC<{
                               />
                               <div className="flex-1">
                                 <div className="flex items-center gap-1.5">
-                                  <span className="font-bold text-white text-xs">{module.name}</span>
+                                  <span className="font-bold text-slate-900 text-xs">{module.name}</span>
                                   {isCore && (
-                                    <span className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-emerald-950 text-emerald-300 border border-emerald-800">
+                                    <span className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
                                       Core
                                     </span>
                                   )}
                                 </div>
-                                <p className="text-[10px] text-slate-400 mt-0.5 leading-relaxed">
+                                <p className="text-[10px] text-slate-500 mt-0.5 leading-relaxed">
                                   {module.description}
                                 </p>
                               </div>
@@ -5376,23 +5376,23 @@ export const PlatformSiteAdminHub: React.FC<{
             </div>
 
             {/* Modal Footer with Active Summary & Save Button */}
-            <div className="flex items-center justify-between pt-4 border-t border-slate-800 mt-4 shrink-0">
-              <div className="text-xs text-slate-400">
-                Total Modules Active: <strong className="text-indigo-400">{clientSelectedModules.length}</strong> of{' '}
+            <div className="flex items-center justify-between pt-4 border-t border-[#E8ECF4] mt-4 shrink-0">
+              <div className="text-xs text-slate-500">
+                Total Modules Active: <strong className="text-indigo-600">{clientSelectedModules.length}</strong> of{' '}
                 {PLATFORM_CLIENT_MODULES.length}
               </div>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setManagingModulesClient(null)}
-                  className="px-4 py-2 rounded-xl text-slate-400 hover:text-white font-bold text-xs"
+                  className="px-4 py-2 rounded-xl text-slate-500 hover:text-slate-900 font-bold text-xs"
                 >
                   Cancel
                 </button>
                 <button
                   type="button"
                   onClick={handleSaveClientModules}
-                  className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs transition-colors cursor-pointer shadow-sm flex items-center gap-1.5"
+                  className="px-5 py-2 rounded-xl aurora-sidebar-active hover:brightness-105 text-white font-bold text-xs transition-colors cursor-pointer shadow-sm flex items-center gap-1.5"
                 >
                   <Check className="w-4 h-4" />
                   <span>Save Client Modules</span>
@@ -5406,7 +5406,7 @@ export const PlatformSiteAdminHub: React.FC<{
       {/* DEPLOYMENT READINESS & PRE-FLIGHT VERIFICATION MODAL              */}
       {/* ================================================================ */}
       {showDeploymentModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/85 backdrop-blur-sm animate-in fade-in duration-200">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/35 backdrop-blur-xs animate-in fade-in duration-200">
           <div className="max-w-4xl w-full max-h-[92vh] overflow-y-auto">
             <DeploymentReadinessHub
               onClose={() => setShowDeploymentModal(false)}

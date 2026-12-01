@@ -346,7 +346,7 @@ export const AplusSystemManual: React.FC<AplusSystemManualProps> = ({
       ))}
 
       {sec.formula && (
-        <div className="p-4 rounded-xl bg-slate-900 text-white font-mono text-xs sm:text-sm font-bold text-center shadow-xs border border-slate-700">
+        <div className="p-4 rounded-xl bg-white text-slate-900 border-b border-[#E8ECF4] font-mono text-xs sm:text-sm font-bold text-center shadow-xs border border-[#E2E8F0]">
           <span className="text-emerald-400 uppercase text-[10px] tracking-widest block mb-1 font-sans">
             Official Formula
           </span>
@@ -400,7 +400,7 @@ export const AplusSystemManual: React.FC<AplusSystemManualProps> = ({
         <div className="overflow-x-auto rounded-xl border border-slate-300 mt-2">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="bg-slate-900 text-white">
+              <tr className="bg-white text-slate-900 border-b border-[#E8ECF4]">
                 {sec.table.headers.map((h, i) => (
                   <th
                     key={i}
@@ -486,7 +486,7 @@ export const AplusSystemManual: React.FC<AplusSystemManualProps> = ({
   return (
     <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-5">
       {toastMessage && (
-        <div className="fixed bottom-5 right-5 z-50 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-2xl border border-emerald-500/40 flex items-center gap-2.5 text-xs font-bold animate-in fade-in duration-200">
+        <div className="fixed bottom-5 right-5 z-50 bg-white text-slate-900 border-b border-[#E8ECF4] px-4 py-3 rounded-xl shadow-2xl border border-emerald-500/40 flex items-center gap-2.5 text-xs font-bold animate-in fade-in duration-200">
           <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
           <span>{toastMessage}</span>
         </div>
@@ -495,7 +495,7 @@ export const AplusSystemManual: React.FC<AplusSystemManualProps> = ({
       {/* Top Header Banner */}
       <div className="bg-white rounded-2xl border border-slate-300 p-5 shadow-xs flex flex-wrap items-center justify-between gap-4 print:hidden">
         <div className="flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-xl bg-slate-900 text-white flex items-center justify-center font-bold shadow-xs">
+          <div className="w-11 h-11 rounded-xl bg-white text-slate-900 border-b border-[#E8ECF4] flex items-center justify-center font-bold shadow-xs">
             <BookOpen className="w-5 h-5 text-emerald-400" />
           </div>
           <div>
@@ -519,7 +519,7 @@ export const AplusSystemManual: React.FC<AplusSystemManualProps> = ({
             onClick={() => setActiveSubTab('interactive_49')}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
               activeSubTab === 'interactive_49'
-                ? 'bg-slate-900 text-white shadow-xs'
+                ? 'bg-white text-slate-900 border-b border-[#E8ECF4] shadow-xs'
                 : 'text-slate-700 hover:bg-white'
             }`}
           >
@@ -574,7 +574,7 @@ export const AplusSystemManual: React.FC<AplusSystemManualProps> = ({
             onClick={() => setActiveSubTab('legacy_specs')}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
               activeSubTab === 'legacy_specs'
-                ? 'bg-slate-800 text-white shadow-xs'
+                ? 'bg-slate-100 text-slate-800 shadow-xs'
                 : 'text-slate-700 hover:bg-white'
             }`}
           >
@@ -753,7 +753,7 @@ export const AplusSystemManual: React.FC<AplusSystemManualProps> = ({
                 <div className="space-y-4">
                   <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
                     <div className="flex items-center gap-2.5">
-                      <span className="px-2.5 py-1 rounded-lg bg-slate-900 text-white font-mono text-xs font-bold">
+                      <span className="px-2.5 py-1 rounded-lg bg-white text-slate-900 border-b border-[#E8ECF4] font-mono text-xs font-bold">
                         § {activeSection.number}
                       </span>
                       <h4 className="text-lg font-black text-slate-900 tracking-tight">
@@ -873,7 +873,7 @@ export const AplusSystemManual: React.FC<AplusSystemManualProps> = ({
       {/* MODE 2: COMPLETE 49-SECTION FORMAL SOFTWARE MANUAL (PRINT / PDF) */}
       {activeSubTab === 'full_print_manual' && (
         <div className="space-y-4">
-          <div className="bg-slate-900 text-white rounded-xl p-4 flex flex-wrap items-center justify-between gap-4 print:hidden">
+          <div className="bg-white text-slate-900 border-b border-[#E8ECF4] rounded-xl p-4 flex flex-wrap items-center justify-between gap-4 print:hidden">
             <div>
               <h3 className="text-sm font-bold flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-emerald-400" />
@@ -881,7 +881,7 @@ export const AplusSystemManual: React.FC<AplusSystemManualProps> = ({
                   Complete 49-Section Formal Software Manual (Print & PDF Master Edition)
                 </span>
               </h3>
-              <p className="text-xs text-slate-300 mt-0.5">
+              <p className="text-xs text-slate-600 mt-0.5">
                 Includes Cover Page, Document Control, Revision History, Table of Contents, and all 49 Sections formatted for A4 archival.
               </p>
             </div>
@@ -929,7 +929,7 @@ export const AplusSystemManual: React.FC<AplusSystemManualProps> = ({
                       'APLUS SCHOOL SYSTEM — Complete System Documentation & User Manual',
                   })
                 }
-                className="flex items-center gap-1.5 px-4 py-2 bg-white/10 hover:bg-white/20 text-white rounded-lg text-xs font-bold cursor-pointer"
+                className="flex items-center gap-1.5 px-4 py-2 bg-white hover:bg-[#F8FAFC] text-slate-700 border border-[#E2E8F0] shadow-2xs rounded-lg text-xs font-bold cursor-pointer"
               >
                 <Printer className="w-4 h-4" />
                 <span>Print Full Manual</span>
@@ -1291,7 +1291,7 @@ export const AplusSystemManual: React.FC<AplusSystemManualProps> = ({
                 <div className="text-xs font-bold text-slate-500 uppercase tracking-wider">
                   1. Petty Cash Movement Formula (Section 17)
                 </div>
-                <div className="p-3 bg-slate-900 text-white rounded-xl font-mono text-xs text-center font-bold">
+                <div className="p-3 bg-white text-slate-900 border-b border-[#E8ECF4] rounded-xl font-mono text-xs text-center font-bold">
                   Opening Balance + Cash Received − Cash Spent = Closing Balance
                 </div>
                 <table className="w-full text-xs border border-slate-300 border-collapse">
@@ -1593,7 +1593,7 @@ export const AplusSystemManual: React.FC<AplusSystemManualProps> = ({
               <h3 className="text-lg font-black text-slate-900 uppercase">
                 APLUS SCHOOL SYSTEM
               </h3>
-              <div className="inline-block px-4 py-1 bg-slate-900 text-white text-xs font-bold rounded-md uppercase tracking-wider">
+              <div className="inline-block px-4 py-1 bg-white text-slate-900 border-b border-[#E8ECF4] text-xs font-bold rounded-md uppercase tracking-wider">
                 PAYMENT / EXPENSE VOUCHER
               </div>
             </div>
@@ -1732,7 +1732,7 @@ export const AplusSystemManual: React.FC<AplusSystemManualProps> = ({
               {onNavigate && (
                 <button
                   onClick={() => onNavigate('transaction')}
-                  className="py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-bold text-xs cursor-pointer"
+                  className="py-2.5 px-4 aurora-btn-primary hover:brightness-105 text-white rounded-xl font-bold text-xs cursor-pointer"
                 >
                   Go to Voucher Entry →
                 </button>
@@ -1756,7 +1756,7 @@ export const AplusSystemManual: React.FC<AplusSystemManualProps> = ({
               {APLUS_MANUAL_SECTIONS[45].flowSteps?.map((step, idx, arr) => (
                 <div key={idx} className="flex flex-col items-center">
                   <div className="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center gap-3">
-                    <span className="w-6 h-6 rounded-lg bg-slate-900 text-white font-mono text-[11px] font-bold flex items-center justify-center shrink-0">
+                    <span className="w-6 h-6 rounded-lg bg-white text-slate-900 border-b border-[#E8ECF4] font-mono text-[11px] font-bold flex items-center justify-center shrink-0">
                       {idx + 1}
                     </span>
                     <span className="text-xs font-bold text-slate-800">

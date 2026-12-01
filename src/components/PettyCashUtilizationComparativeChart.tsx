@@ -172,7 +172,7 @@ export const PettyCashUtilizationComparativeChart: React.FC<
   return (
     <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
       {/* Header bar */}
-      <div className="bg-slate-900 text-white px-5 py-4 border-b border-slate-800">
+      <div className="bg-white text-slate-900 border-b border-[#E8ECF4] px-5 py-4 border-b border-[#E8ECF4]">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/30 flex items-center justify-center text-amber-300 shrink-0">
@@ -192,14 +192,14 @@ export const PettyCashUtilizationComparativeChart: React.FC<
 
           {/* View Mode & Controls */}
           <div className="flex flex-wrap items-center gap-2">
-            <div className="bg-slate-800 p-0.5 rounded-xl border border-slate-700 flex items-center text-xs font-bold">
+            <div className="bg-slate-100 p-0.5 rounded-xl border border-[#E2E8F0] flex items-center text-xs font-bold">
               <button
                 type="button"
                 onClick={() => setViewMode('side_by_side_pkr')}
                 className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
                   viewMode === 'side_by_side_pkr'
                     ? 'bg-amber-500 text-slate-950 font-black shadow-xs'
-                    : 'text-slate-300 hover:text-white'
+                    : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 Side-by-Side Amounts (PKR)
@@ -210,7 +210,7 @@ export const PettyCashUtilizationComparativeChart: React.FC<
                 className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
                   viewMode === 'utilization_percent'
                     ? 'bg-amber-500 text-slate-950 font-black shadow-xs'
-                    : 'text-slate-300 hover:text-white'
+                    : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 Utilization Rate (%)
@@ -220,7 +220,7 @@ export const PettyCashUtilizationComparativeChart: React.FC<
             <button
               type="button"
               onClick={() => onNavigate?.('pettycash')}
-              className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-[#E2E8F0] text-xs font-bold text-slate-700 flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <span>Petty Cash Module</span>
               <ExternalLink className="w-3.5 h-3.5" />
@@ -305,7 +305,7 @@ export const PettyCashUtilizationComparativeChart: React.FC<
               onClick={() => setFilterThreshold('all')}
               className={`px-2.5 py-1 rounded-lg font-bold cursor-pointer transition-colors ${
                 filterThreshold === 'all'
-                  ? 'bg-slate-900 text-white'
+                  ? 'bg-white text-slate-900 border-b border-[#E8ECF4]'
                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
               }`}
             >
@@ -445,30 +445,30 @@ export const PettyCashUtilizationComparativeChart: React.FC<
                       if (!active || !payload || !payload.length) return null;
                       const data = payload[0].payload as CampusUtilizationMetric;
                       return (
-                        <div className="bg-slate-900 text-white p-3 rounded-xl shadow-xl border border-slate-800 text-xs space-y-1.5 min-w-[220px]">
-                          <div className="font-bold border-b border-slate-800 pb-1 flex justify-between">
+                        <div className="bg-white text-slate-900 border-b border-[#E8ECF4] p-3 rounded-xl shadow-xl border border-[#E8ECF4] text-xs space-y-1.5 min-w-[220px]">
+                          <div className="font-bold border-b border-[#E8ECF4] pb-1 flex justify-between">
                             <span>{data.name}</span>
                             <span className="font-mono text-amber-400">({data.code})</span>
                           </div>
-                          <div className="flex justify-between text-slate-300">
+                          <div className="flex justify-between text-slate-600">
                             <span>Allocated Float:</span>
                             <span className="font-mono font-bold text-blue-400">
                               {formatPKR(data.allocatedFloat)}
                             </span>
                           </div>
-                          <div className="flex justify-between text-slate-300">
+                          <div className="flex justify-between text-slate-600">
                             <span>Total Disbursed:</span>
                             <span className="font-mono font-bold text-amber-400">
                               {formatPKR(data.totalDisbursed)}
                             </span>
                           </div>
-                          <div className="flex justify-between text-slate-300">
+                          <div className="flex justify-between text-slate-600">
                             <span>Cash in Safe:</span>
                             <span className="font-mono font-bold text-emerald-400">
                               {formatPKR(data.currentCashInHand)}
                             </span>
                           </div>
-                          <div className="flex justify-between border-t border-slate-800 pt-1 font-bold">
+                          <div className="flex justify-between border-t border-[#E8ECF4] pt-1 font-bold">
                             <span>Utilization Rate:</span>
                             <span
                               className={`font-mono ${
@@ -540,8 +540,8 @@ export const PettyCashUtilizationComparativeChart: React.FC<
                       if (!active || !payload || !payload.length) return null;
                       const data = payload[0].payload as CampusUtilizationMetric;
                       return (
-                        <div className="bg-slate-900 text-white p-3 rounded-xl shadow-xl border border-slate-800 text-xs space-y-1.5 min-w-[220px]">
-                          <div className="font-bold border-b border-slate-800 pb-1 flex justify-between">
+                        <div className="bg-white text-slate-900 border-b border-[#E8ECF4] p-3 rounded-xl shadow-xl border border-[#E8ECF4] text-xs space-y-1.5 min-w-[220px]">
+                          <div className="font-bold border-b border-[#E8ECF4] pb-1 flex justify-between">
                             <span>{data.name}</span>
                             <span className="font-mono text-amber-400">({data.code})</span>
                           </div>
@@ -551,19 +551,19 @@ export const PettyCashUtilizationComparativeChart: React.FC<
                               {data.utilizationRate}%
                             </span>
                           </div>
-                          <div className="flex justify-between text-slate-300">
+                          <div className="flex justify-between text-slate-600">
                             <span>Spent / Float:</span>
                             <span className="font-mono">
                               {formatPKR(data.totalDisbursed)} / {formatPKR(data.allocatedFloat)}
                             </span>
                           </div>
-                          <div className="flex justify-between text-slate-300">
+                          <div className="flex justify-between text-slate-600">
                             <span>Cash in Hand:</span>
                             <span className="font-mono text-emerald-400">
                               {formatPKR(data.currentCashInHand)}
                             </span>
                           </div>
-                          <div className="text-[10px] text-slate-400 italic border-t border-slate-800 pt-1">
+                          <div className="text-[10px] text-slate-400 italic border-t border-[#E8ECF4] pt-1">
                             Status: {data.status.toUpperCase()} · ~{data.projectedRunwayDays} days runway
                           </div>
                         </div>
@@ -759,7 +759,7 @@ export const PettyCashUtilizationComparativeChart: React.FC<
                           e.stopPropagation();
                           onReplenishClick?.(row.id);
                         }}
-                        className="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold text-[11px] cursor-pointer"
+                        className="px-2.5 py-1 rounded-lg aurora-btn-primary hover:brightness-105 text-white font-bold text-[11px] cursor-pointer"
                       >
                         Replenish
                       </button>

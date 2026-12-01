@@ -608,13 +608,13 @@ Generated:              ${new Date(c.generatedAt).toLocaleDateString()}
 
   if (!isCampusSuperAdmin) {
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-xs animate-in fade-in duration-200">
-        <div className="relative bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 text-center space-y-4 shadow-2xl text-white">
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/35 backdrop-blur-xs animate-in fade-in duration-200">
+        <div className="relative bg-white border border-[#E8ECF4] rounded-2xl max-w-md w-full p-6 text-center space-y-4 shadow-2xl text-slate-800">
           <button
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="absolute top-3.5 right-3.5 w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+            className="absolute top-3.5 right-3.5 w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 flex items-center justify-center transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -628,7 +628,7 @@ Generated:              ${new Date(c.generatedAt).toLocaleDateString()}
           <button
             type="button"
             onClick={onClose}
-            className="px-5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold transition-colors cursor-pointer"
+            className="px-5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition-colors cursor-pointer"
           >
             Close
           </button>
@@ -638,16 +638,16 @@ Generated:              ${new Date(c.generatedAt).toLocaleDateString()}
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-xs animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/35 backdrop-blur-xs animate-in fade-in duration-200">
       <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden">
         {/* Top Header */}
-        <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white px-6 py-4 flex items-center justify-between border-b border-slate-800">
+        <div className="bg-gradient-to-r from-violet-50/90 via-white to-sky-50/80 text-slate-900 px-6 py-4 flex items-center justify-between border-b border-[#E8ECF4]">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center text-indigo-300 shrink-0">
-              <KeyRound className="w-5 h-5 text-indigo-300" />
+            <div className="w-10 h-10 rounded-xl bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center text-indigo-600 shrink-0">
+              <KeyRound className="w-5 h-5 text-indigo-600" />
             </div>
             <div>
-              <div className="flex items-center gap-2 text-[11px] font-semibold text-indigo-300 uppercase tracking-wider">
+              <div className="flex items-center gap-2 text-[11px] font-semibold text-indigo-600 uppercase tracking-wider">
                 <span>Security Vault</span>
                 <span>·</span>
                 <span className="flex items-center gap-1">
@@ -664,7 +664,7 @@ Generated:              ${new Date(c.generatedAt).toLocaleDateString()}
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+            className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 flex items-center justify-center transition-colors cursor-pointer"
             aria-label="Close modal"
           >
             <X className="w-4 h-4" />
@@ -672,7 +672,7 @@ Generated:              ${new Date(c.generatedAt).toLocaleDateString()}
         </div>
 
         {/* Navigation Tabs Bar */}
-        <div className="bg-slate-900 border-b border-slate-800 px-6 py-2 flex items-center justify-between gap-3">
+        <div className="bg-white border-b border-[#E8ECF4] px-6 py-2 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -680,12 +680,12 @@ Generated:              ${new Date(c.generatedAt).toLocaleDateString()}
               className={`px-3.5 py-1.5 rounded-xl font-bold text-xs flex items-center gap-2 transition-all cursor-pointer ${
                 activeTab === 'vault'
                   ? 'bg-indigo-600 text-white shadow-sm'
-                  : 'text-slate-300 hover:text-white hover:bg-slate-800'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
               }`}
             >
               <Database className="w-3.5 h-3.5" />
               <span>Campus DB & Passwords</span>
-              <span className="ml-1 px-1.5 py-0.2 rounded-full bg-indigo-900 text-indigo-200 text-[10px]">
+              <span className="ml-1 px-1.5 py-0.2 rounded-full bg-indigo-50 text-indigo-700 text-[10px]">
                 {visibleCredentials.length}
               </span>
             </button>
@@ -696,12 +696,12 @@ Generated:              ${new Date(c.generatedAt).toLocaleDateString()}
               className={`px-3.5 py-1.5 rounded-xl font-bold text-xs flex items-center gap-2 transition-all cursor-pointer ${
                 activeTab === 'profile_mgmt'
                   ? 'bg-purple-600 text-white shadow-sm'
-                  : 'text-slate-300 hover:text-white hover:bg-slate-800'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
               }`}
             >
-              <UserCog className="w-3.5 h-3.5 text-purple-300" />
+              <UserCog className="w-3.5 h-3.5 text-violet-600" />
               <span>Platform Owner Profile</span>
-              <span className="text-[10px] uppercase font-mono px-1.5 py-0.2 rounded bg-purple-900/80 text-purple-200">
+              <span className="text-[10px] uppercase font-mono px-1.5 py-0.2 rounded bg-violet-50 text-violet-700">
                 Owner Only
               </span>
             </button>
@@ -712,7 +712,7 @@ Generated:              ${new Date(c.generatedAt).toLocaleDateString()}
               className={`px-3.5 py-1.5 rounded-xl font-bold text-xs flex items-center gap-2 transition-all cursor-pointer ${
                 activeTab === 'simulator'
                   ? 'bg-indigo-600 text-white shadow-sm'
-                  : 'text-slate-300 hover:text-white hover:bg-slate-800'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
               }`}
             >
               <Smartphone className="w-3.5 h-3.5" />
@@ -722,7 +722,7 @@ Generated:              ${new Date(c.generatedAt).toLocaleDateString()}
 
           <div className="hidden sm:flex items-center gap-2 text-[11px] text-slate-400">
             <span>Role:</span>
-            <span className="font-mono font-bold text-amber-300">
+            <span className="font-mono font-bold text-amber-700">
               {currentUser?.role || (isSuperAdmin ? 'Platform Owner' : 'Super Admin')}
             </span>
           </div>
@@ -799,7 +799,7 @@ Generated:              ${new Date(c.generatedAt).toLocaleDateString()}
             <div className="p-6 overflow-y-auto space-y-4 flex-1">
               <div className="rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-900 text-white font-bold uppercase tracking-wider text-[11px]">
+                  <thead className="bg-white text-slate-900 border-b border-[#E8ECF4] font-bold uppercase tracking-wider text-[11px]">
                     <tr>
                       <th className="p-3">Campus Branch</th>
                       <th className="p-3">Username</th>
@@ -1214,7 +1214,7 @@ Generated:              ${new Date(c.generatedAt).toLocaleDateString()}
                 <button
                   type="submit"
                   disabled={isSimulating}
-                  className="px-5 py-2.5 bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white font-bold text-xs rounded-xl flex items-center gap-2 transition-colors cursor-pointer shadow-sm"
+                  className="px-5 py-2.5 aurora-btn-primary hover:brightness-105 disabled:opacity-50 text-white font-bold text-xs rounded-xl flex items-center gap-2 transition-colors cursor-pointer shadow-sm"
                 >
                   <Database className="w-4 h-4 text-emerald-400" />
                   <span>{isSimulating ? 'Verifying with Firestore...' : 'Test Database Auth'}</span>
@@ -1259,7 +1259,7 @@ Generated:              ${new Date(c.generatedAt).toLocaleDateString()}
 
       {/* Change Password Dialog for a Campus Branch */}
       {editingCred && (
-        <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-xs animate-in fade-in duration-150">
+        <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-slate-900/35 backdrop-blur-xs animate-in fade-in duration-150">
           <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-6 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2.5">
@@ -1354,7 +1354,7 @@ Generated:              ${new Date(c.generatedAt).toLocaleDateString()}
 
       {/* In-App Printable Slips Modal (Zero window.open, strictly adheres to environment constraints) */}
       {isPrintModalOpen && (
-        <div className="fixed inset-0 z-70 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-xs animate-in fade-in duration-150">
+        <div className="fixed inset-0 z-70 flex items-center justify-center p-4 bg-slate-900/35 backdrop-blur-xs animate-in fade-in duration-150">
           <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-2xl w-full p-6 space-y-4 max-h-[85vh] flex flex-col">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2.5">
@@ -1379,7 +1379,7 @@ Generated:              ${new Date(c.generatedAt).toLocaleDateString()}
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto bg-slate-950 p-4 rounded-xl border border-slate-800 text-slate-200 font-mono text-xs whitespace-pre select-all leading-relaxed">
+            <div className="flex-1 overflow-y-auto bg-[#F8F9FC] p-4 rounded-xl border border-[#E8ECF4] text-slate-700 font-mono text-xs whitespace-pre select-all leading-relaxed">
               {printSlipsContent}
             </div>
 

@@ -693,7 +693,7 @@ export const ReportSignatureConfigPanel: React.FC<{
   return (
     <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden print:hidden">
       {/* Compact Header Bar */}
-      <div className="bg-slate-900 text-white px-4 sm:px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white text-slate-900 border-b border-[#E8ECF4] px-4 sm:px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300 shrink-0">
             <PenTool className="w-4 h-4" />
@@ -718,7 +718,7 @@ export const ReportSignatureConfigPanel: React.FC<{
 
         <div className="flex flex-wrap items-center gap-2">
           {/* Quick 1-Click Person Count Selector Pills directly in header */}
-          <div className="flex items-center gap-1 bg-slate-800 p-1 rounded-xl border border-slate-700">
+          <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-[#E2E8F0]">
             <span className="text-[10px] font-bold text-slate-400 px-2">
               Persons on Report:
             </span>
@@ -732,7 +732,7 @@ export const ReportSignatureConfigPanel: React.FC<{
                   className={`w-7 h-7 rounded-lg text-xs font-mono font-black transition-all cursor-pointer ${
                     isCurrent
                       ? 'bg-emerald-500 text-slate-950 shadow-2xs'
-                      : 'text-slate-300 hover:bg-slate-700'
+                      : 'text-slate-600 hover:bg-slate-200'
                   }`}
                   title={`Show ${num} signatory person(s) on the selected report`}
                 >
@@ -848,7 +848,7 @@ export const ReportSignatureConfigPanel: React.FC<{
                     onClick={() => handleSetPersonCount(cnt)}
                     className={`px-2.5 py-1.5 rounded-lg text-xs font-mono font-black border transition-all cursor-pointer ${
                       currentRule.personCount === cnt && currentRule.enabled
-                        ? 'bg-slate-900 text-white border-slate-900 shadow-2xs'
+                        ? 'bg-white text-slate-900 border-b border-[#E8ECF4] border-slate-900 shadow-2xs'
                         : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
                     }`}
                   >
@@ -968,7 +968,7 @@ export const ReportSignatureConfigPanel: React.FC<{
                 <button
                   type="button"
                   onClick={handleAddCustomPersonSlot}
-                  className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1 cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg aurora-btn-primary hover:brightness-105 text-white text-xs font-bold flex items-center gap-1 cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>+ Add Signatory Person</span>

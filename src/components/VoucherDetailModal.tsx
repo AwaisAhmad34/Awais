@@ -94,11 +94,11 @@ export const VoucherDetailModal: React.FC<VoucherDetailModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="voucher-detail-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/80 backdrop-blur-xs animate-in fade-in duration-150 print:p-0 print:bg-white voucher-print-modal-backdrop"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-900/35 backdrop-blur-xs animate-in fade-in duration-150 print:p-0 print:bg-white voucher-print-modal-backdrop"
     >
       <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden text-slate-800 print:shadow-none print:border-none print:max-w-full voucher-print-modal-card">
         {/* Modal Header */}
-        <div className="px-5 py-4 bg-slate-900 text-white flex items-center justify-between border-b border-slate-800 print:hidden">
+        <div className="px-5 py-4 bg-white text-slate-900 border-b border-[#E8ECF4] flex items-center justify-between border-b border-[#E8ECF4] print:hidden">
           <div className="flex items-center gap-3">
             <div className={`px-2.5 py-1 rounded-lg font-mono font-black text-xs ${badge.bg} ${badge.text}`}>
               {badge.label}
@@ -106,7 +106,7 @@ export const VoucherDetailModal: React.FC<VoucherDetailModalProps> = ({
             <div>
               <h2 id="voucher-detail-title" className="text-sm sm:text-base font-black flex items-center gap-2">
                 <span>Voucher #{voucher.voucherNo}</span>
-                <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-slate-800 text-slate-300 border border-slate-700">
+                <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-slate-100 text-slate-600 border border-[#E2E8F0]">
                   {voucher.status || 'Posted'}
                 </span>
               </h2>
@@ -120,7 +120,7 @@ export const VoucherDetailModal: React.FC<VoucherDetailModalProps> = ({
             <button
               type="button"
               onClick={() => setViewMode((m) => (m === 'detail' ? 'a4' : 'detail'))}
-              className="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white text-[11px] font-bold transition-colors cursor-pointer flex items-center gap-1"
+              className="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 text-[11px] font-bold transition-colors cursor-pointer flex items-center gap-1"
               title="Toggle Official A4 Voucher View"
             >
               <FileText className="w-3.5 h-3.5" />
@@ -129,7 +129,7 @@ export const VoucherDetailModal: React.FC<VoucherDetailModalProps> = ({
             <button
               type="button"
               onClick={handlePrint}
-              className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white transition-colors cursor-pointer"
+              className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 transition-colors cursor-pointer"
               title="Print Voucher Document"
               aria-label="Print voucher"
             >
@@ -138,7 +138,7 @@ export const VoucherDetailModal: React.FC<VoucherDetailModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="p-2 rounded-xl bg-slate-800 hover:bg-rose-900/80 text-slate-400 hover:text-rose-200 transition-colors cursor-pointer"
+              className="p-2 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-400 hover:text-rose-700 transition-colors cursor-pointer"
               title="Close Voucher Details"
               aria-label="Close"
             >
@@ -359,7 +359,7 @@ export const VoucherDetailModal: React.FC<VoucherDetailModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold transition-colors cursor-pointer"
+              className="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold transition-colors cursor-pointer"
             >
               Done
             </button>

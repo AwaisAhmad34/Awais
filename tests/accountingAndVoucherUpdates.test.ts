@@ -312,11 +312,11 @@ test('Update 11: PlatformSiteAdminHub matches screen height and enables scrollab
   const app = readSource('src/App.tsx');
   const hub = readSource('src/components/PlatformSiteAdminHub.tsx');
 
-  assert.ok(app.includes('h-screen overflow-hidden flex flex-col bg-slate-950'));
+  assert.ok(app.includes('h-screen overflow-hidden flex flex-col aurora-page-bg'));
   assert.equal(hub.includes('min-h-[820px]'), false);
   assert.equal(hub.includes('max-h-[700px]'), false);
   assert.ok(hub.includes('flex-1 min-h-0 flex flex-col md:flex-row overflow-hidden'));
-  assert.ok(hub.includes('<main className="flex-1 min-h-0 p-5 sm:p-6 overflow-y-auto no-scrollbar bg-slate-900/60">'));
+  assert.ok(hub.includes('<main className="flex-1 min-h-0 p-5 sm:p-6 overflow-y-auto no-scrollbar bg-[#F8F9FC]">'));
 });
 
 test('Update 12: .no-scrollbar class, Accord Ledger platform branding, and Platform Owner Setup option in login page', () => {
@@ -502,6 +502,49 @@ test('Update 15: Per-campus voucher/petty-cash counting isolation, Level 2 openi
   assert.ok(engine.includes('_awBrand=__resolveOrgBrand'));
   assert.ok(engine.includes('_jwBrand=__resolveOrgBrand'));
   assert.ok(engine.includes('_ywBrand=__resolveOrgBrand'));
+});
+
+test('Update 16: Luminous Aurora design system tokens and UI surfaces preserve print sheet integrity', () => {
+  const html = readSource('index.html');
+  const css = readSource('src/index.css');
+  const app = readSource('src/App.tsx');
+  const login = readSource('src/components/DynamicCampusLoginPortal.tsx');
+  const topBar = readSource('src/components/AplusTopBar.tsx');
+  const adminHub = readSource('src/components/PlatformSiteAdminHub.tsx');
+  const ownerHub = readSource('src/components/ClientOwnerManagementHub.tsx');
+  const a4 = readSource('src/components/PrintableVoucherA4Layout.tsx');
+  const engine = readSource('src/core/aplusEngine.js');
+
+  // 1. Typography & Luminous Aurora CSS tokens
+  assert.ok(html.includes('Plus+Jakarta+Sans'));
+  assert.ok(html.includes('#f8f9fc'));
+  assert.ok(css.includes('.aurora-page-bg'));
+  assert.ok(css.includes('.aurora-card'));
+  assert.ok(css.includes('.aurora-sidebar-active'));
+  assert.ok(css.includes('.aurora-btn-primary'));
+  assert.ok(css.includes('.aurora-kpi-card'));
+  assert.ok(css.includes('.aurora-kpi-violet'));
+  assert.ok(css.includes('.aurora-kpi-amber'));
+  assert.ok(css.includes('.aurora-kpi-emerald'));
+  assert.ok(css.includes('.aurora-kpi-rose'));
+
+  // 2. Key app shells use Luminous Aurora light canvas & active navigation pills
+  assert.ok(app.includes('aurora-page-bg'));
+  assert.ok(login.includes('aurora-page-bg'));
+  assert.ok(login.includes('aurora-sidebar-active'));
+  assert.ok(login.includes('border-[#E8ECF4]'));
+  assert.ok(topBar.includes('bg-white/95'));
+  assert.ok(adminHub.includes('aurora-sidebar-active'));
+  assert.ok(adminHub.includes('aurora-kpi-violet'));
+  assert.ok(ownerHub.includes('aurora-page-bg'));
+  assert.ok(ownerHub.includes('aurora-sidebar-active'));
+  assert.ok(engine.includes('aurora-sidebar-active'));
+  assert.ok(engine.includes('aurora-kpi-violet'));
+  assert.ok(engine.includes('aurora-page-bg'));
+
+  // 3. Official printable A4 voucher & report templates remain crisp black-on-white
+  assert.ok(a4.includes('a4-voucher-sheet bg-white text-black'));
+  assert.ok(css.includes('@media print'));
 });
 
 

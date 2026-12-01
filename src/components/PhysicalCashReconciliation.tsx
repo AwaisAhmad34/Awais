@@ -709,7 +709,7 @@ export const PhysicalCashReconciliation: React.FC<{
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 pb-12">
       {/* Top Executive Banner */}
-      <div className="bg-slate-900 text-white rounded-2xl p-6 shadow-md border border-slate-800 print:hidden">
+      <div className="bg-white text-slate-900 border-b border-[#E8ECF4] rounded-2xl p-6 shadow-md border border-[#E8ECF4] print:hidden">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2 text-xs text-emerald-400 font-mono">
@@ -721,7 +721,7 @@ export const PhysicalCashReconciliation: React.FC<{
             <h1 className="text-xl sm:text-2xl font-black tracking-tight">
               Physical Cash Reconciliation & Denomination Count
             </h1>
-            <p className="text-xs text-slate-300 max-w-3xl">
+            <p className="text-xs text-slate-600 max-w-3xl">
               Count physical Pakistani Rupee (PKR) currency notes and coins in the campus treasury safe and reconcile directly against{' '}
               <strong className="text-white">
                 100-4-01 [1031] Cash In Hand
@@ -743,7 +743,7 @@ export const PhysicalCashReconciliation: React.FC<{
             <button
               type="button"
               onClick={handleClearCounts}
-              className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="px-3 py-2 rounded-xl bg-white hover:bg-[#F8FAFC] text-slate-700 border border-[#E2E8F0] shadow-2xs font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Clear Count</span>
@@ -760,7 +760,7 @@ export const PhysicalCashReconciliation: React.FC<{
               type="button"
               onClick={handleDownloadPdf}
               disabled={busyPdf}
-              className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="px-3.5 py-2 rounded-xl bg-white hover:bg-[#F8FAFC] text-slate-700 border border-[#E2E8F0] shadow-2xs font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <Download className="w-3.5 h-3.5 text-blue-300" />
               <span>{busyPdf ? 'Generating...' : 'PDF'}</span>
@@ -768,9 +768,9 @@ export const PhysicalCashReconciliation: React.FC<{
             <button
               type="button"
               onClick={handlePrintCertificate}
-              className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="px-3.5 py-2 rounded-xl bg-white hover:bg-[#F8FAFC] text-slate-700 border border-[#E2E8F0] shadow-2xs font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
             >
-              <Printer className="w-3.5 h-3.5 text-amber-300" />
+              <Printer className="w-3.5 h-3.5 text-amber-700" />
               <span>Print A4 Certificate</span>
             </button>
           </div>
@@ -968,7 +968,7 @@ export const PhysicalCashReconciliation: React.FC<{
                 <button
                   type="button"
                   onClick={handlePostVarianceAdjustmentVoucher}
-                  className="w-full py-1.5 px-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold text-[11px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                  className="w-full py-1.5 px-2.5 rounded-lg aurora-btn-primary hover:brightness-105 text-white font-bold text-[11px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <FilePlus2 className="w-3.5 h-3.5" />
                   <span>

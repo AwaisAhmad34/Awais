@@ -650,7 +650,7 @@ export const DailyCashSummary: React.FC<{
   return (
     <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden mb-6 transition-all duration-300">
       {/* Top Banner & Control Header */}
-      <div className="bg-gradient-to-r from-slate-900 via-emerald-950 to-slate-900 text-white p-4 sm:p-5">
+      <div className="bg-gradient-to-r from-emerald-50/90 via-white to-sky-50/80 text-slate-900 p-4 sm:p-5">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           {/* Title & Badge */}
           <div className="flex items-start sm:items-center gap-3.5">
@@ -659,19 +659,19 @@ export const DailyCashSummary: React.FC<{
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[11px] font-black uppercase tracking-wider text-emerald-400 bg-emerald-950/80 px-2 py-0.5 rounded border border-emerald-800">
+                <span className="text-[11px] font-black uppercase tracking-wider text-emerald-400 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
                   Treasury Desk
                 </span>
-                <span className="text-xs text-slate-300 flex items-center gap-1.5 font-mono">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span className="text-xs text-slate-600 flex items-center gap-1.5 font-mono">
+                  <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
                   <span>Live {currentTimeStr}</span>
                 </span>
                 {isToday ? (
-                  <span className="text-[11px] font-bold text-amber-300 bg-amber-950/80 px-2 py-0.5 rounded border border-amber-800">
+                  <span className="text-[11px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
                     Current Date: Today
                   </span>
                 ) : (
-                  <span className="text-[11px] font-bold text-sky-300 bg-sky-950/80 px-2 py-0.5 rounded border border-sky-800">
+                  <span className="text-[11px] font-bold text-sky-700 bg-sky-50 px-2 py-0.5 rounded border border-sky-800">
                     Inspecting: {selectedDate}
                   </span>
                 )}
@@ -688,14 +688,14 @@ export const DailyCashSummary: React.FC<{
           {/* Date Selector & Action Controls */}
           <div className="flex flex-wrap items-center gap-2">
             {/* Quick Date Switchers */}
-            <div className="flex items-center bg-slate-800/90 border border-slate-700/80 rounded-xl p-0.5 text-xs">
+            <div className="flex items-center bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-0.5 text-xs">
               <button
                 type="button"
                 onClick={() => setSelectedDate(todayStr)}
                 className={`px-3 py-1.5 rounded-lg font-bold transition-all cursor-pointer ${
                   selectedDate === todayStr
                     ? 'bg-emerald-500 text-slate-950 shadow-sm'
-                    : 'text-slate-300 hover:text-white'
+                    : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 Today
@@ -706,7 +706,7 @@ export const DailyCashSummary: React.FC<{
                 className={`px-3 py-1.5 rounded-lg font-bold transition-all cursor-pointer ${
                   selectedDate === yesterdayStr
                     ? 'bg-emerald-500 text-slate-950 shadow-sm'
-                    : 'text-slate-300 hover:text-white'
+                    : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 Yesterday
@@ -734,7 +734,7 @@ export const DailyCashSummary: React.FC<{
                   className="px-2.5 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-200 hover:bg-amber-500/30 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
                   title={`View latest active date with transactions (${latestActivityDate})`}
                 >
-                  <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+                  <Sparkles className="w-3.5 h-3.5 text-amber-700" />
                   <span>View Latest Activity ({latestActivityDate})</span>
                 </button>
               )}
@@ -784,7 +784,7 @@ export const DailyCashSummary: React.FC<{
             <button
               type="button"
               onClick={handleExportCSV}
-              className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 transition-colors cursor-pointer"
+              className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors cursor-pointer"
               title="Download Daily Cash CSV Report"
             >
               <Download className="w-4 h-4" />
@@ -793,7 +793,7 @@ export const DailyCashSummary: React.FC<{
             <button
               type="button"
               onClick={handlePrintDailySheet}
-              className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 transition-colors cursor-pointer"
+              className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors cursor-pointer"
               title="Print Daily Cash Summary Sheet"
             >
               <Printer className="w-4 h-4" />
@@ -803,7 +803,7 @@ export const DailyCashSummary: React.FC<{
             <button
               type="button"
               onClick={() => setIsExpanded(!isExpanded)}
-              className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 transition-colors cursor-pointer"
+              className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors cursor-pointer"
               title={isExpanded ? 'Collapse Summary' : 'Expand Summary'}
             >
               {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
@@ -821,7 +821,7 @@ export const DailyCashSummary: React.FC<{
             <button
               type="button"
               onClick={() => setFeedbackNotice(null)}
-              className="text-emerald-300 hover:text-white"
+              className="text-emerald-600 hover:text-slate-900"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -1476,7 +1476,7 @@ export const DailyCashSummary: React.FC<{
                         return match ? match.fullName : label;
                       }}
                       contentStyle={{
-                        backgroundColor: '#0f172a',
+                        backgroundColor: '#ffffff',
                         borderRadius: '12px',
                         color: '#fff',
                         fontSize: '12px',
@@ -1533,7 +1533,7 @@ export const DailyCashSummary: React.FC<{
                     onClick={() => setRecordFilter('all')}
                     className={`px-2 py-0.5 rounded font-medium cursor-pointer ${
                       recordFilter === 'all'
-                        ? 'bg-slate-900 text-white font-bold'
+                        ? 'bg-white text-slate-900 border-b border-[#E8ECF4] font-bold'
                         : 'text-slate-600'
                     }`}
                   >
@@ -1646,7 +1646,7 @@ export const DailyCashSummary: React.FC<{
 
       {/* QUICK CASH RECORD MODAL */}
       {quickEntryModal.isOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-200">
+        <div className="fixed inset-0 z-50 bg-slate-900/35 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-200">
           <div className="bg-white rounded-2xl max-w-md w-full border border-slate-300 shadow-2xl overflow-hidden space-y-4 p-5 sm:p-6">
             <div className="flex items-center justify-between pb-3 border-b border-slate-200">
               <div className="flex items-center gap-2">

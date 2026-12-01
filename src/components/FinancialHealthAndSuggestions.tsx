@@ -271,7 +271,7 @@ export const FinancialHealthAndSuggestions: React.FC<{
       <section className="max-w-7xl mx-auto px-4 sm:px-6 mb-6 print:hidden">
         <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
         {/* Top Production Enterprise Header (Reset Button Removed, Replaced with Hosting & Cloud Launch Controls) */}
-        <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white px-5 py-4 flex flex-wrap items-center justify-between gap-4">
+        <div className="bg-gradient-to-r from-violet-50/90 via-white to-sky-50/80 text-slate-900 px-5 py-4 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-300 shrink-0">
               <Rocket className="w-5 h-5" />
@@ -380,7 +380,7 @@ export const FinancialHealthAndSuggestions: React.FC<{
             <button
               type="button"
               onClick={() => setIsExpanded((v) => !v)}
-              className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 flex items-center gap-1 cursor-pointer"
+              className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-[#E2E8F0] text-xs font-bold text-slate-700 flex items-center gap-1 cursor-pointer"
             >
               <span>{isExpanded ? 'Collapse Hub' : 'Expand Hub'}</span>
               {isExpanded ? (
@@ -1104,7 +1104,7 @@ export const FinancialHealthAndSuggestions: React.FC<{
                   <button
                     type="button"
                     onClick={() => onNavigate?.('transaction')}
-                    className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                    className="px-3 py-1.5 rounded-lg aurora-btn-primary hover:brightness-105 text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
                   >
                     <FilePlus2 className="w-3.5 h-3.5" />
                     <span>+ Create Voucher</span>

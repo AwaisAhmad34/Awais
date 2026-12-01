@@ -546,20 +546,20 @@ export const CampusAccountHeadPermissionPanel: React.FC<CampusAccountHeadPermiss
       )}
 
       {/* Top Header */}
-      <div className="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white px-5 py-4 flex flex-wrap items-center justify-between gap-4 border-b border-slate-800">
+      <div className="bg-gradient-to-r from-violet-50/90 via-white to-sky-50/80 text-slate-900 px-5 py-4 flex flex-wrap items-center justify-between gap-4 border-b border-[#E8ECF4]">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-blue-500/20 border border-blue-400/30 flex items-center justify-center text-blue-300 shrink-0">
-            <ShieldCheck className="w-5 h-5 text-blue-300" />
+          <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-600 shrink-0">
+            <ShieldCheck className="w-5 h-5 text-blue-600" />
           </div>
           <div>
-            <div className="flex items-center gap-2 text-[11px] font-semibold text-blue-300 uppercase tracking-wider">
+            <div className="flex items-center gap-2 text-[11px] font-semibold text-blue-700 uppercase tracking-wider">
               <span>Campus Permission Levels</span>
               <span>·</span>
               <span>Multi-Campus School Management System</span>
             </div>
-            <h2 className="text-base sm:text-lg font-black tracking-tight text-white flex items-center gap-2">
+            <h2 className="text-base sm:text-lg font-black tracking-tight text-slate-900 flex items-center gap-2">
               <span>Campus Account Head Access</span>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30">
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
                 Super Admin Panel
               </span>
             </h2>
@@ -569,14 +569,14 @@ export const CampusAccountHeadPermissionPanel: React.FC<CampusAccountHeadPermiss
         {/* Level Selector & Action Buttons */}
         <div className="flex flex-wrap items-center gap-2">
           {/* View Mode Toggle Buttons */}
-          <div className="flex items-center bg-slate-800 p-1 rounded-xl border border-slate-700 text-xs">
+          <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-[#E2E8F0] text-xs">
             <button
               type="button"
               onClick={() => setActiveViewMode('illustrative_demo')}
               className={`px-3 py-1 rounded-lg font-bold transition-all cursor-pointer ${
                 activeViewMode === 'illustrative_demo'
                   ? 'bg-blue-600 text-white shadow-2xs'
-                  : 'text-slate-300 hover:text-white'
+                  : 'text-slate-600 hover:text-slate-900'
               }`}
               title="Illustrative configuration panel specified in Section 4"
             >
@@ -588,7 +588,7 @@ export const CampusAccountHeadPermissionPanel: React.FC<CampusAccountHeadPermiss
               className={`px-3 py-1 rounded-lg font-bold transition-all cursor-pointer ${
                 activeViewMode === 'live_account_heads'
                   ? 'bg-blue-600 text-white shadow-2xs'
-                  : 'text-slate-300 hover:text-white'
+                  : 'text-slate-600 hover:text-slate-900'
               }`}
               title="Full production account head permissions editor"
             >
@@ -600,7 +600,7 @@ export const CampusAccountHeadPermissionPanel: React.FC<CampusAccountHeadPermiss
               className={`px-3 py-1 rounded-lg font-bold transition-all cursor-pointer ${
                 activeViewMode === 'rbac_matrix_rules'
                   ? 'bg-blue-600 text-white shadow-2xs'
-                  : 'text-slate-300 hover:text-white'
+                  : 'text-slate-600 hover:text-slate-900'
               }`}
               title="5-Tier Hierarchy & Permission Action Matrix"
             >
@@ -609,13 +609,13 @@ export const CampusAccountHeadPermissionPanel: React.FC<CampusAccountHeadPermiss
           </div>
 
           {/* 5-Tier Level Switcher */}
-          <div className="flex items-center gap-1.5 bg-slate-800 border border-slate-700 rounded-xl px-3 py-1.5 text-xs">
+          <div className="flex items-center gap-1.5 bg-slate-100 border border-[#E2E8F0] rounded-xl px-3 py-1.5 text-xs">
             <Eye className="w-3.5 h-3.5 text-amber-400" />
             <span className="text-slate-400 font-medium hidden sm:inline">Active Level:</span>
             <select
               value={rbacConfig.activeLevel}
               onChange={(e) => handleSelectLevel(e.target.value as PermissionLevel)}
-              className="bg-transparent text-amber-300 font-bold focus:outline-hidden cursor-pointer"
+              className="bg-transparent text-amber-700 font-bold focus:outline-hidden cursor-pointer"
               aria-label="Active Permission Level"
             >
               <option value="level_1_platform_super_admin" className="text-slate-900">
@@ -650,7 +650,7 @@ export const CampusAccountHeadPermissionPanel: React.FC<CampusAccountHeadPermiss
             <button
               type="button"
               onClick={onClose}
-              className="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+              className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 flex items-center justify-center transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -773,7 +773,7 @@ export const CampusAccountHeadPermissionPanel: React.FC<CampusAccountHeadPermiss
               <button
                 type="button"
                 onClick={handleDemoCopyConfig}
-                className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs flex items-center gap-2 transition-all cursor-pointer shadow-xs"
+                className="px-4 py-2 rounded-xl aurora-btn-primary hover:brightness-105 text-white font-bold text-xs flex items-center gap-2 transition-all cursor-pointer shadow-xs"
               >
                 <Copy className="w-3.5 h-3.5 text-blue-400" />
                 <span>Copy permission configuration</span>
@@ -944,7 +944,7 @@ export const CampusAccountHeadPermissionPanel: React.FC<CampusAccountHeadPermiss
                         [mainCode]: !prev[mainCode],
                       }))
                     }
-                    className="p-3.5 bg-slate-900 text-white flex items-center justify-between cursor-pointer select-none"
+                    className="p-3.5 bg-white text-slate-900 border-b border-[#E8ECF4] flex items-center justify-between cursor-pointer select-none"
                   >
                     <div className="flex items-center gap-2.5">
                       <Layers className="w-4 h-4 text-blue-400" />
@@ -952,7 +952,7 @@ export const CampusAccountHeadPermissionPanel: React.FC<CampusAccountHeadPermiss
                     </div>
 
                     <div className="flex items-center gap-2">
-                      <span className="text-[10px] font-mono text-slate-400 bg-slate-800 px-2 py-0.5 rounded">
+                      <span className="text-[10px] font-mono text-slate-400 bg-slate-100 px-2 py-0.5 rounded">
                         {Object.values(catData.groups).reduce((acc, g) => acc + g.heads.length, 0)} Heads
                       </span>
                       {isCategoryExpanded ? (
@@ -996,7 +996,7 @@ export const CampusAccountHeadPermissionPanel: React.FC<CampusAccountHeadPermiss
                                 >
                                   Select All in Group
                                 </button>
-                                <span className="text-slate-300">·</span>
+                                <span className="text-slate-600">·</span>
                                 <button
                                   type="button"
                                   onClick={() => handleToggleGroup(groupData.heads, false)}
@@ -1253,7 +1253,7 @@ export const CampusAccountHeadPermissionPanel: React.FC<CampusAccountHeadPermiss
 
             <div className="overflow-x-auto rounded-xl border border-slate-300 shadow-2xs">
               <table className="w-full text-left text-xs divide-y divide-slate-200">
-                <thead className="bg-slate-900 text-white font-bold text-[11px] uppercase tracking-wider">
+                <thead className="bg-white text-slate-900 border-b border-[#E8ECF4] font-bold text-[11px] uppercase tracking-wider">
                   <tr>
                     <th className="p-3">Feature</th>
                     <th className="p-3">Platform Super Admin</th>
@@ -1435,7 +1435,7 @@ export const CampusAccountHeadPermissionPanel: React.FC<CampusAccountHeadPermiss
 
       {/* Copy Permission Modal Dialog */}
       {isCopyModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/35 backdrop-blur-xs">
           <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl p-6 max-w-md w-full space-y-4">
             <div className="flex items-center justify-between pb-2 border-b border-slate-100">
               <h3 className="text-sm font-black text-slate-900 flex items-center gap-2">

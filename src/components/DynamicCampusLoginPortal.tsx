@@ -399,61 +399,73 @@ export const DynamicCampusLoginPortal: React.FC<DynamicCampusLoginPortalProps> =
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col justify-between selection:bg-indigo-500 selection:text-white no-scrollbar">
+    <div className="min-h-screen aurora-page-bg text-slate-800 flex flex-col justify-between selection:bg-indigo-600 selection:text-white no-scrollbar">
       {/* Top Banner */}
-      <header className="border-b border-slate-900 bg-slate-950/80 backdrop-blur-md px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3">
+      <header className="border-b border-[#E8ECF4] bg-white/90 backdrop-blur-md px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3 sticky top-0 z-20">
         <div className="flex items-center gap-3 min-w-0">
           {matchingClient?.logoUrl ? (
             <img
               src={matchingClient.logoUrl}
               alt={matchingClient.name}
-              className="w-10 h-10 rounded-xl object-contain bg-white p-1 border border-slate-800 shadow-sm shrink-0"
+              className="w-10 h-10 rounded-xl object-contain bg-white p-1 border border-[#E8ECF4] shadow-xs shrink-0"
             />
           ) : (
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 to-purple-600 flex items-center justify-center text-white shadow-lg shadow-indigo-500/20 shrink-0">
+            <div className="w-10 h-10 rounded-xl aurora-sidebar-active flex items-center justify-center text-white shrink-0">
               <School className="w-5 h-5" />
             </div>
           )}
           <div className="min-w-0">
-            <h1 className="text-xs sm:text-sm font-black text-white tracking-wide uppercase truncate">
+            <h1 className="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight truncate">
               Accord Ledger
             </h1>
-            <p className="text-[10px] sm:text-[11px] text-slate-400 truncate">
+            <p className="text-[11px] text-slate-500 truncate">
               {matchingClient?.name || orgSettings?.schoolName || 'Multi-Campus Accounting & Unified Double-Entry Imprest Ledger'}
             </p>
           </div>
         </div>
+
+        <button
+          ref={triggerButtonRef}
+          type="button"
+          onClick={() => {
+            setIsOwnerSetupOpen(true);
+            setOwnerSetupStatus(null);
+          }}
+          className="px-3.5 py-2 rounded-xl bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200/80 font-semibold text-xs flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          title="Accord Ledger — Platform Owner Setup"
+        >
+          <KeyRound className="w-3.5 h-3.5 text-violet-600" />
+          <span>Platform Owner Setup</span>
+        </button>
       </header>
 
       {/* Main Login Card */}
       <main className="flex-1 flex items-center justify-center px-4 py-8 no-scrollbar">
         <div className="w-full max-w-md space-y-6">
-          <div className="bg-slate-900/90 border border-slate-800/80 rounded-2xl p-6 sm:p-8 shadow-2xl backdrop-blur-xl relative overflow-hidden">
-            <div className="absolute top-0 right-0 w-48 h-48 bg-gradient-to-br from-indigo-500/10 via-purple-500/10 to-transparent blur-2xl pointer-events-none" />
+          <div className="bg-white border border-[#E8ECF4] rounded-2xl p-6 sm:p-8 shadow-[0_20px_50px_-15px_rgba(99,102,241,0.14)] relative overflow-hidden">
+            <div className="absolute -top-16 -right-16 w-56 h-56 bg-[radial-gradient(circle,rgba(167,139,250,0.22)_0%,rgba(56,189,248,0.12)_45%,transparent_72%)] pointer-events-none" />
 
-            {/* Task 9: Clean user-facing status */}
-            <div className="mb-6 space-y-1.5">
-              <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-                <span className="text-[11px] font-bold text-emerald-400 uppercase tracking-wider">
-                  Cloud Synchronization Active · Secure Connection
-                </span>
+            {/* Clean status & title */}
+            <div className="mb-6 space-y-1.5 relative">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200/80 text-[11px] font-semibold text-emerald-700">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                <span>Cloud Synchronization Active · Secure Session</span>
               </div>
-              <h2 className="text-xl font-bold text-white tracking-tight">
+              <h2 className="text-xl font-extrabold text-slate-900 tracking-tight pt-1">
                 Accord Ledger Terminal Sign In
               </h2>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-slate-500 leading-relaxed">
                 Sign in with your verified Accord Ledger institutional account to access multi-campus vouchers, general ledgers, and financial reports.
               </p>
             </div>
 
             {/* Clean Slate Setup Mode Notice */}
             {!isOwnerAlreadyRegistered && (
-              <div className="mb-4 p-3 rounded-xl bg-amber-950/60 border border-amber-800/80 text-amber-200 text-xs flex items-start gap-2.5 animate-in fade-in">
-                <KeyRound className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+              <div className="mb-4 p-3.5 rounded-xl bg-amber-50/90 border border-amber-200 text-amber-900 text-xs flex items-start gap-2.5 animate-in fade-in">
+                <KeyRound className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                 <div className="space-y-1">
-                  <div className="font-bold text-amber-300">Clean Slate Setup Mode</div>
-                  <div className="text-[11px] text-amber-200/90 leading-relaxed">
+                  <div className="font-bold text-amber-950">Clean Slate Setup Mode</div>
+                  <div className="text-[11px] text-amber-800 leading-relaxed">
                     All pre-existing users have been removed. Click{' '}
                     <button
                       type="button"
@@ -461,7 +473,7 @@ export const DynamicCampusLoginPortal: React.FC<DynamicCampusLoginPortalProps> =
                         setIsOwnerSetupOpen(true);
                         setOwnerSetupStatus(null);
                       }}
-                      className="font-black underline text-amber-300 hover:text-white cursor-pointer"
+                      className="font-bold underline text-amber-950 hover:text-indigo-700 cursor-pointer"
                     >
                       Initialize Platform Owner
                     </button>{' '}
@@ -471,18 +483,18 @@ export const DynamicCampusLoginPortal: React.FC<DynamicCampusLoginPortalProps> =
               </div>
             )}
 
-            {/* Task 5: Live Region for Authentication Errors */}
+            {/* Live Region for Authentication Errors */}
             {errorMessage && (
               <div
                 id="login-error-alert"
                 role="alert"
                 aria-live="assertive"
-                className="mb-4 p-3 rounded-xl bg-rose-950/80 border border-rose-800/80 text-rose-200 text-xs flex items-start gap-2.5 animate-in fade-in"
+                className="mb-4 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-start gap-2.5 animate-in fade-in"
               >
-                <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
                 <div className="space-y-0.5">
-                  <div className="font-bold">Sign-in Notice</div>
-                  <div className="text-[11px] leading-relaxed text-rose-300">{errorMessage}</div>
+                  <div className="font-bold text-rose-900">Sign-in Notice</div>
+                  <div className="text-[11px] leading-relaxed text-rose-700">{errorMessage}</div>
                 </div>
               </div>
             )}
@@ -492,24 +504,24 @@ export const DynamicCampusLoginPortal: React.FC<DynamicCampusLoginPortalProps> =
               <div
                 role="status"
                 aria-live="polite"
-                className="mb-4 p-3 rounded-xl bg-emerald-950/80 border border-emerald-800/80 text-emerald-200 text-xs flex items-start gap-2.5 animate-in fade-in"
+                className="mb-4 p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-start gap-2.5 animate-in fade-in"
               >
-                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                <div className="text-[11px] leading-relaxed">{successNotice}</div>
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                <div className="text-[11px] leading-relaxed font-medium">{successNotice}</div>
               </div>
             )}
 
             {/* Credential-Based Institutional Terminal Sign-In */}
-            <form onSubmit={handleLoginSubmit} className="space-y-4" noValidate={false}>
+            <form onSubmit={handleLoginSubmit} className="space-y-4 relative" noValidate={false}>
               <div>
                 <label
                   htmlFor="login-username"
-                  className="text-xs font-bold text-slate-300 block mb-1.5"
+                  className="text-xs font-semibold text-slate-700 block mb-1.5"
                 >
                   Institutional Email or Username
                 </label>
                 <div className="relative">
-                  <User className="w-4 h-4 text-slate-500 absolute left-3.5 top-3.5 pointer-events-none" />
+                  <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5 pointer-events-none" />
                   <input
                     id="login-username"
                     name="username"
@@ -517,7 +529,7 @@ export const DynamicCampusLoginPortal: React.FC<DynamicCampusLoginPortalProps> =
                     value={username}
                     onChange={handleUsernameChange}
                     placeholder="e.g. director@aplus.edu.pk or username"
-                    className="w-full text-xs bg-slate-950 border border-slate-700/80 rounded-xl pl-10 pr-3 py-3 text-white placeholder:text-slate-500 focus:outline-hidden focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all font-medium"
+                    className="w-full text-xs bg-[#F8FAFC] hover:bg-white focus:bg-white border border-[#E2E8F0] rounded-xl pl-10 pr-3 py-3 text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 transition-all font-medium"
                     autoComplete="username"
                     required
                     aria-required="true"
@@ -531,18 +543,18 @@ export const DynamicCampusLoginPortal: React.FC<DynamicCampusLoginPortalProps> =
                 <div className="flex items-center justify-between mb-1.5">
                   <label
                     htmlFor="login-password"
-                    className="text-xs font-bold text-slate-300"
+                    className="text-xs font-semibold text-slate-700"
                   >
                     Password
                   </label>
                   {isCapsLockOn && (
-                    <span className="text-[10px] text-amber-400 font-bold" role="status">
+                    <span className="text-[10px] text-amber-600 font-bold" role="status">
                       CAPS LOCK is ON
                     </span>
                   )}
                 </div>
                 <div className="relative">
-                  <Lock className="w-4 h-4 text-slate-500 absolute left-3.5 top-3.5 pointer-events-none" />
+                  <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5 pointer-events-none" />
                   <input
                     id="login-password"
                     name="password"
@@ -551,18 +563,17 @@ export const DynamicCampusLoginPortal: React.FC<DynamicCampusLoginPortalProps> =
                     onChange={handlePasswordChange}
                     onKeyDown={handleKeyDown}
                     placeholder="Enter account password..."
-                    className="w-full text-xs font-mono bg-slate-950 border border-slate-700/80 rounded-xl pl-10 pr-12 py-3 text-white placeholder:text-slate-500 focus:outline-hidden focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all"
+                    className="w-full text-xs font-mono bg-[#F8FAFC] hover:bg-white focus:bg-white border border-[#E2E8F0] rounded-xl pl-10 pr-12 py-3 text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 transition-all"
                     autoComplete="current-password"
                     required
                     aria-required="true"
                     aria-invalid={Boolean(errorMessage)}
                     aria-describedby={errorMessage ? 'login-error-alert' : undefined}
                   />
-                  {/* Task 6: Touch target >= 44x44 CSS pixels */}
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-1 top-1 bottom-1 w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-400 hover:text-slate-200 cursor-pointer rounded-lg focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
+                    className="absolute right-1 top-1 bottom-1 w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-400 hover:text-slate-700 cursor-pointer rounded-lg focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -570,7 +581,7 @@ export const DynamicCampusLoginPortal: React.FC<DynamicCampusLoginPortalProps> =
                 </div>
               </div>
 
-              {/* Task 9: Password Recovery Link */}
+              {/* Password Recovery Link */}
               <div className="flex items-center justify-between text-[11px] pt-1">
                 <button
                   type="button"
@@ -579,7 +590,7 @@ export const DynamicCampusLoginPortal: React.FC<DynamicCampusLoginPortalProps> =
                     setRecoveryStatus(null);
                     setIsRecoveryModalOpen(true);
                   }}
-                  className="text-indigo-400 hover:text-indigo-300 underline cursor-pointer py-1"
+                  className="text-indigo-600 hover:text-indigo-700 font-semibold hover:underline cursor-pointer py-1"
                 >
                   Forgot password?
                 </button>
@@ -587,17 +598,17 @@ export const DynamicCampusLoginPortal: React.FC<DynamicCampusLoginPortalProps> =
                 <button
                   type="button"
                   onClick={() => setIsSupportModalOpen(true)}
-                  className="text-slate-400 hover:text-slate-200 underline cursor-pointer py-1"
+                  className="text-slate-500 hover:text-slate-700 font-medium hover:underline cursor-pointer py-1"
                 >
                   Need administrator support?
                 </button>
               </div>
 
-              {/* Task 6: Primary Submit Button with min 44px height */}
+              {/* Primary Submit Button */}
               <button
                 type="submit"
                 disabled={isAuthenticating}
-                className="w-full min-h-[44px] py-3 px-4 rounded-xl bg-gradient-to-r from-indigo-600 via-indigo-500 to-purple-600 hover:from-indigo-500 hover:to-purple-500 disabled:opacity-50 text-white font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer shadow-lg shadow-indigo-600/30 focus:outline-hidden focus:ring-2 focus:ring-indigo-400"
+                className="w-full min-h-[44px] py-3 px-4 rounded-xl aurora-sidebar-active disabled:opacity-50 text-white font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer focus:outline-hidden focus:ring-2 focus:ring-indigo-400"
               >
                 <span>{isAuthenticating ? 'Authenticating account...' : 'Sign In to Workspace'}</span>
                 <ArrowRight className="w-4 h-4" />
@@ -605,13 +616,13 @@ export const DynamicCampusLoginPortal: React.FC<DynamicCampusLoginPortalProps> =
             </form>
 
             {/* Tenant Security Notice */}
-            <div className="mt-6 pt-4 border-t border-slate-800/80 space-y-3 text-slate-500 text-xs">
+            <div className="mt-6 pt-4 border-t border-[#F1F5F9] space-y-2 text-slate-500 text-xs">
               <div className="text-center space-y-1">
-                <div className="flex items-center justify-center gap-1.5 text-slate-300 text-[11px] font-bold">
-                  <ShieldCheck className="w-3.5 h-3.5 text-indigo-400" />
+                <div className="flex items-center justify-center gap-1.5 text-slate-700 text-[11px] font-bold">
+                  <ShieldCheck className="w-3.5 h-3.5 text-indigo-600" />
                   <span>Compulsory Registered Login — All Levels (1 to 5)</span>
                 </div>
-                <p className="text-[10px] text-slate-500">
+                <p className="text-[10px] text-slate-500 leading-relaxed">
                   Registered credentials are mandatory across all access levels. Accounts are provisioned centrally by authorized administrators.
                 </p>
               </div>
@@ -620,10 +631,10 @@ export const DynamicCampusLoginPortal: React.FC<DynamicCampusLoginPortalProps> =
         </div>
       </main>
 
-      {/* Task 4: Accessible Owner Setup Dialog with dialog role, aria-modal, focus trap, Escape dismissal, close button name */}
+      {/* Accessible Owner Setup Dialog */}
       {isOwnerSetupOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in"
           role="presentation"
         >
           <div
@@ -632,16 +643,17 @@ export const DynamicCampusLoginPortal: React.FC<DynamicCampusLoginPortalProps> =
             aria-modal="true"
             aria-labelledby="owner-setup-heading"
             aria-describedby="owner-setup-description"
-            className="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4"
+            className="bg-white border border-[#E8ECF4] rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 text-slate-800"
           >
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-              <div className="flex items-center gap-2">
-                <KeyRound className="w-5 h-5 text-amber-400" />
-                <h3 id="owner-setup-heading" className="text-base font-bold text-white">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E8ECF4]">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-violet-100 text-violet-700 flex items-center justify-center">
+                  <KeyRound className="w-4 h-4" />
+                </div>
+                <h3 id="owner-setup-heading" className="text-base font-extrabold text-slate-900">
                   Accord Ledger — Platform Owner Setup
                 </h3>
               </div>
-              {/* Task 6: 44x44 Close button with accessible name */}
               <button
                 type="button"
                 onClick={() => {
@@ -651,14 +663,14 @@ export const DynamicCampusLoginPortal: React.FC<DynamicCampusLoginPortalProps> =
                   }
                 }}
                 disabled={isSettingUpOwner}
-                className="w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-400 hover:text-white rounded-lg cursor-pointer focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
+                className="w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
                 aria-label="Close owner setup"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <p id="owner-setup-description" className="text-xs text-slate-400">
+            <p id="owner-setup-description" className="text-xs text-slate-500 leading-relaxed">
               {isOwnerAlreadyRegistered
                 ? `An Accord Ledger Platform Owner is registered${ownerEmailMasked ? ` (${ownerEmailMasked})` : ''}. Sign in as the Platform Owner or provide the authorized bootstrap installation secret to update credentials.`
                 : 'This privileged setup procedure bootstraps the Level 1 Accord Ledger Platform Super Admin account in Firebase Authentication.'}
@@ -668,7 +680,7 @@ export const DynamicCampusLoginPortal: React.FC<DynamicCampusLoginPortalProps> =
               <div
                 role="alert"
                 aria-live="assertive"
-                className="p-2.5 rounded-xl bg-amber-950/80 border border-amber-800/80 text-amber-200 text-xs"
+                className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-medium"
               >
                 {ownerSetupStatus}
               </div>
@@ -676,7 +688,7 @@ export const DynamicCampusLoginPortal: React.FC<DynamicCampusLoginPortalProps> =
 
             <form onSubmit={handleOwnerSetupSubmit} className="space-y-3 text-xs">
               <div>
-                <label htmlFor="owner-email" className="font-bold text-slate-300 block mb-1">
+                <label htmlFor="owner-email" className="font-semibold text-slate-700 block mb-1">
                   Owner Email
                 </label>
                 <input
@@ -686,14 +698,14 @@ export const DynamicCampusLoginPortal: React.FC<DynamicCampusLoginPortalProps> =
                   type="email"
                   value={ownerEmail}
                   onChange={(e) => setOwnerEmail(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white font-mono"
+                  className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2.5 text-slate-900 font-mono focus:outline-hidden focus:border-indigo-500 focus:bg-white"
                   autoComplete="email"
                   required
                 />
               </div>
 
               <div>
-                <label htmlFor="owner-name" className="font-bold text-slate-300 block mb-1">
+                <label htmlFor="owner-name" className="font-semibold text-slate-700 block mb-1">
                   Owner Full Name
                 </label>
                 <input
@@ -702,16 +714,15 @@ export const DynamicCampusLoginPortal: React.FC<DynamicCampusLoginPortalProps> =
                   type="text"
                   value={ownerName}
                   onChange={(e) => setOwnerName(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white"
+                  className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2.5 text-slate-900 focus:outline-hidden focus:border-indigo-500 focus:bg-white"
                   autoComplete="name"
                   required
                 />
               </div>
 
-              {/* Task 1: Optional Installation / Bootstrap Secret field */}
               <div>
-                <label htmlFor="owner-secret" className="font-bold text-slate-300 block mb-1">
-                  Installation / Bootstrap Secret {isOwnerAlreadyRegistered && <span className="text-amber-400">(Required for existing setup)</span>}
+                <label htmlFor="owner-secret" className="font-semibold text-slate-700 block mb-1">
+                  Installation / Bootstrap Secret {isOwnerAlreadyRegistered && <span className="text-amber-600">(Required for existing setup)</span>}
                 </label>
                 <div className="relative">
                   <input
@@ -721,13 +732,13 @@ export const DynamicCampusLoginPortal: React.FC<DynamicCampusLoginPortalProps> =
                     value={bootstrapSecret}
                     onChange={(e) => setBootstrapSecret(e.target.value)}
                     placeholder="Optional for fresh setup, or server installation key"
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl pl-3 pr-11 py-2.5 text-white font-mono"
+                    className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl pl-3 pr-11 py-2.5 text-slate-900 font-mono focus:outline-hidden focus:border-indigo-500 focus:bg-white"
                     autoComplete="off"
                   />
                   <button
                     type="button"
                     onClick={() => setShowOwnerSecret(!showOwnerSecret)}
-                    className="absolute right-1 top-0.5 bottom-0.5 w-10 h-10 flex items-center justify-center text-slate-400 hover:text-slate-200 cursor-pointer rounded-lg"
+                    className="absolute right-1 top-0.5 bottom-0.5 w-10 h-10 flex items-center justify-center text-slate-400 hover:text-slate-700 cursor-pointer rounded-lg"
                     aria-label={showOwnerSecret ? 'Hide bootstrap secret' : 'Show bootstrap secret'}
                   >
                     {showOwnerSecret ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -736,7 +747,7 @@ export const DynamicCampusLoginPortal: React.FC<DynamicCampusLoginPortalProps> =
               </div>
 
               <div>
-                <label htmlFor="owner-password" className="font-bold text-slate-300 block mb-1">
+                <label htmlFor="owner-password" className="font-semibold text-slate-700 block mb-1">
                   Master Password (min 8 characters)
                 </label>
                 <div className="relative">
@@ -746,7 +757,7 @@ export const DynamicCampusLoginPortal: React.FC<DynamicCampusLoginPortalProps> =
                     type={showOwnerPassword ? 'text' : 'password'}
                     value={ownerPassword}
                     onChange={(e) => setOwnerPassword(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl pl-3 pr-11 py-2.5 text-white font-mono"
+                    className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl pl-3 pr-11 py-2.5 text-slate-900 font-mono focus:outline-hidden focus:border-indigo-500 focus:bg-white"
                     placeholder="At least 8 characters..."
                     autoComplete="new-password"
                     required
@@ -754,7 +765,7 @@ export const DynamicCampusLoginPortal: React.FC<DynamicCampusLoginPortalProps> =
                   <button
                     type="button"
                     onClick={() => setShowOwnerPassword(!showOwnerPassword)}
-                    className="absolute right-1 top-0.5 bottom-0.5 w-10 h-10 flex items-center justify-center text-slate-400 hover:text-slate-200 cursor-pointer rounded-lg"
+                    className="absolute right-1 top-0.5 bottom-0.5 w-10 h-10 flex items-center justify-center text-slate-400 hover:text-slate-700 cursor-pointer rounded-lg"
                     aria-label={showOwnerPassword ? 'Hide master password' : 'Show master password'}
                   >
                     {showOwnerPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -763,7 +774,7 @@ export const DynamicCampusLoginPortal: React.FC<DynamicCampusLoginPortalProps> =
               </div>
 
               <div>
-                <label htmlFor="owner-confirm-password" className="font-bold text-slate-300 block mb-1">
+                <label htmlFor="owner-confirm-password" className="font-semibold text-slate-700 block mb-1">
                   Confirm Master Password
                 </label>
                 <div className="relative">
@@ -773,7 +784,7 @@ export const DynamicCampusLoginPortal: React.FC<DynamicCampusLoginPortalProps> =
                     type={showConfirmOwnerPassword ? 'text' : 'password'}
                     value={confirmOwnerPassword}
                     onChange={(e) => setConfirmOwnerPassword(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl pl-3 pr-11 py-2.5 text-white font-mono"
+                    className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl pl-3 pr-11 py-2.5 text-slate-900 font-mono focus:outline-hidden focus:border-indigo-500 focus:bg-white"
                     placeholder="Repeat password..."
                     autoComplete="new-password"
                     required
@@ -781,7 +792,7 @@ export const DynamicCampusLoginPortal: React.FC<DynamicCampusLoginPortalProps> =
                   <button
                     type="button"
                     onClick={() => setShowConfirmOwnerPassword(!showConfirmOwnerPassword)}
-                    className="absolute right-1 top-0.5 bottom-0.5 w-10 h-10 flex items-center justify-center text-slate-400 hover:text-slate-200 cursor-pointer rounded-lg"
+                    className="absolute right-1 top-0.5 bottom-0.5 w-10 h-10 flex items-center justify-center text-slate-400 hover:text-slate-700 cursor-pointer rounded-lg"
                     aria-label={showConfirmOwnerPassword ? 'Hide confirm password' : 'Show confirm password'}
                   >
                     {showConfirmOwnerPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -797,29 +808,28 @@ export const DynamicCampusLoginPortal: React.FC<DynamicCampusLoginPortalProps> =
                     setIsOwnerSetupOpen(false);
                     triggerButtonRef.current?.focus();
                   }}
-                  className="min-h-[44px] px-4 py-2 rounded-xl text-slate-300 hover:text-white font-bold cursor-pointer focus:outline-hidden focus:ring-2 focus:ring-slate-500"
+                  className="min-h-[44px] px-4 py-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 font-semibold cursor-pointer focus:outline-hidden focus:ring-2 focus:ring-slate-300"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSettingUpOwner}
-                  className="min-h-[44px] px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black flex items-center gap-1.5 shadow-md disabled:opacity-50 cursor-pointer focus:outline-hidden focus:ring-2 focus:ring-amber-400"
+                  className="min-h-[44px] px-5 py-2 rounded-xl aurora-sidebar-active text-white font-bold flex items-center gap-1.5 disabled:opacity-50 cursor-pointer focus:outline-hidden focus:ring-2 focus:ring-indigo-400"
                 >
                   <span>{isSettingUpOwner ? 'Provisioning...' : 'Initialize Owner Account'}</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </div>
 
-              {/* Clean-Slate Scratch Action (Only available before Platform Owner is registered) */}
               {!isOwnerAlreadyRegistered && (
-                <div className="pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <span className="text-slate-400 text-[11px]">Need to wipe local cache &amp; initialize fresh owner?</span>
+                <div className="pt-3 border-t border-[#E8ECF4] flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span className="text-slate-500 text-[11px]">Need to wipe local cache &amp; initialize fresh owner?</span>
                   <button
                     type="button"
                     disabled={isResettingScratch || isSettingUpOwner}
                     onClick={handleResetFromScratch}
-                    className="text-rose-400 hover:text-rose-300 font-bold underline text-[11px] cursor-pointer disabled:opacity-50 transition-colors"
+                    className="text-rose-600 hover:text-rose-700 font-bold underline text-[11px] cursor-pointer disabled:opacity-50 transition-colors"
                   >
                     {isResettingScratch ? 'Resetting...' : 'Remove All & Create from Scratch'}
                   </button>
@@ -828,12 +838,12 @@ export const DynamicCampusLoginPortal: React.FC<DynamicCampusLoginPortalProps> =
             </form>
 
             {isResetScratchConfirmOpen && (
-              <div className="p-4 rounded-xl bg-rose-950/90 border border-rose-700/80 space-y-3 animate-in fade-in">
+              <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 space-y-3 animate-in fade-in">
                 <div className="flex items-start gap-2.5 text-xs">
-                  <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                  <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
                   <div className="space-y-1">
-                    <div className="font-bold text-rose-200">Confirm Complete Clean-Slate Reset</div>
-                    <p className="text-[11px] text-rose-200/85 leading-relaxed">
+                    <div className="font-bold text-rose-900">Confirm Complete Clean-Slate Reset</div>
+                    <p className="text-[11px] text-rose-700 leading-relaxed">
                       This will wipe all cached users and reset the Platform Owner registration state so you can initialize a fresh owner account from scratch.
                     </p>
                   </div>
@@ -843,7 +853,7 @@ export const DynamicCampusLoginPortal: React.FC<DynamicCampusLoginPortalProps> =
                     type="button"
                     disabled={isResettingScratch}
                     onClick={() => setIsResetScratchConfirmOpen(false)}
-                    className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-[11px] cursor-pointer"
+                    className="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-[#E2E8F0] font-semibold text-[11px] cursor-pointer"
                   >
                     Cancel
                   </button>
@@ -862,51 +872,53 @@ export const DynamicCampusLoginPortal: React.FC<DynamicCampusLoginPortalProps> =
         </div>
       )}
 
-      {/* Task 9: Administrator Support Modal */}
+      {/* Administrator Support Modal */}
       {isSupportModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in"
           role="presentation"
         >
           <div
             role="dialog"
             aria-modal="true"
             aria-labelledby="support-dialog-heading"
-            className="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4"
+            className="bg-white border border-[#E8ECF4] rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 text-slate-800"
           >
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-              <div className="flex items-center gap-2">
-                <LifeBuoy className="w-5 h-5 text-indigo-400" />
-                <h3 id="support-dialog-heading" className="text-base font-bold text-white">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E8ECF4]">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                  <LifeBuoy className="w-4 h-4" />
+                </div>
+                <h3 id="support-dialog-heading" className="text-base font-extrabold text-slate-900">
                   Institutional Administrator Support
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setIsSupportModalOpen(false)}
-                className="w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-400 hover:text-white rounded-lg cursor-pointer"
+                className="w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer"
                 aria-label="Close support dialog"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <p className="text-xs text-slate-300 leading-relaxed">
+            <p className="text-xs text-slate-600 leading-relaxed">
               For campus staff credential assignments, password resets, or role upgrades, please contact your institution&apos;s centralized administration desk:
             </p>
 
-            <div className="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-2 text-xs font-mono">
+            <div className="bg-[#F8FAFC] p-3.5 rounded-xl border border-[#E8ECF4] space-y-2 text-xs font-mono">
               <div>
                 <span className="text-slate-500">Institution:</span>{' '}
-                <span className="text-white font-bold">{orgSettings?.schoolName || 'Accord Ledger Central Command'}</span>
+                <span className="text-slate-900 font-bold">{orgSettings?.schoolName || 'Accord Ledger Central Command'}</span>
               </div>
               <div>
                 <span className="text-slate-500">System Support Email:</span>{' '}
-                <span className="text-indigo-400 font-bold">support@institution.edu.pk</span>
+                <span className="text-indigo-600 font-bold">support@institution.edu.pk</span>
               </div>
               <div>
                 <span className="text-slate-500">IT Helpdesk:</span>{' '}
-                <span className="text-slate-300">+92 (42) 111-APLUS-1</span>
+                <span className="text-slate-700">+92 (42) 111-APLUS-1</span>
               </div>
             </div>
 
@@ -914,7 +926,7 @@ export const DynamicCampusLoginPortal: React.FC<DynamicCampusLoginPortalProps> =
               <button
                 type="button"
                 onClick={() => setIsSupportModalOpen(false)}
-                className="min-h-[44px] px-5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs cursor-pointer"
+                className="min-h-[44px] px-5 py-2 rounded-xl aurora-sidebar-active text-white font-bold text-xs cursor-pointer"
               >
                 Close Support
               </button>
@@ -923,36 +935,38 @@ export const DynamicCampusLoginPortal: React.FC<DynamicCampusLoginPortalProps> =
         </div>
       )}
 
-      {/* Task 9: Self-Service Password Recovery Modal */}
+      {/* Self-Service Password Recovery Modal */}
       {isRecoveryModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in"
           role="presentation"
         >
           <div
             role="dialog"
             aria-modal="true"
             aria-labelledby="recovery-dialog-heading"
-            className="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4"
+            className="bg-white border border-[#E8ECF4] rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 text-slate-800"
           >
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-              <div className="flex items-center gap-2">
-                <Mail className="w-5 h-5 text-indigo-400" />
-                <h3 id="recovery-dialog-heading" className="text-base font-bold text-white">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E8ECF4]">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                  <Mail className="w-4 h-4" />
+                </div>
+                <h3 id="recovery-dialog-heading" className="text-base font-extrabold text-slate-900">
                   Account Password Recovery
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setIsRecoveryModalOpen(false)}
-                className="w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-400 hover:text-white rounded-lg cursor-pointer"
+                className="w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer"
                 aria-label="Close recovery dialog"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <p className="text-xs text-slate-300">
+            <p className="text-xs text-slate-600">
               Enter your verified institutional email. A secure password reset link will be dispatched through Firebase Authentication.
             </p>
 
@@ -960,7 +974,7 @@ export const DynamicCampusLoginPortal: React.FC<DynamicCampusLoginPortalProps> =
               <div
                 role="alert"
                 aria-live="assertive"
-                className="p-3 rounded-xl bg-indigo-950/80 border border-indigo-800 text-indigo-200 text-xs"
+                className="p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-900 text-xs font-medium"
               >
                 {recoveryStatus}
               </div>
@@ -968,7 +982,7 @@ export const DynamicCampusLoginPortal: React.FC<DynamicCampusLoginPortalProps> =
 
             <form onSubmit={handlePasswordRecoverySubmit} className="space-y-3 text-xs">
               <div>
-                <label htmlFor="recovery-email" className="font-bold text-slate-300 block mb-1">
+                <label htmlFor="recovery-email" className="font-semibold text-slate-700 block mb-1">
                   Institutional Email Address
                 </label>
                 <input
@@ -979,7 +993,7 @@ export const DynamicCampusLoginPortal: React.FC<DynamicCampusLoginPortalProps> =
                   value={recoveryEmail}
                   onChange={(e) => setRecoveryEmail(e.target.value)}
                   placeholder="e.g. director@aplus.edu.pk"
-                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white font-mono"
+                  className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2.5 text-slate-900 font-mono focus:outline-hidden focus:border-indigo-500 focus:bg-white"
                   autoComplete="email"
                   required
                 />
@@ -989,14 +1003,14 @@ export const DynamicCampusLoginPortal: React.FC<DynamicCampusLoginPortalProps> =
                 <button
                   type="button"
                   onClick={() => setIsRecoveryModalOpen(false)}
-                  className="min-h-[44px] px-4 py-2 rounded-xl text-slate-300 hover:text-white font-bold cursor-pointer"
+                  className="min-h-[44px] px-4 py-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 font-semibold cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSendingRecovery}
-                  className="min-h-[44px] px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold flex items-center gap-1.5 shadow-md disabled:opacity-50 cursor-pointer"
+                  className="min-h-[44px] px-5 py-2 rounded-xl aurora-sidebar-active text-white font-bold flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
                 >
                   <Send className="w-3.5 h-3.5" />
                   <span>{isSendingRecovery ? 'Dispatching...' : 'Send Recovery Link'}</span>
@@ -1008,7 +1022,7 @@ export const DynamicCampusLoginPortal: React.FC<DynamicCampusLoginPortalProps> =
       )}
 
       {/* Footer */}
-      <footer className="border-t border-slate-900 bg-slate-950 py-3 text-center text-[11px] text-slate-500">
+      <footer className="border-t border-[#E8ECF4] bg-white/80 py-3 text-center text-[11px] text-slate-500">
         Accord Ledger • Multi-Campus Financial Accounting &amp; Imprest Cashbook Platform • {new Date().getFullYear()}
       </footer>
     </div>

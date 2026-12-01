@@ -331,13 +331,13 @@ export const FullTransactionLedgerPdfExport: React.FC<FullTransactionLedgerPdfEx
       )}
 
       {/* Top Controls Toolbar (Hidden in Print) */}
-      <div className="bg-slate-900 text-white px-6 py-4 flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 print:hidden">
+      <div className="bg-white text-slate-900 border-b border-[#E8ECF4] px-6 py-4 flex flex-wrap items-center justify-between gap-4 border-b border-[#E8ECF4] print:hidden">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center text-indigo-300 shrink-0">
-            <Printer className="w-5 h-5 text-indigo-300" />
+          <div className="w-10 h-10 rounded-xl bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center text-indigo-600 shrink-0">
+            <Printer className="w-5 h-5 text-indigo-600" />
           </div>
           <div>
-            <div className="flex items-center gap-2 text-[11px] font-semibold text-indigo-300 uppercase tracking-wider">
+            <div className="flex items-center gap-2 text-[11px] font-semibold text-indigo-600 uppercase tracking-wider">
               <span>Financial Reports & Statutory Ledgers</span>
               <span>·</span>
               <span>IAS 1 Compliant PDF Export</span>
@@ -375,7 +375,7 @@ export const FullTransactionLedgerPdfExport: React.FC<FullTransactionLedgerPdfEx
           <button
             type="button"
             onClick={handleExportCsv}
-            className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer"
+            className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-[#E2E8F0] font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer"
           >
             <FileSpreadsheet className="w-4 h-4 text-emerald-400" />
             <span>Export CSV</span>
@@ -385,7 +385,7 @@ export const FullTransactionLedgerPdfExport: React.FC<FullTransactionLedgerPdfEx
             <button
               type="button"
               onClick={onClose}
-              className="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+              className="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 flex items-center justify-center transition-colors cursor-pointer"
               title="Close PDF Studio"
             >
               <X className="w-4 h-4" />

@@ -650,8 +650,8 @@ export const ModernErpSuite: React.FC<{
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-6">
       {/* Modernized ERP Unified Navigation Header */}
-      <div className="bg-slate-900 text-white rounded-2xl border border-slate-800 p-5 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-800">
+      <div className="bg-white text-slate-900 border-b border-[#E8ECF4] rounded-2xl border border-[#E8ECF4] p-5 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[#E8ECF4]">
           <div>
             <div className="flex items-center gap-2 text-xs font-semibold text-blue-400 uppercase tracking-wider">
               <span>A+ School System</span>
@@ -664,7 +664,7 @@ export const ModernErpSuite: React.FC<{
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <div className="flex items-center gap-2 bg-slate-800 border border-slate-700 rounded-xl px-3 py-1.5 text-xs">
+            <div className="flex items-center gap-2 bg-slate-100 border border-[#E2E8F0] rounded-xl px-3 py-1.5 text-xs">
               <Building2 className="w-4 h-4 text-blue-400" />
               <select
                 value={currentCampusId}
@@ -690,7 +690,7 @@ export const ModernErpSuite: React.FC<{
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search students, staff, POs..."
-                className="pl-8 pr-3 py-1.5 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white placeholder:text-slate-400 focus:outline-none focus:border-blue-500 w-48 sm:w-56"
+                className="pl-8 pr-3 py-1.5 bg-slate-100 border border-[#E2E8F0] rounded-xl text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-blue-500 w-48 sm:w-56"
               />
             </div>
           </div>
@@ -710,7 +710,7 @@ export const ModernErpSuite: React.FC<{
                   className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer ${
                     isActive
                       ? 'bg-blue-600 text-white shadow-xs'
-                      : 'bg-slate-800/80 text-slate-300 hover:bg-slate-800 hover:text-white'
+                      : 'bg-[#F8FAFC] text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                   }`}
                 >
                   <Icon className="w-4 h-4" />
@@ -732,7 +732,7 @@ export const ModernErpSuite: React.FC<{
             <button
               type="button"
               onClick={() => onNavigate('pettycash')}
-              className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-[#E2E8F0] text-amber-700 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <Banknote className="w-3.5 h-3.5" />
               <span>Petty Cash</span>
@@ -743,7 +743,7 @@ export const ModernErpSuite: React.FC<{
 
       {/* Live Notification Banner */}
       {toastMessage && (
-        <div className="bg-emerald-900 text-white px-5 py-3 rounded-xl border border-emerald-700 flex items-center justify-between text-xs font-bold shadow-md">
+        <div className="bg-emerald-50 text-emerald-900 border-emerald-200 px-5 py-3 rounded-xl border border-emerald-200 flex items-center justify-between text-xs font-bold shadow-md">
           <div className="flex items-center gap-2.5">
             <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
             <span>{toastMessage}</span>
@@ -751,7 +751,7 @@ export const ModernErpSuite: React.FC<{
           <button
             type="button"
             onClick={() => setToastMessage(null)}
-            className="text-emerald-300 hover:text-white cursor-pointer"
+            className="text-emerald-600 hover:text-slate-900 cursor-pointer"
           >
             Close
           </button>
@@ -855,7 +855,7 @@ export const ModernErpSuite: React.FC<{
                   <Tooltip
                     formatter={(value: any, name: any) => [formatPKR(Number(value)), name]}
                     contentStyle={{
-                      backgroundColor: '#0f172a',
+                      backgroundColor: '#ffffff',
                       borderColor: '#334155',
                       borderRadius: '10px',
                       color: '#ffffff',

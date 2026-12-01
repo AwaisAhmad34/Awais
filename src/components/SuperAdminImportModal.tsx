@@ -600,10 +600,10 @@ export const SuperAdminImportModal: React.FC<SuperAdminImportModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 print:hidden">
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/35 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 print:hidden">
       <div className="bg-white rounded-2xl shadow-2xl border border-slate-300 w-full max-w-5xl overflow-hidden flex flex-col max-h-[92vh]">
         {/* Header */}
-        <div className="bg-slate-900 text-white px-6 py-4 flex items-center justify-between border-b border-slate-800 shrink-0">
+        <div className="bg-white text-slate-900 border-b border-[#E8ECF4] px-6 py-4 flex items-center justify-between border-b border-[#E8ECF4] shrink-0">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold shadow-xs">
               <Upload className="w-5 h-5" />
@@ -625,7 +625,7 @@ export const SuperAdminImportModal: React.FC<SuperAdminImportModalProps> = ({
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
+            className="p-1.5 text-slate-400 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -855,7 +855,7 @@ export const SuperAdminImportModal: React.FC<SuperAdminImportModalProps> = ({
                   <button
                     onClick={() => handleParseCsvContent(pasteText)}
                     disabled={!pasteText.trim()}
-                    className="px-4 py-2 bg-slate-900 hover:bg-slate-800 disabled:opacity-40 text-white rounded-lg text-xs font-bold cursor-pointer"
+                    className="px-4 py-2 aurora-btn-primary hover:brightness-105 disabled:opacity-40 text-white rounded-lg text-xs font-bold cursor-pointer"
                   >
                     Import Pasted Account Heads
                   </button>
@@ -967,7 +967,7 @@ export const SuperAdminImportModal: React.FC<SuperAdminImportModalProps> = ({
                       }
                     }}
                     disabled={busy}
-                    className="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold flex items-center gap-2 cursor-pointer"
+                    className="px-4 py-2.5 aurora-btn-primary hover:brightness-105 text-white rounded-xl text-xs font-bold flex items-center gap-2 cursor-pointer"
                   >
                     <CloudDownload className="w-4 h-4 text-blue-400" />
                     <span>Import All Things from Firebase Cloud</span>
@@ -985,7 +985,7 @@ export const SuperAdminImportModal: React.FC<SuperAdminImportModalProps> = ({
                       }
                     }}
                     disabled={busy}
-                    className="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-bold flex items-center gap-2 cursor-pointer"
+                    className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-bold flex items-center gap-2 cursor-pointer"
                   >
                     <CloudUpload className="w-4 h-4 text-emerald-400" />
                     <span>Save All Things to Firebase Cloud</span>
@@ -1060,7 +1060,7 @@ export const SuperAdminImportModal: React.FC<SuperAdminImportModalProps> = ({
                   <button
                     onClick={() => handleParseCsvContent(pasteText)}
                     disabled={!pasteText.trim()}
-                    className="px-4 py-2 bg-slate-900 hover:bg-slate-800 disabled:opacity-40 text-white rounded-lg text-xs font-bold cursor-pointer"
+                    className="px-4 py-2 aurora-btn-primary hover:brightness-105 disabled:opacity-40 text-white rounded-lg text-xs font-bold cursor-pointer"
                   >
                     Import Pasted Vouchers
                   </button>
@@ -1133,7 +1133,7 @@ export const SuperAdminImportModal: React.FC<SuperAdminImportModalProps> = ({
                   <button
                     onClick={() => handleParseCsvContent(pasteText)}
                     disabled={!pasteText.trim()}
-                    className="px-4 py-2 bg-slate-900 hover:bg-slate-800 disabled:opacity-40 text-white rounded-lg text-xs font-bold cursor-pointer"
+                    className="px-4 py-2 aurora-btn-primary hover:brightness-105 disabled:opacity-40 text-white rounded-lg text-xs font-bold cursor-pointer"
                   >
                     Import Pasted Petty Cash
                   </button>
@@ -1212,7 +1212,7 @@ export const SuperAdminImportModal: React.FC<SuperAdminImportModalProps> = ({
                   <button
                     onClick={() => handleParseCsvContent(pasteText)}
                     disabled={!pasteText.trim()}
-                    className="px-4 py-2 bg-slate-900 hover:bg-slate-800 disabled:opacity-40 text-white rounded-lg text-xs font-bold cursor-pointer"
+                    className="px-4 py-2 aurora-btn-primary hover:brightness-105 disabled:opacity-40 text-white rounded-lg text-xs font-bold cursor-pointer"
                   >
                     Import Pasted Campuses
                   </button>
@@ -1285,7 +1285,7 @@ export const SuperAdminImportModal: React.FC<SuperAdminImportModalProps> = ({
                   <button
                     onClick={() => handleParseCsvContent(pasteText)}
                     disabled={!pasteText.trim()}
-                    className="px-4 py-2 bg-slate-900 hover:bg-slate-800 disabled:opacity-40 text-white rounded-lg text-xs font-bold cursor-pointer"
+                    className="px-4 py-2 aurora-btn-primary hover:brightness-105 disabled:opacity-40 text-white rounded-lg text-xs font-bold cursor-pointer"
                   >
                     Apply Pasted Opening Balances
                   </button>
@@ -1305,7 +1305,7 @@ export const SuperAdminImportModal: React.FC<SuperAdminImportModalProps> = ({
           </div>
           <button
             onClick={onClose}
-            className="px-4 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg font-bold text-xs cursor-pointer"
+            className="px-4 py-1.5 aurora-btn-primary hover:brightness-105 text-white rounded-lg font-bold text-xs cursor-pointer"
           >
             Close Import Hub
           </button>

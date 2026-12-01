@@ -214,7 +214,7 @@ export const VoucherQRCodeBadge: React.FC<VoucherQRCodeBadgeProps> = ({
               <button
                 type="button"
                 onClick={handleCopyHash}
-                className="flex-1 py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
+                className="flex-1 py-2 px-3 rounded-xl aurora-btn-primary hover:brightness-105 text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
               >
                 {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
                 <span>{copied ? 'Payload Copied!' : 'Copy Verification QR'}</span>

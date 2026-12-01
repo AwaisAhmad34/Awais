@@ -336,13 +336,13 @@ export const ExpenseCategorySuggesterWidget: React.FC<ExpenseCategorySuggesterWi
       )}
 
       {/* Header Bar */}
-      <div className="bg-gradient-to-r from-indigo-900 via-slate-900 to-indigo-950 text-white px-5 py-4 flex flex-wrap items-center justify-between gap-4 border-b border-indigo-800">
+      <div className="bg-gradient-to-r from-indigo-900 via-slate-900 to-indigo-950 text-white px-5 py-4 flex flex-wrap items-center justify-between gap-4 border-b border-indigo-200">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center text-indigo-300 shrink-0">
-            <Sparkles className="w-5 h-5 text-indigo-300 animate-pulse" />
+          <div className="w-10 h-10 rounded-xl bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center text-indigo-600 shrink-0">
+            <Sparkles className="w-5 h-5 text-indigo-600" />
           </div>
           <div>
-            <div className="flex items-center gap-2 text-[11px] font-semibold text-indigo-300 uppercase tracking-wider">
+            <div className="flex items-center gap-2 text-[11px] font-semibold text-indigo-600 uppercase tracking-wider">
               <span>Smart Accounting AI</span>
               <span>·</span>
               <span>Historical Pattern Recognition</span>
@@ -357,14 +357,14 @@ export const ExpenseCategorySuggesterWidget: React.FC<ExpenseCategorySuggesterWi
         </div>
 
         {/* Tab Controls */}
-        <div className="flex items-center bg-slate-800/90 p-1 rounded-xl border border-slate-700">
+        <div className="flex items-center bg-[#F8FAFC] p-1 rounded-xl border border-[#E2E8F0]">
           <button
             type="button"
             onClick={() => setActiveTab('interactive')}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
               activeTab === 'interactive'
                 ? 'bg-indigo-600 text-white shadow-2xs'
-                : 'text-slate-300 hover:text-white'
+                : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             <Brain className="w-3.5 h-3.5" />
@@ -377,7 +377,7 @@ export const ExpenseCategorySuggesterWidget: React.FC<ExpenseCategorySuggesterWi
             className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
               activeTab === 'batch'
                 ? 'bg-indigo-600 text-white shadow-2xs'
-                : 'text-slate-300 hover:text-white'
+                : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             <Layers className="w-3.5 h-3.5" />
@@ -390,7 +390,7 @@ export const ExpenseCategorySuggesterWidget: React.FC<ExpenseCategorySuggesterWi
             className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
               activeTab === 'patterns'
                 ? 'bg-indigo-600 text-white shadow-2xs'
-                : 'text-slate-300 hover:text-white'
+                : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             <History className="w-3.5 h-3.5" />
@@ -503,7 +503,7 @@ export const ExpenseCategorySuggesterWidget: React.FC<ExpenseCategorySuggesterWi
               <div className="bg-gradient-to-br from-indigo-50/70 via-white to-slate-50 border-2 border-indigo-300/80 rounded-2xl p-5 shadow-sm space-y-4">
                 <div className="flex items-center justify-between pb-3 border-b border-indigo-100">
                   <div className="flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
+                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
                     <span className="text-xs font-black uppercase tracking-wider text-indigo-950">
                       Recommended Expense Category
                     </span>
@@ -546,7 +546,7 @@ export const ExpenseCategorySuggesterWidget: React.FC<ExpenseCategorySuggesterWi
 
                     <div className="text-right shrink-0">
                       <div className="text-[11px] text-slate-500 font-semibold">Suggested Voucher</div>
-                      <span className="inline-block px-2.5 py-1 rounded-lg text-xs font-mono font-black bg-slate-900 text-white">
+                      <span className="inline-block px-2.5 py-1 rounded-lg text-xs font-mono font-black bg-white text-slate-900 border-b border-[#E8ECF4]">
                         {currentSuggestion.suggestedVoucherType}
                       </span>
                     </div>
@@ -630,7 +630,7 @@ export const ExpenseCategorySuggesterWidget: React.FC<ExpenseCategorySuggesterWi
                   <button
                     type="button"
                     onClick={handleCreatePettyCashFromSuggestion}
-                    className="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer"
+                    className="px-4 py-2.5 rounded-xl aurora-btn-primary hover:brightness-105 text-white font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer"
                   >
                     <Wallet className="w-4 h-4 text-emerald-400" />
                     <span>Record Petty Cash Slip</span>
@@ -678,7 +678,7 @@ export const ExpenseCategorySuggesterWidget: React.FC<ExpenseCategorySuggesterWi
             ) : (
               <div className="overflow-x-auto rounded-xl border border-slate-200">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-900 text-white font-bold uppercase tracking-wider text-[11px]">
+                  <thead className="bg-white text-slate-900 border-b border-[#E8ECF4] font-bold uppercase tracking-wider text-[11px]">
                     <tr>
                       <th className="p-3">Voucher No</th>
                       <th className="p-3">Transaction Narration</th>

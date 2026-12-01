@@ -1179,7 +1179,7 @@ export const BulkVoucherAndAccessManager: React.FC<{
   if (!currentUser || !getVerifiedProfile()) {
     return (
       <section className="max-w-3xl mx-auto px-4 sm:px-6 my-8 print:hidden">
-        <div className="bg-slate-900 border border-rose-800/60 rounded-2xl p-6 text-center text-slate-200">
+        <div className="bg-white border border-rose-200 rounded-2xl p-6 text-center text-slate-700">
           <Lock className="w-7 h-7 text-rose-400 mx-auto mb-2" />
           <h3 className="text-sm font-black text-white">Authentication Required</h3>
           <p className="text-xs text-slate-400 mt-1">
@@ -1194,7 +1194,7 @@ export const BulkVoucherAndAccessManager: React.FC<{
     <section className="max-w-7xl mx-auto px-4 sm:px-6 mb-6 print:hidden">
       <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
         {/* Top Command Header */}
-        <div className="bg-slate-900 text-white px-5 py-4 flex flex-wrap items-center justify-between gap-4 border-b border-slate-800">
+        <div className="bg-white text-slate-900 border-b border-[#E8ECF4] px-5 py-4 flex flex-wrap items-center justify-between gap-4 border-b border-[#E8ECF4]">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-300 shrink-0">
               <CheckSquare className="w-5 h-5" />
@@ -1213,14 +1213,14 @@ export const BulkVoucherAndAccessManager: React.FC<{
 
           <div className="flex flex-wrap items-center gap-2">
             {/* Segmented Mode Switcher */}
-            <div className="flex items-center bg-slate-800 p-1 rounded-xl border border-slate-700">
+            <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-[#E2E8F0]">
               <button
                 type="button"
                 onClick={() => setActivePanel('bulk_approval')}
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
                   activePanel === 'bulk_approval'
                     ? 'bg-emerald-600 text-white shadow-2xs'
-                    : 'text-slate-300 hover:text-white'
+                    : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 <FileCheck2 className="w-3.5 h-3.5" />
@@ -1234,7 +1234,7 @@ export const BulkVoucherAndAccessManager: React.FC<{
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
                     activePanel === 'super_admin_visibility'
                       ? 'bg-blue-600 text-white shadow-2xs'
-                      : 'text-slate-300 hover:text-white'
+                      : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
                   <Sliders className="w-3.5 h-3.5" />
@@ -1248,7 +1248,7 @@ export const BulkVoucherAndAccessManager: React.FC<{
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
                   activePanel === 'full_ledger_pdf'
                     ? 'bg-emerald-600 text-white shadow-2xs'
-                    : 'text-slate-300 hover:text-white'
+                    : 'text-slate-600 hover:text-slate-900'
                 }`}
                 title="Export formatted, print-ready full transaction ledger PDF with authorized signature lines"
               >
@@ -1262,7 +1262,7 @@ export const BulkVoucherAndAccessManager: React.FC<{
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
                   activePanel === 'campus_account_head_access'
                     ? 'bg-blue-600 text-white shadow-2xs'
-                    : 'text-slate-300 hover:text-white'
+                    : 'text-slate-600 hover:text-slate-900'
                 }`}
                 title="Campus Permission Levels (Level 1-5 RBAC) & Campus Account Head Access Panel"
               >
@@ -1276,7 +1276,7 @@ export const BulkVoucherAndAccessManager: React.FC<{
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
                   activePanel === 'expense_suggester'
                     ? 'bg-indigo-600 text-white shadow-2xs'
-                    : 'text-slate-300 hover:text-white'
+                    : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
@@ -1289,7 +1289,7 @@ export const BulkVoucherAndAccessManager: React.FC<{
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
                   activePanel === 'campus_auth_sync'
                     ? 'bg-amber-600 text-white shadow-2xs'
-                    : 'text-slate-300 hover:text-white'
+                    : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 <KeyRound className="w-3.5 h-3.5 text-amber-400" />
@@ -1302,7 +1302,7 @@ export const BulkVoucherAndAccessManager: React.FC<{
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
                   activePanel === 'permission_engine'
                     ? 'bg-indigo-600 text-white shadow-2xs'
-                    : 'text-slate-300 hover:text-white'
+                    : 'text-slate-600 hover:text-slate-900'
                 }`}
                 title="Centralized Permission Engine: Role Assignment & Matrix Enforcement"
               >
@@ -1313,7 +1313,7 @@ export const BulkVoucherAndAccessManager: React.FC<{
 
             {/* Super Admin Live Role Preview Selector */}
             {isSuperAdmin && (
-              <div className="flex items-center gap-1.5 bg-slate-800 border border-slate-700 rounded-xl px-3 py-1.5 text-xs">
+              <div className="flex items-center gap-1.5 bg-slate-100 border border-[#E2E8F0] rounded-xl px-3 py-1.5 text-xs">
                 <Eye className="w-3.5 h-3.5 text-amber-400" />
                 <span className="text-slate-400 font-medium hidden sm:inline">View As:</span>
                 <select
@@ -1323,7 +1323,7 @@ export const BulkVoucherAndAccessManager: React.FC<{
                       e.target.value as 'super_admin' | 'administration' | 'campus_head'
                     )
                   }
-                  className="bg-transparent text-amber-300 font-bold focus:outline-none cursor-pointer"
+                  className="bg-transparent text-amber-700 font-bold focus:outline-none cursor-pointer"
                   aria-label="Preview Role Visibility"
                 >
                   <option value="super_admin" className="text-slate-900">
@@ -1552,7 +1552,7 @@ export const BulkVoucherAndAccessManager: React.FC<{
                       onClick={() => setVoucherTypeFilter(vt)}
                       className={`px-2 py-1 rounded-md text-[11px] font-mono font-bold transition-colors cursor-pointer ${
                         voucherTypeFilter === vt
-                          ? 'bg-slate-900 text-white'
+                          ? 'bg-white text-slate-900 border-b border-[#E8ECF4]'
                           : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'
                       }`}
                     >
@@ -1582,7 +1582,7 @@ export const BulkVoucherAndAccessManager: React.FC<{
                         onClick={() => setStatusFilter(st)}
                         className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
                           isActive
-                            ? 'bg-slate-900 text-white shadow-2xs'
+                            ? 'bg-white text-slate-900 border-b border-[#E8ECF4] shadow-2xs'
                             : 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-100'
                         }`}
                       >
@@ -1641,7 +1641,7 @@ export const BulkVoucherAndAccessManager: React.FC<{
                     className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-2xs transition-all"
                     title="Export formatted, print-ready full transaction ledger PDF with institutional branding and authorized signature lines"
                   >
-                    <Printer className="w-3.5 h-3.5 text-emerald-200" />
+                    <Printer className="w-3.5 h-3.5 text-emerald-700" />
                     <span>Export Full Ledger PDF</span>
                   </button>
 
@@ -1651,7 +1651,7 @@ export const BulkVoucherAndAccessManager: React.FC<{
                     className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-2xs transition-all"
                     title="Analyze transaction descriptions and predict expense heads using historical patterns"
                   >
-                    <Sparkles className="w-3.5 h-3.5 text-indigo-200" />
+                    <Sparkles className="w-3.5 h-3.5 text-indigo-700" />
                     <span>Auto-Suggest Categories ({pendingVouchersInCampus.length})</span>
                   </button>
 
@@ -1760,7 +1760,7 @@ export const BulkVoucherAndAccessManager: React.FC<{
             </div>
 
             {/* Simultaneous Bulk Action Command Bar */}
-            <div className="bg-slate-900 text-white p-4 rounded-xl border border-slate-800 flex flex-wrap items-center justify-between gap-4 shadow-sm">
+            <div className="bg-white text-slate-900 border-b border-[#E8ECF4] p-4 rounded-xl border border-[#E8ECF4] flex flex-wrap items-center justify-between gap-4 shadow-sm">
               <div className="flex flex-wrap items-center gap-4">
                 <div className="flex items-center gap-2">
                   <span className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-emerald-500/20 border border-emerald-500/40 font-mono font-black text-emerald-300 text-sm">
@@ -1783,7 +1783,7 @@ export const BulkVoucherAndAccessManager: React.FC<{
                   <button
                     type="button"
                     onClick={() => setSelectedIds([])}
-                    className="text-xs text-slate-400 hover:text-white underline cursor-pointer"
+                    className="text-xs text-slate-400 hover:text-slate-900 underline cursor-pointer"
                   >
                     Clear Selection
                   </button>
@@ -1796,7 +1796,7 @@ export const BulkVoucherAndAccessManager: React.FC<{
                   value={batchRemarks}
                   onChange={(e) => setBatchRemarks(e.target.value)}
                   placeholder="Optional approval note or rejection reason for all selected vouchers..."
-                  className="flex-1 min-w-[210px] px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-xs text-white placeholder:text-slate-400 focus:outline-none focus:border-emerald-500"
+                  className="flex-1 min-w-[210px] px-3 py-1.5 rounded-lg bg-slate-100 border border-[#E2E8F0] text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-emerald-500"
                 />
 
                 <button
@@ -1823,7 +1823,7 @@ export const BulkVoucherAndAccessManager: React.FC<{
                   type="button"
                   disabled={selectedVouchers.length === 0}
                   onClick={() => handleExecuteBulkStatusUpdate('Pending')}
-                  className="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 disabled:opacity-40 disabled:pointer-events-none text-amber-300 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-600 disabled:opacity-40 disabled:pointer-events-none text-amber-700 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
                   title="Move selected vouchers to Pending status"
                 >
                   <Clock className="w-3.5 h-3.5" />
@@ -1834,7 +1834,7 @@ export const BulkVoucherAndAccessManager: React.FC<{
                   type="button"
                   disabled={selectedVouchers.length === 0}
                   onClick={handleBulkDeleteSelected}
-                  className="px-3 py-2 rounded-lg bg-slate-800 hover:bg-rose-700 border border-slate-600 disabled:opacity-40 disabled:pointer-events-none text-rose-300 hover:text-white font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="px-3 py-2 rounded-lg bg-slate-100 hover:bg-rose-700 border border-slate-600 disabled:opacity-40 disabled:pointer-events-none text-rose-300 hover:text-slate-900 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
                   title="Permanently delete selected vouchers"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -2097,7 +2097,7 @@ export const BulkVoucherAndAccessManager: React.FC<{
                               <tr className="bg-slate-50/95 border-b border-slate-300">
                                 <td colSpan={9} className="px-5 py-4">
                                   <div className="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
-                                    <div className="bg-slate-900 text-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                                    <div className="bg-white text-slate-900 border-b border-[#E8ECF4] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
                                       <div className="flex flex-wrap items-center gap-2">
                                         <span className="font-mono font-black text-emerald-400">
                                           {voucher.voucherNo}
@@ -2109,14 +2109,14 @@ export const BulkVoucherAndAccessManager: React.FC<{
                                         {voucher.chequeNo && (
                                           <>
                                             <span className="text-slate-400">·</span>
-                                            <span className="font-mono text-amber-300">
+                                            <span className="font-mono text-amber-700">
                                               Ref / Cheque #: {voucher.chequeNo}
                                             </span>
                                           </>
                                         )}
                                       </div>
 
-                                      <div className="flex items-center gap-3 text-[11px] text-slate-300 font-mono">
+                                      <div className="flex items-center gap-3 text-[11px] text-slate-600 font-mono">
                                         <span>
                                           Prepared By:{' '}
                                           <strong className="text-white">
@@ -2126,7 +2126,7 @@ export const BulkVoucherAndAccessManager: React.FC<{
                                         {voucher.approvedBy && (
                                           <span>
                                             Approved By:{' '}
-                                            <strong className="text-emerald-300">
+                                            <strong className="text-emerald-600">
                                               {voucher.approvedBy}
                                             </strong>
                                           </span>
@@ -2286,7 +2286,7 @@ export const BulkVoucherAndAccessManager: React.FC<{
                 <button
                   type="button"
                   onClick={() => handleApplyPreset('admin_standard')}
-                  className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-[11px] font-bold cursor-pointer"
+                  className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-bold cursor-pointer"
                 >
                   Admin Standard
                 </button>
@@ -2608,8 +2608,8 @@ export const BulkVoucherAndAccessManager: React.FC<{
 
       {/* IN-APP SINGLE VOUCHER DELETE CONFIRMATION MODAL */}
       {voucherToDeleteSingle && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="bg-slate-900 border border-rose-800/80 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 text-slate-100">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/35 backdrop-blur-xs animate-in fade-in duration-150">
+          <div className="bg-white border border-rose-200 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 text-slate-900">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-start gap-3">
                 <div className="w-10 h-10 rounded-2xl bg-rose-500/20 text-rose-400 border border-rose-500/30 flex items-center justify-center shrink-0">
@@ -2630,16 +2630,16 @@ export const BulkVoucherAndAccessManager: React.FC<{
                 type="button"
                 onClick={() => setVoucherToDeleteSingle(null)}
                 aria-label="Close modal"
-                className="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 flex items-center justify-center transition-colors cursor-pointer shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E8ECF4]">
               <button
                 type="button"
                 onClick={() => setVoucherToDeleteSingle(null)}
-                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer"
               >
                 Cancel
               </button>
@@ -2657,8 +2657,8 @@ export const BulkVoucherAndAccessManager: React.FC<{
       )}
       {/* IN-APP BULK VOUCHER DELETE CONFIRMATION MODAL */}
       {isBulkDeleteConfirmOpen && selectedVouchers.length > 0 && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="bg-slate-900 border border-rose-800/80 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 text-slate-100">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/35 backdrop-blur-xs animate-in fade-in duration-150">
+          <div className="bg-white border border-rose-200 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 text-slate-900">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-start gap-3">
                 <div className="w-10 h-10 rounded-2xl bg-rose-500/20 text-rose-400 border border-rose-500/30 flex items-center justify-center shrink-0">
@@ -2678,16 +2678,16 @@ export const BulkVoucherAndAccessManager: React.FC<{
                 type="button"
                 onClick={() => setIsBulkDeleteConfirmOpen(false)}
                 aria-label="Close modal"
-                className="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 flex items-center justify-center transition-colors cursor-pointer shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E8ECF4]">
               <button
                 type="button"
                 onClick={() => setIsBulkDeleteConfirmOpen(false)}
-                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer"
               >
                 Cancel
               </button>

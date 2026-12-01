@@ -812,10 +812,10 @@ export const VoucherA4PrintStudioModal: React.FC<{
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 overflow-y-auto print:p-0 print:bg-white voucher-print-modal-backdrop">
+    <div className="fixed inset-0 z-50 bg-slate-900/35 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 overflow-y-auto print:p-0 print:bg-white voucher-print-modal-backdrop">
       <div className="bg-slate-100 rounded-2xl max-w-5xl w-full border border-slate-300 shadow-2xl overflow-hidden my-6 flex flex-col max-h-[94vh] print:max-h-none print:border-none print:shadow-none voucher-print-modal-card">
         {/* Top Studio Header */}
-        <div className="bg-slate-900 text-white px-6 py-4 flex flex-wrap items-center justify-between gap-3 shrink-0 print:hidden">
+        <div className="bg-white text-slate-900 border-b border-[#E8ECF4] px-6 py-4 flex flex-wrap items-center justify-between gap-3 shrink-0 print:hidden">
           <div>
             <div className="text-[10px] font-mono text-emerald-400 uppercase tracking-wider">
               ISO A4 Document Generator (210mm × 297mm) • Four Voucher Standard
@@ -844,7 +844,7 @@ export const VoucherA4PrintStudioModal: React.FC<{
             </button>
             <button
               onClick={onClose}
-              className="p-1.5 text-slate-400 hover:text-white rounded-lg cursor-pointer"
+              className="p-1.5 text-slate-400 hover:text-slate-900 rounded-lg cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
@@ -863,7 +863,7 @@ export const VoucherA4PrintStudioModal: React.FC<{
                 }}
                 className={`px-3.5 py-1.5 rounded-lg font-bold transition-colors cursor-pointer ${
                   selectedType === type
-                    ? 'bg-slate-900 text-white shadow-2xs'
+                    ? 'bg-white text-slate-900 border-b border-[#E8ECF4] shadow-2xs'
                     : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
                 }`}
               >
