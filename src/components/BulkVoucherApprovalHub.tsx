@@ -83,21 +83,38 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
   // Active status queue tab
   const [activeQueue, setActiveQueue] = useState<'Pending' | 'Approved' | 'Rejected' | 'ALL'>('Pending');
 
+  const resolveBranchCampusId = useMemo(() => {
+    if (canSwitchCampuses) return null;
+    const raw =
+      currentUser?.campusId && currentUser.campusId !== 'all'
+        ? currentUser.campusId
+        : Array.isArray((currentUser as any)?.permittedCampusIds)
+        ? (currentUser as any).permittedCampusIds.find((x: string) => x && x !== 'all')
+        : null;
+    if (!raw) return null;
+    const matched = (campuses || []).find(
+      (c) =>
+        c.id === raw ||
+        (c.code && String(c.code).toLowerCase() === String(raw).toLowerCase())
+    );
+    return matched?.id || raw;
+  }, [canSwitchCampuses, currentUser, campuses]);
+
   // Filters
   const [selectedCampus, setSelectedCampus] = useState<string>(() => {
-    if (!canSwitchCampuses && currentUser?.campusId && currentUser.campusId !== 'all') {
-      return currentUser.campusId;
+    if (!canSwitchCampuses && resolveBranchCampusId) {
+      return resolveBranchCampusId;
     }
     return currentCampusId || activeCampusId || 'all';
   });
 
   React.useEffect(() => {
-    if (!canSwitchCampuses && currentUser?.campusId && currentUser.campusId !== 'all') {
-      setSelectedCampus(currentUser.campusId);
+    if (!canSwitchCampuses && resolveBranchCampusId) {
+      setSelectedCampus(resolveBranchCampusId);
     } else if (canSwitchCampuses && currentCampusId) {
       setSelectedCampus(currentCampusId);
     }
-  }, [canSwitchCampuses, currentUser?.campusId, currentCampusId]);
+  }, [canSwitchCampuses, resolveBranchCampusId, currentCampusId]);
   const [voucherTypeFilter, setVoucherTypeFilter] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [dateFilter, setDateFilter] = useState<'ALL' | 'TODAY' | 'WEEK' | 'MONTH'>('ALL');

@@ -40,6 +40,13 @@ import {
   importAll157ChartOfAccountsToCloud,
   wipeOperationalDataPreserveCoreStructure,
 } from './productionResetService';
+import {
+  mergeCloudCollections,
+  sortRecordsByDateDesc,
+  buildOrgScopedStateSlices,
+} from '../utils/cloudCollectionMerge';
+
+export { mergeCloudCollections, sortRecordsByDateDesc, buildOrgScopedStateSlices };
 
 export type SyncStatus =
   | 'connecting'
@@ -80,6 +87,7 @@ let lastAppliedCloudUpdatedAt = '';
 let lastOwnWriteStamp = 0;
 let lastSeenDataResetEpoch = 0;
 let activeTrashIds = new Set<string>();
+let activeSyncGeneration = 0;
 let instantBroadcastChannel: BroadcastChannel | null = null;
 
 // ============================================================================
@@ -328,9 +336,18 @@ function sanitizeForFirestore<T>(obj: T): T {
 }
 
 function getEffectiveClientId(entity?: any): string {
-  if (entity?.clientId) return entity.clientId;
+  if (entity?.clientId) return String(entity.clientId);
+  if (entity?.campusId && typeof window !== 'undefined') {
+    try {
+      const campuses = window.__APLUS_GET_CURRENT_STATE__?.()?.campuses;
+      if (Array.isArray(campuses)) {
+        const matchedCampus = campuses.find((c: any) => c?.id === entity.campusId);
+        if (matchedCampus?.clientId) return String(matchedCampus.clientId);
+      }
+    } catch {}
+  }
   const profile = getVerifiedProfile();
-  if (profile?.clientId) return profile.clientId;
+  if (profile?.clientId) return String(profile.clientId);
   return 'client-aplus';
 }
 
@@ -732,110 +749,127 @@ export function initFirebaseCloudSync() {
   }
 }
 
+async function commitBatchedSetOps(ops: Array<{ ref: any; data: any }>): Promise<void> {
+  if (!ops || ops.length === 0) return;
+  const CHUNK_SIZE = 400;
+  for (let i = 0; i < ops.length; i += CHUNK_SIZE) {
+    const chunk = ops.slice(i, i + CHUNK_SIZE);
+    const batch = writeBatch(db);
+    for (const op of chunk) {
+      batch.set(op.ref, op.data, { merge: true });
+    }
+    await batch.commit();
+  }
+}
+
 async function flushMasterSnapshotToCloud(state: any): Promise<void> {
   if (typeof navigator !== 'undefined' && !navigator.onLine) return;
   if (!auth.currentUser) return;
 
   await drainOfflineOutbox().catch(() => 0);
 
-  const clientId = getEffectiveClientId();
   const profile = getVerifiedProfile();
+  const primaryClientId = getEffectiveClientId();
+  const isSuperSession = Boolean(
+    profile?.isSuperAdmin ||
+      profile?.permissionLevel === 'level_1_platform_super_admin' ||
+      !profile?.clientId
+  );
   const nowIso = new Date().toISOString();
   lastOwnWriteStamp = Date.now();
   lastAppliedCloudUpdatedAt = nowIso;
 
-  const sanitizedState = {
-    clientId,
-    updatedAt: nowIso,
-    updatedBy: profile?.username || profile?.email || 'authenticated_user',
-    voucherCount: state?.transactions?.length || 0,
-    campusCount: state?.campuses?.length || 0,
-    pettyCashCount: state?.pettyCashTransactions?.length || 0,
-    accountHeadCount: state?.accountHeads?.length || 0,
-    transactions: sanitizeForFirestore(state?.transactions || []),
-    campuses: sanitizeForFirestore(state?.campuses || []),
-    pettyCashTransactions: sanitizeForFirestore(state?.pettyCashTransactions || []),
-    accountHeads: sanitizeForFirestore(state?.accountHeads || []),
-    orgSettings: sanitizeForFirestore(state?.orgSettings || {}),
-    periods: sanitizeForFirestore(state?.periods || []),
-  };
-
-  // 1. Authoritative Cloud Master Snapshot
-  await setDoc(
-    doc(db, 'organizations', clientId, 'snapshots', 'live_state'),
-    sanitizedState,
-    { merge: true }
+  const orgSlices = buildOrgScopedStateSlices(
+    state,
+    primaryClientId,
+    isSuperSession,
+    getStoredSchoolClients() || []
   );
 
-  // 2. Organization root heartbeat
-  await setDoc(
-    doc(db, 'organizations', clientId),
-    {
-      id: clientId,
-      status: 'active',
-      migrationStatus: 'ready',
-      lastActivityAt: nowIso,
-      voucherCount: state?.transactions?.length || 0,
-      campusCount: state?.campuses?.length || 0,
+  for (const [orgId, orgState] of orgSlices.entries()) {
+    const sanitizedState = {
+      clientId: orgId,
       updatedAt: nowIso,
-    },
-    { merge: true }
-  );
+      updatedBy: profile?.username || profile?.email || 'authenticated_user',
+      voucherCount: orgState?.transactions?.length || 0,
+      campusCount: orgState?.campuses?.length || 0,
+      pettyCashCount: orgState?.pettyCashTransactions?.length || 0,
+      accountHeadCount: orgState?.accountHeads?.length || 0,
+      transactions: sanitizeForFirestore(orgState?.transactions || []),
+      campuses: sanitizeForFirestore(orgState?.campuses || []),
+      pettyCashTransactions: sanitizeForFirestore(orgState?.pettyCashTransactions || []),
+      accountHeads: sanitizeForFirestore(orgState?.accountHeads || []),
+      orgSettings: sanitizeForFirestore(orgState?.orgSettings || {}),
+      periods: sanitizeForFirestore(orgState?.periods || []),
+    };
 
-  // 3. Incrementally mirror entities into tenant subcollections
-  try {
-    const batch = writeBatch(db);
-    let opCount = 0;
+    // 1. Authoritative Cloud Master Snapshot
+    await setDoc(
+      doc(db, 'organizations', orgId, 'snapshots', 'live_state'),
+      sanitizedState,
+      { merge: true }
+    );
 
-    for (const v of (state?.transactions || []).slice(0, 40)) {
-      if (v?.id && opCount < 60) {
-        batch.set(
-          doc(db, 'organizations', clientId, 'vouchers', String(v.id)),
-          { ...sanitizeForFirestore(v), clientId, updatedAt: nowIso },
-          { merge: true }
-        );
-        opCount++;
+    // 2. Organization root heartbeat
+    await setDoc(
+      doc(db, 'organizations', orgId),
+      {
+        id: orgId,
+        status: 'active',
+        migrationStatus: 'ready',
+        lastActivityAt: nowIso,
+        voucherCount: orgState?.transactions?.length || 0,
+        campusCount: orgState?.campuses?.length || 0,
+        updatedAt: nowIso,
+      },
+      { merge: true }
+    );
+
+    // 3. Mirror ALL entities into tenant subcollections in chunked batches (zero truncation)
+    try {
+      const writeOps: Array<{ ref: any; data: any }> = [];
+
+      for (const v of orgState?.transactions || []) {
+        if (v?.id) {
+          writeOps.push({
+            ref: doc(db, 'organizations', orgId, 'vouchers', String(v.id)),
+            data: { ...sanitizeForFirestore(v), clientId: orgId, updatedAt: nowIso },
+          });
+        }
       }
-    }
 
-    for (const p of (state?.pettyCashTransactions || []).slice(0, 25)) {
-      if (p?.id && opCount < 90) {
-        batch.set(
-          doc(db, 'organizations', clientId, 'petty_cash', String(p.id)),
-          { ...sanitizeForFirestore(p), clientId, updatedAt: nowIso },
-          { merge: true }
-        );
-        opCount++;
+      for (const p of orgState?.pettyCashTransactions || []) {
+        if (p?.id) {
+          writeOps.push({
+            ref: doc(db, 'organizations', orgId, 'petty_cash', String(p.id)),
+            data: { ...sanitizeForFirestore(p), clientId: orgId, updatedAt: nowIso },
+          });
+        }
       }
-    }
 
-    for (const c of (state?.campuses || []).slice(0, 20)) {
-      if (c?.id && opCount < 115) {
-        batch.set(
-          doc(db, 'organizations', clientId, 'campuses', String(c.id)),
-          { ...sanitizeForFirestore(c), clientId, updatedAt: nowIso },
-          { merge: true }
-        );
-        opCount++;
+      for (const c of orgState?.campuses || []) {
+        if (c?.id) {
+          writeOps.push({
+            ref: doc(db, 'organizations', orgId, 'campuses', String(c.id)),
+            data: { ...sanitizeForFirestore(c), clientId: orgId, updatedAt: nowIso },
+          });
+        }
       }
-    }
 
-    for (const a of (state?.accountHeads || []).slice(0, 220)) {
-      if (a?.id && opCount < 450) {
-        batch.set(
-          doc(db, 'organizations', clientId, 'account_heads', String(a.id)),
-          { ...sanitizeForFirestore(a), clientId, updatedAt: nowIso },
-          { merge: true }
-        );
-        opCount++;
+      for (const a of orgState?.accountHeads || []) {
+        if (a?.id) {
+          writeOps.push({
+            ref: doc(db, 'organizations', orgId, 'account_heads', String(a.id)),
+            data: { ...sanitizeForFirestore(a), clientId: orgId, updatedAt: nowIso },
+          });
+        }
       }
-    }
 
-    if (opCount > 0) {
-      await batch.commit();
-    }
-  } catch {}
+      await commitBatchedSetOps(writeOps);
+    } catch {}
+  }
 
+  lastOwnWriteStamp = Date.now();
   await saveSnapshotToIndexedDB(state, false);
   broadcastLocalStateUpdate(state);
 
@@ -1006,16 +1040,68 @@ function cleanupSubscriptions() {
   activeUnsubscribers = [];
 }
 
+async function fetchOrgCollectionsFromFirestore(orgId: string) {
+  const [liveSnapDoc, vouchersSnap, pettySnap, campusesSnap, coaSnap, trashSnap] = await Promise.all([
+    getDoc(doc(db, 'organizations', orgId, 'snapshots', 'live_state')),
+    getDocs(collection(db, 'organizations', orgId, 'vouchers')),
+    getDocs(collection(db, 'organizations', orgId, 'petty_cash')),
+    getDocs(collection(db, 'organizations', orgId, 'campuses')),
+    getDocs(collection(db, 'organizations', orgId, 'account_heads')),
+    getDocs(collection(db, 'organizations', orgId, 'trash')),
+  ]);
+
+  const trashIds = new Set(trashSnap.docs.map((d) => d.id));
+  const cloudMasterData = liveSnapDoc.exists() ? liveSnapDoc.data() : null;
+
+  const tagOrg = <T extends Record<string, any>>(item: T): T => ({
+    ...item,
+    clientId: item?.clientId || orgId,
+  });
+
+  const subVouchers = vouchersSnap.docs.map((d) => tagOrg({ ...d.data(), id: d.id }));
+  const subPettyCash = pettySnap.docs.map((d) => tagOrg({ ...d.data(), id: d.id }));
+  const subCampuses = campusesSnap.docs.map((d) => tagOrg({ ...d.data(), id: d.id }));
+  const subCOA = coaSnap.docs.map((d) => ({ ...d.data(), id: d.id }));
+
+  const masterVouchers = Array.isArray(cloudMasterData?.transactions)
+    ? cloudMasterData.transactions.map(tagOrg)
+    : [];
+  const masterPettyCash = Array.isArray(cloudMasterData?.pettyCashTransactions)
+    ? cloudMasterData.pettyCashTransactions.map(tagOrg)
+    : [];
+  const masterCampuses = Array.isArray(cloudMasterData?.campuses)
+    ? cloudMasterData.campuses.map(tagOrg)
+    : [];
+  const masterCOA = Array.isArray(cloudMasterData?.accountHeads)
+    ? cloudMasterData.accountHeads
+    : [];
+
+  return {
+    orgId,
+    trashIds,
+    cloudMasterData,
+    subVouchers,
+    subPettyCash,
+    subCampuses,
+    vouchers: sortRecordsByDateDesc(mergeCloudCollections(masterVouchers, subVouchers, trashIds)),
+    pettyCash: sortRecordsByDateDesc(mergeCloudCollections(masterPettyCash, subPettyCash, trashIds)),
+    campuses: mergeCloudCollections(masterCampuses, subCampuses, trashIds),
+    accountHeads: mergeCloudCollections(masterCOA, subCOA, trashIds),
+  };
+}
+
 /**
  * Starts real-time subscriptions and loads authoritative global cloud records for active tenant.
  */
 async function startCrossBrowserRealtimeSync() {
+  const syncGen = ++activeSyncGeneration;
   cleanupSubscriptions();
   notify({ status: 'connecting', message: 'Connecting to Authoritative Cloud Datastore...' });
 
   try {
     // 1. Initial local cache check for instant render
     const idbCached = await loadSnapshotFromIndexedDB();
+    if (syncGen !== activeSyncGeneration) return;
     if (idbCached?.state) {
       const sanitizedCachedState = {
         ...idbCached.state,
@@ -1048,6 +1134,11 @@ async function startCrossBrowserRealtimeSync() {
 
     const profile = getVerifiedProfile();
     const clientId = profile?.clientId || 'client-aplus';
+    const isSuperSession = Boolean(
+      profile?.isSuperAdmin ||
+        profile?.permissionLevel === 'level_1_platform_super_admin' ||
+        !profile?.clientId
+    );
 
     notify({ status: 'synchronizing', message: `Loading global records for ${clientId}...` });
 
@@ -1066,72 +1157,79 @@ async function startCrossBrowserRealtimeSync() {
     } catch {}
 
     // Load active school clients registry
+    let registeredClients: any[] = getStoredSchoolClients() || [];
     try {
       const clientsSnap = await getDoc(doc(db, 'system_state', 'school_clients_registry'));
       if (clientsSnap.exists() && Array.isArray(clientsSnap.data()?.clients)) {
-        saveStoredSchoolClients(clientsSnap.data().clients);
+        registeredClients = clientsSnap.data().clients;
+        saveStoredSchoolClients(registeredClients);
       }
     } catch {}
 
-    // 2. Fetch authoritative master live snapshot, subcollections, AND global_users for this client
-    const [liveSnapDoc, vouchersSnap, pettySnap, campusesSnap, coaSnap, trashSnap, cloudGlobalUsers] = await Promise.all([
-      getDoc(doc(db, 'organizations', clientId, 'snapshots', 'live_state')),
-      getDocs(collection(db, 'organizations', clientId, 'vouchers')),
-      getDocs(collection(db, 'organizations', clientId, 'petty_cash')),
-      getDocs(collection(db, 'organizations', clientId, 'campuses')),
-      getDocs(collection(db, 'organizations', clientId, 'account_heads')),
-      getDocs(collection(db, 'organizations', clientId, 'trash')),
+    if (syncGen !== activeSyncGeneration) return;
+
+    // 2. Fetch authoritative master live snapshot + subcollections (and multi-client orgs for Level 1 Super Admin)
+    const [primaryOrgData, cloudGlobalUsers] = await Promise.all([
+      fetchOrgCollectionsFromFirestore(clientId),
       fetchGlobalUsersFromCloud(),
     ]);
 
-    activeTrashIds = new Set(trashSnap.docs.map((d) => d.id));
-    const cloudMasterData = liveSnapDoc.exists() ? liveSnapDoc.data() : null;
+    if (syncGen !== activeSyncGeneration) return;
+
+    let extraOrgDatasets: Array<Awaited<ReturnType<typeof fetchOrgCollectionsFromFirestore>>> = [];
+    if (isSuperSession && registeredClients.length > 0) {
+      const otherOrgIds = Array.from(
+        new Set(
+          registeredClients
+            .map((c: any) => String(c?.id || '').trim())
+            .filter((id) => id && id !== clientId)
+        )
+      );
+      if (otherOrgIds.length > 0) {
+        const settled = await Promise.allSettled(
+          otherOrgIds.map((oid) => fetchOrgCollectionsFromFirestore(oid))
+        );
+        extraOrgDatasets = settled
+          .filter((r): r is PromiseFulfilledResult<Awaited<ReturnType<typeof fetchOrgCollectionsFromFirestore>>> => r.status === 'fulfilled')
+          .map((r) => r.value);
+      }
+    }
+
+    if (syncGen !== activeSyncGeneration) return;
+
+    activeTrashIds = new Set(primaryOrgData.trashIds);
+    const cloudMasterData = primaryOrgData.cloudMasterData;
     if (cloudMasterData?.updatedAt) {
       lastAppliedCloudUpdatedAt = String(cloudMasterData.updatedAt);
     }
 
-    const cloudVouchers = vouchersSnap.docs
-      .map((d) => ({ ...d.data(), id: d.id }))
-      .filter((v: any) => !activeTrashIds.has(v.id) && !v.deletedAt);
-
-    const cloudPettyCash = pettySnap.docs
-      .map((d) => ({ ...d.data(), id: d.id }))
-      .filter((p: any) => !activeTrashIds.has(p.id) && !p.deletedAt);
-
-    const cloudCampuses = campusesSnap.docs
-      .map((d) => ({ ...d.data(), id: d.id }))
-      .filter((c: any) => !activeTrashIds.has(c.id));
-
-    const cloudCOA = coaSnap.docs
-      .map((d) => ({ ...d.data(), id: d.id }))
-      .filter((a: any) => !activeTrashIds.has(a.id));
-
     const localState = window.__APLUS_GET_CURRENT_STATE__?.() || idbCached?.state || {};
 
+    let mergedCampuses = primaryOrgData.campuses;
+    let mergedTransactions = primaryOrgData.vouchers;
+    let mergedPettyCash = primaryOrgData.pettyCash;
+    let mergedCOA = primaryOrgData.accountHeads;
+
+    for (const extra of extraOrgDatasets) {
+      mergedCampuses = mergeCloudCollections(mergedCampuses, extra.campuses, extra.trashIds);
+      mergedTransactions = sortRecordsByDateDesc(
+        mergeCloudCollections(mergedTransactions, extra.vouchers, extra.trashIds)
+      );
+      mergedPettyCash = sortRecordsByDateDesc(
+        mergeCloudCollections(mergedPettyCash, extra.pettyCash, extra.trashIds)
+      );
+      if (mergedCOA.length === 0 && extra.accountHeads.length > 0) {
+        mergedCOA = extra.accountHeads;
+      }
+    }
+
     // Cloud is authoritative over browser cache
-    const finalCampuses = cloudCampuses.length > 0
-      ? cloudCampuses
-      : Array.isArray(cloudMasterData?.campuses) && cloudMasterData.campuses.length > 0
-      ? cloudMasterData.campuses
-      : localState.campuses || [];
-
-    const finalTransactions = cloudVouchers.length > 0
-      ? cloudVouchers
-      : Array.isArray(cloudMasterData?.transactions)
-      ? cloudMasterData.transactions
-      : localState.transactions || [];
-
-    const finalPettyCash = cloudPettyCash.length > 0
-      ? cloudPettyCash
-      : Array.isArray(cloudMasterData?.pettyCashTransactions)
-      ? cloudMasterData.pettyCashTransactions
-      : localState.pettyCashTransactions || [];
-
-    const rawFinalCOA = cloudCOA.length > 0
-      ? cloudCOA
-      : Array.isArray(cloudMasterData?.accountHeads) && cloudMasterData.accountHeads.length > 0
-      ? cloudMasterData.accountHeads
-      : localState.accountHeads || [];
+    const finalCampuses = mergedCampuses.length > 0 ? mergedCampuses : localState.campuses || [];
+    const finalTransactions =
+      mergedTransactions.length > 0 ? mergedTransactions : localState.transactions || [];
+    const finalPettyCash =
+      mergedPettyCash.length > 0 ? mergedPettyCash : localState.pettyCashTransactions || [];
+    const rawFinalCOA = mergedCOA.length > 0 ? mergedCOA : localState.accountHeads || [];
 
     const coaMergeResult = mergeOfficial157ChartOfAccounts(rawFinalCOA);
     const finalCOA = coaMergeResult.merged;
@@ -1169,8 +1267,45 @@ async function startCrossBrowserRealtimeSync() {
     dispatchGlobalUsersSyncedEvent(finalUsers);
     await saveSnapshotToIndexedDB(finalState, false);
 
+    // Repair/backfill subcollections if live_state had records missing from subcollections (from previous 40/25 cap)
+    if (auth.currentUser) {
+      const subVSet = new Set(primaryOrgData.subVouchers.map((v: any) => String(v.id)));
+      const subPSet = new Set(primaryOrgData.subPettyCash.map((p: any) => String(p.id)));
+      const subCSet = new Set(primaryOrgData.subCampuses.map((c: any) => String(c.id)));
+      const backfillOps: Array<{ ref: any; data: any }> = [];
+      const healIso = new Date().toISOString();
+
+      for (const v of primaryOrgData.vouchers) {
+        if (v?.id && !subVSet.has(String(v.id))) {
+          backfillOps.push({
+            ref: doc(db, 'organizations', clientId, 'vouchers', String(v.id)),
+            data: { ...sanitizeForFirestore(v), clientId, updatedAt: healIso },
+          });
+        }
+      }
+      for (const p of primaryOrgData.pettyCash) {
+        if (p?.id && !subPSet.has(String(p.id))) {
+          backfillOps.push({
+            ref: doc(db, 'organizations', clientId, 'petty_cash', String(p.id)),
+            data: { ...sanitizeForFirestore(p), clientId, updatedAt: healIso },
+          });
+        }
+      }
+      for (const c of primaryOrgData.campuses) {
+        if (c?.id && !subCSet.has(String(c.id))) {
+          backfillOps.push({
+            ref: doc(db, 'organizations', clientId, 'campuses', String(c.id)),
+            data: { ...sanitizeForFirestore(c), clientId, updatedAt: healIso },
+          });
+        }
+      }
+      if (backfillOps.length > 0) {
+        void commitBatchedSetOps(backfillOps).catch(() => {});
+      }
+    }
+
     // Backfill missing official 157 Chart of Accounts heads into Firestore if cloud had fewer than 157
-    if (cloudCOA.length < OFFICIAL_157_CHART_OF_ACCOUNTS.length && auth.currentUser) {
+    if (primaryOrgData.accountHeads.length < OFFICIAL_157_CHART_OF_ACCOUNTS.length && auth.currentUser) {
       void importAll157ChartOfAccountsToCloud({
         clientId,
         includeAllOrganizations: false,
@@ -1195,7 +1330,7 @@ async function startCrossBrowserRealtimeSync() {
       message: `Auto-Sync Active (1s) · ${finalTransactions.length} vouchers · ${finalCampuses.length} campuses · ${finalCOA.length} COA · ${finalUsers.length} users`,
     });
 
-    if (!auth.currentUser) {
+    if (!auth.currentUser || syncGen !== activeSyncGeneration) {
       return;
     }
 
@@ -1205,6 +1340,21 @@ async function startCrossBrowserRealtimeSync() {
       collection(db, 'organizations', clientId, 'trash'),
       (snap) => {
         activeTrashIds = new Set(snap.docs.map((d) => d.id));
+        const cur = window.__APLUS_GET_CURRENT_STATE__?.();
+        if (cur && activeTrashIds.size > 0) {
+          const nextTx = (cur.transactions || []).filter((t: any) => !activeTrashIds.has(String(t?.id)));
+          const nextPc = (cur.pettyCashTransactions || []).filter((p: any) => !activeTrashIds.has(String(p?.id)));
+          const nextCamp = (cur.campuses || []).filter((c: any) => !activeTrashIds.has(String(c?.id)));
+          if (
+            nextTx.length !== (cur.transactions || []).length ||
+            nextPc.length !== (cur.pettyCashTransactions || []).length ||
+            nextCamp.length !== (cur.campuses || []).length
+          ) {
+            const next = { ...cur, transactions: nextTx, pettyCashTransactions: nextPc, campuses: nextCamp };
+            window.__APLUS_HYDRATE_FROM_CLOUD__?.(next);
+            syncScheduler?.markHydratedFromCloud({ ...next, schoolClients: getStoredSchoolClients() });
+          }
+        }
       },
       (err) => console.warn('Trash onSnapshot notice:', err.message)
     );
@@ -1241,13 +1391,27 @@ async function startCrossBrowserRealtimeSync() {
             Array.isArray(data.accountHeads) && data.accountHeads.length > 0
               ? data.accountHeads
               : cur.accountHeads;
+          const nextTransactions = hasNewResetEpoch
+            ? data.transactions || []
+            : Array.isArray(data.transactions)
+            ? sortRecordsByDateDesc(mergeCloudCollections(data.transactions, cur.transactions || [], activeTrashIds))
+            : cur.transactions;
+          const nextCampuses = hasNewResetEpoch
+            ? data.campuses || []
+            : Array.isArray(data.campuses)
+            ? mergeCloudCollections(data.campuses, cur.campuses || [], activeTrashIds)
+            : cur.campuses;
+          const nextPettyCash = hasNewResetEpoch
+            ? data.pettyCashTransactions || []
+            : Array.isArray(data.pettyCashTransactions)
+            ? sortRecordsByDateDesc(mergeCloudCollections(data.pettyCashTransactions, cur.pettyCashTransactions || [], activeTrashIds))
+            : cur.pettyCashTransactions;
+
           const nextState = {
             ...cur,
-            transactions: Array.isArray(data.transactions) ? data.transactions : cur.transactions,
-            campuses: Array.isArray(data.campuses) ? data.campuses : cur.campuses,
-            pettyCashTransactions: Array.isArray(data.pettyCashTransactions)
-              ? data.pettyCashTransactions
-              : cur.pettyCashTransactions,
+            transactions: nextTransactions,
+            campuses: nextCampuses,
+            pettyCashTransactions: nextPettyCash,
             accountHeads: mergeOfficial157ChartOfAccounts(rawHeads).merged,
             activityLogs: Array.isArray(data.activityLogs) ? data.activityLogs : cur.activityLogs,
             reconciledBankTxIds:
@@ -1279,25 +1443,33 @@ async function startCrossBrowserRealtimeSync() {
     );
     activeUnsubscribers.push(unsubMaster);
 
-    // 3C. Vouchers Real-Time Listener (including last-item deletion)
+    // 3C. Vouchers Real-Time Listener (merges incremental docs instead of overwriting with partial collection)
     const unsubVouchers = onSnapshot(
       collection(db, 'organizations', clientId, 'vouchers'),
       (snap) => {
         const updated = snap.docs
-          .map((d) => ({ ...d.data(), id: d.id }))
+          .map((d) => ({ ...d.data(), id: d.id, clientId: (d.data() as any)?.clientId || clientId }))
           .filter((v: any) => !activeTrashIds.has(v.id) && !v.deletedAt);
-        const hasRemovals = snap.docChanges().some((c) => c.type === 'removed');
-        if (updated.length > 0 || hasRemovals) {
+        const removedIds = new Set(
+          snap
+            .docChanges()
+            .filter((c) => c.type === 'removed')
+            .map((c) => c.doc.id)
+        );
+        if (updated.length > 0 || removedIds.size > 0) {
           const cur = window.__APLUS_GET_CURRENT_STATE__?.();
           if (cur) {
-            const next = { ...cur, transactions: updated };
+            const merged = sortRecordsByDateDesc(
+              mergeCloudCollections(cur.transactions || [], updated, activeTrashIds, removedIds)
+            );
+            const next = { ...cur, transactions: merged };
             window.__APLUS_HYDRATE_FROM_CLOUD__?.(next);
             syncScheduler?.markHydratedFromCloud({ ...next, schoolClients: getStoredSchoolClients() });
             notify({
               status: 'saved_to_cloud',
               lastSyncedAt: new Date().toISOString(),
               lastCloudLoadAt: new Date().toISOString(),
-              message: `Realtime sync: ${updated.length} vouchers loaded`,
+              message: `Realtime sync: ${merged.length} vouchers loaded`,
             });
           }
         }
@@ -1306,18 +1478,26 @@ async function startCrossBrowserRealtimeSync() {
     );
     activeUnsubscribers.push(unsubVouchers);
 
-    // 3D. Petty Cash Real-Time Listener (including last-item deletion)
+    // 3D. Petty Cash Real-Time Listener (merges incremental docs instead of overwriting with partial collection)
     const unsubPetty = onSnapshot(
       collection(db, 'organizations', clientId, 'petty_cash'),
       (snap) => {
         const updated = snap.docs
-          .map((d) => ({ ...d.data(), id: d.id }))
+          .map((d) => ({ ...d.data(), id: d.id, clientId: (d.data() as any)?.clientId || clientId }))
           .filter((p: any) => !activeTrashIds.has(p.id) && !p.deletedAt);
-        const hasRemovals = snap.docChanges().some((c) => c.type === 'removed');
-        if (updated.length > 0 || hasRemovals) {
+        const removedIds = new Set(
+          snap
+            .docChanges()
+            .filter((c) => c.type === 'removed')
+            .map((c) => c.doc.id)
+        );
+        if (updated.length > 0 || removedIds.size > 0) {
           const cur = window.__APLUS_GET_CURRENT_STATE__?.();
           if (cur) {
-            const next = { ...cur, pettyCashTransactions: updated };
+            const merged = sortRecordsByDateDesc(
+              mergeCloudCollections(cur.pettyCashTransactions || [], updated, activeTrashIds, removedIds)
+            );
+            const next = { ...cur, pettyCashTransactions: merged };
             window.__APLUS_HYDRATE_FROM_CLOUD__?.(next);
             syncScheduler?.markHydratedFromCloud({ ...next, schoolClients: getStoredSchoolClients() });
           }
@@ -1327,18 +1507,29 @@ async function startCrossBrowserRealtimeSync() {
     );
     activeUnsubscribers.push(unsubPetty);
 
-    // 3E. Campuses Real-Time Listener (including last-item deletion)
+    // 3E. Campuses Real-Time Listener (merges incremental docs cleanly)
     const unsubCampuses = onSnapshot(
       collection(db, 'organizations', clientId, 'campuses'),
       (snap) => {
         const updated = snap.docs
-          .map((d) => ({ ...d.data(), id: d.id }))
+          .map((d) => ({ ...d.data(), id: d.id, clientId: (d.data() as any)?.clientId || clientId }))
           .filter((c: any) => !activeTrashIds.has(c.id));
-        const hasRemovals = snap.docChanges().some((c) => c.type === 'removed');
-        if (updated.length > 0 || hasRemovals) {
+        const removedIds = new Set(
+          snap
+            .docChanges()
+            .filter((c) => c.type === 'removed')
+            .map((c) => c.doc.id)
+        );
+        if (updated.length > 0 || removedIds.size > 0) {
           const cur = window.__APLUS_GET_CURRENT_STATE__?.();
           if (cur) {
-            const next = { ...cur, campuses: updated };
+            const merged = mergeCloudCollections(
+              cur.campuses || [],
+              updated,
+              activeTrashIds,
+              removedIds
+            );
+            const next = { ...cur, campuses: merged };
             window.__APLUS_HYDRATE_FROM_CLOUD__?.(next);
             syncScheduler?.markHydratedFromCloud({ ...next, schoolClients: getStoredSchoolClients() });
           }
@@ -1428,31 +1619,39 @@ export async function pushMasterCloudSnapshot(systemState: any): Promise<void> {
 
   try {
     notify({ status: 'synchronizing', message: 'Saving master records to Cloud...' });
-    const batch = writeBatch(db);
+    const ops: Array<{ ref: any; data: any }> = [];
 
-    // Save campuses
-    for (const c of (fullState?.campuses || []).slice(0, 30)) {
+    for (const c of fullState?.campuses || []) {
       if (c?.id) {
-        batch.set(
-          doc(db, `organizations/${clientId}/campuses`, String(c.id)),
-          { ...sanitizeForFirestore(c), clientId },
-          { merge: true }
-        );
+        const targetOrg = getEffectiveClientId(c);
+        ops.push({
+          ref: doc(db, `organizations/${targetOrg}/campuses`, String(c.id)),
+          data: { ...sanitizeForFirestore(c), clientId: targetOrg },
+        });
       }
     }
 
-    // Save vouchers
-    for (const v of (fullState?.transactions || []).slice(0, 50)) {
+    for (const v of fullState?.transactions || []) {
       if (v?.id) {
-        batch.set(
-          doc(db, `organizations/${clientId}/vouchers`, String(v.id)),
-          { ...sanitizeForFirestore(v), clientId },
-          { merge: true }
-        );
+        const targetOrg = getEffectiveClientId(v) || clientId;
+        ops.push({
+          ref: doc(db, `organizations/${targetOrg}/vouchers`, String(v.id)),
+          data: { ...sanitizeForFirestore(v), clientId: targetOrg },
+        });
       }
     }
 
-    await batch.commit();
+    for (const p of fullState?.pettyCashTransactions || []) {
+      if (p?.id) {
+        const targetOrg = getEffectiveClientId(p) || clientId;
+        ops.push({
+          ref: doc(db, `organizations/${targetOrg}/petty_cash`, String(p.id)),
+          data: { ...sanitizeForFirestore(p), clientId: targetOrg },
+        });
+      }
+    }
+
+    await commitBatchedSetOps(ops);
     await saveSnapshotToIndexedDB(fullState, false);
 
     notify({

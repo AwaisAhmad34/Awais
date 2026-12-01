@@ -17,6 +17,11 @@ import {
   buildPettyCashJson,
   parsePettyCashImport,
 } from '../src/utils/voucherPettyCashIo';
+import {
+  mergeCloudCollections,
+  sortRecordsByDateDesc,
+  buildOrgScopedStateSlices,
+} from '../src/utils/cloudCollectionMerge';
 
 const ROOT = process.cwd();
 const readSource = (relPath: string) =>
@@ -675,6 +680,101 @@ test('Update 17: Voucher and Petty Cash CSV/JSON import & export round-trips, du
   assert.ok(superModal.includes('Export Vouchers CSV'));
   assert.ok(superModal.includes('Export Petty Cash CSV'));
 });
+
+test('Update 18: campus credentials receive full uncapped vouchers and petty cash without subcollection truncation', () => {
+  // 1. Simulate live_state having 60 vouchers (e.g. July 2026 Khiali vouchers beyond the old 40-doc cap)
+  // and 59 petty cash records (beyond the old 25-doc cap), while subcollection only had newer partial subset
+  const masterVouchers = Array.from({ length: 60 }, (_, idx) => {
+    const num = idx + 1;
+    const isKhiali = num > 42;
+    return {
+      id: `v-${num}`,
+      voucherNo: isKhiali ? `CRV-ASS-KH-01-26-${num - 42}` : `CPV-MAIN-26-${num}`,
+      campusId: isKhiali ? 'c-khiali' : 'c-main',
+      date: isKhiali ? '2026-07-02' : '2026-11-15',
+      revision: 1,
+      updatedAt: '2026-11-20T10:00:00.000Z',
+    };
+  });
+  // Old subcollection only had the newest 40 main-campus vouchers
+  const partialSubVouchers = [
+    ...masterVouchers.slice(0, 40),
+    // Plus a newer updated revision of v-10 from real-time edit
+    { ...masterVouchers[9], status: 'Approved', revision: 3, updatedAt: '2026-12-01T08:00:00.000Z' },
+  ];
+
+  const mergedVouchers = sortRecordsByDateDesc(
+    mergeCloudCollections(masterVouchers, partialSubVouchers, new Set(['v-59']), new Set(['v-60']))
+  );
+  // 60 - 2 deleted (v-59 in trashIds, v-60 in removedIds) = 58 retained (including 16 Khiali July 2026 vouchers)
+  assert.equal(mergedVouchers.length, 58);
+  const khialiRetained = mergedVouchers.filter((v) => v.campusId === 'c-khiali');
+  assert.equal(khialiRetained.length, 16);
+  const v10 = mergedVouchers.find((v) => v.id === 'v-10') as any;
+  assert.equal(v10?.revision, 3);
+  assert.equal(v10?.status, 'Approved');
+  assert.equal(mergedVouchers.some((v) => v.id === 'v-59' || v.id === 'v-60'), false);
+
+  // 2. Petty Cash (>25 items, e.g., 59 items where subcollection previously capped at 25)
+  const masterPetty = Array.from({ length: 59 }, (_, i) => ({
+    id: `pc-${i + 1}`,
+    campusId: 'c-khiali',
+    date: '2026-07-10',
+  }));
+  const partialSubPetty = masterPetty.slice(0, 25);
+  const mergedPetty = mergeCloudCollections(masterPetty, partialSubPetty, new Set());
+  assert.equal(mergedPetty.length, 59);
+
+  // 3. Multi-org slicing: non-super-admin remains isolated, super admin routes each org cleanly
+  const multiState = {
+    campuses: [
+      { id: 'c-aplus-kh', clientId: 'client-aplus', name: 'Khiali' },
+      { id: 'c-other-1', clientId: 'client-other', name: 'Other School' },
+    ],
+    transactions: [
+      { id: 't1', campusId: 'c-aplus-kh', clientId: 'client-aplus' },
+      { id: 't2', campusId: 'c-other-1', clientId: 'client-other' },
+    ],
+    pettyCashTransactions: [
+      { id: 'p1', campusId: 'c-aplus-kh', clientId: 'client-aplus' },
+      { id: 'p2', campusId: 'c-other-1', clientId: 'client-other' },
+    ],
+  };
+
+  const tenantSlices = buildOrgScopedStateSlices(multiState, 'client-aplus', false);
+  assert.equal(tenantSlices.size, 1);
+  assert.equal(tenantSlices.get('client-aplus')?.transactions.length, 1);
+  assert.equal(tenantSlices.get('client-aplus')?.transactions[0].id, 't1');
+
+  const superSlices = buildOrgScopedStateSlices(multiState, 'client-aplus', true, [
+    { id: 'client-aplus' },
+    { id: 'client-other' },
+  ]);
+  assert.equal(superSlices.get('client-aplus')?.transactions.length, 1);
+  assert.equal(superSlices.get('client-other')?.transactions.length, 1);
+  assert.equal(superSlices.get('client-other')?.transactions[0].id, 't2');
+
+  // 4. Verify firebaseSync.ts removed truncation caps & uses chunked batch commits + backfill
+  const syncSrc = readSource('src/services/firebaseSync.ts');
+  assert.equal(syncSrc.includes('.slice(0, 40)'), false);
+  assert.equal(syncSrc.includes('.slice(0, 25)'), false);
+  assert.equal(syncSrc.includes('.slice(0, 20)'), false);
+  assert.equal(syncSrc.includes('.slice(0, 30)'), false);
+  assert.ok(syncSrc.includes('commitBatchedSetOps'));
+  assert.ok(syncSrc.includes('activeSyncGeneration'));
+  assert.ok(syncSrc.includes('fetchOrgCollectionsFromFirestore'));
+
+  // 5. Verify aplusEngine.js stamps clientId, resolves code/id/permittedCampusIds, and parses cleanly
+  const engineSrc = readSource('src/core/aplusEngine.js');
+  assert.doesNotThrow(() => parseAst(engineSrc));
+  assert.ok(engineSrc.includes('clientId:_txCampClientId'));
+  assert.ok(engineSrc.includes('_iteMatchedC'));
+  assert.ok(engineSrc.includes('_mwMatchedC'));
+
+  const bulkSrc = readSource('src/components/BulkVoucherApprovalHub.tsx');
+  assert.ok(bulkSrc.includes('resolveBranchCampusId'));
+});
+
 
 
 
