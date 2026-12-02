@@ -183,15 +183,21 @@
 
 /* Specific A4 Padding Presets */
 .a4-voucher-pad-compact {
-  padding: 8mm 10mm;
+  padding: 7mm 8mm;
 }
 
 .a4-voucher-pad-standard {
-  padding: 11mm 13mm;
+  padding: 9mm 10mm;
 }
 
 .a4-voucher-pad-spacious {
-  padding: 15mm 17mm;
+  padding: 13mm 14mm;
+}
+
+.a4-voucher-table th,
+.a4-voucher-table td {
+  overflow: hidden;
+  box-sizing: border-box;
 }
 
 /* Specific A4 Typography Scale Presets */
@@ -214,7 +220,7 @@
   font-size: 17.5pt;
 }
 .a4-voucher-typo-11pt .a4-voucher-table {
-  font-size: 9.25pt;
+  font-size: 9pt;
 }
 
 .a4-voucher-typo-12pt {
@@ -225,7 +231,7 @@
   font-size: 19pt;
 }
 .a4-voucher-typo-12pt .a4-voucher-table {
-  font-size: 10pt;
+  font-size: 9.75pt;
 }
 
 /* ========================================================================== */

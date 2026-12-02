@@ -31,6 +31,10 @@ import {
   parseVouchersImport,
   triggerFileDownload,
 } from '../utils/voucherPettyCashIo';
+import {
+  runVoucherBatchQueue,
+  VoucherBatchProgress,
+} from '../utils/voucherBatchQueue';
 
 export type VoucherPettyCashTab = 'vouchers' | 'pettycash';
 
@@ -77,6 +81,7 @@ export const VoucherPettyCashImportExportModal: React.FC<
     message: string;
   } | null>(null);
   const [isImporting, setIsImporting] = useState(false);
+  const [queueProgress, setQueueProgress] = useState<VoucherBatchProgress | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -344,7 +349,7 @@ export const VoucherPettyCashImportExportModal: React.FC<
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
-  const handleCommitImport = () => {
+  const handleCommitImport = async () => {
     if (isReadOnly) {
       setStatusBanner({
         type: 'error',
@@ -354,6 +359,7 @@ export const VoucherPettyCashImportExportModal: React.FC<
     }
     if (!previewResult) return;
     setIsImporting(true);
+    setQueueProgress(null);
     try {
       if (previewResult.kind === 'vouchers') {
         const { validItems, skippedCount: parseSkipped, errors } = previewResult.data;
@@ -369,33 +375,26 @@ export const VoucherPettyCashImportExportModal: React.FC<
           return;
         }
 
-        let importedCount = 0;
-        let runtimeSkipped = 0;
-        const runtimeErrors: string[] = [];
+        const summary = await runVoucherBatchQueue(
+          {
+            items: validItems,
+            chunkSize: 40,
+            yieldDelayMs: 12,
+            duplicatePolicy,
+            commitBatch:
+              typeof addTransactionsBatch === 'function'
+                ? (chunk, opts) => addTransactionsBatch(chunk, opts)
+                : undefined,
+            commitSingleFallback: (item) => addTransaction(item),
+          },
+          (progress) => setQueueProgress(progress)
+        );
 
-        if (typeof addTransactionsBatch === 'function') {
-          const batchRes = addTransactionsBatch(validItems, { duplicatePolicy });
-          importedCount = batchRes.importedCount;
-          runtimeSkipped = batchRes.skippedCount;
-        } else {
-          for (const item of validItems) {
-            try {
-              addTransaction(item);
-              importedCount++;
-            } catch (rowErr: any) {
-              runtimeSkipped++;
-              if (runtimeErrors.length < 3 && rowErr?.message) {
-                runtimeErrors.push(rowErr.message);
-              }
-            }
-          }
-        }
-
-        const totalSkipped = parseSkipped + runtimeSkipped;
-        if (importedCount === 0 && runtimeErrors.length > 0) {
+        const totalSkipped = parseSkipped + summary.skippedCount;
+        if (summary.importedCount === 0 && summary.errors.length > 0) {
           setStatusBanner({
             type: 'error',
-            message: `Import aborted: ${runtimeErrors[0]}`,
+            message: `Import aborted: ${summary.errors[0]}`,
           });
           return;
         }
@@ -404,11 +403,11 @@ export const VoucherPettyCashImportExportModal: React.FC<
           'VOUCHERS_BULK_IMPORT',
           'Transaction',
           `voucher-imp-${Date.now()}`,
-          `Imported ${importedCount} vouchers into ${scopeLabel}${totalSkipped > 0 ? ` (${totalSkipped} skipped)` : ''}.`
+          `Imported ${summary.importedCount} vouchers in ${summary.totalChunks} chunk(s) into ${scopeLabel}${totalSkipped > 0 ? ` (${totalSkipped} skipped)` : ''}.`
         );
         setStatusBanner({
           type: 'success',
-          message: `Imported ${importedCount} voucher(s) into the ledger and queued cloud sync!${totalSkipped > 0 ? ` (${totalSkipped} skipped)` : ''}`,
+          message: `Imported ${summary.importedCount} voucher(s) across ${summary.totalChunks} chunk(s) and queued cloud sync!${totalSkipped > 0 ? ` (${totalSkipped} skipped)` : ''}`,
         });
         setRawInput('');
       } else {
@@ -893,6 +892,26 @@ export const VoucherPettyCashImportExportModal: React.FC<
                 </div>
               )}
 
+              {/* Chunked Queue Live Progress */}
+              {isImporting && queueProgress && (
+                <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-3 space-y-1.5 text-xs">
+                  <div className="flex items-center justify-between font-bold text-indigo-950">
+                    <span>
+                      Processing Chunk {queueProgress.chunkIndex} of {queueProgress.totalChunks}
+                    </span>
+                    <span className="font-mono tabular-nums">
+                      {queueProgress.processedCount} / {queueProgress.totalCount} ({queueProgress.percent}%)
+                    </span>
+                  </div>
+                  <div className="w-full h-2 rounded-full bg-white border border-indigo-200 overflow-hidden">
+                    <div
+                      className="h-full bg-indigo-600 transition-all duration-150"
+                      style={{ width: `${queueProgress.percent}%` }}
+                    />
+                  </div>
+                </div>
+              )}
+
               {/* Action Buttons */}
               <div className="flex items-center justify-end gap-2 pt-1">
                 {rawInput.trim() && (
@@ -901,6 +920,7 @@ export const VoucherPettyCashImportExportModal: React.FC<
                     onClick={() => {
                       setRawInput('');
                       setStatusBanner(null);
+                      setQueueProgress(null);
                     }}
                     className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer"
                   >
@@ -921,7 +941,9 @@ export const VoucherPettyCashImportExportModal: React.FC<
                   <CheckCircle2 className="w-4 h-4" />
                   <span>
                     {isImporting
-                      ? 'Importing...'
+                      ? queueProgress
+                        ? `Queueing Chunk ${queueProgress.chunkIndex}/${queueProgress.totalChunks}...`
+                        : 'Importing...'
                       : previewResult && previewResult.data.validItems.length > 0
                       ? `Confirm Import (${previewResult.data.validItems.length})`
                       : `Import ${activeTab === 'vouchers' ? 'Vouchers' : 'Petty Cash'}`}

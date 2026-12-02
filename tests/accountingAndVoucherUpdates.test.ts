@@ -33,6 +33,13 @@ import {
   filterRecordsByCampusScope,
   sortRecentRecordsDesc,
 } from '../src/utils/campusBinding';
+import {
+  voucherChunkGenerator,
+  streamCsvSlicesGenerator,
+  voucherBatchWriteQueue,
+  runVoucherBatchQueue,
+  VoucherBatchProgress,
+} from '../src/utils/voucherBatchQueue';
 
 const ROOT = process.cwd();
 const readSource = (relPath: string) =>
@@ -1105,6 +1112,162 @@ test('Update 20: strict own-campus binding in voucher & refill entry, own-campus
   assert.ok(engineSrc.includes('_kwResolvedOwn'));
   assert.ok(engineSrc.includes('_eteResolvedOwn'));
 });
+
+test('Update 21: async-generator chunked voucher batch queue prevents memory spikes and A4 continuous report fixes overflow & repeated controls', async () => {
+  const sampleHeads: any[] = [
+    { id: 'acc-cash', code: '100-4-01', name: 'Cash in Hand', category: 'Asset' },
+    { id: 'acc-exp', code: '500-3-01', name: 'Stationery Expense', category: 'Expense' },
+  ];
+  const sampleCampuses: any[] = [
+    { id: 'campus-khiali', code: 'ASS-KH-01', name: 'A + School System Khiali' },
+  ];
+
+  // 1. Synchronous chunk generator yields 7 slices for 250 items at chunkSize=40
+  const items250 = Array.from({ length: 250 }, (_, idx) => idx + 1);
+  const slices = Array.from(voucherChunkGenerator(items250, 40));
+  assert.equal(slices.length, 7);
+  assert.equal(slices[0].chunk.length, 40);
+  assert.equal(slices[6].chunk.length, 10);
+
+  // 2. Streaming CSV generator + async-generator batch queue writes 250 rows in 7 chunks without OOM
+  const bigCsv = [
+    'voucherNo,voucherType,campusId,date,debitAccountCode,creditAccountCode,amount,narration,chequeNo,status',
+    ...Array.from({ length: 250 }, (_, idx) => {
+      const n = String(idx + 1).padStart(4, '0');
+      return `CPV-Q-${n},CPV,campus-khiali,2026-10-01,500-3-01,100-4-01,1500,"Batch queue item ${n}",CHQ-${n},Approved`;
+    }),
+  ].join('\n');
+
+  const csvSlices: number[] = [];
+  for await (const s of streamCsvSlicesGenerator(bigCsv, 50, async () => {})) {
+    csvSlices.push(s.rowCount);
+  }
+  assert.deepEqual(csvSlices, [50, 50, 50, 50, 50]);
+
+  const progressSnapshots: VoucherBatchProgress[] = [];
+  const writtenChunks: number[] = [];
+  const summary = await runVoucherBatchQueue(
+    {
+      rawInput: bigCsv,
+      parseOptions: {
+        accountHeads: sampleHeads,
+        campuses: sampleCampuses,
+        allowedCampusIds: ['campus-khiali'],
+        defaultCampusId: 'campus-khiali',
+        existingVouchers: [],
+        isSuperAdmin: false,
+      },
+      chunkSize: 40,
+      yieldDelayMs: 0,
+      yieldFn: async () => {},
+      commitBatch: (chunk) => {
+        writtenChunks.push(chunk.length);
+        return { importedCount: chunk.length, skippedCount: 0 };
+      },
+    },
+    (p) => progressSnapshots.push(p)
+  );
+
+  assert.equal(summary.status, 'completed');
+  assert.equal(summary.totalCount, 250);
+  assert.equal(summary.importedCount, 250);
+  assert.equal(summary.totalChunks, 7);
+  assert.deepEqual(writtenChunks, [40, 40, 40, 40, 40, 40, 10]);
+  assert.ok(progressSnapshots.length >= 7);
+  assert.equal(progressSnapshots[progressSnapshots.length - 1].percent, 100);
+
+  // 3. Mid-queue AbortController cancellation stops safely after chunk 2
+  const abortController = new AbortController();
+  let chunksBeforeAbort = 0;
+  const gen = voucherBatchWriteQueue({
+    rawInput: bigCsv,
+    parseOptions: {
+      accountHeads: sampleHeads,
+      campuses: sampleCampuses,
+      allowedCampusIds: ['campus-khiali'],
+      defaultCampusId: 'campus-khiali',
+      existingVouchers: [],
+    },
+    chunkSize: 40,
+    yieldDelayMs: 0,
+    yieldFn: async () => {},
+    signal: abortController.signal,
+    commitBatch: (chunk) => {
+      chunksBeforeAbort++;
+      if (chunksBeforeAbort >= 2) {
+        abortController.abort();
+      }
+      return { importedCount: chunk.length, skippedCount: 0 };
+    },
+  });
+
+  let cancelSummary: any = null;
+  while (true) {
+    const step = await gen.next();
+    if (step.done) {
+      cancelSummary = step.value;
+      break;
+    }
+  }
+  assert.equal(cancelSummary.status, 'cancelled');
+  assert.equal(cancelSummary.importedCount, 80);
+
+  // 4. Chunk failure isolation via commitSingleFallback
+  const drafts = Array.from({ length: 5 }, (_, i) => ({
+    voucherNo: `CPV-ERR-${i + 1}`,
+    voucherType: 'CPV',
+    campusId: 'campus-khiali',
+    date: '2026-10-01',
+    narration: 'Fallback test',
+    status: 'Approved',
+    totalDebit: 1000,
+    totalCredit: 1000,
+    entries: [],
+  })) as any[];
+
+  const fallbackSummary = await runVoucherBatchQueue({
+    items: drafts,
+    chunkSize: 5,
+    yieldDelayMs: 0,
+    yieldFn: async () => {},
+    commitBatch: () => {
+      throw new Error('Simulated batch error');
+    },
+    commitSingleFallback: (item) => {
+      if (item.voucherNo === 'CPV-ERR-3') throw new Error('Bad row #3');
+    },
+  });
+  assert.equal(fallbackSummary.importedCount, 4);
+  assert.equal(fallbackSummary.failedCount, 1);
+  assert.ok(fallbackSummary.errors[0].includes('Bad row #3'));
+
+  // 5. UI Wiring & Contrast Fixes
+  const bulkMgr = readSource('src/components/BulkVoucherAndAccessManager.tsx');
+  assert.ok(bulkMgr.includes('voucherBatchWriteQueue'));
+  assert.ok(bulkMgr.includes("activePanel === 'batch_import_queue'"));
+  assert.ok(bulkMgr.includes('AbortController'));
+  assert.equal(bulkMgr.includes('text-sm font-black text-white">Authentication Required'), false);
+  assert.equal(bulkMgr.includes('tracking-tight text-white'), false);
+  assert.equal(bulkMgr.includes('text-sm font-bold text-white">Delete'), false);
+
+  const ledgerPdf = readSource('src/components/FullTransactionLedgerPdfExport.tsx');
+  assert.equal(ledgerPdf.includes('tracking-tight text-white'), false);
+
+  // 6. A4 Voucher Layout & Continuous Print Studio Fixes
+  const a4 = readSource('src/components/PrintableVoucherA4Layout.tsx');
+  assert.ok(a4.includes('<col className="w-[12%]" />'));
+  assert.ok(a4.includes('Ref / Chq'));
+  assert.ok(a4.includes('grid grid-cols-12 divide-x divide-slate-800'));
+  assert.ok(a4.includes('setPaddingPreset(initialPadding)'));
+  assert.ok(a4.includes('setTypographyScale(initialTypo)'));
+
+  const engine = readSource('src/core/aplusEngine.js');
+  assert.doesNotThrow(() => parseAst(engine));
+  assert.ok(engine.includes('showConfigureBar:!1,paddingPreset:_a4Pad,typographyScale:_a4Typo'));
+  assert.ok(engine.includes('maxWidth:`210mm`'));
+  assert.ok(engine.includes('A4 Density:'));
+});
+
 
 
 

@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
   CheckSquare,
   Square,
@@ -8,9 +8,7 @@ import {
   ShieldCheck,
   Sliders,
   Eye,
-  EyeOff,
   Building2,
-  Users,
   FileCheck2,
   AlertTriangle,
   Sparkles,
@@ -18,10 +16,7 @@ import {
   ChevronDown,
   ChevronUp,
   Lock,
-  Unlock,
-  RotateCcw,
   UserCheck,
-  Layers,
   Calendar,
   Filter,
   X,
@@ -30,12 +25,15 @@ import {
   TrendingDown,
   Wallet,
   KeyRound,
-  Database,
   Printer,
-  FileSpreadsheet,
   Edit3,
+  Upload,
+  Download,
+  Play,
+  StopCircle,
+  Layers,
 } from 'lucide-react';
-import { useAccounting, Transaction } from '../core/aplusEngine';
+import { useAccounting } from '../core/aplusEngine';
 import {
   saveVisibilityConfigToCloud,
   loadVisibilityConfigFromCloud,
@@ -46,10 +44,7 @@ import { ExpenseCategorySuggesterWidget } from './ExpenseCategorySuggesterWidget
 import { getVerifiedProfile } from '../services/secureAuthentication';
 import { DynamicCampusAuthModal } from './DynamicCampusAuthModal';
 import { CampusAccountHeadPermissionPanel } from './CampusAccountHeadPermissionPanel';
-import {
-  evaluateVoucherApprovalAuthorization,
-  getStoredApprovalMatrixConfig,
-} from '../services/approvalMatrixService';
+import { evaluateVoucherApprovalAuthorization } from '../services/approvalMatrixService';
 import { FullTransactionLedgerPdfExport } from './FullTransactionLedgerPdfExport';
 import { PermissionEngine } from './PermissionEngine';
 import {
@@ -57,6 +52,17 @@ import {
   isUserReadOnlyRole,
   isUserPermittedForModule,
 } from '../services/rolePresets';
+import { resolveEffectiveCampusScope } from '../utils/campusBinding';
+import {
+  buildVouchersSampleCsv,
+  DuplicatePolicy,
+  triggerFileDownload,
+} from '../utils/voucherPettyCashIo';
+import {
+  voucherBatchWriteQueue,
+  VoucherBatchProgress,
+  VoucherBatchSummary,
+} from '../utils/voucherBatchQueue';
 
 export interface RolePermissionProfile {
   modules: string[];
@@ -454,19 +460,29 @@ export const BulkVoucherAndAccessManager: React.FC<{
     isSuperAdmin,
     updateVoucherStatus,
     deleteTransaction,
-    deleteCampus,
-    clearAllData,
     addTransaction,
-    getNextVoucherNumber,
+    addTransactionsBatch,
     updateCampusModules,
     logActivity,
   } = useAccounting();
+
+  const campusScope = useMemo(
+    () =>
+      resolveEffectiveCampusScope({
+        campuses,
+        currentUser,
+        isSuperAdmin: Boolean(isSuperAdmin),
+        currentCampusId,
+      }),
+    [campuses, currentUser, isSuperAdmin, currentCampusId]
+  );
 
   const [visibilityConfig, setVisibilityConfig] = useState<VisibilityAccessConfig>(() =>
     getStoredVisibilityConfig()
   );
   const [activePanel, setActivePanel] = useState<
     | 'bulk_approval'
+    | 'batch_import_queue'
     | 'super_admin_visibility'
     | 'campus_account_head_access'
     | 'full_ledger_pdf'
@@ -522,6 +538,42 @@ export const BulkVoucherAndAccessManager: React.FC<{
   const [isVoucherEditorOpen, setIsVoucherEditorOpen] = useState(false);
   const [voucherToDeleteSingle, setVoucherToDeleteSingle] = useState<any | null>(null);
   const [isBulkDeleteConfirmOpen, setIsBulkDeleteConfirmOpen] = useState(false);
+
+  // Batch Processing Queue State (Async Generator Chunked Importer)
+  const [batchRawInput, setBatchRawInput] = useState<string>('');
+  const [batchFileName, setBatchFileName] = useState<string>('');
+  const [batchChunkSize, setBatchChunkSize] = useState<number>(40);
+  const [batchDuplicatePolicy, setBatchDuplicatePolicy] = useState<DuplicatePolicy>('skip');
+  const [batchTargetCampusId, setBatchTargetCampusId] = useState<string>(
+    () =>
+      campusScope.lockedCampusId ||
+      (currentCampusId !== 'all' ? currentCampusId : '') ||
+      campusScope.authorizedCampuses[0]?.id ||
+      campuses[0]?.id ||
+      'campus-khiali'
+  );
+  const [batchQueueRunning, setBatchQueueRunning] = useState<boolean>(false);
+  const [batchQueueProgress, setBatchQueueProgress] = useState<VoucherBatchProgress | null>(null);
+  const [batchQueueSummary, setBatchQueueSummary] = useState<VoucherBatchSummary | null>(null);
+  const batchAbortRef = useRef<AbortController | null>(null);
+  const batchFileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (campusScope.lockedCampusId) {
+      setBatchTargetCampusId(campusScope.lockedCampusId);
+    } else if (
+      currentCampusId !== 'all' &&
+      campusScope.allowedCampusIds.has(currentCampusId)
+    ) {
+      setBatchTargetCampusId(currentCampusId);
+    }
+  }, [campusScope.lockedCampusId, campusScope.allowedCampusIds, currentCampusId]);
+
+  useEffect(() => {
+    return () => {
+      batchAbortRef.current?.abort();
+    };
+  }, []);
 
   useEffect(() => {
     installGlobalVisibilityHook();
@@ -1176,13 +1228,122 @@ export const BulkVoucherAndAccessManager: React.FC<{
     );
   };
 
+  const handleBatchFilePicked = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setBatchFileName(file.name);
+    setBatchQueueSummary(null);
+    setBatchQueueProgress(null);
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const content = String(ev.target?.result || '');
+      if (!content.trim()) {
+        showToast('reject', 'Selected file is empty.');
+        return;
+      }
+      setBatchRawInput(content);
+      showToast('info', `Loaded "${file.name}" into the Batch Processing Queue. Configure chunk size and start.`);
+    };
+    reader.readAsText(file);
+    if (batchFileInputRef.current) batchFileInputRef.current.value = '';
+  };
+
+  const handleStartBatchImportQueue = async () => {
+    if (batchQueueRunning || !batchRawInput.trim()) return;
+    if (isUserReadOnlyRole(currentUser)) {
+      showToast('reject', 'Read-only account cannot run batch ledger imports.');
+      return;
+    }
+
+    const controller = new AbortController();
+    batchAbortRef.current = controller;
+    setBatchQueueRunning(true);
+    setBatchQueueSummary(null);
+    setBatchQueueProgress(null);
+
+    const allowedIds =
+      campusScope.canSwitchCampuses && campusScope.allowedCampusIds.size > 0
+        ? Array.from(campusScope.allowedCampusIds)
+        : [batchTargetCampusId];
+
+    try {
+      const iterator = voucherBatchWriteQueue({
+        rawInput: batchRawInput,
+        parseOptions: {
+          accountHeads,
+          campuses,
+          allowedCampusIds: allowedIds,
+          defaultCampusId: batchTargetCampusId,
+          existingVouchers: transactions,
+          createdByName: currentUser?.name || currentUser?.username || 'Batch Queue',
+          isSuperAdmin: Boolean(isSuperAdmin),
+        },
+        chunkSize: batchChunkSize,
+        yieldDelayMs: 12,
+        duplicatePolicy: batchDuplicatePolicy,
+        signal: controller.signal,
+        commitBatch:
+          typeof addTransactionsBatch === 'function'
+            ? (chunk, opts) => addTransactionsBatch(chunk, opts)
+            : undefined,
+        commitSingleFallback: (item) => addTransaction(item),
+      });
+
+      let finalSummary: VoucherBatchSummary | null = null;
+      while (true) {
+        const step = await iterator.next();
+        if (step.done) {
+          finalSummary = step.value;
+          break;
+        }
+        setBatchQueueProgress(step.value);
+      }
+
+      if (finalSummary) {
+        setBatchQueueSummary(finalSummary);
+        logActivity(
+          'VOUCHERS_BATCH_QUEUE_IMPORT',
+          'Voucher',
+          `queue-${Date.now()}`,
+          `Async-generator batch queue ${finalSummary.status}: ${finalSummary.importedCount} imported, ${finalSummary.skippedCount} skipped, ${finalSummary.failedCount} failed across ${finalSummary.totalChunks} chunk(s).`,
+          batchTargetCampusId
+        );
+        if (finalSummary.status === 'cancelled') {
+          showToast(
+            'info',
+            `Batch queue paused/cancelled after ${finalSummary.importedCount} imported voucher(s).`
+          );
+        } else if (finalSummary.status === 'error') {
+          showToast(
+            'reject',
+            finalSummary.errors[0] || 'Batch queue failed to parse input.'
+          );
+        } else {
+          showToast(
+            'approve',
+            `Batch queue completed: ${finalSummary.importedCount} voucher(s) written in ${finalSummary.totalChunks} chunk(s).`
+          );
+        }
+      }
+    } catch (err: any) {
+      showToast('reject', err?.message || 'Batch queue execution encountered an error.');
+    } finally {
+      batchAbortRef.current = null;
+      setBatchQueueRunning(false);
+    }
+  };
+
+  const handleCancelBatchQueue = () => {
+    batchAbortRef.current?.abort();
+  };
+
   if (!currentUser || !getVerifiedProfile()) {
     return (
       <section className="max-w-3xl mx-auto px-4 sm:px-6 my-8 print:hidden">
-        <div className="bg-white border border-rose-200 rounded-2xl p-6 text-center text-slate-700">
-          <Lock className="w-7 h-7 text-rose-400 mx-auto mb-2" />
-          <h3 className="text-sm font-black text-white">Authentication Required</h3>
-          <p className="text-xs text-slate-400 mt-1">
+        <div className="bg-white border border-rose-200 rounded-2xl p-6 text-center text-slate-700 shadow-xs">
+          <Lock className="w-7 h-7 text-rose-500 mx-auto mb-2" />
+          <h3 className="text-sm font-black text-slate-900">Authentication Required</h3>
+          <p className="text-xs text-slate-600 mt-1">
             Sign in with a verified account to access Ledger Batch Governance &amp; Access Control.
           </p>
         </div>
@@ -1192,39 +1353,53 @@ export const BulkVoucherAndAccessManager: React.FC<{
 
   return (
     <section className="max-w-7xl mx-auto px-4 sm:px-6 mb-6 print:hidden">
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+      <div className="bg-white rounded-2xl border border-[#E8ECF4] shadow-xs overflow-hidden">
         {/* Top Command Header */}
-        <div className="bg-white text-slate-900 border-b border-[#E8ECF4] px-5 py-4 flex flex-wrap items-center justify-between gap-4 border-b border-[#E8ECF4]">
+        <div className="bg-white text-slate-900 border-b border-[#E8ECF4] px-5 py-4 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-300 shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-700 shrink-0">
               <CheckSquare className="w-5 h-5" />
             </div>
             <div>
-              <div className="flex items-center gap-2 text-[11px] font-semibold text-emerald-400 uppercase tracking-wider">
+              <div className="flex items-center gap-2 text-[11px] font-semibold text-emerald-700 uppercase tracking-wider">
                 <span>Ledger Batch Governance</span>
                 <span aria-hidden="true">·</span>
                 <span>Super Admin Visibility & Role Access Control</span>
               </div>
-              <h2 className="text-base sm:text-lg font-black tracking-tight text-white">
-                Bulk Pending Voucher Approval & Super Admin Role Visibility Matrix
+              <h2 className="text-base sm:text-lg font-black tracking-tight text-slate-900">
+                Bulk Pending Voucher Approval &amp; Super Admin Role Visibility Matrix
               </h2>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             {/* Segmented Mode Switcher */}
-            <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-[#E2E8F0]">
+            <div className="flex flex-wrap items-center bg-slate-100 p-1 rounded-xl border border-[#E2E8F0] gap-0.5">
               <button
                 type="button"
                 onClick={() => setActivePanel('bulk_approval')}
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
                   activePanel === 'bulk_approval'
                     ? 'bg-emerald-600 text-white shadow-2xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    : 'text-slate-700 hover:text-slate-900'
                 }`}
               >
                 <FileCheck2 className="w-3.5 h-3.5" />
                 <span>Bulk Voucher Approval ({pendingVouchersInCampus.length} Pending)</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActivePanel('batch_import_queue')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
+                  activePanel === 'batch_import_queue'
+                    ? 'bg-indigo-600 text-white shadow-2xs'
+                    : 'text-slate-700 hover:text-slate-900'
+                }`}
+                title="Chunked async-generator import queue for large CSV/JSON voucher volumes"
+              >
+                <Layers className="w-3.5 h-3.5" />
+                <span>Batch Import Queue</span>
               </button>
 
               {isSuperAdmin && (
@@ -1234,7 +1409,7 @@ export const BulkVoucherAndAccessManager: React.FC<{
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
                     activePanel === 'super_admin_visibility'
                       ? 'bg-blue-600 text-white shadow-2xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                      : 'text-slate-700 hover:text-slate-900'
                   }`}
                 >
                   <Sliders className="w-3.5 h-3.5" />
@@ -1248,11 +1423,15 @@ export const BulkVoucherAndAccessManager: React.FC<{
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
                   activePanel === 'full_ledger_pdf'
                     ? 'bg-emerald-600 text-white shadow-2xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    : 'text-slate-700 hover:text-slate-900'
                 }`}
                 title="Export formatted, print-ready full transaction ledger PDF with authorized signature lines"
               >
-                <Printer className="w-3.5 h-3.5 text-emerald-400" />
+                <Printer
+                  className={`w-3.5 h-3.5 ${
+                    activePanel === 'full_ledger_pdf' ? 'text-white' : 'text-emerald-600'
+                  }`}
+                />
                 <span>Export Full Ledger PDF</span>
               </button>
 
@@ -1262,11 +1441,15 @@ export const BulkVoucherAndAccessManager: React.FC<{
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
                   activePanel === 'campus_account_head_access'
                     ? 'bg-blue-600 text-white shadow-2xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    : 'text-slate-700 hover:text-slate-900'
                 }`}
                 title="Campus Permission Levels (Level 1-5 RBAC) & Campus Account Head Access Panel"
               >
-                <ShieldCheck className="w-3.5 h-3.5 text-blue-400" />
+                <ShieldCheck
+                  className={`w-3.5 h-3.5 ${
+                    activePanel === 'campus_account_head_access' ? 'text-white' : 'text-blue-600'
+                  }`}
+                />
                 <span>Campus Account Head Access</span>
               </button>
 
@@ -1276,10 +1459,14 @@ export const BulkVoucherAndAccessManager: React.FC<{
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
                   activePanel === 'expense_suggester'
                     ? 'bg-indigo-600 text-white shadow-2xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    : 'text-slate-700 hover:text-slate-900'
                 }`}
               >
-                <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
+                <Sparkles
+                  className={`w-3.5 h-3.5 ${
+                    activePanel === 'expense_suggester' ? 'text-white' : 'text-indigo-600'
+                  }`}
+                />
                 <span>AI Expense Suggester</span>
               </button>
 
@@ -1289,10 +1476,14 @@ export const BulkVoucherAndAccessManager: React.FC<{
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
                   activePanel === 'campus_auth_sync'
                     ? 'bg-amber-600 text-white shadow-2xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    : 'text-slate-700 hover:text-slate-900'
                 }`}
               >
-                <KeyRound className="w-3.5 h-3.5 text-amber-400" />
+                <KeyRound
+                  className={`w-3.5 h-3.5 ${
+                    activePanel === 'campus_auth_sync' ? 'text-white' : 'text-amber-600'
+                  }`}
+                />
                 <span>Campus DB Auth</span>
               </button>
 
@@ -1302,11 +1493,15 @@ export const BulkVoucherAndAccessManager: React.FC<{
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
                   activePanel === 'permission_engine'
                     ? 'bg-indigo-600 text-white shadow-2xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    : 'text-slate-700 hover:text-slate-900'
                 }`}
                 title="Centralized Permission Engine: Role Assignment & Matrix Enforcement"
               >
-                <Sliders className="w-3.5 h-3.5 text-indigo-400" />
+                <Sliders
+                  className={`w-3.5 h-3.5 ${
+                    activePanel === 'permission_engine' ? 'text-white' : 'text-indigo-600'
+                  }`}
+                />
                 <span>Permission Engine (RBAC)</span>
               </button>
             </div>
@@ -1314,8 +1509,8 @@ export const BulkVoucherAndAccessManager: React.FC<{
             {/* Super Admin Live Role Preview Selector */}
             {isSuperAdmin && (
               <div className="flex items-center gap-1.5 bg-slate-100 border border-[#E2E8F0] rounded-xl px-3 py-1.5 text-xs">
-                <Eye className="w-3.5 h-3.5 text-amber-400" />
-                <span className="text-slate-400 font-medium hidden sm:inline">View As:</span>
+                <Eye className="w-3.5 h-3.5 text-amber-600" />
+                <span className="text-slate-600 font-medium hidden sm:inline">View As:</span>
                 <select
                   value={visibilityConfig.previewRole}
                   onChange={(e) =>
@@ -1760,21 +1955,21 @@ export const BulkVoucherAndAccessManager: React.FC<{
             </div>
 
             {/* Simultaneous Bulk Action Command Bar */}
-            <div className="bg-white text-slate-900 border-b border-[#E8ECF4] p-4 rounded-xl border border-[#E8ECF4] flex flex-wrap items-center justify-between gap-4 shadow-sm">
+            <div className="bg-white text-slate-900 p-4 rounded-xl border border-[#E8ECF4] flex flex-wrap items-center justify-between gap-4 shadow-xs">
               <div className="flex flex-wrap items-center gap-4">
                 <div className="flex items-center gap-2">
-                  <span className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-emerald-500/20 border border-emerald-500/40 font-mono font-black text-emerald-300 text-sm">
+                  <span className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-emerald-50 border border-emerald-200 font-mono tabular-nums font-black text-emerald-700 text-sm">
                     {selectedVouchers.length}
                   </span>
                   <div>
-                    <div className="text-xs font-bold text-white">
+                    <div className="text-xs font-bold text-slate-900">
                       {selectedVouchers.length === 1
                         ? '1 Voucher Selected for Batch Action'
                         : `${selectedVouchers.length} Vouchers Selected Simultaneously`}
                     </div>
-                    <div className="text-[11px] text-slate-400 font-mono">
-                      Batch Debit: <strong className="text-emerald-400">{formatPKR(selectedTotalDebit)}</strong> · Batch Credit:{' '}
-                      <strong className="text-emerald-400">{formatPKR(selectedTotalCredit)}</strong>
+                    <div className="text-[11px] text-slate-600 font-mono tabular-nums">
+                      Batch Debit: <strong className="text-emerald-700">{formatPKR(selectedTotalDebit)}</strong> · Batch Credit:{' '}
+                      <strong className="text-emerald-700">{formatPKR(selectedTotalCredit)}</strong>
                     </div>
                   </div>
                 </div>
@@ -1834,7 +2029,7 @@ export const BulkVoucherAndAccessManager: React.FC<{
                   type="button"
                   disabled={selectedVouchers.length === 0}
                   onClick={handleBulkDeleteSelected}
-                  className="px-3 py-2 rounded-lg bg-slate-100 hover:bg-rose-700 border border-slate-600 disabled:opacity-40 disabled:pointer-events-none text-rose-300 hover:text-slate-900 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="px-3 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 disabled:opacity-40 disabled:pointer-events-none text-rose-700 hover:text-rose-800 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
                   title="Permanently delete selected vouchers"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -2099,7 +2294,7 @@ export const BulkVoucherAndAccessManager: React.FC<{
                                   <div className="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
                                     <div className="bg-white text-slate-900 border-b border-[#E8ECF4] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
                                       <div className="flex flex-wrap items-center gap-2">
-                                        <span className="font-mono font-black text-emerald-400">
+                                        <span className="font-mono font-black text-emerald-700">
                                           {voucher.voucherNo}
                                         </span>
                                         <span className="text-slate-400">·</span>
@@ -2119,7 +2314,7 @@ export const BulkVoucherAndAccessManager: React.FC<{
                                       <div className="flex items-center gap-3 text-[11px] text-slate-600 font-mono">
                                         <span>
                                           Prepared By:{' '}
-                                          <strong className="text-white">
+                                          <strong className="text-slate-900">
                                             {voucher.preparedBy || 'Campus Accountant'}
                                           </strong>
                                         </span>
@@ -2211,6 +2406,285 @@ export const BulkVoucherAndAccessManager: React.FC<{
                 </table>
               </div>
             </div>
+          </div>
+        )}
+
+        {/* PANEL 1B: CHUNKED ASYNC GENERATOR BATCH IMPORT QUEUE */}
+        {activePanel === 'batch_import_queue' && (
+          <div className="p-5 space-y-5">
+            <input
+              ref={batchFileInputRef}
+              type="file"
+              accept=".csv,.json,text/csv,application/json"
+              onChange={handleBatchFilePicked}
+              className="hidden"
+            />
+
+            <div className="bg-[#F8FAFC] border border-[#E8ECF4] rounded-xl p-4 sm:p-5 space-y-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-indigo-700">
+                    Async Generator Chunked Writer
+                  </div>
+                  <h3 className="text-sm sm:text-base font-black text-slate-900 mt-0.5">
+                    Large-Volume Voucher Batch Processing Queue
+                  </h3>
+                  <p className="text-xs text-slate-600 mt-0.5">
+                    Streams CSV/JSON imports in bounded chunks with cooperative event-loop yields to prevent browser memory spikes on thousands of records.
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={batchQueueRunning}
+                    onClick={() =>
+                      triggerFileDownload(
+                        'Accord_Batch_Vouchers_Sample.csv',
+                        buildVouchersSampleCsv(batchTargetCampusId)
+                      )
+                    }
+                    className="px-3 py-2 rounded-xl bg-white hover:bg-slate-100 border border-[#E2E8F0] text-slate-700 text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  >
+                    <Download className="w-3.5 h-3.5 text-slate-600" />
+                    <span>Sample CSV</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={batchQueueRunning}
+                    onClick={() => batchFileInputRef.current?.click()}
+                    className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-2xs disabled:opacity-50"
+                  >
+                    <Upload className="w-3.5 h-3.5" />
+                    <span>Upload .CSV / .JSON</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Queue Configuration Row */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 bg-white border border-[#E8ECF4] rounded-xl p-3.5 text-xs">
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                    Target Campus Branch
+                  </label>
+                  <select
+                    value={batchTargetCampusId}
+                    disabled={!campusScope.canSwitchCampuses || batchQueueRunning}
+                    onChange={(e) => setBatchTargetCampusId(e.target.value)}
+                    className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg px-2.5 py-2 font-bold text-slate-900 focus:outline-none focus:border-indigo-500 disabled:opacity-75"
+                  >
+                    {campusScope.authorizedCampuses.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.code} — {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                    Write Chunk Size
+                  </label>
+                  <select
+                    value={batchChunkSize}
+                    disabled={batchQueueRunning}
+                    onChange={(e) => setBatchChunkSize(Number(e.target.value) || 40)}
+                    className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg px-2.5 py-2 font-bold font-mono text-slate-900 focus:outline-none focus:border-indigo-500 disabled:opacity-75"
+                  >
+                    <option value={25}>25 vouchers / chunk (Low Memory)</option>
+                    <option value={40}>40 vouchers / chunk (Recommended)</option>
+                    <option value={75}>75 vouchers / chunk (Balanced)</option>
+                    <option value={100}>100 vouchers / chunk (High Throughput)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                    Duplicate Voucher # Policy
+                  </label>
+                  <select
+                    value={batchDuplicatePolicy}
+                    disabled={batchQueueRunning}
+                    onChange={(e) => setBatchDuplicatePolicy(e.target.value as DuplicatePolicy)}
+                    className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg px-2.5 py-2 font-bold text-slate-900 focus:outline-none focus:border-indigo-500 disabled:opacity-75"
+                  >
+                    <option value="skip">Skip existing voucher # (Safe)</option>
+                    <option value="auto_renumber">Auto-renumber with -IMP suffix</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Payload Textarea */}
+              <div>
+                <div className="flex items-center justify-between mb-1.5 text-xs">
+                  <span className="font-bold text-slate-700">
+                    {batchFileName ? `Queued File: ${batchFileName}` : 'Paste CSV Rows or JSON Array'}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={batchQueueRunning}
+                    onClick={() => {
+                      setBatchRawInput(buildVouchersSampleCsv(batchTargetCampusId));
+                      setBatchFileName('Sample_Batch.csv');
+                      setBatchQueueSummary(null);
+                      setBatchQueueProgress(null);
+                    }}
+                    className="text-indigo-700 hover:underline font-bold cursor-pointer disabled:opacity-50"
+                  >
+                    Load Sample CSV
+                  </button>
+                </div>
+                <textarea
+                  rows={6}
+                  disabled={batchQueueRunning}
+                  value={batchRawInput}
+                  onChange={(e) => {
+                    setBatchRawInput(e.target.value);
+                    setBatchQueueSummary(null);
+                  }}
+                  placeholder={`voucherNo,voucherType,campusId,date,debitAccountCode,creditAccountCode,amount,narration,chequeNo,status\nCPV-BATCH-001,CPV,${batchTargetCampusId},${new Date().toISOString().slice(0, 10)},500-3-01,100-4-01,4500,Office stationery,CASH-101,Approved`}
+                  className="w-full p-3 bg-white border border-[#E2E8F0] rounded-xl font-mono text-xs text-slate-900 focus:outline-none focus:border-indigo-500 disabled:bg-slate-100"
+                />
+              </div>
+
+              {/* Start / Stop Queue Action Row */}
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="text-xs text-slate-600">
+                  Every chunk validates campus isolation, double-entry balance (Dr = Cr), and yields to the event loop before writing the next batch.
+                </div>
+                <div className="flex items-center gap-2">
+                  {batchRawInput.trim() && !batchQueueRunning && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBatchRawInput('');
+                        setBatchFileName('');
+                        setBatchQueueProgress(null);
+                        setBatchQueueSummary(null);
+                      }}
+                      className="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 border border-[#E2E8F0] text-slate-700 text-xs font-bold cursor-pointer"
+                    >
+                      Clear
+                    </button>
+                  )}
+
+                  {batchQueueRunning ? (
+                    <button
+                      type="button"
+                      onClick={handleCancelBatchQueue}
+                      className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-xs"
+                    >
+                      <StopCircle className="w-4 h-4" />
+                      <span>Cancel Queue</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={!batchRawInput.trim()}
+                      onClick={handleStartBatchImportQueue}
+                      className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-xs"
+                    >
+                      <Play className="w-4 h-4" />
+                      <span>Start Batch Queue</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Live Progress & Telemetry Grid */}
+            {(batchQueueProgress || batchQueueSummary) && (
+              <div className="bg-white border border-[#E8ECF4] rounded-xl p-4 sm:p-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="text-xs font-black text-slate-900 uppercase tracking-wider">
+                    Queue Execution Progress{' '}
+                    {batchQueueProgress
+                      ? `(Chunk ${batchQueueProgress.chunkIndex} of ${batchQueueProgress.totalChunks})`
+                      : ''}
+                  </div>
+                  <div className="font-mono tabular-nums text-xs font-bold text-indigo-700">
+                    {batchQueueProgress?.percent ?? 100}% Complete
+                  </div>
+                </div>
+
+                <div className="w-full h-2.5 rounded-full bg-slate-100 border border-[#E8ECF4] overflow-hidden">
+                  <div
+                    className={`h-full transition-all duration-150 ${
+                      batchQueueProgress?.status === 'cancelled'
+                        ? 'bg-amber-500'
+                        : batchQueueProgress?.status === 'error'
+                        ? 'bg-rose-600'
+                        : 'bg-emerald-600'
+                    }`}
+                    style={{ width: `${batchQueueProgress?.percent ?? 100}%` }}
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                  <div className="bg-[#F8FAFC] border border-[#E8ECF4] rounded-xl p-3">
+                    <div className="text-[11px] font-bold uppercase text-slate-500">Processed</div>
+                    <div className="text-lg font-black font-mono tabular-nums text-slate-900 mt-0.5">
+                      {batchQueueSummary?.processedCount ?? batchQueueProgress?.processedCount ?? 0} /{' '}
+                      {batchQueueSummary?.totalCount ?? batchQueueProgress?.totalCount ?? 0}
+                    </div>
+                  </div>
+                  <div className="bg-emerald-50/60 border border-emerald-200 rounded-xl p-3">
+                    <div className="text-[11px] font-bold uppercase text-emerald-700">Imported</div>
+                    <div className="text-lg font-black font-mono tabular-nums text-emerald-800 mt-0.5">
+                      {batchQueueSummary?.importedCount ?? batchQueueProgress?.importedCount ?? 0}
+                    </div>
+                  </div>
+                  <div className="bg-amber-50/60 border border-amber-200 rounded-xl p-3">
+                    <div className="text-[11px] font-bold uppercase text-amber-700">Skipped</div>
+                    <div className="text-lg font-black font-mono tabular-nums text-amber-800 mt-0.5">
+                      {batchQueueSummary?.skippedCount ?? batchQueueProgress?.skippedCount ?? 0}
+                    </div>
+                  </div>
+                  <div className="bg-rose-50/60 border border-rose-200 rounded-xl p-3">
+                    <div className="text-[11px] font-bold uppercase text-rose-700">Errors</div>
+                    <div className="text-lg font-black font-mono tabular-nums text-rose-800 mt-0.5">
+                      {batchQueueSummary?.failedCount ?? batchQueueProgress?.failedCount ?? 0}
+                    </div>
+                  </div>
+                </div>
+
+                {batchQueueSummary && batchQueueSummary.chunkLogs.length > 0 && (
+                  <div className="border border-[#E8ECF4] rounded-xl overflow-hidden">
+                    <div className="bg-[#F8FAFC] px-3.5 py-2 border-b border-[#E8ECF4] text-[11px] font-bold text-slate-700 uppercase tracking-wider">
+                      Chunk Write Audit Log ({batchQueueSummary.totalChunks} chunks in{' '}
+                      {batchQueueSummary.elapsedMs}ms)
+                    </div>
+                    <div className="max-h-44 overflow-y-auto divide-y divide-[#F1F5F9] text-xs font-mono tabular-nums">
+                      {batchQueueSummary.chunkLogs.map((log) => (
+                        <div
+                          key={log.chunkIndex}
+                          className="px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-slate-700"
+                        >
+                          <span className="font-bold text-slate-900">
+                            Chunk #{log.chunkIndex}/{log.totalChunks}
+                          </span>
+                          <span>
+                            Imported: <strong className="text-emerald-700">{log.imported}</strong> ·
+                            Skipped: <strong className="text-amber-700">{log.skipped}</strong> ·
+                            Failed: <strong className="text-rose-700">{log.failed}</strong>
+                          </span>
+                          <span className="text-slate-500">{log.durationMs}ms</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {batchQueueSummary && batchQueueSummary.errors.length > 0 && (
+                  <div className="bg-rose-50 border border-rose-200 rounded-xl p-3 text-xs text-rose-800 space-y-1 max-h-32 overflow-y-auto">
+                    {batchQueueSummary.errors.slice(0, 8).map((err, i) => (
+                      <div key={i}>• {err}</div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         )}
 
@@ -2612,16 +3086,16 @@ export const BulkVoucherAndAccessManager: React.FC<{
           <div className="bg-white border border-rose-200 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 text-slate-900">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-rose-500/20 text-rose-400 border border-rose-500/30 flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-2xl bg-rose-50 text-rose-600 border border-rose-200 flex items-center justify-center shrink-0">
                   <AlertTriangle className="w-5 h-5" />
                 </div>
                 <div>
-                  <h4 className="text-sm font-bold text-white">Delete Ledger Voucher</h4>
-                  <p className="text-xs text-rose-300 font-bold mt-0.5 font-mono">
+                  <h4 className="text-sm font-bold text-slate-900">Delete Ledger Voucher</h4>
+                  <p className="text-xs text-rose-700 font-bold mt-0.5 font-mono">
                     #{voucherToDeleteSingle.voucherNo} ({voucherToDeleteSingle.voucherType} — PKR{' '}
                     {(Number(voucherToDeleteSingle.totalDebit) || 0).toLocaleString()})
                   </p>
-                  <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">
+                  <p className="text-[11px] text-slate-600 mt-1 leading-relaxed">
                     This voucher will be removed from the active ledger and safely archived to the Global Recycle Bin for recovery if needed.
                   </p>
                 </div>
@@ -2661,15 +3135,15 @@ export const BulkVoucherAndAccessManager: React.FC<{
           <div className="bg-white border border-rose-200 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 text-slate-900">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-rose-500/20 text-rose-400 border border-rose-500/30 flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-2xl bg-rose-50 text-rose-600 border border-rose-200 flex items-center justify-center shrink-0">
                   <AlertTriangle className="w-5 h-5" />
                 </div>
                 <div>
-                  <h4 className="text-sm font-bold text-white">Delete {selectedVouchers.length} Selected Voucher(s)</h4>
-                  <p className="text-xs text-rose-300 font-bold mt-0.5 font-mono">
+                  <h4 className="text-sm font-bold text-slate-900">Delete {selectedVouchers.length} Selected Voucher(s)</h4>
+                  <p className="text-xs text-rose-700 font-bold mt-0.5 font-mono">
                     Batch Debit Total: {formatPKR(selectedTotalDebit)}
                   </p>
-                  <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">
+                  <p className="text-[11px] text-slate-600 mt-1 leading-relaxed">
                     All {selectedVouchers.length} selected voucher entries will be removed from the active ledger and safely archived to the Global Recycle Bin for recovery.
                   </p>
                 </div>

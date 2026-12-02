@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   Printer,
   Download,
@@ -226,6 +226,14 @@ export const PrintableVoucherA4Layout: React.FC<PrintableVoucherA4LayoutProps> =
     useState<A4TypographyScale>(initialTypo);
   const { printTimestamp } = usePrintRequestTimestamp(externalPrintTimestamp);
 
+  useEffect(() => {
+    setPaddingPreset(initialPadding);
+  }, [initialPadding]);
+
+  useEffect(() => {
+    setTypographyScale(initialTypo);
+  }, [initialTypo]);
+
   const vType: StandardVoucherType =
     voucher.voucherType && VOUCHER_TYPE_META[voucher.voucherType]
       ? voucher.voucherType
@@ -335,22 +343,24 @@ export const PrintableVoucherA4Layout: React.FC<PrintableVoucherA4LayoutProps> =
             <tr>
               <td>
                 <header
-                  className="voucher-print-header flex flex-wrap items-center justify-between gap-2 border-b-[1.5px] border-slate-900 pb-1.5 mb-2.5 text-[9px] font-sans text-slate-900"
+                  className="voucher-print-header flex flex-wrap items-center justify-between gap-2 border-b border-slate-300 pb-1.5 mb-2.5 text-[8.5px] font-sans text-slate-600"
                   aria-label="Voucher Print Header"
                 >
-                  <div className="flex flex-col min-w-0">
-                    <span className="font-extrabold uppercase tracking-wider text-slate-950">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="font-bold uppercase tracking-wider text-slate-800">
                       {campusInfo.schoolName}
                     </span>
-                    <span className="font-semibold text-slate-700">
+                    <span className="text-slate-300">|</span>
+                    <span className="font-medium text-slate-600 truncate">
                       School Campus: {campusInfo.campusDisplayLabel}
                     </span>
                   </div>
-                  <div className="text-right font-mono shrink-0 text-slate-800">
-                    <div className="font-bold uppercase text-slate-950">
-                      {meta.shortCode} • Voucher #{voucher.voucherNo}
-                    </div>
-                    <div>Print Timestamp: {printTimestamp}</div>
+                  <div className="text-right font-mono shrink-0 text-slate-600 flex items-center gap-2">
+                    <span className="font-bold uppercase text-slate-800">
+                      {meta.shortCode} #{voucher.voucherNo}
+                    </span>
+                    <span className="text-slate-300">•</span>
+                    <span>Print Timestamp: {printTimestamp}</span>
                   </div>
                 </header>
               </td>
@@ -435,36 +445,31 @@ export const PrintableVoucherA4Layout: React.FC<PrintableVoucherA4LayoutProps> =
             <colgroup>
               <col className="w-[4%]" />
               <col className="w-[9%]" />
-              <col className="w-[16%]" />
+              <col className="w-[14%]" />
               <col className="w-[9%]" />
               <col className="w-[40%]" />
-              <col className="w-[11%]" />
-              <col className="w-[11%]" />
+              <col className="w-[12%]" />
+              <col className="w-[12%]" />
             </colgroup>
             <thead>
-              <tr className="border-b-[1.5px] border-slate-900 font-semibold bg-slate-50/80 text-slate-950">
-                <td
-                  colSpan={3}
-                  className="border-r border-slate-800 px-2 py-1.5 text-left break-words"
-                >
-                  <span className="text-slate-600 font-semibold">Voucher No:</span>{' '}
-                  <span className="font-mono font-bold text-slate-950">{voucher.voucherNo}</span>
-                </td>
-                <td
-                  colSpan={2}
-                  className="border-r border-slate-800 px-2 py-1.5 text-left"
-                >
-                  <span className="text-slate-600 font-semibold">Tr Date:</span>{' '}
-                  <span className="font-bold text-slate-950">{formattedDate}</span>
-                </td>
-                <td
-                  colSpan={2}
-                  className="px-2 py-1.5 text-left break-words"
-                >
-                  <span className="text-slate-600 font-semibold">Period:</span>{' '}
-                  <span className="font-bold text-slate-950">
-                    {voucher.accountingPeriod || 'FY 2025-2026'}
-                  </span>
+              <tr className="border-b-[1.5px] border-slate-900 font-semibold bg-slate-50/90 text-slate-950">
+                <td colSpan={7} className="p-0">
+                  <div className="grid grid-cols-12 divide-x divide-slate-800 text-[0.92em]">
+                    <div className="col-span-4 px-2 py-1.5 text-left truncate">
+                      <span className="text-slate-600 font-semibold">Voucher No:</span>{' '}
+                      <span className="font-mono font-bold text-slate-950">{voucher.voucherNo}</span>
+                    </div>
+                    <div className="col-span-3 px-2 py-1.5 text-left whitespace-nowrap">
+                      <span className="text-slate-600 font-semibold">Tr Date:</span>{' '}
+                      <span className="font-bold text-slate-950">{formattedDate}</span>
+                    </div>
+                    <div className="col-span-5 px-2 py-1.5 text-left truncate">
+                      <span className="text-slate-600 font-semibold">Period:</span>{' '}
+                      <span className="font-bold text-slate-950">
+                        {voucher.accountingPeriod || 'FY 2025-2026'}
+                      </span>
+                    </div>
+                  </div>
                 </td>
               </tr>
               <tr className="border-b-[1.5px] border-slate-900 font-bold bg-slate-100 text-slate-950">
@@ -474,19 +479,19 @@ export const PrintableVoucherA4Layout: React.FC<PrintableVoucherA4LayoutProps> =
                 <th className="border-r border-slate-800 py-1.5 px-1 w-[9%] text-center font-mono whitespace-nowrap">
                   Acc#
                 </th>
-                <th className="border-r border-slate-800 py-1.5 px-1.5 w-[16%] text-left whitespace-nowrap">
+                <th className="border-r border-slate-800 py-1.5 px-1.5 w-[14%] text-left whitespace-nowrap">
                   Account Name
                 </th>
-                <th className="border-r border-slate-800 py-1.5 px-0.5 w-[9%] text-center whitespace-nowrap">
-                  Ref/Check
+                <th className="border-r border-slate-800 py-1.5 px-1 w-[9%] text-center whitespace-nowrap">
+                  Ref / Chq
                 </th>
                 <th className="border-r border-slate-800 py-1.5 px-2 w-[40%] text-left whitespace-nowrap">
                   Description / Particulars
                 </th>
-                <th className="border-r border-slate-800 py-1.5 px-1.5 w-[11%] text-right font-mono whitespace-nowrap">
+                <th className="border-r border-slate-800 py-1.5 px-1.5 w-[12%] text-right font-mono whitespace-nowrap">
                   Debit
                 </th>
-                <th className="py-1.5 px-1.5 w-[11%] text-right font-mono whitespace-nowrap">
+                <th className="py-1.5 px-1.5 w-[12%] text-right font-mono whitespace-nowrap">
                   Credit
                 </th>
               </tr>
@@ -500,25 +505,25 @@ export const PrintableVoucherA4Layout: React.FC<PrintableVoucherA4LayoutProps> =
                   <td className="border-r border-slate-800 py-1.5 px-1 text-center font-medium tabular-nums whitespace-nowrap">
                     {idx + 1}
                   </td>
-                  <td className="border-r border-slate-800 py-1.5 px-1.5 text-center font-mono font-bold text-slate-900 tabular-nums whitespace-nowrap">
+                  <td className="border-r border-slate-800 py-1.5 px-1 text-center font-mono font-bold text-[0.9em] text-slate-900 tabular-nums whitespace-nowrap">
                     {entry.accountCode}
                   </td>
-                  <td className="border-r border-slate-800 py-1.5 px-2 font-semibold text-left leading-snug break-words">
+                  <td className="border-r border-slate-800 py-1.5 px-1.5 font-semibold text-left leading-snug break-words">
                     {entry.accountName}
                   </td>
-                  <td className="border-r border-slate-800 py-1.5 px-1 text-center font-mono text-[0.9em] text-slate-700 truncate">
+                  <td className="border-r border-slate-800 py-1.5 px-1 text-center font-mono text-[0.8em] leading-tight text-slate-700 break-all">
                     {entry.refCheckNo || voucher.chequeNo || ''}
                   </td>
                   <td
-                    className="border-r border-slate-800 py-1.5 px-2.5 text-left whitespace-nowrap truncate"
+                    className="border-r border-slate-800 py-1.5 px-2 text-left whitespace-nowrap truncate"
                     title={entry.description || voucher.narration || ''}
                   >
                     {entry.description || voucher.narration || ''}
                   </td>
-                  <td className="border-r border-slate-800 py-1.5 px-2 text-right font-mono font-semibold tabular-nums whitespace-nowrap">
+                  <td className="border-r border-slate-800 py-1.5 px-1.5 text-right font-mono text-[0.9em] tracking-tight font-semibold tabular-nums whitespace-nowrap">
                     {entry.debit > 0 ? formatPKR(entry.debit) : '0.00'}
                   </td>
-                  <td className="py-1.5 px-2 text-right font-mono font-semibold tabular-nums whitespace-nowrap">
+                  <td className="py-1.5 px-1.5 text-right font-mono text-[0.9em] tracking-tight font-semibold tabular-nums whitespace-nowrap">
                     {entry.credit > 0 ? formatPKR(entry.credit) : '0.00'}
                   </td>
                 </tr>
@@ -528,14 +533,14 @@ export const PrintableVoucherA4Layout: React.FC<PrintableVoucherA4LayoutProps> =
               <tr className="border-t-[1.5px] border-slate-900 font-bold bg-slate-50 text-slate-950">
                 <td
                   colSpan={5}
-                  className="border-r border-slate-800 px-2.5 py-2 text-left font-bold break-words"
+                  className="border-r border-slate-800 px-2 py-2 text-left font-bold break-words"
                 >
                   {numberToWordsPKR(voucher.totalDebit)}
                 </td>
-                <td className="border-r border-slate-800 px-2 py-2 text-right font-mono font-extrabold tabular-nums whitespace-nowrap">
+                <td className="border-r border-slate-800 px-1.5 py-2 text-right font-mono text-[0.9em] tracking-tight font-extrabold tabular-nums whitespace-nowrap">
                   {formatPKR(voucher.totalDebit)}
                 </td>
-                <td className="px-2 py-2 text-right font-mono font-extrabold tabular-nums whitespace-nowrap">
+                <td className="px-1.5 py-2 text-right font-mono text-[0.9em] tracking-tight font-extrabold tabular-nums whitespace-nowrap">
                   {formatPKR(voucher.totalCredit)}
                 </td>
               </tr>

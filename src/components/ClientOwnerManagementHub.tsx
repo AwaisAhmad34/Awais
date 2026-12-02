@@ -1165,6 +1165,29 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
             <span>Deployment Ready ✓</span>
           </button>
 
+          {(mainCampus || myCampuses.length > 0) && (
+            <button
+              type="button"
+              onClick={() => {
+                const targetCampusId = mainCampus?.id || myCampuses[0]?.id;
+                if (!targetCampusId) return;
+                (window as any).__APLUS_OPEN_CREATE_COA__ = true;
+                onSwitchToCampusOperationalView(targetCampusId);
+                setTimeout(() => {
+                  window.dispatchEvent(
+                    new CustomEvent('aplus-navigate-tab', { detail: { tab: 'accounts' } })
+                  );
+                  window.dispatchEvent(new CustomEvent('aplus-open-create-coa'));
+                }, 60);
+              }}
+              className="px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer shadow-sm"
+              title="Open Chart of Accounts and create a new ledger head"
+            >
+              <FolderTree className="w-3.5 h-3.5 text-indigo-600" />
+              <span>Chart of Accounts</span>
+            </button>
+          )}
+
           {!mainCampus ? (
             <button
               type="button"

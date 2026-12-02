@@ -21,6 +21,7 @@ import {
 import { PrintableVoucherA4Layout } from './PrintableVoucherA4Layout';
 import { usePrintRequestTimestamp } from '../utils/voucherPrintUtils';
 import { resolveEffectiveCampusScope } from '../utils/campusBinding';
+import { resolveChartOfAccountsAccess } from '../utils/coaPermissions';
 
 interface ExpressVoucherModalProps {
   isOpen: boolean;
@@ -69,6 +70,10 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
 
   const authorizedCampuses = campusScope.authorizedCampuses;
   const canSelectCampus = campusScope.canSwitchCampuses && authorizedCampuses.length > 1;
+  const canCreateCoaHead = useMemo(
+    () => resolveChartOfAccountsAccess(currentUser, isSuperAdmin).canCreate,
+    [currentUser, isSuperAdmin]
+  );
 
   // Selected campus: strictly bound for campus users, defaulted within authorized org campuses for owners
   const initialCampusId = useMemo(() => {
@@ -739,9 +744,29 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
 
             {/* Double Entry Posting Rows (Debit & Credit) */}
             <div className="bg-[#F8FAFC] p-4 rounded-xl border border-[#E8ECF4] space-y-3">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-700 block">
-                3. Double-Entry Ledger Heads (IAS 1 Balanced)
-              </span>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-700">
+                  3. Double-Entry Ledger Heads (IAS 1 Balanced)
+                </span>
+                {canCreateCoaHead && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      (window as any).__APLUS_OPEN_CREATE_COA__ = true;
+                      onClose();
+                      window.dispatchEvent(
+                        new CustomEvent('aplus-navigate-tab', { detail: { tab: 'accounts' } })
+                      );
+                      window.dispatchEvent(new CustomEvent('aplus-open-create-coa'));
+                    }}
+                    className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-700 hover:text-indigo-900 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-2 py-0.5 rounded-lg transition-colors cursor-pointer"
+                    title="Open Chart of Accounts to create a new ledger head"
+                  >
+                    <Plus className="w-3 h-3" />
+                    <span>Create Account Head</span>
+                  </button>
+                )}
+              </div>
 
               {/* Debit Account Head Selector */}
               <div className="space-y-1">

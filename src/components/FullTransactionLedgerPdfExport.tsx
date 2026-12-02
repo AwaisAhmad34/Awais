@@ -342,9 +342,9 @@ export const FullTransactionLedgerPdfExport: React.FC<FullTransactionLedgerPdfEx
               <span>·</span>
               <span>IAS 1 Compliant PDF Export</span>
             </div>
-            <h2 className="text-base sm:text-lg font-black tracking-tight text-white flex items-center gap-2">
+            <h2 className="text-base sm:text-lg font-black tracking-tight text-slate-900 flex items-center gap-2">
               <span>Full Transaction Ledger PDF Export Studio</span>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
                 Official Signature Lines
               </span>
             </h2>
@@ -377,7 +377,7 @@ export const FullTransactionLedgerPdfExport: React.FC<FullTransactionLedgerPdfEx
             onClick={handleExportCsv}
             className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-[#E2E8F0] font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer"
           >
-            <FileSpreadsheet className="w-4 h-4 text-emerald-400" />
+            <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
             <span>Export CSV</span>
           </button>
 
