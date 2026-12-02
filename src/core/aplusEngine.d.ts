@@ -237,11 +237,28 @@ export interface AccountingContextType {
   activePeriod: any;
   periods: any[];
   addTransaction: (tx: any) => Transaction;
+  addTransactionsBatch?: (
+    txs: any[],
+    options?: { duplicatePolicy?: 'skip' | 'auto_renumber' }
+  ) => {
+    importedCount: number;
+    skippedCount: number;
+    skippedReasons: string[];
+    transactions: Transaction[];
+  };
   updateTransaction: (id: string, tx: any) => void;
   deleteTransaction: (id: string) => void;
   updateVoucherStatus: (id: string, status: string, officer?: string, role?: string, remarks?: string) => void;
   addVoucherAuditLog?: (id: string, auditEntry: any) => void;
   addPettyCashTransaction: (tx: any) => void;
+  addPettyCashTransactionsBatch?: (
+    items: any[],
+    options?: { duplicatePolicy?: 'skip' | 'auto_renumber' }
+  ) => {
+    importedCount: number;
+    skippedCount: number;
+    items: PettyCashTransaction[];
+  };
   updatePettyCashTransaction?: (id: string, tx: any) => void;
   updatePettyCashBatch?: (batch: any) => void;
   deletePettyCashTransaction?: (id: string) => void;
@@ -357,8 +374,10 @@ declare global {
       syncCampus?: (campus: any) => Promise<void>;
       deleteCampus?: (campusId: string) => Promise<void>;
       syncVoucher?: (voucher: any) => Promise<void>;
+      syncVouchersBatch?: (vouchers: any[]) => Promise<void>;
       deleteVoucher?: (voucherId: string) => Promise<void>;
       syncPettyCash?: (pettyCash: any) => Promise<void>;
+      syncPettyCashBatch?: (items: any[]) => Promise<void>;
       deletePettyCash?: (pettyCashId: string) => Promise<void>;
       reconcileBankTx?: (txId: string, reconciled: boolean) => Promise<void>;
       syncActivityLog?: (log: any) => Promise<void>;

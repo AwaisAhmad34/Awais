@@ -13,15 +13,26 @@ import {
   buildVouchersCsv,
   buildVouchersJson,
   parseVouchersImport,
+  parseNumericAmount,
   buildPettyCashCsv,
   buildPettyCashJson,
   parsePettyCashImport,
 } from '../src/utils/voucherPettyCashIo';
 import {
+  normalizeEditableLines,
+  validateAndBuildUpdatedVoucher,
+} from '../src/utils/voucherEditUtils';
+import {
   mergeCloudCollections,
   sortRecordsByDateDesc,
   buildOrgScopedStateSlices,
 } from '../src/utils/cloudCollectionMerge';
+import {
+  resolveEffectiveCampusScope,
+  getAuthorizedCampusesForUser,
+  filterRecordsByCampusScope,
+  sortRecentRecordsDesc,
+} from '../src/utils/campusBinding';
 
 const ROOT = process.cwd();
 const readSource = (relPath: string) =>
@@ -774,6 +785,327 @@ test('Update 18: campus credentials receive full uncapped vouchers and petty cas
   const bulkSrc = readSource('src/components/BulkVoucherApprovalHub.tsx');
   assert.ok(bulkSrc.includes('resolveBranchCampusId'));
 });
+
+test('Update 19: voucher edit option and resilient batch voucher import without TDZ crash or throttling stall', () => {
+  const sampleHeads: any[] = [
+    { id: 'acc-cash', code: '100-4-01', name: 'Cash in Hand', category: 'Asset' },
+    { id: 'acc-exp', code: '500-3-01', name: 'Stationery Expense', category: 'Expense' },
+  ];
+  const sampleCampuses: any[] = [
+    { id: 'campus-khiali', code: 'ASS-KH-01', name: 'A + School System Khiali' },
+    { id: 'campus-cvt', code: 'ASS-CVT-01', name: 'A + School System CVT' },
+  ];
+
+  // 1. Voucher Edit validation & Rejected -> Pending resubmission
+  const rejectedVoucher: any = {
+    id: 'tx-rej-1',
+    voucherNo: 'CPV-AUG-003',
+    voucherType: 'CPV',
+    campusId: 'campus-khiali',
+    date: '2026-08-08',
+    chequeNo: 'CASH-AUG-003',
+    narration: 'Kamti 3rd Installment',
+    status: 'Rejected',
+    rejectionReason: 'Supporting receipt missing',
+    totalDebit: 150000,
+    totalCredit: 150000,
+    revision: 2,
+    entries: [
+      {
+        id: 'l1',
+        accountId: 'acc-exp',
+        accountCode: '500-3-01',
+        accountName: 'Stationery Expense',
+        description: 'Installment',
+        debit: 150000,
+        credit: 0,
+      },
+      {
+        id: 'l2',
+        accountId: 'acc-cash',
+        accountCode: '100-4-01',
+        accountName: 'Cash in Hand',
+        description: 'Cash paid',
+        debit: 0,
+        credit: 150000,
+      },
+    ],
+  };
+
+  const lines = normalizeEditableLines(rejectedVoucher.entries);
+  assert.equal(lines.length, 2);
+
+  // Unbalanced lines should be rejected
+  const unbalanced = validateAndBuildUpdatedVoucher({
+    originalVoucher: rejectedVoucher,
+    draft: {
+      voucherNo: 'CPV-AUG-003',
+      voucherType: 'CPV',
+      campusId: 'campus-khiali',
+      date: '2026-08-08',
+      chequeNo: 'CASH-AUG-003',
+      narration: 'Kamti 3rd Installment',
+      status: 'Rejected',
+      entries: [lines[0], { ...lines[1], credit: 140000 }],
+    },
+    existingTransactions: [rejectedVoucher],
+    accountHeads: sampleHeads,
+  });
+  assert.equal(unbalanced.ok, false);
+  assert.ok(unbalanced.error?.includes('out of balance'));
+
+  // Duplicate voucher number on SAME campus should be rejected, different campus allowed
+  const otherSameCampus: any = {
+    ...rejectedVoucher,
+    id: 'tx-other',
+    voucherNo: 'CPV-AUG-004',
+  };
+  const otherDiffCampus: any = {
+    ...rejectedVoucher,
+    id: 'tx-diff-campus',
+    campusId: 'campus-cvt',
+    voucherNo: 'CPV-AUG-005',
+  };
+
+  const dupSameCampus = validateAndBuildUpdatedVoucher({
+    originalVoucher: rejectedVoucher,
+    draft: {
+      voucherNo: 'CPV-AUG-004',
+      voucherType: 'CPV',
+      campusId: 'campus-khiali',
+      date: '2026-08-08',
+      chequeNo: 'CASH-AUG-003',
+      narration: 'Updated narration',
+      status: 'Rejected',
+      entries: lines,
+    },
+    existingTransactions: [rejectedVoucher, otherSameCampus, otherDiffCampus],
+    accountHeads: sampleHeads,
+  });
+  assert.equal(dupSameCampus.ok, false);
+
+  // Valid edit with Rejected -> Pending resubmission + revision bump
+  const validEdit = validateAndBuildUpdatedVoucher({
+    originalVoucher: rejectedVoucher,
+    draft: {
+      voucherNo: 'CPV-AUG-005',
+      voucherType: 'CPV',
+      campusId: 'campus-khiali',
+      date: '2026-08-09',
+      chequeNo: 'CASH-AUG-003-REV',
+      narration: 'Kamti 3rd Installment (Receipt Attached)',
+      status: 'Rejected',
+      entries: lines,
+    },
+    existingTransactions: [rejectedVoucher, otherSameCampus, otherDiffCampus],
+    accountHeads: sampleHeads,
+    resubmitRejectedToPending: true,
+    editedBy: 'ahmed',
+  });
+  assert.equal(validEdit.ok, true);
+  assert.equal(validEdit.patch?.status, 'Pending');
+  assert.equal(validEdit.patch?.revision, 3);
+  assert.equal(validEdit.patch?.rejectionReason, undefined);
+  assert.equal(validEdit.patch?.voucherNo, 'CPV-AUG-005');
+
+  // 2. Edit Option UI wiring in Engine Ledger Table, Detail Modal & Bulk Hub
+  const engineSrc = readSource('src/core/aplusEngine.js');
+  const bulkSrc = readSource('src/components/BulkVoucherApprovalHub.tsx');
+  const detailSrc = readSource('src/components/VoucherDetailModal.tsx');
+  const editModalSrc = readSource('src/components/VoucherEditModal.tsx');
+
+  assert.doesNotThrow(() => parseAst(engineSrc));
+  assert.ok(engineSrc.includes('__VoucherEditModal'));
+  assert.ok(engineSrc.includes('Edit Voucher'));
+  assert.ok(bulkSrc.includes('<VoucherEditModal'));
+  assert.ok(detailSrc.includes('onEdit'));
+  assert.ok(editModalSrc.includes('isReadOnlyUser'));
+
+  // 3. Import TDZ bug fixed + Batch Import & numeric parsing for 120+ formatted vouchers
+  assert.equal(
+    engineSrc.includes('_txCampClientId=e.clientId||t.find(c=>c.id===targetCid)?.clientId||a?.clientId,t=new Date().toISOString()'),
+    false,
+    'rt must not shadow outer campuses variable t before initialization'
+  );
+  assert.ok(engineSrc.includes('addTransactionsBatch:rtBatch'));
+  assert.ok(engineSrc.includes('addPettyCashTransactionsBatch:ctBatch'));
+  assert.ok(engineSrc.includes('VBatch(created)'));
+  assert.ok(engineSrc.includes('HBatch(created)'));
+
+  const syncSrc = readSource('src/services/firebaseSync.ts');
+  assert.ok(syncSrc.includes('async syncVouchersBatch('));
+  assert.ok(syncSrc.includes('async syncPettyCashBatch('));
+
+  const importExportSrc = readSource('src/components/VoucherPettyCashImportExportModal.tsx');
+  assert.ok(importExportSrc.includes('addTransactionsBatch'));
+  assert.ok(importExportSrc.includes('addPettyCashTransactionsBatch'));
+  assert.ok(importExportSrc.includes('catch (err: any)'));
+
+  const superImportSrc = readSource('src/components/SuperAdminImportModal.tsx');
+  assert.ok(superImportSrc.includes('addTransactionsBatch'));
+  assert.ok(superImportSrc.includes('parseNumericAmount'));
+
+  assert.equal(parseNumericAmount('75,800.00'), 75800);
+  assert.equal(parseNumericAmount('PKR 4,500'), 4500);
+
+  // Large 120-voucher CSV with comma-formatted amounts parses cleanly without drops
+  const csvLines = [
+    'voucherNo,voucherType,campusId,date,debitAccountCode,creditAccountCode,amount,narration,chequeNo,status',
+    ...Array.from({ length: 120 }, (_, i) => {
+      const n = String(i + 1).padStart(3, '0');
+      return `CPV-BULK-${n},CPV,campus-khiali,2026-09-01,500-3-01,100-4-01,"12,500.00",Bulk row ${n},CASH-${n},Approved`;
+    }),
+  ].join('\n');
+
+  const parsed120 = parseVouchersImport(csvLines, {
+    accountHeads: sampleHeads,
+    campuses: sampleCampuses,
+    allowedCampusIds: ['campus-khiali'],
+    defaultCampusId: 'campus-khiali',
+    duplicatePolicy: 'skip',
+    existingVouchers: [],
+    isSuperAdmin: false,
+  });
+  assert.equal(parsed120.errors.length, 0);
+  assert.equal(parsed120.skippedCount, 0);
+  assert.equal(parsed120.validItems.length, 120);
+  assert.equal(parsed120.validItems[119].totalDebit, 12500);
+});
+
+test('Update 20: strict own-campus binding in voucher & refill entry, own-campus quick search isolation, and modal UI polish', () => {
+  const campuses = [
+    { id: 'campus-khiali', name: 'A + School System Khiali', code: 'ASS-KH-01', clientId: 'client-aplus', pettyCashFloat: 50000, currentPettyCash: 0 },
+    { id: 'campus-cvt', name: 'A + School System CVT', code: 'ASS-CVT-02', clientId: 'client-aplus', pettyCashFloat: 50000, currentPettyCash: 12000 },
+    { id: 'campus-apex-1', name: 'Apex Main Campus', code: 'APX-01', clientId: 'client-apex', pettyCashFloat: 50000, currentPettyCash: 30000 },
+  ] as any[];
+
+  const branchUser = {
+    id: 'user-ahmed',
+    username: 'ahmed',
+    name: 'ahmed',
+    role: 'campus_accountant',
+    campusId: 'campus-khiali',
+    clientId: 'client-aplus',
+  } as any;
+
+  const branchUserByCode = {
+    id: 'user-code',
+    username: 'khiali_acc',
+    name: 'Khiali Accountant',
+    role: 'campus_accountant',
+    campusId: 'ASS-KH-01',
+    clientId: 'client-aplus',
+  } as any;
+
+  const level2Owner = {
+    id: 'user-owner',
+    username: 'aplus_owner',
+    name: 'Aplus Owner',
+    role: 'level_2_client_super_admin',
+    clientId: 'client-aplus',
+    campusId: 'campus-khiali',
+  } as any;
+
+  const allVouchers = [
+    { id: 'tx-1', voucherNo: 'CPV-AUG-017', campusId: 'campus-cvt', clientId: 'client-aplus', date: '2026-08-31', totalDebit: 27990 },
+    { id: 'tx-2', voucherNo: 'CRV-AUG-020', campusId: 'campus-cvt', clientId: 'client-aplus', date: '2026-08-31', totalDebit: 173200 },
+    { id: 'tx-3', voucherNo: 'CPV-KH-001', campusId: 'campus-khiali', clientId: 'client-aplus', date: '2026-08-15', totalDebit: 15000 },
+    { id: 'tx-4', voucherNo: 'CPV-KH-002', campusId: 'campus-khiali', clientId: 'client-aplus', date: '2026-09-02', totalDebit: 22000 },
+    { id: 'tx-5', voucherNo: 'APX-001', campusId: 'campus-apex-1', clientId: 'client-apex', date: '2026-09-03', totalDebit: 99000 },
+  ] as any[];
+
+  // 1. Branch-locked user ignores stale currentCampusId ('all' or another campus) and binds strictly to own campus
+  const branchScope = resolveEffectiveCampusScope({
+    campuses,
+    currentUser: branchUser,
+    isSuperAdmin: false,
+    currentCampusId: 'campus-cvt',
+  });
+  assert.equal(branchScope.isBranchLocked, true);
+  assert.equal(branchScope.canSwitchCampuses, false);
+  assert.equal(branchScope.lockedCampusId, 'campus-khiali');
+  assert.equal(branchScope.activeCampusId, 'campus-khiali');
+  assert.deepEqual(
+    branchScope.authorizedCampuses.map((c) => c.id),
+    ['campus-khiali']
+  );
+
+  // Branch user with campus code instead of id still resolves accurately
+  const codeScope = resolveEffectiveCampusScope({
+    campuses,
+    currentUser: branchUserByCode,
+    isSuperAdmin: false,
+    currentCampusId: 'all',
+  });
+  assert.equal(codeScope.lockedCampusId, 'campus-khiali');
+
+  // 2. Quick search records strictly show own campus recent vouchers sorted descending
+  const branchSearchResults = sortRecentRecordsDesc(
+    filterRecordsByCampusScope(allVouchers, branchScope, branchUser)
+  );
+  assert.deepEqual(
+    branchSearchResults.map((v) => v.voucherNo),
+    ['CPV-KH-002', 'CPV-KH-001']
+  );
+
+  // 3. Level 2 Client Owner sees only own-org campuses and vouchers, never other tenants
+  const ownerCampuses = getAuthorizedCampusesForUser({
+    campuses,
+    currentUser: level2Owner,
+    isSuperAdmin: false,
+  });
+  assert.deepEqual(
+    ownerCampuses.map((c) => c.id),
+    ['campus-khiali', 'campus-cvt']
+  );
+
+  const ownerScope = resolveEffectiveCampusScope({
+    campuses,
+    currentUser: level2Owner,
+    isSuperAdmin: false,
+    currentCampusId: 'all',
+  });
+  const ownerVouchers = filterRecordsByCampusScope(allVouchers, ownerScope, level2Owner);
+  assert.equal(ownerVouchers.some((v) => v.campusId === 'campus-apex-1'), false);
+  assert.equal(ownerVouchers.length, 4);
+
+  // 4. Component & Engine source checks
+  const expressVoucherSrc = readSource('src/components/ExpressVoucherModal.tsx');
+  assert.ok(expressVoucherSrc.includes('resolveEffectiveCampusScope'));
+  assert.ok(expressVoucherSrc.includes('canSelectCampus'));
+  assert.ok(expressVoucherSrc.includes('tx.campusId === targetCampusId'));
+  assert.equal(expressVoucherSrc.includes('⚡ Post & Save to Cloud'), false);
+  assert.equal(expressVoucherSrc.includes('Overlay Mode'), false);
+  assert.ok(expressVoucherSrc.includes('text-white cursor-pointer'));
+
+  const expressPettySrc = readSource('src/components/ExpressPettyCashModal.tsx');
+  assert.ok(expressPettySrc.includes('resolveEffectiveCampusScope'));
+  assert.ok(expressPettySrc.includes('campus?.currentPettyCash ?? currentFloat'));
+  assert.equal(expressPettySrc.includes('border-emerald-900'), false);
+  assert.equal(expressPettySrc.includes('⚡ Record & Save to Cloud'), false);
+
+  const topBarSrc = readSource('src/components/AplusTopBar.tsx');
+  assert.ok(topBarSrc.includes('scopedSearchVouchers'));
+  assert.ok(topBarSrc.includes('scopedSearchPettyCash'));
+  assert.ok(topBarSrc.includes('searchScopeLabel'));
+
+  const commandBarSrc = readSource('src/components/SmartCommandBar.tsx');
+  assert.ok(commandBarSrc.includes('scopedTransactions'));
+  assert.ok(commandBarSrc.includes('campusScope.canSwitchCampuses'));
+
+  const globalSearchSrc = readSource('src/components/GlobalRecordSearchModule.tsx');
+  assert.ok(globalSearchSrc.includes('isCampusAllowed'));
+  assert.ok(globalSearchSrc.includes('canSwitchCampuses ?'));
+
+  const engineSrc = readSource('src/core/aplusEngine.js');
+  assert.doesNotThrow(() => parseAst(engineSrc));
+  assert.ok(engineSrc.includes('__getAuthorizedCampuses'));
+  assert.ok(engineSrc.includes('__resolveCampusIdForUser'));
+  assert.ok(engineSrc.includes('_pwResolvedOwn'));
+  assert.ok(engineSrc.includes('_kwResolvedOwn'));
+  assert.ok(engineSrc.includes('_eteResolvedOwn'));
+});
+
 
 
 

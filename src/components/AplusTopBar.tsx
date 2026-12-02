@@ -17,6 +17,7 @@ import {
   PanelLeftOpen,
   Zap,
   Banknote,
+  Lock,
 } from 'lucide-react';
 import { useAccounting, ImportCategoryTab, Transaction } from '../core/aplusEngine';
 import { restoreLastDeletedAccount } from '../services/chartOfAccountsRecovery';
@@ -67,6 +68,11 @@ import { ExpressPettyCashModal } from './ExpressPettyCashModal';
 import { VoucherDetailModal } from './VoucherDetailModal';
 import { isUserPermittedForModule, isUserReadOnlyRole } from '../services/rolePresets';
 import { filterCampusesForUser } from '../services/multiTenantDataService';
+import {
+  resolveEffectiveCampusScope,
+  filterRecordsByCampusScope,
+  sortRecentRecordsDesc,
+} from '../utils/campusBinding';
 
 interface AplusTopBarProps {
   activeTab: string;
@@ -432,9 +438,55 @@ export const AplusTopBar: React.FC<AplusTopBarProps> = ({
     [authorizedCampuses]
   );
 
+  const searchCampusScope = useMemo(
+    () =>
+      resolveEffectiveCampusScope({
+        campuses: campuses || [],
+        currentUser,
+        isSuperAdmin,
+        currentCampusId,
+      }),
+    [campuses, currentUser, isSuperAdmin, currentCampusId]
+  );
+
+  const scopedSearchVouchers = useMemo(() => {
+    const filtered = filterRecordsByCampusScope(
+      transactions || [],
+      searchCampusScope,
+      currentUser
+    );
+    return sortRecentRecordsDesc(filtered);
+  }, [transactions, searchCampusScope, currentUser]);
+
+  const scopedSearchPettyCash = useMemo(() => {
+    const filtered = filterRecordsByCampusScope(
+      pettyCashTransactions || [],
+      searchCampusScope,
+      currentUser
+    );
+    return sortRecentRecordsDesc(filtered);
+  }, [pettyCashTransactions, searchCampusScope, currentUser]);
+
+  const searchScopeLabel = useMemo(() => {
+    if (searchCampusScope.isBranchLocked) {
+      const c =
+        searchCampusScope.authorizedCampuses.find(
+          (x) => x.id === searchCampusScope.lockedCampusId
+        ) || (campuses || []).find((x) => x.id === searchCampusScope.lockedCampusId);
+      return c ? `${c.name}` : 'Assigned Campus';
+    }
+    if (searchCampusScope.activeCampusId !== 'all') {
+      const c = (campuses || []).find((x) => x.id === searchCampusScope.activeCampusId);
+      return c ? `${c.name}` : 'Selected Campus';
+    }
+    return isSuperAdmin
+      ? 'All Campuses'
+      : `Own Campuses (${searchCampusScope.authorizedCampuses.length})`;
+  }, [searchCampusScope, campuses, isSuperAdmin]);
+
   const effectivePendingScope =
-    !isSuperAdmin && !isClientOwnerMainAdmin && currentUser?.campusId
-      ? currentUser.campusId
+    !isSuperAdmin && !isClientOwnerMainAdmin
+      ? searchCampusScope.lockedCampusId || currentUser?.campusId || 'all'
       : currentCampusId || 'all';
 
   const pendingCount = useMemo(
@@ -846,7 +898,15 @@ export const AplusTopBar: React.FC<AplusTopBarProps> = ({
 
       {/* Power-User Global Search & Keyboard Shortcuts Modal (Ctrl+F / Ctrl+K) */}
       {isGlobalSearchOpen && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center bg-slate-900/35 backdrop-blur-xs p-4 pt-14 print:hidden">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Global Search and Shortcuts"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setIsGlobalSearchOpen(false);
+          }}
+          className="fixed inset-0 z-50 flex items-start justify-center bg-slate-900/40 backdrop-blur-xs p-4 pt-14 print:hidden"
+        >
           <div className="w-full max-w-2xl rounded-2xl bg-white shadow-2xl border border-[#E8ECF4] overflow-hidden text-xs">
             <div className="p-3.5 bg-white border-b border-[#E8ECF4] text-slate-900 flex items-center gap-3">
               <Search className="w-4 h-4 text-indigo-600 shrink-0" />
@@ -856,26 +916,26 @@ export const AplusTopBar: React.FC<AplusTopBarProps> = ({
                 autoFocus
                 value={globalSearchQuery}
                 onChange={(e) => setGlobalSearchQuery(e.target.value)}
-                placeholder="Search Vouchers, Petty Cash Slips, Chart of Accounts (157 heads), or jump to a module..."
+                placeholder={`Search ${searchScopeLabel} vouchers, petty cash slips, or ${accountHeads?.length || 0} account heads...`}
                 className="flex-1 bg-transparent text-slate-900 placeholder:text-slate-400 text-sm font-medium focus:outline-hidden"
               />
               <button
                 type="button"
                 onClick={() => setIsGlobalSearchOpen(false)}
                 aria-label="Close modal"
-                className="px-2 py-1 rounded bg-[#F8FAFC] hover:bg-slate-100 border border-[#E2E8F0] text-slate-500 hover:text-slate-800 font-mono text-[10px] flex items-center gap-1 cursor-pointer"
+                className="px-2 py-1 rounded-lg bg-[#F8FAFC] hover:bg-slate-100 border border-[#E2E8F0] text-slate-500 hover:text-slate-800 font-mono text-[10px] flex items-center gap-1 cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
                 <span>ESC</span>
               </button>
             </div>
 
-            {/* Active Keyboard Shortcuts Reference Bar */}
-            <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+            {/* Active Keyboard Shortcuts & Scope Reference Bar */}
+            <div className="px-4 py-2.5 bg-[#F8FAFC] border-b border-[#E8ECF4] flex flex-wrap items-center justify-between gap-2 text-[11px]">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-black text-slate-700 uppercase flex items-center gap-1">
+                <span className="font-bold text-slate-600 uppercase tracking-wider flex items-center gap-1 text-[10px]">
                   <Keyboard className="w-3.5 h-3.5 text-indigo-600" />
-                  Power Shortcuts:
+                  <span>Shortcuts</span>
                 </span>
                 <button
                   type="button"
@@ -883,9 +943,9 @@ export const AplusTopBar: React.FC<AplusTopBarProps> = ({
                     setIsGlobalSearchOpen(false);
                     onNavigate('transaction');
                   }}
-                  className="px-2 py-0.5 rounded bg-white border border-slate-300 hover:border-blue-500 font-semibold text-slate-800 cursor-pointer"
+                  className="px-2 py-0.5 rounded-md bg-white border border-[#E2E8F0] hover:border-indigo-400 font-semibold text-slate-800 cursor-pointer transition-colors"
                 >
-                  <kbd className="font-mono font-bold text-blue-700">Ctrl+N</kbd> New Voucher
+                  <kbd className="font-mono font-bold text-indigo-700">Ctrl+N</kbd> New Voucher
                 </button>
                 <button
                   type="button"
@@ -893,61 +953,84 @@ export const AplusTopBar: React.FC<AplusTopBarProps> = ({
                     setIsGlobalSearchOpen(false);
                     onNavigate('pettycash');
                   }}
-                  className="px-2 py-0.5 rounded bg-white border border-slate-300 hover:border-emerald-500 font-semibold text-slate-800 cursor-pointer"
+                  className="px-2 py-0.5 rounded-md bg-white border border-[#E2E8F0] hover:border-emerald-400 font-semibold text-slate-800 cursor-pointer transition-colors"
                 >
                   <kbd className="font-mono font-bold text-emerald-700">Alt+P</kbd> Petty Cash
                 </button>
-                <span className="px-2 py-0.5 rounded bg-white border border-slate-300 font-semibold text-slate-800">
-                  <kbd className="font-mono font-bold text-amber-700">Enter / Ctrl+S</kbd> Save Entry
-                </span>
-                <span className="px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 font-semibold text-emerald-900">
-                  1-Click Account Pick Active
+                <span className="px-2 py-0.5 rounded-md bg-white border border-[#E2E8F0] font-semibold text-slate-700">
+                  <kbd className="font-mono font-bold text-slate-800">Enter / Ctrl+S</kbd> Save
                 </span>
               </div>
+
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-800">
+                {searchCampusScope.isBranchLocked && (
+                  <Lock className="w-3 h-3 text-emerald-700 shrink-0" />
+                )}
+                <span>{searchScopeLabel}</span>
+              </span>
             </div>
 
-            <div className="max-h-96 overflow-y-auto divide-y divide-slate-100 p-2">
-              {/* Matching Vouchers */}
-              {(transactions || [])
-                .filter((tx) => {
-                  const q = globalSearchQuery.trim().toLowerCase();
-                  if (!q) return true;
-                  return (
-                    (tx.voucherNo || '').toLowerCase().includes(q) ||
-                    (tx.narration || '').toLowerCase().includes(q) ||
-                    (tx.voucherType || '').toLowerCase().includes(q)
-                  );
-                })
-                .slice(0, 6)
-                .map((tx) => (
-                  <button
-                    key={tx.id}
-                    type="button"
-                    onClick={() => {
-                      setIsGlobalSearchOpen(false);
-                      onNavigate('alltransactions');
-                    }}
-                    className="w-full text-left px-3 py-2.5 hover:bg-blue-50 rounded-lg flex items-center justify-between gap-3 cursor-pointer"
-                  >
-                    <div className="min-w-0">
-                      <div className="font-bold text-slate-900 flex items-center gap-2">
-                        <span className="font-mono text-blue-700 bg-blue-50 border border-blue-200 px-1.5 py-0.5 rounded text-[11px]">
-                          {tx.voucherNo}
-                        </span>
-                        <span className="truncate">{tx.narration}</span>
-                      </div>
-                      <div className="text-[10px] text-slate-500 mt-0.5">
-                        {tx.date} · {tx.voucherType} · Status: {tx.status || 'Posted'}
-                      </div>
-                    </div>
-                    <span className="font-mono font-bold text-slate-900 shrink-0">
-                      PKR {(tx.totalDebit || 0).toLocaleString()}
-                    </span>
-                  </button>
-                ))}
+            <div className="max-h-96 overflow-y-auto divide-y divide-[#F1F5F9] p-2">
+              {/* Scoped Recent / Matching Vouchers */}
+              {(() => {
+                const q = globalSearchQuery.trim().toLowerCase();
+                const matchedVouchers = scopedSearchVouchers
+                  .filter((tx) => {
+                    if (!q) return true;
+                    return (
+                      (tx.voucherNo || '').toLowerCase().includes(q) ||
+                      (tx.narration || '').toLowerCase().includes(q) ||
+                      (tx.voucherType || '').toLowerCase().includes(q) ||
+                      (tx.chequeNo || '').toLowerCase().includes(q) ||
+                      String(tx.totalDebit || '').includes(q)
+                    );
+                  })
+                  .slice(0, 6);
 
-              {/* Matching Petty Cash */}
-              {(pettyCashTransactions || [])
+                if (matchedVouchers.length === 0) {
+                  return (
+                    <div className="px-3 py-4 text-center text-xs text-slate-500">
+                      {q
+                        ? `No matching vouchers found in ${searchScopeLabel} for "${globalSearchQuery}".`
+                        : `No recent vouchers posted yet in ${searchScopeLabel}.`}
+                    </div>
+                  );
+                }
+
+                return matchedVouchers.map((tx) => {
+                  const txCampus = (campuses || []).find((c) => c.id === tx.campusId);
+                  return (
+                    <button
+                      key={tx.id}
+                      type="button"
+                      onClick={() => {
+                        setIsGlobalSearchOpen(false);
+                        setSelectedVoucherForDetail(tx);
+                      }}
+                      className="w-full text-left px-3 py-2.5 hover:bg-indigo-50/70 rounded-xl flex items-center justify-between gap-3 cursor-pointer transition-colors"
+                    >
+                      <div className="min-w-0">
+                        <div className="font-bold text-slate-900 flex items-center gap-2">
+                          <span className="font-mono text-indigo-700 bg-indigo-50 border border-indigo-200 px-1.5 py-0.5 rounded text-[11px] shrink-0">
+                            {tx.voucherNo}
+                          </span>
+                          <span className="truncate">{tx.narration || `${tx.voucherType} Voucher`}</span>
+                        </div>
+                        <div className="text-[11px] text-slate-500 mt-0.5 tabular-nums truncate">
+                          {tx.date} · {tx.voucherType} · {tx.status || 'Posted'}
+                          {txCampus ? ` · ${txCampus.name}` : ''}
+                        </div>
+                      </div>
+                      <span className="font-mono tabular-nums font-bold text-slate-900 shrink-0">
+                        PKR {(tx.totalDebit || 0).toLocaleString()}
+                      </span>
+                    </button>
+                  );
+                });
+              })()}
+
+              {/* Scoped Matching Petty Cash */}
+              {scopedSearchPettyCash
                 .filter((pc) => {
                   const q = globalSearchQuery.trim().toLowerCase();
                   if (!q) return false;
@@ -966,20 +1049,20 @@ export const AplusTopBar: React.FC<AplusTopBarProps> = ({
                       setIsGlobalSearchOpen(false);
                       onNavigate('pettycash');
                     }}
-                    className="w-full text-left px-3 py-2.5 hover:bg-emerald-50 rounded-lg flex items-center justify-between gap-3 cursor-pointer"
+                    className="w-full text-left px-3 py-2.5 hover:bg-emerald-50 rounded-xl flex items-center justify-between gap-3 cursor-pointer transition-colors"
                   >
                     <div className="min-w-0">
                       <div className="font-bold text-slate-900 flex items-center gap-2">
-                        <span className="font-mono text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded text-[11px]">
+                        <span className="font-mono text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded text-[11px] shrink-0">
                           {pc.voucherNo}
                         </span>
                         <span className="truncate">{pc.payee || pc.narration}</span>
                       </div>
-                      <div className="text-[10px] text-slate-500 mt-0.5">
-                        Petty Cash · {pc.date}
+                      <div className="text-[11px] text-slate-500 mt-0.5 tabular-nums">
+                        Petty Cash ({pc.type}) · {pc.date}
                       </div>
                     </div>
-                    <span className="font-mono font-bold text-emerald-800 shrink-0">
+                    <span className="font-mono tabular-nums font-bold text-emerald-800 shrink-0">
                       PKR {(pc.amount || 0).toLocaleString()}
                     </span>
                   </button>
@@ -1005,15 +1088,15 @@ export const AplusTopBar: React.FC<AplusTopBarProps> = ({
                       setIsGlobalSearchOpen(false);
                       onNavigate('accounts');
                     }}
-                    className="w-full text-left px-3 py-2 hover:bg-slate-100 rounded-lg flex items-center justify-between gap-3 cursor-pointer"
+                    className="w-full text-left px-3 py-2 hover:bg-slate-50 rounded-xl flex items-center justify-between gap-3 cursor-pointer transition-colors"
                   >
                     <div className="flex items-center gap-2 min-w-0">
-                      <span className="font-mono font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-1.5 py-0.5 rounded text-[11px]">
+                      <span className="font-mono font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-1.5 py-0.5 rounded text-[11px] shrink-0">
                         {acc.code}
                       </span>
                       <span className="font-semibold text-slate-800 truncate">{acc.name}</span>
                     </div>
-                    <span className="text-[10px] font-bold text-slate-500 uppercase">
+                    <span className="text-[10px] font-bold text-slate-500 uppercase shrink-0">
                       {acc.category}
                     </span>
                   </button>

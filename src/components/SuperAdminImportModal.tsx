@@ -33,6 +33,7 @@ import {
   buildPettyCashJson,
   buildVouchersCsv,
   buildVouchersJson,
+  parseNumericAmount,
 } from '../utils/voucherPettyCashIo';
 
 interface SuperAdminImportModalProps {
@@ -104,7 +105,9 @@ export const SuperAdminImportModal: React.FC<SuperAdminImportModalProps> = ({
     addAccountHead,
     updateAccountHead,
     addTransaction,
+    addTransactionsBatch,
     addPettyCashTransaction,
+    addPettyCashTransactionsBatch,
     addCampus,
     updateCampus,
     updateCampusOpeningDrCr,
@@ -270,41 +273,84 @@ export const SuperAdminImportModal: React.FC<SuperAdminImportModalProps> = ({
 
   // Import Vouchers from parsed objects
   const processVouchersImport = (items: any[]) => {
-    let importedCount = 0;
+    if (!Array.isArray(items) || items.length === 0) {
+      showStatus('error', 'No valid vouchers found in the provided file/text.');
+      return;
+    }
+
+    const prepared: any[] = [];
+    let invalidCount = 0;
+
     items.forEach((item, idx) => {
+      if (!item || typeof item !== 'object') {
+        invalidCount++;
+        return;
+      }
+
       // If it already has full entries[] array (from JSON export)
       if (Array.isArray(item.entries) && item.entries.length > 0) {
-        addTransaction({
+        const campusRaw = String(item.campusId || item.campus || '').trim();
+        const matchedCampus = campuses.find(
+          (c) => c.id === campusRaw || c.code.toLowerCase() === campusRaw.toLowerCase()
+        );
+        const resolvedCid = matchedCampus?.id || campusRaw || campuses[0]?.id || 'campus-khiali';
+        const totalDr =
+          parseNumericAmount(item.totalDebit) ||
+          item.entries.reduce((s: number, en: any) => s + parseNumericAmount(en?.debit), 0);
+        const totalCr =
+          parseNumericAmount(item.totalCredit) ||
+          item.entries.reduce((s: number, en: any) => s + parseNumericAmount(en?.credit), 0);
+
+        prepared.push({
           ...item,
+          campusId: resolvedCid,
+          totalDebit: totalDr,
+          totalCredit: totalCr,
           id: item.id || `tx-imp-${Date.now()}-${idx}`,
         });
-        importedCount++;
         return;
       }
 
       // Otherwise build from CSV / flat object
-      const voucherNo = String(item.voucherNo || item['Voucher No'] || `BPV-IMP-${Date.now()}-${idx}`).trim();
+      const voucherNo = String(
+        item.voucherNo || item['Voucher No'] || `BPV-IMP-${Date.now()}-${idx}`
+      ).trim();
       const rawType = String(item.voucherType || item.type || 'CPV').toUpperCase().trim();
-      const voucherType = (['BPV', 'BRV', 'CPV', 'CRV', 'JV'].includes(rawType) ? rawType : 'CPV') as any;
-      const campusId = String(item.campusId || item.campus || campuses[0]?.id || 'campus-khiali').trim();
+      const voucherType = (['BPV', 'BRV', 'CPV', 'CRV', 'JV'].includes(rawType)
+        ? rawType
+        : 'CPV') as any;
+      const campusRaw = String(item.campusId || item.campus || campuses[0]?.id || 'campus-khiali').trim();
+      const matchedCampus = campuses.find(
+        (c) => c.id === campusRaw || c.code.toLowerCase() === campusRaw.toLowerCase()
+      );
+      const campusId = matchedCampus?.id || campusRaw;
       const date = String(item.date || new Date().toISOString().slice(0, 10)).trim();
-      const amount = Math.abs(Number(item.amount || item.totalDebit || 0));
-      if (!amount || amount <= 0) return;
+      const amount = Math.abs(parseNumericAmount(item.amount ?? item.totalDebit ?? 0));
+      if (!amount || amount <= 0) {
+        invalidCount++;
+        return;
+      }
 
       const drCode = String(item.debitAccountCode || item.drCode || '500-3-01').trim();
       const crCode = String(item.creditAccountCode || item.crCode || '100-4-01').trim();
       const drAcc =
-        accountHeads.find((a) => a.code === drCode) ||
+        accountHeads.find((a) => a.code.toLowerCase() === drCode.toLowerCase()) ||
         accountHeads.find((a) => a.category === 'Expense') ||
         accountHeads[0];
       const crAcc =
-        accountHeads.find((a) => a.code === crCode) ||
+        accountHeads.find((a) => a.code.toLowerCase() === crCode.toLowerCase()) ||
         accountHeads.find((a) => a.category === 'Asset') ||
         accountHeads[0];
+      if (!drAcc || !crAcc) {
+        invalidCount++;
+        return;
+      }
 
-      const narration = String(item.narration || item.description || `Imported ${voucherType} Voucher`).trim();
+      const narration = String(
+        item.narration || item.description || `Imported ${voucherType} Voucher`
+      ).trim();
 
-      addTransaction({
+      prepared.push({
         voucherNo,
         voucherType,
         campusId,
@@ -337,27 +383,77 @@ export const SuperAdminImportModal: React.FC<SuperAdminImportModalProps> = ({
           },
         ],
       });
-      importedCount++;
     });
 
-    if (importedCount > 0) {
-      showStatus('success', `Successfully imported ${importedCount} Vouchers into the General Ledger!`);
-    } else {
+    if (prepared.length === 0) {
       showStatus('error', 'No valid vouchers found in the provided file/text.');
+      return;
+    }
+
+    let importedCount = 0;
+    let skippedCount = invalidCount;
+
+    if (typeof addTransactionsBatch === 'function') {
+      const res = addTransactionsBatch(prepared, { duplicatePolicy: 'skip' });
+      importedCount = res.importedCount;
+      skippedCount += res.skippedCount;
+    } else {
+      for (const tx of prepared) {
+        try {
+          addTransaction(tx);
+          importedCount++;
+        } catch {
+          skippedCount++;
+        }
+      }
+    }
+
+    if (importedCount > 0) {
+      showStatus(
+        'success',
+        `Successfully imported ${importedCount} Vouchers into the General Ledger!${
+          skippedCount > 0 ? ` (${skippedCount} duplicate/invalid rows skipped)` : ''
+        }`
+      );
+    } else {
+      showStatus(
+        'error',
+        `All ${skippedCount} voucher row(s) were duplicates or invalid and were skipped.`
+      );
     }
   };
 
   // Import Petty Cash from parsed objects
   const processPettyCashImport = (items: any[]) => {
-    let importedCount = 0;
-    items.forEach((item, idx) => {
-      const amount = Math.abs(Number(item.amount || 0));
-      if (!amount || amount <= 0) return;
-      const campusId = String(item.campusId || item.campus || campuses[0]?.id || 'campus-khiali').trim();
-      const accCode = String(item.accountCode || '500-3-01').trim();
-      const acc = accountHeads.find((a) => a.code === accCode) || accountHeads[0];
+    if (!Array.isArray(items) || items.length === 0) {
+      showStatus('error', 'No valid petty cash rows found to import.');
+      return;
+    }
 
-      addPettyCashTransaction({
+    const prepared: any[] = [];
+    let invalidCount = 0;
+
+    items.forEach((item, idx) => {
+      if (!item || typeof item !== 'object') {
+        invalidCount++;
+        return;
+      }
+      const amount = Math.abs(parseNumericAmount(item.amount ?? 0));
+      if (!amount || amount <= 0) {
+        invalidCount++;
+        return;
+      }
+      const campusRaw = String(item.campusId || item.campus || campuses[0]?.id || 'campus-khiali').trim();
+      const matchedCampus = campuses.find(
+        (c) => c.id === campusRaw || c.code.toLowerCase() === campusRaw.toLowerCase()
+      );
+      const campusId = matchedCampus?.id || campusRaw;
+      const accCode = String(item.accountCode || '500-3-01').trim();
+      const acc =
+        accountHeads.find((a) => a.code.toLowerCase() === accCode.toLowerCase()) ||
+        accountHeads[0];
+
+      prepared.push({
         voucherNo: String(item.voucherNo || `PCV-IMP-${Date.now()}-${idx}`).trim(),
         campusId,
         date: String(item.date || new Date().toISOString().slice(0, 10)).trim(),
@@ -367,15 +463,44 @@ export const SuperAdminImportModal: React.FC<SuperAdminImportModalProps> = ({
         accountId: acc?.id,
         accountCode: acc?.code,
         amount,
-        narration: String(item.narration || item.description || 'Imported petty cash entry').trim(),
+        narration: String(
+          item.narration || item.description || 'Imported petty cash entry'
+        ).trim(),
         receiptNo: String(item.receiptNo || '').trim(),
         approvedBy: 'Super Administrator',
       });
-      importedCount++;
     });
 
+    if (prepared.length === 0) {
+      showStatus('error', 'No valid petty cash rows found to import.');
+      return;
+    }
+
+    let importedCount = 0;
+    let skippedCount = invalidCount;
+
+    if (typeof addPettyCashTransactionsBatch === 'function') {
+      const res = addPettyCashTransactionsBatch(prepared, { duplicatePolicy: 'skip' });
+      importedCount = res.importedCount;
+      skippedCount += res.skippedCount;
+    } else {
+      for (const pc of prepared) {
+        try {
+          addPettyCashTransaction(pc);
+          importedCount++;
+        } catch {
+          skippedCount++;
+        }
+      }
+    }
+
     if (importedCount > 0) {
-      showStatus('success', `Successfully imported ${importedCount} Petty Cash transactions!`);
+      showStatus(
+        'success',
+        `Successfully imported ${importedCount} Petty Cash transactions!${
+          skippedCount > 0 ? ` (${skippedCount} duplicate/invalid rows skipped)` : ''
+        }`
+      );
     } else {
       showStatus('error', 'No valid petty cash rows found to import.');
     }

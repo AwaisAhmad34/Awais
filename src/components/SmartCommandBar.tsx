@@ -4,14 +4,8 @@ import {
   Zap,
   Building2,
   Calendar,
-  CreditCard,
-  FileText,
   ArrowRight,
-  ExternalLink,
-  Wallet,
-  CheckCircle2,
   History,
-  Trash2,
   Clock,
   Sparkles,
   Command,
@@ -20,8 +14,6 @@ import {
 import {
   useAccounting,
   Transaction,
-  Campus,
-  AccountHead,
 } from '../core/aplusEngine';
 import {
   getRecentVoucherSearches,
@@ -30,6 +22,11 @@ import {
   clearAllRecentVoucherSearches,
   RecentVoucherSearch,
 } from '../services/recentSearchesIndexedDb';
+import {
+  resolveEffectiveCampusScope,
+  filterRecordsByCampusScope,
+  sortRecentRecordsDesc,
+} from '../utils/campusBinding';
 
 interface SmartCommandBarProps {
   onNavigate?: (tab: string) => void;
@@ -51,9 +48,8 @@ export const SmartCommandBar: React.FC<SmartCommandBarProps> = ({
     campuses,
     currentCampusId,
     setCurrentCampusId,
-    accountHeads,
-    pettyCashTransactions,
     currentUser,
+    isSuperAdmin,
   } = useAccounting();
 
   const [query, setQuery] = useState('');
@@ -64,12 +60,68 @@ export const SmartCommandBar: React.FC<SmartCommandBarProps> = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Load IndexedDB recent searches
+  const campusScope = useMemo(
+    () =>
+      resolveEffectiveCampusScope({
+        campuses,
+        currentUser,
+        isSuperAdmin,
+        currentCampusId,
+      }),
+    [campuses, currentUser, isSuperAdmin, currentCampusId]
+  );
+
+  const scopedCampuses = campusScope.authorizedCampuses;
+
+  const scopedTransactions = useMemo(() => {
+    const filtered = filterRecordsByCampusScope(
+      transactions || [],
+      campusScope,
+      currentUser
+    );
+    return sortRecentRecordsDesc(filtered);
+  }, [transactions, campusScope, currentUser]);
+
+  const activeScopeKey = campusScope.isBranchLocked
+    ? campusScope.lockedCampusId
+    : campusScope.activeCampusId;
+
+  const activeScopeLabel = useMemo(() => {
+    if (campusScope.isBranchLocked) {
+      const c =
+        scopedCampuses.find((x) => x.id === campusScope.lockedCampusId) ||
+        campuses.find((x) => x.id === campusScope.lockedCampusId);
+      return c ? `${c.name}` : 'Assigned Campus';
+    }
+    if (campusScope.activeCampusId !== 'all') {
+      const c = scopedCampuses.find((x) => x.id === campusScope.activeCampusId);
+      return c ? `${c.name}` : 'Selected Campus';
+    }
+    return campusScope.isSuperAdmin
+      ? 'All Campuses'
+      : `Own Campuses (${scopedCampuses.length})`;
+  }, [campusScope, scopedCampuses, campuses]);
+
+  // Load IndexedDB recent searches scoped to active campus/org
   useEffect(() => {
     getRecentVoucherSearches().then((list) => {
-      setRecentSearches(list);
+      const filtered = list.filter((rec) => {
+        if (!rec.campusId) return !campusScope.isBranchLocked;
+        if (campusScope.isBranchLocked) {
+          return rec.campusId === campusScope.lockedCampusId;
+        }
+        if (campusScope.activeCampusId !== 'all') {
+          return rec.campusId === campusScope.activeCampusId;
+        }
+        return (
+          rec.campusId === 'all' ||
+          campusScope.isSuperAdmin ||
+          campusScope.allowedCampusIds.has(rec.campusId)
+        );
+      });
+      setRecentSearches(filtered);
     });
-  }, [isOpen]);
+  }, [isOpen, campusScope]);
 
   // Persist search query to IndexedDB on debounce
   useEffect(() => {
@@ -77,13 +129,27 @@ export const SmartCommandBar: React.FC<SmartCommandBarProps> = ({
     const timer = setTimeout(() => {
       saveRecentVoucherSearch({
         query: query.trim(),
-        campusId: currentCampusId,
+        campusId: activeScopeKey || 'all',
       }).then((updated) => {
-        setRecentSearches(updated);
+        const filtered = updated.filter((rec) => {
+          if (campusScope.isBranchLocked) {
+            return rec.campusId === campusScope.lockedCampusId;
+          }
+          if (campusScope.activeCampusId !== 'all') {
+            return rec.campusId === campusScope.activeCampusId;
+          }
+          return (
+            !rec.campusId ||
+            rec.campusId === 'all' ||
+            campusScope.isSuperAdmin ||
+            campusScope.allowedCampusIds.has(rec.campusId)
+          );
+        });
+        setRecentSearches(filtered);
       });
     }, 700);
     return () => clearTimeout(timer);
-  }, [query, currentCampusId]);
+  }, [query, activeScopeKey, campusScope]);
 
   // Global keyboard shortcut: Ctrl+K or Cmd+K to focus command bar, or custom event
   useEffect(() => {
@@ -122,47 +188,50 @@ export const SmartCommandBar: React.FC<SmartCommandBarProps> = ({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // Parse natural language query
+  // Parse natural language query strictly over scopedTransactions & scopedCampuses
   const parsedResults = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) {
       return {
-        vouchers: (transactions || []).slice(0, 4),
+        vouchers: scopedTransactions.slice(0, 5),
         campuses: [],
         dateFilters: [],
         actions: [
           {
             id: 'act-express-voucher',
             type: 'action',
-            title: '⚡ Create Express Voucher (Overlay)',
-            description: 'Fast double-entry data entry with prefilled campus defaults',
+            title: 'Create Express Voucher',
+            description: 'Fast double-entry entry modal for your assigned campus',
             action: () => onOpenExpressVoucher?.(),
           },
           {
             id: 'act-petty-cash',
             type: 'action',
-            title: '💵 Record Petty Cash Expense',
-            description: 'Instant imprest disbursement without reloading page',
+            title: 'Record or Refill Petty Cash',
+            description: 'Instant imprest expense or float refill entry',
             action: () => onOpenExpressPettyCash?.(),
           },
           {
             id: 'act-all-vouchers',
             type: 'action',
-            title: '📋 Open Voucher Audit & Ledger Table',
-            description: 'View and filter all historical vouchers across campuses',
+            title: 'Open Voucher Audit & Ledger',
+            description: 'View and filter vouchers within your active scope',
             action: () => onNavigate?.('alltransactions'),
           },
         ],
       };
     }
 
-    // 1. Matched Campuses
-    const matchedCampuses = campuses.filter(
-      (c) =>
-        c.name.toLowerCase().includes(q) ||
-        c.code.toLowerCase().includes(q) ||
-        (c.city && c.city.toLowerCase().includes(q))
-    );
+    // 1. Matched Campuses (ONLY when user can switch campuses & strictly from authorizedCampuses)
+    const matchedCampuses =
+      campusScope.canSwitchCampuses && scopedCampuses.length > 1
+        ? scopedCampuses.filter(
+            (c) =>
+              c.name.toLowerCase().includes(q) ||
+              c.code.toLowerCase().includes(q) ||
+              (c.city && c.city.toLowerCase().includes(q))
+          )
+        : [];
 
     // 2. Date expression detection
     const dateFilters: { label: string; dateQuery: string; description: string }[] = [];
@@ -174,26 +243,26 @@ export const SmartCommandBar: React.FC<SmartCommandBarProps> = ({
       dateFilters.push({
         label: `Filter by Date: Today (${todayStr})`,
         dateQuery: todayStr,
-        description: `Show all vouchers posted on ${todayStr}`,
+        description: `Show vouchers posted on ${todayStr}`,
       });
     }
     if (q.includes('yesterday')) {
       dateFilters.push({
         label: `Filter by Date: Yesterday (${yesterday})`,
         dateQuery: yesterday,
-        description: `Show all vouchers posted on ${yesterday}`,
+        description: `Show vouchers posted on ${yesterday}`,
       });
     }
     if (q.includes('month') || q.includes('this month')) {
       dateFilters.push({
         label: `Filter by Date: Current Month (${currentMonthPrefix})`,
         dateQuery: currentMonthPrefix,
-        description: `Show all transactions in ${new Date().toLocaleString('default', { month: 'long', year: 'numeric' })}`,
+        description: `Show transactions in ${new Date().toLocaleString('default', { month: 'long', year: 'numeric' })}`,
       });
     }
 
-    // 3. Matched Vouchers (ID, voucher number, narration, chequeNo, type, amounts)
-    const matchedVouchers = (transactions || []).filter((tx) => {
+    // 3. Matched Vouchers (strictly within scopedTransactions)
+    const matchedVouchers = scopedTransactions.filter((tx) => {
       const vNo = (tx.voucherNo || '').toLowerCase();
       const vType = (tx.voucherType || '').toLowerCase();
       const narration = (tx.narration || '').toLowerCase();
@@ -216,17 +285,17 @@ export const SmartCommandBar: React.FC<SmartCommandBarProps> = ({
       actions.push({
         id: 'act-express-voucher',
         type: 'action',
-        title: '⚡ Open Express Voucher Overlay',
-        description: 'Rapid data entry modal with prefilled defaults',
+        title: 'Open Express Voucher Entry',
+        description: 'Rapid data entry modal for your active campus',
         action: () => onOpenExpressVoucher?.(),
       });
     }
-    if (q.includes('petty') || q.includes('cash') || q.includes('float')) {
+    if (q.includes('petty') || q.includes('cash') || q.includes('float') || q.includes('refill')) {
       actions.push({
         id: 'act-petty-cash',
         type: 'action',
-        title: '💵 Record Petty Cash Expense',
-        description: 'Instant imprest disbursement without reloading page',
+        title: 'Record or Refill Petty Cash',
+        description: 'Instant imprest entry or float refill without page reload',
         action: () => onOpenExpressPettyCash?.(),
       });
     }
@@ -234,8 +303,8 @@ export const SmartCommandBar: React.FC<SmartCommandBarProps> = ({
       actions.push({
         id: 'act-reports',
         type: 'action',
-        title: '📊 Open Multi-Format Financial Reports Suite',
-        description: '8-Column Trial Balance, General Ledgers & Financial Position',
+        title: 'Open Financial Reports Suite',
+        description: 'Trial Balance, General Ledgers & Financial Position',
         action: () => onNavigate?.('reports'),
       });
     }
@@ -246,7 +315,15 @@ export const SmartCommandBar: React.FC<SmartCommandBarProps> = ({
       dateFilters,
       actions,
     };
-  }, [query, transactions, campuses, onOpenExpressVoucher, onOpenExpressPettyCash, onNavigate]);
+  }, [
+    query,
+    scopedTransactions,
+    scopedCampuses,
+    campusScope.canSwitchCampuses,
+    onOpenExpressVoucher,
+    onOpenExpressPettyCash,
+    onNavigate,
+  ]);
 
   const flatList = useMemo(() => {
     const list: any[] = [];
@@ -264,7 +341,7 @@ export const SmartCommandBar: React.FC<SmartCommandBarProps> = ({
     if (entry.type === 'voucher') {
       onSelectVoucher?.(entry.item);
     } else if (entry.type === 'campus') {
-      if (setCurrentCampusId) {
+      if (campusScope.canSwitchCampuses && setCurrentCampusId) {
         setCurrentCampusId(entry.item.id);
       }
       onNavigate?.('alltransactions');
@@ -318,7 +395,7 @@ export const SmartCommandBar: React.FC<SmartCommandBarProps> = ({
             setSelectedIndex(0);
           }}
           onKeyDown={handleInputKeyDown}
-          placeholder='Smart Search: voucher # (CPV-001), campus name ("khiali"), date ("today")...'
+          placeholder={`Search ${activeScopeLabel} vouchers, ref #, or date...`}
           className="w-full bg-[#F8FAFC] hover:bg-white focus:bg-white text-slate-800 placeholder:text-slate-400 text-xs font-medium pl-9 pr-20 py-1.5 rounded-xl border border-[#E8ECF4] focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/15 focus:outline-hidden transition-all"
         />
 
@@ -347,10 +424,11 @@ export const SmartCommandBar: React.FC<SmartCommandBarProps> = ({
       {isOpen && (
         <div className="absolute left-0 right-0 top-full mt-1.5 bg-white border border-[#E8ECF4] rounded-2xl shadow-[0_20px_50px_-12px_rgba(15,23,42,0.16)] overflow-hidden z-50 text-xs max-h-96 flex flex-col animate-in fade-in duration-100">
           <div className="p-2 border-b border-[#E8ECF4] flex items-center justify-between text-[10px] text-slate-500 bg-[#F8FAFC] px-3 font-mono">
-            <span className="flex items-center gap-1 text-indigo-600 font-bold">
-              <Sparkles className="w-3 h-3" /> Smart Command Results
+            <span className="flex items-center gap-1.5 text-indigo-700 font-bold truncate">
+              <Sparkles className="w-3 h-3 shrink-0" />
+              <span className="truncate">Scope: {activeScopeLabel}</span>
             </span>
-            <span>Use ↑↓ to navigate · Enter to jump</span>
+            <span className="shrink-0">↑↓ navigate · Enter select</span>
           </div>
 
           {recentSearches.length > 0 && (
@@ -401,9 +479,9 @@ export const SmartCommandBar: React.FC<SmartCommandBarProps> = ({
           <div className="overflow-y-auto divide-y divide-[#F1F5F9] p-1.5">
             {flatList.length === 0 ? (
               <div className="p-4 text-center text-slate-500 text-xs space-y-1">
-                <p>No matching vouchers, campuses, or commands found for &ldquo;{query}&rdquo;.</p>
+                <p>No matching vouchers or commands found in {activeScopeLabel} for &ldquo;{query}&rdquo;.</p>
                 <p className="text-[11px] text-slate-400">
-                  Try searching by voucher number like &ldquo;CPV-001&rdquo;, or &ldquo;khiali&rdquo;, or &ldquo;today&rdquo;.
+                  Try searching by voucher number (e.g. &ldquo;CPV-001&rdquo;), narration, or &ldquo;today&rdquo;.
                 </p>
               </div>
             ) : (
@@ -424,7 +502,7 @@ export const SmartCommandBar: React.FC<SmartCommandBarProps> = ({
                     >
                       <div className="min-w-0 flex items-center gap-2.5">
                         <span
-                          className={`px-2 py-0.5 rounded font-mono font-bold text-[10px] ${
+                          className={`px-2 py-0.5 rounded font-mono font-bold text-[10px] shrink-0 ${
                             isSelected ? 'bg-white text-indigo-700' : 'bg-indigo-50 border border-indigo-200 text-indigo-700'
                           }`}
                         >
@@ -432,7 +510,7 @@ export const SmartCommandBar: React.FC<SmartCommandBarProps> = ({
                         </span>
                         <div className="truncate">
                           <div className="font-bold truncate text-xs">{tx.narration || `${tx.voucherType} Entry`}</div>
-                          <div className={`text-[10px] ${isSelected ? 'text-indigo-100' : 'text-slate-500'}`}>
+                          <div className={`text-[10px] tabular-nums ${isSelected ? 'text-indigo-100' : 'text-slate-500'}`}>
                             {tx.date} · {cObj?.name || tx.campusId} · {tx.voucherType}
                           </div>
                         </div>
@@ -440,10 +518,10 @@ export const SmartCommandBar: React.FC<SmartCommandBarProps> = ({
 
                       <div className="text-right shrink-0">
                         <span className="font-mono tabular-nums font-bold text-xs block">
-                          Rs. {Number(tx.totalDebit || 0).toLocaleString('en-PK')}
+                          PKR {Number(tx.totalDebit || 0).toLocaleString('en-PK')}
                         </span>
                         <span className={`text-[9px] font-semibold ${isSelected ? 'text-white' : 'text-indigo-600'}`}>
-                          Jump &rarr;
+                          Open &rarr;
                         </span>
                       </div>
                     </button>
@@ -466,9 +544,9 @@ export const SmartCommandBar: React.FC<SmartCommandBarProps> = ({
                           <Building2 className="w-3.5 h-3.5" />
                         </div>
                         <div>
-                          <div className="font-bold text-xs">Switch & Filter to {c.name} ({c.code})</div>
+                          <div className="font-bold text-xs">Switch to {c.name} ({c.code})</div>
                           <div className={`text-[10px] ${isSelected ? 'text-indigo-100' : 'text-slate-500'}`}>
-                            Subordinate campus branch · City: {c.city || 'Punjab'}
+                            Branch ledger · {c.city || 'Punjab'}
                           </div>
                         </div>
                       </div>
@@ -540,3 +618,4 @@ export const SmartCommandBar: React.FC<SmartCommandBarProps> = ({
     </div>
   );
 };
+

@@ -53,7 +53,9 @@ export const VoucherPettyCashImportExportModal: React.FC<
     transactions,
     pettyCashTransactions,
     addTransaction,
+    addTransactionsBatch,
     addPettyCashTransaction,
+    addPettyCashTransactionsBatch,
     logActivity,
   } = useAccounting();
 
@@ -354,7 +356,7 @@ export const VoucherPettyCashImportExportModal: React.FC<
     setIsImporting(true);
     try {
       if (previewResult.kind === 'vouchers') {
-        const { validItems, skippedCount, errors } = previewResult.data;
+        const { validItems, skippedCount: parseSkipped, errors } = previewResult.data;
         if (errors.length > 0) {
           setStatusBanner({ type: 'error', message: errors[0] });
           return;
@@ -366,20 +368,51 @@ export const VoucherPettyCashImportExportModal: React.FC<
           });
           return;
         }
-        validItems.forEach((item) => addTransaction(item));
+
+        let importedCount = 0;
+        let runtimeSkipped = 0;
+        const runtimeErrors: string[] = [];
+
+        if (typeof addTransactionsBatch === 'function') {
+          const batchRes = addTransactionsBatch(validItems, { duplicatePolicy });
+          importedCount = batchRes.importedCount;
+          runtimeSkipped = batchRes.skippedCount;
+        } else {
+          for (const item of validItems) {
+            try {
+              addTransaction(item);
+              importedCount++;
+            } catch (rowErr: any) {
+              runtimeSkipped++;
+              if (runtimeErrors.length < 3 && rowErr?.message) {
+                runtimeErrors.push(rowErr.message);
+              }
+            }
+          }
+        }
+
+        const totalSkipped = parseSkipped + runtimeSkipped;
+        if (importedCount === 0 && runtimeErrors.length > 0) {
+          setStatusBanner({
+            type: 'error',
+            message: `Import aborted: ${runtimeErrors[0]}`,
+          });
+          return;
+        }
+
         logActivity?.(
           'VOUCHERS_BULK_IMPORT',
           'Transaction',
           `voucher-imp-${Date.now()}`,
-          `Imported ${validItems.length} vouchers into ${scopeLabel}${skippedCount > 0 ? ` (${skippedCount} skipped)` : ''}.`
+          `Imported ${importedCount} vouchers into ${scopeLabel}${totalSkipped > 0 ? ` (${totalSkipped} skipped)` : ''}.`
         );
         setStatusBanner({
           type: 'success',
-          message: `Imported ${validItems.length} voucher(s) into the ledger and queued cloud sync!${skippedCount > 0 ? ` (${skippedCount} skipped)` : ''}`,
+          message: `Imported ${importedCount} voucher(s) into the ledger and queued cloud sync!${totalSkipped > 0 ? ` (${totalSkipped} skipped)` : ''}`,
         });
         setRawInput('');
       } else {
-        const { validItems, skippedCount, errors } = previewResult.data;
+        const { validItems, skippedCount: parseSkipped, errors } = previewResult.data;
         if (errors.length > 0) {
           setStatusBanner({ type: 'error', message: errors[0] });
           return;
@@ -391,19 +424,43 @@ export const VoucherPettyCashImportExportModal: React.FC<
           });
           return;
         }
-        validItems.forEach((item) => addPettyCashTransaction(item));
+
+        let importedCount = 0;
+        let runtimeSkipped = 0;
+
+        if (typeof addPettyCashTransactionsBatch === 'function') {
+          const batchRes = addPettyCashTransactionsBatch(validItems, { duplicatePolicy });
+          importedCount = batchRes.importedCount;
+          runtimeSkipped = batchRes.skippedCount;
+        } else {
+          for (const item of validItems) {
+            try {
+              addPettyCashTransaction(item);
+              importedCount++;
+            } catch {
+              runtimeSkipped++;
+            }
+          }
+        }
+
+        const totalSkipped = parseSkipped + runtimeSkipped;
         logActivity?.(
           'PETTY_CASH_BULK_IMPORT',
           'PettyCash',
           `petty-imp-${Date.now()}`,
-          `Imported ${validItems.length} petty cash entries into ${scopeLabel}${skippedCount > 0 ? ` (${skippedCount} skipped)` : ''}.`
+          `Imported ${importedCount} petty cash entries into ${scopeLabel}${totalSkipped > 0 ? ` (${totalSkipped} skipped)` : ''}.`
         );
         setStatusBanner({
           type: 'success',
-          message: `Imported ${validItems.length} petty cash slip(s) and queued cloud sync!${skippedCount > 0 ? ` (${skippedCount} skipped)` : ''}`,
+          message: `Imported ${importedCount} petty cash slip(s) and queued cloud sync!${totalSkipped > 0 ? ` (${totalSkipped} skipped)` : ''}`,
         });
         setRawInput('');
       }
+    } catch (err: any) {
+      setStatusBanner({
+        type: 'error',
+        message: err?.message || 'Unexpected error while importing records. Please check your file data.',
+      });
     } finally {
       setIsImporting(false);
     }

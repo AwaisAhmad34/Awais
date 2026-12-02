@@ -23,6 +23,7 @@ import {
   History,
   Trash2,
   FileSpreadsheet,
+  Pencil,
 } from 'lucide-react';
 import {
   useAccounting,
@@ -38,6 +39,7 @@ import {
   RecentVoucherSearch,
 } from '../services/recentSearchesIndexedDb';
 import { VoucherDetailModal } from './VoucherDetailModal';
+import { VoucherEditModal } from './VoucherEditModal';
 import { useTenantAuth } from '../context/TenantAuthContext';
 
 interface BulkVoucherApprovalHubProps {
@@ -154,8 +156,16 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
     text: string;
   } | null>(null);
 
-  // Detail Modal inspection
+  // Detail & Edit Modal inspection
   const [inspectVoucher, setInspectVoucher] = useState<Transaction | null>(null);
+  const [editingVoucher, setEditingVoucher] = useState<Transaction | null>(null);
+
+  const isReadOnlyUser = Boolean(
+    (currentUser as any)?.readOnly === true ||
+      ['auditor', 'viewer', 'viewer_auditor', 'read_only'].includes(
+        String(currentUser?.role || '').toLowerCase()
+      )
+  );
 
   // Normalize status
   const getNormalizedStatus = (status?: string): 'Pending' | 'Approved' | 'Rejected' => {
@@ -987,6 +997,19 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
                               </button>
                             )}
 
+                            {/* Edit voucher trigger */}
+                            {!isReadOnlyUser && (
+                              <button
+                                type="button"
+                                onClick={() => setEditingVoucher(tx)}
+                                className="p-1 rounded-lg text-slate-500 hover:text-violet-700 hover:bg-violet-50 cursor-pointer"
+                                title="Edit Voucher"
+                                aria-label="Edit Voucher"
+                              >
+                                <Pencil className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+
                             {/* View / Print modal trigger */}
                             <button
                               type="button"
@@ -1062,9 +1085,24 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
         campuses={campuses}
         isOpen={Boolean(inspectVoucher)}
         onClose={() => setInspectVoucher(null)}
+        onEdit={!isReadOnlyUser ? (v) => setEditingVoucher(v) : undefined}
         onNavigateToLedger={() => {
           setInspectVoucher(null);
           onNavigate?.('alltransactions');
+        }}
+      />
+
+      {/* Voucher Edit Modal */}
+      <VoucherEditModal
+        voucher={editingVoucher}
+        isOpen={Boolean(editingVoucher)}
+        onClose={() => setEditingVoucher(null)}
+        onSaved={(vNo) => {
+          setToastMessage({
+            type: 'success',
+            text: `Voucher #${vNo} updated successfully.`,
+          });
+          setTimeout(() => setToastMessage(null), 4000);
         }}
       />
     </div>

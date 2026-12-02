@@ -1,25 +1,22 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   Search,
-  Filter,
   FileText,
   Building2,
   Users,
   Layers,
-  Activity,
   RotateCcw,
   Eye,
-  Download,
-  Calendar,
   X,
-  Sparkles,
-  ArrowRight,
-  ShieldCheck,
-  Tag,
   CreditCard,
+  Lock,
 } from 'lucide-react';
 import { useAccounting } from '../core/aplusEngine';
 import { getStoredRecycleBinRecords } from '../services/globalRecoveryService';
+import {
+  resolveEffectiveCampusScope,
+  sortRecentRecordsDesc,
+} from '../utils/campusBinding';
 
 export const GlobalRecordSearchModule: React.FC = () => {
   const {
@@ -28,21 +25,63 @@ export const GlobalRecordSearchModule: React.FC = () => {
     accountHeads,
     campuses,
     users,
-    activityLogs,
+    currentUser,
+    isSuperAdmin,
+    currentCampusId,
   } = useAccounting();
+
+  const campusScope = useMemo(
+    () =>
+      resolveEffectiveCampusScope({
+        campuses,
+        currentUser,
+        isSuperAdmin,
+        currentCampusId,
+      }),
+    [campuses, currentUser, isSuperAdmin, currentCampusId]
+  );
+
+  const authorizedCampuses = campusScope.authorizedCampuses;
+  const canSwitchCampuses = campusScope.canSwitchCampuses && authorizedCampuses.length > 1;
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedEntityCategory, setSelectedEntityCategory] = useState<string>('all');
-  const [selectedCampusId, setSelectedCampusId] = useState<string>('all');
+  const [selectedCampusId, setSelectedCampusId] = useState<string>(() =>
+    campusScope.isBranchLocked
+      ? campusScope.lockedCampusId || authorizedCampuses[0]?.id || ''
+      : campusScope.activeCampusId || 'all'
+  );
   const [inspectedItem, setInspectedItem] = useState<{ type: string; payload: any } | null>(null);
+
+  useEffect(() => {
+    if (campusScope.isBranchLocked) {
+      setSelectedCampusId(campusScope.lockedCampusId || authorizedCampuses[0]?.id || '');
+    }
+  }, [campusScope.isBranchLocked, campusScope.lockedCampusId, authorizedCampuses]);
+
+  const effectiveCampusFilter = campusScope.isBranchLocked
+    ? campusScope.lockedCampusId || authorizedCampuses[0]?.id || ''
+    : selectedCampusId;
 
   const recycleBinRecords = useMemo(() => getStoredRecycleBinRecords(), []);
 
-  // Aggregate multi-source index
+  const isCampusAllowed = (cid?: string, clientId?: string) => {
+    if (!campusScope.isSuperAdmin && currentUser?.clientId && clientId && clientId !== currentUser.clientId) {
+      return false;
+    }
+    if (campusScope.isBranchLocked) {
+      return Boolean(cid) && (campusScope.allowedCampusIds.has(String(cid)) || cid === effectiveCampusFilter);
+    }
+    if (effectiveCampusFilter !== 'all') {
+      return cid === effectiveCampusFilter && (campusScope.isSuperAdmin || campusScope.allowedCampusIds.has(String(cid)));
+    }
+    return campusScope.isSuperAdmin || campusScope.allowedCampusIds.has(String(cid));
+  };
+
+  // Aggregate multi-source index strictly inside effective campus/org scope
   const searchResults = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
-    if (!q && selectedEntityCategory === 'all' && selectedCampusId === 'all') {
-      // return top 20 recent items
+    if (!q && selectedEntityCategory === 'all' && effectiveCampusFilter === 'all') {
       return [];
     }
 
@@ -61,8 +100,8 @@ export const GlobalRecordSearchModule: React.FC = () => {
 
     // 1. Transactions (GL Vouchers)
     if (selectedEntityCategory === 'all' || selectedEntityCategory === 'Voucher') {
-      transactions.forEach((tx) => {
-        if (selectedCampusId !== 'all' && tx.campusId !== selectedCampusId) return;
+      sortRecentRecordsDesc(transactions || []).forEach((tx) => {
+        if (!isCampusAllowed(tx.campusId, tx.clientId)) return;
         const c = campuses.find((cmp) => cmp.id === tx.campusId);
         const match =
           !q ||
@@ -82,7 +121,7 @@ export const GlobalRecordSearchModule: React.FC = () => {
             category: 'Voucher',
             identifier: tx.voucherNo,
             title: `${tx.voucherType} - ${tx.narration || 'Journal Voucher'}`,
-            subtitle: `${tx.entries?.length || 0} entry lines • Status: ${tx.status}`,
+            subtitle: `${tx.entries?.length || 0} entry lines · Status: ${tx.status}`,
             campusName: c?.name || tx.campusId,
             campusId: tx.campusId,
             dateOrTime: tx.date,
@@ -95,8 +134,8 @@ export const GlobalRecordSearchModule: React.FC = () => {
 
     // 2. Petty Cash
     if (selectedEntityCategory === 'all' || selectedEntityCategory === 'PettyCash') {
-      pettyCashTransactions.forEach((pc) => {
-        if (selectedCampusId !== 'all' && pc.campusId !== selectedCampusId) return;
+      sortRecentRecordsDesc(pettyCashTransactions || []).forEach((pc) => {
+        if (!isCampusAllowed(pc.campusId, pc.clientId)) return;
         const c = campuses.find((cmp) => cmp.id === pc.campusId);
         const match =
           !q ||
@@ -112,7 +151,7 @@ export const GlobalRecordSearchModule: React.FC = () => {
             category: 'PettyCash',
             identifier: pc.voucherNo,
             title: `${pc.type} to ${pc.payee || 'Payee'}`,
-            subtitle: `${pc.category || 'General'} • Receipt: ${pc.receiptNo || 'N/A'}`,
+            subtitle: `${pc.category || 'General'} · Receipt: ${pc.receiptNo || 'N/A'}`,
             campusName: c?.name || pc.campusId,
             campusId: pc.campusId,
             dateOrTime: pc.date,
@@ -139,8 +178,8 @@ export const GlobalRecordSearchModule: React.FC = () => {
             category: 'AccountHead',
             identifier: head.code,
             title: head.name,
-            subtitle: `${head.category} • Group: ${head.groupName} (${head.groupCode})`,
-            campusName: 'Global Chart of Accounts',
+            subtitle: `${head.category} · Group: ${head.groupName} (${head.groupCode})`,
+            campusName: 'Chart of Accounts',
             campusId: 'all',
             dateOrTime: 'Active Master',
             amount: head.balance,
@@ -150,9 +189,10 @@ export const GlobalRecordSearchModule: React.FC = () => {
       });
     }
 
-    // 4. Campuses
+    // 4. Campuses (strictly authorizedCampuses)
     if (selectedEntityCategory === 'all' || selectedEntityCategory === 'Campus') {
-      campuses.forEach((cmp) => {
+      authorizedCampuses.forEach((cmp) => {
+        if (effectiveCampusFilter !== 'all' && cmp.id !== effectiveCampusFilter) return;
         const match =
           !q ||
           cmp.name?.toLowerCase().includes(q) ||
@@ -166,7 +206,7 @@ export const GlobalRecordSearchModule: React.FC = () => {
             category: 'Campus',
             identifier: cmp.code,
             title: cmp.name,
-            subtitle: `${cmp.city || 'Punjab'} • Float: PKR ${(cmp.pettyCashFloat || 0).toLocaleString()}`,
+            subtitle: `${cmp.city || 'Punjab'} · Float: PKR ${(cmp.pettyCashFloat || 0).toLocaleString()}`,
             campusName: cmp.name,
             campusId: cmp.id,
             dateOrTime: cmp.status === 'active' ? 'Active' : 'Inactive',
@@ -176,9 +216,18 @@ export const GlobalRecordSearchModule: React.FC = () => {
       });
     }
 
-    // 5. Users
+    // 5. Users (strictly scoped to authorizedCampuses / client)
     if (selectedEntityCategory === 'all' || selectedEntityCategory === 'User') {
       users.forEach((u) => {
+        if (!campusScope.isSuperAdmin && currentUser?.clientId && u.clientId && u.clientId !== currentUser.clientId) {
+          return;
+        }
+        if (campusScope.isBranchLocked && u.campusId !== effectiveCampusFilter) return;
+        if (!campusScope.isSuperAdmin && u.campusId && u.campusId !== 'all' && !campusScope.allowedCampusIds.has(u.campusId)) {
+          return;
+        }
+        if (effectiveCampusFilter !== 'all' && u.campusId !== effectiveCampusFilter) return;
+
         const c = campuses.find((cmp) => cmp.id === u.campusId);
         const match =
           !q ||
@@ -193,7 +242,7 @@ export const GlobalRecordSearchModule: React.FC = () => {
             category: 'User',
             identifier: u.username || u.name,
             title: u.name || u.username,
-            subtitle: `Role: ${u.role} • Access: ${u.campusAccess || 'Campus'}`,
+            subtitle: `Role: ${u.role} · Access: ${u.campusAccess || 'Campus'}`,
             campusName: c?.name || 'All Campuses',
             campusId: u.campusId || 'all',
             dateOrTime: u.status || 'Active',
@@ -203,10 +252,10 @@ export const GlobalRecordSearchModule: React.FC = () => {
       });
     }
 
-    // 6. Recycle Bin Records
+    // 6. Recycle Bin Records (strictly scoped)
     if (selectedEntityCategory === 'all' || selectedEntityCategory === 'RecycleBin') {
       recycleBinRecords.forEach((rb) => {
-        if (selectedCampusId !== 'all' && rb.campusId !== selectedCampusId) return;
+        if (!isCampusAllowed(rb.campusId)) return;
         const match =
           !q ||
           rb.identifier?.toLowerCase().includes(q) ||
@@ -219,7 +268,7 @@ export const GlobalRecordSearchModule: React.FC = () => {
             category: 'RecycleBin',
             identifier: rb.identifier,
             title: `[In Recycle Bin] ${rb.title}`,
-            subtitle: `Reason: ${rb.deletionReason} • Status: ${rb.status}`,
+            subtitle: `Reason: ${rb.deletionReason} · Status: ${rb.status}`,
             campusName: rb.campusName,
             campusId: rb.campusId,
             dateOrTime: rb.deletedAt.slice(0, 10),
@@ -234,33 +283,44 @@ export const GlobalRecordSearchModule: React.FC = () => {
   }, [
     searchQuery,
     selectedEntityCategory,
-    selectedCampusId,
+    effectiveCampusFilter,
     transactions,
     pettyCashTransactions,
     accountHeads,
     campuses,
+    authorizedCampuses,
     users,
     recycleBinRecords,
+    campusScope,
+    currentUser,
   ]);
+
+  const lockedCampusObj =
+    authorizedCampuses.find((c) => c.id === effectiveCampusFilter) ||
+    campuses.find((c) => c.id === effectiveCampusFilter);
 
   return (
     <div className="space-y-6 animate-in fade-in duration-200">
       {/* Banner */}
-      <div className="aurora-card bg-gradient-to-r from-violet-50/75 via-white to-sky-50/75 border border-[#E8ECF4] rounded-3xl p-6 space-y-2">
-        <div className="flex items-center gap-2">
-          <span className="text-[10px] font-mono font-bold uppercase tracking-wider bg-indigo-50 text-indigo-700 border border-indigo-200 px-2 py-0.5 rounded-full">
-            Enterprise Index Engine
-          </span>
-          <span className="text-[10px] font-mono font-bold uppercase tracking-wider bg-emerald-50 text-emerald-600 border border-emerald-200 px-2 py-0.5 rounded-full">
-            Real-Time Cross-Campus Query
-          </span>
+      <div className="aurora-card bg-white border border-[#E8ECF4] rounded-3xl p-6 space-y-1.5">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <h3 className="text-xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2.5">
+            <Search className="w-5 h-5 text-indigo-600" />
+            <span>
+              {campusScope.isBranchLocked
+                ? `${lockedCampusObj?.name || 'Campus'} Record Search & Explorer`
+                : 'Record Search & Explorer'}
+            </span>
+          </h3>
+          {campusScope.isBranchLocked && (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-900">
+              <Lock className="w-3.5 h-3.5 text-emerald-700" />
+              <span>{lockedCampusObj?.name || 'Assigned Campus'}</span>
+            </span>
+          )}
         </div>
-        <h3 className="text-xl font-black text-slate-900 tracking-tight flex items-center gap-2">
-          <Search className="w-5 h-5 text-indigo-600" />
-          <span>Global Multi-Campus Record Search & Explorer</span>
-        </h3>
-        <p className="text-xs text-slate-600 max-w-2xl">
-          Search across the entire multi-tenant platform in real time. Query vouchers, petty cash transactions, chart of accounts codes, campus configurations, user accounts, and deleted trash records from a single central terminal.
+        <p className="text-xs text-slate-500 max-w-2xl">
+          Query vouchers, petty cash entries, chart of accounts heads, and audit records strictly within your authorized branch scope.
         </p>
       </div>
 
@@ -278,8 +338,8 @@ export const GlobalRecordSearchModule: React.FC = () => {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Voucher #, code, payee, narration, user..."
-                className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl pl-9 pr-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-indigo-500"
+                placeholder="Voucher #, code, payee, narration..."
+                className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl pl-9 pr-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-indigo-500 focus:bg-white"
               />
             </div>
           </div>
@@ -292,43 +352,56 @@ export const GlobalRecordSearchModule: React.FC = () => {
             <select
               value={selectedEntityCategory}
               onChange={(e) => setSelectedEntityCategory(e.target.value)}
-              className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-indigo-500"
+              className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-indigo-500 cursor-pointer"
             >
               <option value="all">All Entity Categories</option>
               <option value="Voucher">General Ledger Vouchers (BPV, BRV, CPV, CRV, JV)</option>
               <option value="PettyCash">Petty Cash Vouchers & Disbursements</option>
               <option value="AccountHead">Chart of Accounts Heads & Codes</option>
-              <option value="Campus">Campuses & Regional Branches</option>
+              <option value="Campus">Authorized Campuses</option>
               <option value="User">User Accounts & Credentials</option>
               <option value="RecycleBin">Recycle Bin Soft-Deleted Items</option>
             </select>
           </div>
 
-          {/* Campus Scope Filter */}
+          {/* Campus Scope Filter (Locked for Campus Accounts) */}
           <div>
             <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">
               Campus Scope
             </label>
-            <select
-              value={selectedCampusId}
-              onChange={(e) => setSelectedCampusId(e.target.value)}
-              className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-indigo-500"
-            >
-              <option value="all">All Campuses (Consolidated)</option>
-              {campuses.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name} ({c.code})
+            {canSwitchCampuses ? (
+              <select
+                value={selectedCampusId}
+                onChange={(e) => setSelectedCampusId(e.target.value)}
+                className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-indigo-500 cursor-pointer"
+              >
+                <option value="all">
+                  {campusScope.isSuperAdmin
+                    ? 'All Campuses (Consolidated)'
+                    : `Own Organization (${authorizedCampuses.length} Campuses)`}
                 </option>
-              ))}
-            </select>
+                {authorizedCampuses.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name} ({c.code})
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <div className="w-full bg-emerald-50/70 border border-emerald-200 rounded-xl px-3 py-2 text-xs font-bold text-emerald-950 flex items-center gap-2">
+                <Lock className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                <span className="truncate">
+                  {lockedCampusObj?.name || effectiveCampusFilter || 'Assigned Campus'}
+                </span>
+              </div>
+            )}
           </div>
         </div>
       </div>
 
       {/* Results Feed */}
-      <div className="bg-white border border-[#E8ECF4] rounded-2xl overflow-hidden shadow-lg">
+      <div className="bg-white border border-[#E8ECF4] rounded-2xl overflow-hidden shadow-sm">
         <div className="p-4 border-b border-[#E8ECF4] flex items-center justify-between">
-          <span className="text-xs font-bold text-slate-900 uppercase tracking-wider">
+          <span className="text-xs font-bold text-slate-900 uppercase tracking-wider tabular-nums">
             Search Results ({searchResults.length})
           </span>
           <span className="text-[11px] text-slate-500">
@@ -340,11 +413,11 @@ export const GlobalRecordSearchModule: React.FC = () => {
 
         {searchResults.length === 0 ? (
           <div className="py-14 text-center space-y-2">
-            <Search className="w-8 h-8 text-slate-600 mx-auto" />
+            <Search className="w-8 h-8 text-slate-400 mx-auto" />
             <p className="text-xs text-slate-500">
               {searchQuery
-                ? 'No records found matching your search criteria.'
-                : 'Type any voucher number, account head, payee or keyword above to query all records.'}
+                ? 'No records found matching your search criteria in this campus scope.'
+                : 'Type any voucher number, account head, payee or keyword above to search.'}
             </p>
           </div>
         ) : (
@@ -352,7 +425,7 @@ export const GlobalRecordSearchModule: React.FC = () => {
             {searchResults.map((item) => (
               <div
                 key={item.id}
-                className="p-4 hover:bg-slate-100 transition-colors flex items-center justify-between gap-4"
+                className="p-4 hover:bg-slate-50 transition-colors flex items-center justify-between gap-4"
               >
                 <div className="flex items-start gap-3 min-w-0">
                   <div
@@ -364,10 +437,10 @@ export const GlobalRecordSearchModule: React.FC = () => {
                         : item.category === 'AccountHead'
                         ? 'bg-emerald-50 text-emerald-600 border border-emerald-200'
                         : item.category === 'Campus'
-                        ? 'bg-sky-500/20 text-sky-600 border border-sky-500/30'
+                        ? 'bg-sky-50 text-sky-600 border border-sky-200'
                         : item.category === 'RecycleBin'
                         ? 'bg-rose-50 text-rose-600 border border-rose-200'
-                        : 'bg-purple-50 text-purple-600 border border-purple-500/30'
+                        : 'bg-purple-50 text-purple-600 border border-purple-200'
                     }`}
                   >
                     {item.category === 'Voucher' && <FileText className="w-4 h-4" />}
@@ -383,10 +456,10 @@ export const GlobalRecordSearchModule: React.FC = () => {
                       <span className="font-mono font-bold text-xs text-slate-900">
                         {item.identifier}
                       </span>
-                      <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-slate-100 text-slate-600">
+                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">
                         {item.category}
                       </span>
-                      <span className="text-[10px] text-slate-500 font-mono">
+                      <span className="text-[10px] text-slate-500 font-mono tabular-nums">
                         {item.dateOrTime}
                       </span>
                     </div>
@@ -395,14 +468,14 @@ export const GlobalRecordSearchModule: React.FC = () => {
                       {item.title}
                     </h4>
                     <p className="text-[11px] text-slate-500 truncate">
-                      {item.subtitle} • <span className="text-indigo-700">{item.campusName}</span>
+                      {item.subtitle} · <span className="text-indigo-700">{item.campusName}</span>
                     </p>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-4 shrink-0">
                   {item.amount !== undefined && (
-                    <span className="font-mono font-bold text-xs text-emerald-600">
+                    <span className="font-mono tabular-nums font-bold text-xs text-emerald-700">
                       PKR {item.amount.toLocaleString()}
                     </span>
                   )}

@@ -9,6 +9,7 @@ import {
   CreditCard,
   ExternalLink,
   FileText,
+  Pencil,
 } from 'lucide-react';
 import {
   Transaction,
@@ -28,6 +29,7 @@ interface VoucherDetailModalProps {
   isOpen: boolean;
   onClose: () => void;
   onNavigateToLedger?: (voucherNo: string) => void;
+  onEdit?: (voucher: Transaction) => void;
 }
 
 export const VoucherDetailModal: React.FC<VoucherDetailModalProps> = ({
@@ -36,6 +38,7 @@ export const VoucherDetailModal: React.FC<VoucherDetailModalProps> = ({
   isOpen,
   onClose,
   onNavigateToLedger,
+  onEdit,
 }) => {
   const { orgSettings, currentCampusId } = useAccounting();
   const [viewMode, setViewMode] = useState<'detail' | 'a4'>('detail');
@@ -344,6 +347,20 @@ export const VoucherDetailModal: React.FC<VoucherDetailModalProps> = ({
               >
                 <ExternalLink className="w-3.5 h-3.5 text-slate-600" />
                 <span>Open in Ledger</span>
+              </button>
+            )}
+
+            {onEdit && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onEdit(voucher);
+                }}
+                className="px-3 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-bold transition-colors cursor-pointer flex items-center gap-1.5 shadow-xs"
+              >
+                <Pencil className="w-3.5 h-3.5" />
+                <span>Edit Voucher</span>
               </button>
             )}
 

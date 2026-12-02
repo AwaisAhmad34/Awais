@@ -8,11 +8,10 @@ import {
   AlertCircle,
   Plus,
   Coins,
-  ArrowDownRight,
-  ArrowUpRight,
-  Info,
+  Lock,
 } from 'lucide-react';
 import { useAccounting } from '../core/aplusEngine';
+import { resolveEffectiveCampusScope } from '../utils/campusBinding';
 
 interface ExpressPettyCashModalProps {
   isOpen: boolean;
@@ -29,26 +28,40 @@ export const ExpressPettyCashModal: React.FC<ExpressPettyCashModalProps> = ({
     campuses,
     currentCampusId,
     currentUser,
-    accountHeads,
+    isSuperAdmin,
     getNextPettyCashNumber,
     addPettyCashTransaction,
     logActivity,
   } = useAccounting();
 
+  const campusScope = useMemo(
+    () =>
+      resolveEffectiveCampusScope({
+        campuses,
+        currentUser,
+        isSuperAdmin,
+        currentCampusId,
+      }),
+    [campuses, currentUser, isSuperAdmin, currentCampusId]
+  );
+
+  const authorizedCampuses = campusScope.authorizedCampuses;
+  const canSelectCampus = campusScope.canSwitchCampuses && authorizedCampuses.length > 1;
+
   const initialCampusId = useMemo(() => {
-    if (currentUser?.campusId && currentUser.campusId !== 'all') {
-      return currentUser.campusId;
+    if (campusScope.isBranchLocked) {
+      return campusScope.lockedCampusId || authorizedCampuses[0]?.id || '';
     }
-    if (currentCampusId && currentCampusId !== 'all') {
-      return currentCampusId;
+    if (campusScope.activeCampusId && campusScope.activeCampusId !== 'all') {
+      return campusScope.activeCampusId;
     }
-    return campuses[0]?.id || 'campus-khiali';
-  }, [currentUser, currentCampusId, campuses]);
+    return authorizedCampuses[0]?.id || campuses[0]?.id || 'campus-khiali';
+  }, [campusScope, authorizedCampuses, campuses]);
 
   const [selectedCampusId, setSelectedCampusId] = useState<string>(initialCampusId);
   const [type, setType] = useState<'Disbursement' | 'Replenishment'>('Disbursement');
   const [date, setDate] = useState<string>(() => new Date().toISOString().slice(0, 10));
-  const [category, setCategory] = useState('Office Supplies');
+  const [category, setCategory] = useState('Office Supplies & Stationery');
   const [payee, setPayee] = useState('');
   const [amount, setAmount] = useState<string>('');
   const [narration, setNarration] = useState('');
@@ -61,6 +74,10 @@ export const ExpressPettyCashModal: React.FC<ExpressPettyCashModalProps> = ({
 
   const amountInputRef = useRef<HTMLInputElement>(null);
 
+  const effectiveCampusId = campusScope.isBranchLocked
+    ? campusScope.lockedCampusId || initialCampusId
+    : selectedCampusId;
+
   useEffect(() => {
     if (isOpen) {
       setSelectedCampusId(initialCampusId);
@@ -72,20 +89,31 @@ export const ExpressPettyCashModal: React.FC<ExpressPettyCashModalProps> = ({
   }, [isOpen, initialCampusId]);
 
   useEffect(() => {
-    if (isOpen && getNextPettyCashNumber) {
+    if (!isOpen) return;
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isOpen, onClose]);
+
+  useEffect(() => {
+    if (isOpen && getNextPettyCashNumber && effectiveCampusId) {
       try {
-        const nextNo = getNextPettyCashNumber(selectedCampusId);
+        const nextNo = getNextPettyCashNumber(effectiveCampusId);
         setVoucherNo(nextNo);
       } catch {
-        const c = campuses.find((x) => x.id === selectedCampusId);
+        const c = campuses.find((x) => x.id === effectiveCampusId);
         setVoucherNo(`${c?.code || 'HQ'}-PC-${Date.now().toString().slice(-4)}`);
       }
     }
-  }, [isOpen, selectedCampusId, getNextPettyCashNumber, campuses]);
+  }, [isOpen, effectiveCampusId, getNextPettyCashNumber, campuses]);
 
-  const campus = campuses.find((c) => c.id === selectedCampusId);
-  const currentFloat = Number(campus?.pettyCashFloat || 25000);
-  const currentBalance = Number(campus?.currentPettyCash || currentFloat);
+  const campus =
+    authorizedCampuses.find((c) => c.id === effectiveCampusId) ||
+    campuses.find((c) => c.id === effectiveCampusId);
+  const currentFloat = Number(campus?.pettyCashFloat ?? 25000);
+  const currentBalance = Number(campus?.currentPettyCash ?? currentFloat);
 
   const numAmount = parseFloat(amount) || 0;
   const projectedBalance =
@@ -101,18 +129,31 @@ export const ExpressPettyCashModal: React.FC<ExpressPettyCashModalProps> = ({
     'Sanitation & Cleaning Items',
     'Minor Emergency Utilities',
     'Science Lab Consumables',
+    'Float Replenishment',
   ];
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setErrorNotice(null);
 
+    if (!effectiveCampusId) {
+      setErrorNotice('Assigned campus branch could not be resolved for this user.');
+      return;
+    }
+    if (
+      !campusScope.isSuperAdmin &&
+      campusScope.allowedCampusIds.size > 0 &&
+      !campusScope.allowedCampusIds.has(effectiveCampusId)
+    ) {
+      setErrorNotice('Access denied: You can only record or refill petty cash for your assigned campus.');
+      return;
+    }
     if (numAmount <= 0) {
       setErrorNotice('Please enter a valid amount greater than zero.');
       return;
     }
     if (!payee.trim()) {
-      setErrorNotice('Please enter payee name or person receiving payment.');
+      setErrorNotice('Please enter payee name or custodian receiving payment.');
       return;
     }
     if (type === 'Disbursement' && projectedBalance < 0) {
@@ -125,16 +166,19 @@ export const ExpressPettyCashModal: React.FC<ExpressPettyCashModalProps> = ({
     setIsSubmitting(true);
 
     try {
+      const targetCampusId = effectiveCampusId;
       const payload: any = {
         voucherNo: voucherNo || `PC-${Date.now().toString().slice(-4)}`,
-        campusId: selectedCampusId,
-        clientId: currentUser?.clientId || undefined,
+        campusId: targetCampusId,
+        clientId: campus?.clientId || currentUser?.clientId || undefined,
         date,
         type,
         payee: payee.trim(),
-        category,
+        category: type === 'Replenishment' ? 'Float Replenishment' : category,
         amount: numAmount,
-        narration: narration.trim() || `${category} - ${payee.trim()}`,
+        narration:
+          narration.trim() ||
+          `${type === 'Replenishment' ? 'Float Refill' : category} - ${payee.trim()}`,
         receiptNo: receiptNo.trim() || undefined,
         approvedBy: currentUser?.name || 'Campus Accountant',
       };
@@ -147,9 +191,9 @@ export const ExpressPettyCashModal: React.FC<ExpressPettyCashModalProps> = ({
           'PettyCash',
           payload.voucherNo,
           `Recorded Petty Cash ${type} #${payload.voucherNo} for Rs. ${numAmount.toLocaleString('en-PK')} (${payee})`,
-          selectedCampusId,
+          targetCampusId,
           numAmount,
-          { category, payee }
+          { category: payload.category, payee }
         );
       }
 
@@ -169,8 +213,8 @@ export const ExpressPettyCashModal: React.FC<ExpressPettyCashModalProps> = ({
     setNarration('');
     setReceiptNo('');
     setErrorNotice(null);
-    if (getNextPettyCashNumber) {
-      setVoucherNo(getNextPettyCashNumber(selectedCampusId));
+    if (getNextPettyCashNumber && effectiveCampusId) {
+      setVoucherNo(getNextPettyCashNumber(effectiveCampusId));
     }
   };
 
@@ -181,24 +225,24 @@ export const ExpressPettyCashModal: React.FC<ExpressPettyCashModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="express-petty-cash-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-900/35 backdrop-blur-xs animate-in fade-in duration-150"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-900/40 backdrop-blur-xs animate-in fade-in duration-150"
     >
-      <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg max-h-[92vh] flex flex-col overflow-hidden text-slate-800">
+      <div className="bg-white rounded-2xl shadow-2xl border border-[#E8ECF4] w-full max-w-lg max-h-[92vh] flex flex-col overflow-hidden text-slate-800">
         {/* Header */}
-        <div className="px-5 py-3.5 bg-gradient-to-r from-emerald-50/90 via-white to-sky-50/80 text-slate-900 flex items-center justify-between border-b border-emerald-900">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-emerald-500 text-white flex items-center justify-center font-black shadow-xs">
+        <div className="px-6 py-4 bg-white text-slate-900 flex items-center justify-between border-b border-[#E8ECF4]">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center shrink-0">
               <Wallet className="w-4 h-4" />
             </div>
             <div>
-              <h2 id="express-petty-cash-title" className="text-sm sm:text-base font-black flex items-center gap-2">
-                <span>Record Petty Cash</span>
-                <span className="text-[10px] bg-emerald-100 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full font-mono font-bold">
-                  Imprest Float
-                </span>
+              <h2 id="express-petty-cash-title" className="text-base font-extrabold text-slate-900 tracking-tight">
+                {type === 'Replenishment' ? 'Refill Petty Cash Float' : 'Record Petty Cash'}
               </h2>
-              <p className="text-[11px] text-slate-600">
-                Instant cash voucher recording • Updates available float in real-time
+              <p className="text-xs text-slate-500">
+                {campus?.name || 'Assigned Campus'} · Real-time imprest balance
               </p>
             </div>
           </div>
@@ -206,7 +250,7 @@ export const ExpressPettyCashModal: React.FC<ExpressPettyCashModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-slate-900 transition-colors cursor-pointer"
+            className="p-2 rounded-xl bg-[#F8FAFC] hover:bg-slate-100 border border-[#E8ECF4] text-slate-500 hover:text-slate-900 transition-colors cursor-pointer"
             aria-label="Close"
           >
             <X className="w-4 h-4" />
@@ -216,13 +260,13 @@ export const ExpressPettyCashModal: React.FC<ExpressPettyCashModalProps> = ({
         {/* Success View */}
         {recordedItem ? (
           <div className="p-6 text-center space-y-4 my-auto overflow-y-auto">
-            <div className="w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto shadow-inner">
+            <div className="w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
               <CheckCircle2 className="w-7 h-7" />
             </div>
 
             <div>
-              <h3 className="text-base font-black text-slate-900">
-                Petty Cash Entry Successfully Saved!
+              <h3 className="text-base font-extrabold text-slate-900">
+                Petty Cash Entry Saved
               </h3>
               <p className="text-xs text-slate-600 mt-1 max-w-sm mx-auto">
                 Slip <strong className="font-mono text-emerald-700">#{recordedItem.voucherNo}</strong> recorded
@@ -230,24 +274,24 @@ export const ExpressPettyCashModal: React.FC<ExpressPettyCashModalProps> = ({
               </p>
             </div>
 
-            <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 max-w-sm mx-auto text-xs grid grid-cols-2 gap-2 text-left">
+            <div className="bg-[#F8FAFC] border border-[#E8ECF4] rounded-xl p-3.5 max-w-sm mx-auto text-xs grid grid-cols-2 gap-3 text-left">
               <div>
-                <span className="text-slate-500 text-[10px] uppercase font-bold">Amount</span>
-                <p className="font-mono font-bold text-emerald-700">
+                <span className="text-slate-500 text-[10px] uppercase font-bold tracking-wider">Amount</span>
+                <p className="font-mono tabular-nums font-bold text-emerald-700 mt-0.5">
                   Rs. {Number(recordedItem.amount).toLocaleString('en-PK')}
                 </p>
               </div>
               <div>
-                <span className="text-slate-500 text-[10px] uppercase font-bold">Category</span>
-                <p className="font-semibold text-slate-800 truncate">{recordedItem.category}</p>
+                <span className="text-slate-500 text-[10px] uppercase font-bold tracking-wider">Category</span>
+                <p className="font-semibold text-slate-800 truncate mt-0.5">{recordedItem.category}</p>
               </div>
               <div>
-                <span className="text-slate-500 text-[10px] uppercase font-bold">Campus</span>
-                <p className="font-semibold text-slate-800 truncate">{campus?.name || recordedItem.campusId}</p>
+                <span className="text-slate-500 text-[10px] uppercase font-bold tracking-wider">Campus</span>
+                <p className="font-semibold text-slate-800 truncate mt-0.5">{campus?.name || recordedItem.campusId}</p>
               </div>
               <div>
-                <span className="text-slate-500 text-[10px] uppercase font-bold">Date</span>
-                <p className="font-mono text-slate-800">{recordedItem.date}</p>
+                <span className="text-slate-500 text-[10px] uppercase font-bold tracking-wider">Date</span>
+                <p className="font-mono tabular-nums text-slate-800 mt-0.5">{recordedItem.date}</p>
               </div>
             </div>
 
@@ -255,7 +299,7 @@ export const ExpressPettyCashModal: React.FC<ExpressPettyCashModalProps> = ({
               <button
                 type="button"
                 onClick={handleResetAnother}
-                className="px-4 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-900 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-white hover:bg-slate-50 border border-[#E2E8F0] text-slate-900 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Record Another Slip</span>
@@ -272,7 +316,7 @@ export const ExpressPettyCashModal: React.FC<ExpressPettyCashModalProps> = ({
           </div>
         ) : (
           /* Input Form */
-          <form onSubmit={handleSubmit} className="p-5 overflow-y-auto space-y-3.5">
+          <form onSubmit={handleSubmit} className="p-5 sm:p-6 overflow-y-auto space-y-4">
             {errorNotice && (
               <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
@@ -281,19 +325,19 @@ export const ExpressPettyCashModal: React.FC<ExpressPettyCashModalProps> = ({
             )}
 
             {/* Type & Campus */}
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
-                  Transaction Type:
+                <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                  Transaction Type
                 </label>
-                <div className="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-xl">
+                <div className="grid grid-cols-2 gap-1 bg-[#F8FAFC] border border-[#E2E8F0] p-1 rounded-xl">
                   <button
                     type="button"
                     onClick={() => setType('Disbursement')}
-                    className={`py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    className={`py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                       type === 'Disbursement'
                         ? 'bg-rose-600 text-white shadow-xs'
-                        : 'text-slate-700 hover:bg-slate-200'
+                        : 'text-slate-700 hover:bg-slate-200/70'
                     }`}
                   >
                     Expense
@@ -301,10 +345,10 @@ export const ExpressPettyCashModal: React.FC<ExpressPettyCashModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setType('Replenishment')}
-                    className={`py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    className={`py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                       type === 'Replenishment'
                         ? 'bg-emerald-600 text-white shadow-xs'
-                        : 'text-slate-700 hover:bg-slate-200'
+                        : 'text-slate-700 hover:bg-slate-200/70'
                     }`}
                   >
                     Refill
@@ -313,47 +357,67 @@ export const ExpressPettyCashModal: React.FC<ExpressPettyCashModalProps> = ({
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
-                  Campus Branch:
+                <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                  Campus Branch {canSelectCampus ? '' : '(Assigned)'}
                 </label>
-                <div className="flex items-center gap-1.5 bg-slate-100 border border-slate-300 rounded-xl px-2.5 py-1.5">
-                  <Building2 className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-                  <select
-                    value={selectedCampusId}
-                    onChange={(e) => setSelectedCampusId(e.target.value)}
-                    className="bg-transparent text-xs font-bold text-slate-900 w-full focus:outline-hidden cursor-pointer"
+                {canSelectCampus ? (
+                  <div className="flex items-center gap-2 bg-[#F8FAFC] border border-[#CBD5E1] rounded-xl px-3 py-2 focus-within:border-emerald-500">
+                    <Building2 className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                    <select
+                      value={selectedCampusId}
+                      onChange={(e) => setSelectedCampusId(e.target.value)}
+                      className="bg-transparent text-xs font-bold text-slate-900 w-full focus:outline-hidden cursor-pointer"
+                    >
+                      {authorizedCampuses.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name} ({c.code})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                ) : (
+                  <div
+                    className="flex items-center justify-between gap-2 bg-emerald-50/70 border border-emerald-200 rounded-xl px-3 py-2"
+                    title="Campus is strictly bound to your signed-in branch account"
                   >
-                    {campuses.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name} ({c.code})
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <Lock className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                      <span className="text-xs font-bold text-emerald-950 truncate">
+                        {campus?.name || effectiveCampusId}
+                        {campus?.code ? ` (${campus.code})` : ''}
+                      </span>
+                    </div>
+                    <span className="text-[10px] font-semibold text-emerald-800 shrink-0">
+                      Locked
+                    </span>
+                  </div>
+                )}
               </div>
             </div>
 
             {/* Float Balance Indicator Strip */}
-            <div className="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3 text-xs flex items-center justify-between">
+            <div className="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3.5 text-xs flex items-center justify-between gap-3">
               <div>
-                <span className="text-[10px] text-emerald-800 font-bold uppercase block">
+                <span className="text-[10px] text-emerald-800 font-bold uppercase tracking-wider block">
                   Available Petty Cash Float
                 </span>
-                <span className="font-mono text-sm font-black text-emerald-950">
-                  Rs. {currentBalance.toLocaleString('en-PK')}
-                </span>
-                <span className="text-[10px] text-slate-500 ml-1.5">
-                  (Float: Rs. {currentFloat.toLocaleString('en-PK')})
-                </span>
+                <div className="flex items-baseline gap-2 mt-0.5">
+                  <span className="font-mono tabular-nums text-sm font-extrabold text-emerald-950">
+                    Rs. {currentBalance.toLocaleString('en-PK')}
+                  </span>
+                  <span className="text-[11px] font-mono tabular-nums text-slate-500">
+                    / Float Rs. {currentFloat.toLocaleString('en-PK')}
+                  </span>
+                </div>
               </div>
 
               {numAmount > 0 && (
                 <div className="text-right">
-                  <span className="text-[10px] text-slate-600 font-bold uppercase block">
-                    Balance After {type === 'Disbursement' ? 'Expense' : 'Refill'}
+                  <span className="text-[10px] text-slate-600 font-bold uppercase tracking-wider block">
+                    After {type === 'Disbursement' ? 'Expense' : 'Refill'}
                   </span>
                   <span
-                    className={`font-mono font-black text-sm ${
+                    className={`font-mono tabular-nums font-extrabold text-sm ${
                       projectedBalance < 0 ? 'text-rose-600' : 'text-slate-900'
                     }`}
                   >
@@ -364,13 +428,15 @@ export const ExpressPettyCashModal: React.FC<ExpressPettyCashModalProps> = ({
             </div>
 
             {/* Amount & Date */}
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
-                  Amount in PKR: <span className="text-rose-600">*</span>
+                <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                  Amount in PKR <span className="text-rose-600">*</span>
                 </label>
-                <div className="flex items-center gap-1.5 bg-slate-50 border-2 border-emerald-400 rounded-xl px-3 py-1.5 focus-within:ring-2 focus-within:ring-emerald-500">
-                  <span className="font-bold text-xs text-emerald-700">Rs.</span>
+                <div className="flex items-center gap-2 bg-white border border-emerald-500 rounded-xl px-3 py-2 focus-within:ring-2 focus-within:ring-emerald-500/20">
+                  <span className="font-semibold text-xs text-emerald-700 select-none shrink-0">
+                    Rs.
+                  </span>
                   <input
                     ref={amountInputRef}
                     type="number"
@@ -379,52 +445,58 @@ export const ExpressPettyCashModal: React.FC<ExpressPettyCashModalProps> = ({
                     required
                     value={amount}
                     onChange={(e) => setAmount(e.target.value)}
-                    placeholder="e.g. 1200"
-                    className="bg-transparent text-sm font-mono font-black text-slate-900 w-full focus:outline-hidden"
+                    placeholder="1200"
+                    className="bg-transparent text-sm font-mono tabular-nums font-extrabold text-slate-900 placeholder:font-normal placeholder:text-slate-400 w-full focus:outline-hidden"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
-                  Voucher Date:
+                <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                  Voucher Date
                 </label>
-                <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-1.5">
-                  <Calendar className="w-3.5 h-3.5 text-slate-500" />
+                <div className="flex items-center gap-2 bg-[#F8FAFC] border border-[#CBD5E1] rounded-xl px-3 py-2 focus-within:border-emerald-500 focus-within:bg-white">
+                  <Calendar className="w-3.5 h-3.5 text-slate-500 shrink-0" />
                   <input
                     type="date"
                     value={date}
                     onChange={(e) => setDate(e.target.value)}
-                    className="bg-transparent text-xs font-mono font-bold text-slate-900 w-full focus:outline-hidden"
+                    className="bg-transparent text-xs font-mono tabular-nums font-bold text-slate-900 w-full focus:outline-hidden"
                   />
                 </div>
               </div>
             </div>
 
             {/* Payee & Category */}
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
-                  Payee / Recipient: <span className="text-rose-600">*</span>
+                <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                  {type === 'Replenishment' ? 'Custodian / Bank Source' : 'Payee / Recipient'}{' '}
+                  <span className="text-rose-600">*</span>
                 </label>
                 <input
                   type="text"
                   required
                   value={payee}
                   onChange={(e) => setPayee(e.target.value)}
-                  placeholder="e.g. Aslam Khan / Gatekeeper"
-                  className="bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-xs text-slate-900 w-full focus:outline-hidden"
+                  placeholder={
+                    type === 'Replenishment'
+                      ? 'e.g. Campus Safe Replenishment'
+                      : 'e.g. Aslam Khan / Gatekeeper'
+                  }
+                  className="bg-[#F8FAFC] border border-[#CBD5E1] rounded-xl px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 w-full focus:bg-white focus:border-emerald-500 focus:outline-hidden"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
-                  Category:
+                <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                  Category
                 </label>
                 <select
-                  value={category}
+                  value={type === 'Replenishment' ? 'Float Replenishment' : category}
+                  disabled={type === 'Replenishment'}
                   onChange={(e) => setCategory(e.target.value)}
-                  className="bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-slate-900 w-full focus:outline-hidden cursor-pointer"
+                  className="bg-[#F8FAFC] border border-[#CBD5E1] rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 w-full focus:bg-white focus:border-emerald-500 focus:outline-hidden cursor-pointer disabled:opacity-75"
                 >
                   {CATEGORIES.map((cat) => (
                     <option key={cat} value={cat}>
@@ -436,45 +508,49 @@ export const ExpressPettyCashModal: React.FC<ExpressPettyCashModalProps> = ({
             </div>
 
             {/* Narration & Receipt # */}
-            <div className="grid grid-cols-3 gap-3">
-              <div className="col-span-2">
-                <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
-                  Expense Narration / Purpose:
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="sm:col-span-2">
+                <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                  {type === 'Replenishment' ? 'Refill Memo / Cheque Ref' : 'Expense Narration / Purpose'}
                 </label>
                 <input
                   type="text"
                   value={narration}
                   onChange={(e) => setNarration(e.target.value)}
-                  placeholder="Brief reason for expense..."
-                  className="bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-xs text-slate-900 w-full focus:outline-hidden"
+                  placeholder={
+                    type === 'Replenishment'
+                      ? 'e.g. Imprest top-up for campus expenses...'
+                      : 'Brief reason for expense...'
+                  }
+                  className="bg-[#F8FAFC] border border-[#CBD5E1] rounded-xl px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 w-full focus:bg-white focus:border-emerald-500 focus:outline-hidden"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
-                  Receipt / Bill #:
+                <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                  Receipt / Bill #
                 </label>
                 <input
                   type="text"
                   value={receiptNo}
                   onChange={(e) => setReceiptNo(e.target.value)}
                   placeholder="Slip #"
-                  className="bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-xs text-slate-900 w-full focus:outline-hidden"
+                  className="bg-[#F8FAFC] border border-[#CBD5E1] rounded-xl px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 w-full focus:bg-white focus:border-emerald-500 focus:outline-hidden font-mono"
                 />
               </div>
             </div>
 
             {/* Action Buttons */}
-            <div className="pt-2 flex items-center justify-between gap-2 border-t border-slate-200">
-              <div className="text-[10px] text-slate-500 font-mono">
-                Voucher #: <strong>{voucherNo}</strong>
+            <div className="pt-3 flex items-center justify-between gap-2 border-t border-[#E8ECF4]">
+              <div className="text-xs text-slate-500 font-mono tabular-nums">
+                Slip # <strong className="text-slate-800">{voucherNo}</strong>
               </div>
 
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+                  className="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -482,14 +558,20 @@ export const ExpressPettyCashModal: React.FC<ExpressPettyCashModalProps> = ({
                 <button
                   type="submit"
                   disabled={isSubmitting || numAmount <= 0 || !payee.trim()}
-                  className={`px-4 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer shadow-sm ${
+                  className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm ${
                     numAmount > 0 && payee.trim() && !isSubmitting
-                      ? 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-emerald-600/20'
+                      ? 'bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer shadow-emerald-600/20'
                       : 'bg-slate-200 text-slate-500 cursor-not-allowed'
                   }`}
                 >
                   <Coins className="w-3.5 h-3.5" />
-                  <span>{isSubmitting ? 'Saving...' : '⚡ Record & Save to Cloud'}</span>
+                  <span>
+                    {isSubmitting
+                      ? 'Saving...'
+                      : type === 'Replenishment'
+                      ? 'Save Refill to Cloud'
+                      : 'Record & Save to Cloud'}
+                  </span>
                 </button>
               </div>
             </div>
@@ -499,3 +581,4 @@ export const ExpressPettyCashModal: React.FC<ExpressPettyCashModalProps> = ({
     </div>
   );
 };
+

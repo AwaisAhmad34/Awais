@@ -488,6 +488,62 @@ export function initFirebaseCloudSync() {
       }
     },
 
+    async syncVouchersBatch(vouchers: any[]) {
+      const valid = (vouchers || []).filter((v) => v?.id);
+      if (valid.length === 0) return;
+      const isOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
+      const nowIso = new Date().toISOString();
+
+      if (!isOnline) {
+        for (const v of valid) {
+          const clientId = getEffectiveClientId(v);
+          const path = `organizations/${clientId}/vouchers/${String(v.id)}`;
+          await queueOfflineOperation({
+            action: 'saveVoucher',
+            clientId,
+            targetId: String(v.id),
+            path,
+            payload: { ...sanitizeForFirestore(v), clientId, revision: (Number(v.revision) || 0) + 1, updatedAt: nowIso },
+            expectedRevision: v.revision,
+          });
+        }
+        notify({
+          status: 'saved_locally_pending',
+          message: `Saved ${valid.length} imported vouchers locally—pending synchronization`,
+        });
+        return;
+      }
+
+      try {
+        notify({ status: 'synchronizing', message: `Batch syncing ${valid.length} imported vouchers to Cloud...` });
+        const ops = valid.map((v) => {
+          const clientId = getEffectiveClientId(v);
+          return {
+            ref: doc(db, `organizations/${clientId}/vouchers`, String(v.id)),
+            data: {
+              ...sanitizeForFirestore(v),
+              clientId,
+              revision: Number(v.revision) || 1,
+              updatedAt: v.updatedAt || nowIso,
+            },
+          };
+        });
+        await commitBatchedSetOps(ops);
+        lastOwnWriteStamp = Date.now();
+        notify({
+          status: 'saved_to_cloud',
+          lastSyncedAt: nowIso,
+          message: `Saved ${valid.length} vouchers to cloud`,
+        });
+      } catch (err: any) {
+        console.error('Batch voucher sync failure:', err);
+        notify({
+          status: 'sync_failed',
+          message: `Batch sync failed: ${err?.message || 'Cloud write rejected'}`,
+        });
+      }
+    },
+
     async deleteVoucher(voucherId: string) {
       if (!voucherId) return;
       const clientId = getEffectiveClientId();
@@ -551,6 +607,61 @@ export function initFirebaseCloudSync() {
         notify({
           status: 'sync_failed',
           message: `Synchronization failed: ${err.message || 'Write rejected'}`,
+        });
+      }
+    },
+
+    async syncPettyCashBatch(items: any[]) {
+      const valid = (items || []).filter((p) => p?.id);
+      if (valid.length === 0) return;
+      const isOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
+      const nowIso = new Date().toISOString();
+
+      if (!isOnline) {
+        for (const p of valid) {
+          const clientId = getEffectiveClientId(p);
+          const path = `organizations/${clientId}/petty_cash/${String(p.id)}`;
+          await queueOfflineOperation({
+            action: 'savePettyCash',
+            clientId,
+            targetId: String(p.id),
+            path,
+            payload: { ...sanitizeForFirestore(p), clientId, revision: (Number(p.revision) || 0) + 1, updatedAt: nowIso },
+          });
+        }
+        notify({
+          status: 'saved_locally_pending',
+          message: `Saved ${valid.length} petty cash entries locally—pending synchronization`,
+        });
+        return;
+      }
+
+      try {
+        notify({ status: 'synchronizing', message: `Batch syncing ${valid.length} petty cash entries to Cloud...` });
+        const ops = valid.map((p) => {
+          const clientId = getEffectiveClientId(p);
+          return {
+            ref: doc(db, `organizations/${clientId}/petty_cash`, String(p.id)),
+            data: {
+              ...sanitizeForFirestore(p),
+              clientId,
+              revision: Number(p.revision) || 1,
+              updatedAt: p.updatedAt || nowIso,
+            },
+          };
+        });
+        await commitBatchedSetOps(ops);
+        lastOwnWriteStamp = Date.now();
+        notify({
+          status: 'saved_to_cloud',
+          lastSyncedAt: nowIso,
+          message: `Saved ${valid.length} petty cash slips to cloud`,
+        });
+      } catch (err: any) {
+        console.error('Batch petty cash sync failure:', err);
+        notify({
+          status: 'sync_failed',
+          message: `Batch sync failed: ${err?.message || 'Write rejected'}`,
         });
       }
     },

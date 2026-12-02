@@ -46,6 +46,17 @@ export interface ParsedPettyCashImportResult {
   errors: string[];
 }
 
+export function parseNumericAmount(value: unknown): number {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : 0;
+  const cleaned = String(value ?? '')
+    .replace(/,/g, '')
+    .replace(/[^0-9.-]/g, '')
+    .trim();
+  if (!cleaned) return 0;
+  const parsed = Number(cleaned);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
 export function escapeCsvCell(value: unknown): string {
   const s = value === null || value === undefined ? '' : String(value);
   if (s.includes(',') || s.includes('"') || s.includes('\n') || s.includes('\r')) {
@@ -543,8 +554,8 @@ export function parseVouchersImport(
           accountCode: matchedAcc?.code || ent.accountCode || '',
           accountName: matchedAcc?.name || ent.accountName || '',
           description: String(ent.description || narration),
-          debit: Math.max(0, Number(ent.debit) || 0),
-          credit: Math.max(0, Number(ent.credit) || 0),
+          debit: Math.max(0, parseNumericAmount(ent.debit)),
+          credit: Math.max(0, parseNumericAmount(ent.credit)),
           refCheckNo: ent.refCheckNo || '',
         };
       });
@@ -577,7 +588,7 @@ export function parseVouchersImport(
     }
 
     // Flat single-row format -> Double-entry pair
-    const amount = Math.abs(Number(item.amount || item.totalDebit || 0));
+    const amount = Math.abs(parseNumericAmount(item.amount ?? item.totalDebit ?? 0));
     if (!Number.isFinite(amount) || amount <= 0) {
       skippedCount++;
       skippedReasons.push(`${rowLabel} (${finalVoucherNo}): Amount must be greater than 0.`);
@@ -744,7 +755,7 @@ export function parsePettyCashImport(
 
   objects.forEach((item, idx) => {
     const rowLabel = `Row ${idx + 1}`;
-    const amount = Math.abs(Number(item.amount || 0));
+    const amount = Math.abs(parseNumericAmount(item.amount ?? 0));
     if (!Number.isFinite(amount) || amount <= 0) {
       skippedCount++;
       skippedReasons.push(`${rowLabel}: Amount must be greater than 0.`);

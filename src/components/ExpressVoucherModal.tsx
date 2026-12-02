@@ -7,22 +7,20 @@ import {
   CheckCircle2,
   AlertCircle,
   Plus,
-  Trash2,
   Sparkles,
   Printer,
-  ChevronDown,
   Info,
+  Lock,
 } from 'lucide-react';
 import {
   useAccounting,
-  Campus,
-  AccountHead,
   Transaction,
   VoucherEntry,
   printOrDownloadElement,
 } from '../core/aplusEngine';
 import { PrintableVoucherA4Layout } from './PrintableVoucherA4Layout';
 import { usePrintRequestTimestamp } from '../utils/voucherPrintUtils';
+import { resolveEffectiveCampusScope } from '../utils/campusBinding';
 
 interface ExpressVoucherModalProps {
   isOpen: boolean;
@@ -49,6 +47,7 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
     campuses,
     currentCampusId,
     currentUser,
+    isSuperAdmin,
     orgSettings,
     accountHeads,
     transactions,
@@ -57,16 +56,30 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
     logActivity,
   } = useAccounting();
 
-  // Selected campus: default to current user's campus or active campus
+  const campusScope = useMemo(
+    () =>
+      resolveEffectiveCampusScope({
+        campuses,
+        currentUser,
+        isSuperAdmin,
+        currentCampusId,
+      }),
+    [campuses, currentUser, isSuperAdmin, currentCampusId]
+  );
+
+  const authorizedCampuses = campusScope.authorizedCampuses;
+  const canSelectCampus = campusScope.canSwitchCampuses && authorizedCampuses.length > 1;
+
+  // Selected campus: strictly bound for campus users, defaulted within authorized org campuses for owners
   const initialCampusId = useMemo(() => {
-    if (currentUser?.campusId && currentUser.campusId !== 'all') {
-      return currentUser.campusId;
+    if (campusScope.isBranchLocked) {
+      return campusScope.lockedCampusId || authorizedCampuses[0]?.id || '';
     }
-    if (currentCampusId && currentCampusId !== 'all') {
-      return currentCampusId;
+    if (campusScope.activeCampusId && campusScope.activeCampusId !== 'all') {
+      return campusScope.activeCampusId;
     }
-    return campuses[0]?.id || 'campus-khiali';
-  }, [currentUser, currentCampusId, campuses]);
+    return authorizedCampuses[0]?.id || campuses[0]?.id || 'campus-khiali';
+  }, [campusScope, authorizedCampuses, campuses]);
 
   const [selectedCampusId, setSelectedCampusId] = useState<string>(initialCampusId);
   const [voucherType, setVoucherType] = useState<VoucherType>('CPV');
@@ -89,7 +102,11 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
   const printRef = useRef<HTMLDivElement>(null);
   const { printTimestamp, refreshPrintTimestamp } = usePrintRequestTimestamp();
 
-  // Update campus when modal opens
+  const effectiveCampusId = campusScope.isBranchLocked
+    ? campusScope.lockedCampusId || initialCampusId
+    : selectedCampusId;
+
+  // Update campus when modal opens or branch lock shifts
   useEffect(() => {
     if (isOpen) {
       setSelectedCampusId(initialCampusId);
@@ -100,19 +117,30 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
     }
   }, [isOpen, initialCampusId]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isOpen, onClose]);
+
   // Generate voucher number whenever type or campus changes
   useEffect(() => {
-    if (isOpen && getNextVoucherNumber) {
+    if (isOpen && getNextVoucherNumber && effectiveCampusId) {
       try {
-        const nextNo = getNextVoucherNumber(voucherType, selectedCampusId);
+        const nextNo = getNextVoucherNumber(voucherType, effectiveCampusId);
         setGeneratedVoucherNo(nextNo);
       } catch {
-        const campusObj = campuses.find((c) => c.id === selectedCampusId);
+        const campusObj = campuses.find((c) => c.id === effectiveCampusId);
         const code = campusObj?.code || 'HQ';
-        setGeneratedVoucherNo(`${code}-${voucherType}-${new Date().getFullYear()}-${Date.now().toString().slice(-4)}`);
+        setGeneratedVoucherNo(
+          `${code}-${voucherType}-${new Date().getFullYear()}-${Date.now().toString().slice(-4)}`
+        );
       }
     }
-  }, [isOpen, voucherType, selectedCampusId, getNextVoucherNumber, campuses]);
+  }, [isOpen, voucherType, effectiveCampusId, getNextVoucherNumber, campuses]);
 
   // Find standard Cash and Bank accounts from chart of accounts
   const cashInHandAccount = useMemo(() => {
@@ -128,7 +156,9 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
       accountHeads.find(
         (a) => a.code === '100-4-02' || a.name.toLowerCase().includes('meezan')
       ) ||
-      accountHeads.find((a) => a.category === 'Asset' && a.type === 'Bank' && a.id !== cashInHandAccount?.id) ||
+      accountHeads.find(
+        (a) => a.category === 'Asset' && a.type === 'Bank' && a.id !== cashInHandAccount?.id
+      ) ||
       cashInHandAccount
     );
   }, [accountHeads, cashInHandAccount]);
@@ -138,7 +168,6 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
     if (!isOpen) return;
 
     if (voucherType === 'CPV') {
-      // Cash Payment: Credit = Cash In Hand, Debit = Expense
       if (cashInHandAccount && !creditAccountId) {
         setCreditAccountId(cashInHandAccount.id);
       }
@@ -147,7 +176,6 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
         setDebitAccountId(expHead.id);
       }
     } else if (voucherType === 'CRV') {
-      // Cash Receipt: Debit = Cash In Hand, Credit = Revenue (Tuition Fee)
       if (cashInHandAccount && !debitAccountId) {
         setDebitAccountId(cashInHandAccount.id);
       }
@@ -156,7 +184,6 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
         setCreditAccountId(revHead.id);
       }
     } else if (voucherType === 'BPV') {
-      // Bank Payment: Credit = Bank Account
       if (primaryBankAccount && !creditAccountId) {
         setCreditAccountId(primaryBankAccount.id);
       }
@@ -165,7 +192,6 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
         setDebitAccountId(expHead.id);
       }
     } else if (voucherType === 'BRV') {
-      // Bank Receipt: Debit = Bank Account
       if (primaryBankAccount && !debitAccountId) {
         setDebitAccountId(primaryBankAccount.id);
       }
@@ -174,46 +200,57 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
         setCreditAccountId(revHead.id);
       }
     }
-  }, [voucherType, isOpen, cashInHandAccount, primaryBankAccount, accountHeads]);
+  }, [voucherType, isOpen, cashInHandAccount, primaryBankAccount, accountHeads, creditAccountId, debitAccountId]);
 
   // Quick 1-Click Templates
-  const TEMPLATES: TemplatePreset[] = useMemo(() => [
-    {
-      label: '💡 Electricity / Utility Bill',
-      type: 'CPV',
-      debitAccountCode: '500-2-01', // Electricity or first expense
-      creditAccountCode: '100-4-01', // Cash
-      narration: 'Monthly electricity bill paid in cash',
-    },
-    {
-      label: '🎓 Student Tuition Fee Collection',
-      type: 'CRV',
-      debitAccountCode: '100-4-01', // Cash
-      creditAccountCode: '400-1-01', // Tuition Fee
-      narration: 'Student monthly tuition fee collected via official receipt',
-    },
-    {
-      label: '💼 Faculty & Staff Salary (Bank)',
-      type: 'BPV',
-      debitAccountCode: '300-5-01', // Salaries Payable or Expense
-      creditAccountCode: '100-4-02', // Meezan Bank
-      narration: 'Staff monthly salaries disbursed via bank transfer',
-    },
-    {
-      label: '📦 Stationery & Repairs Expense',
-      type: 'CPV',
-      debitAccountCode: '500-4-01', // General Admin Expense
-      creditAccountCode: '100-4-01', // Cash
-      narration: 'Classroom stationery and minor maintenance expense',
-    },
-  ], []);
+  const TEMPLATES: TemplatePreset[] = useMemo(
+    () => [
+      {
+        label: 'Electricity / Utility Bill',
+        type: 'CPV',
+        debitAccountCode: '500-2-01',
+        creditAccountCode: '100-4-01',
+        narration: 'Monthly electricity bill paid in cash',
+      },
+      {
+        label: 'Student Tuition Fee Collection',
+        type: 'CRV',
+        debitAccountCode: '100-4-01',
+        creditAccountCode: '400-1-01',
+        narration: 'Student monthly tuition fee collected via official receipt',
+      },
+      {
+        label: 'Faculty & Staff Salary (Bank)',
+        type: 'BPV',
+        debitAccountCode: '300-5-01',
+        creditAccountCode: '100-4-02',
+        narration: 'Staff monthly salaries disbursed via bank transfer',
+      },
+      {
+        label: 'Stationery & Repairs Expense',
+        type: 'CPV',
+        debitAccountCode: '500-4-01',
+        creditAccountCode: '100-4-01',
+        narration: 'Classroom stationery and minor maintenance expense',
+      },
+    ],
+    []
+  );
 
   const applyTemplate = (t: TemplatePreset) => {
     setVoucherType(t.type);
     setNarration(t.narration);
 
-    const dr = accountHeads.find((a) => a.code === t.debitAccountCode) || accountHeads.find((a) => a.category === (t.type === 'CPV' || t.type === 'BPV' ? 'Expense' : 'Asset'));
-    const cr = accountHeads.find((a) => a.code === t.creditAccountCode) || accountHeads.find((a) => a.category === (t.type === 'CRV' || t.type === 'BRV' ? 'Revenue' : 'Asset'));
+    const dr =
+      accountHeads.find((a) => a.code === t.debitAccountCode) ||
+      accountHeads.find(
+        (a) => a.category === (t.type === 'CPV' || t.type === 'BPV' ? 'Expense' : 'Asset')
+      );
+    const cr =
+      accountHeads.find((a) => a.code === t.creditAccountCode) ||
+      accountHeads.find(
+        (a) => a.category === (t.type === 'CRV' || t.type === 'BRV' ? 'Revenue' : 'Asset')
+      );
 
     if (dr) setDebitAccountId(dr.id);
     if (cr) setCreditAccountId(cr.id);
@@ -221,12 +258,28 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
   };
 
   const numAmount = parseFloat(amount) || 0;
-  const isBalanced = numAmount > 0 && Boolean(debitAccountId) && Boolean(creditAccountId) && debitAccountId !== creditAccountId;
+  const isBalanced =
+    numAmount > 0 &&
+    Boolean(debitAccountId) &&
+    Boolean(creditAccountId) &&
+    debitAccountId !== creditAccountId;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorNotice(null);
 
+    if (!effectiveCampusId) {
+      setErrorNotice('Assigned campus branch could not be resolved for this user.');
+      return;
+    }
+    if (
+      !campusScope.isSuperAdmin &&
+      campusScope.allowedCampusIds.size > 0 &&
+      !campusScope.allowedCampusIds.has(effectiveCampusId)
+    ) {
+      setErrorNotice('Access denied: You can only post vouchers for your assigned campus.');
+      return;
+    }
     if (numAmount <= 0) {
       setErrorNotice('Please enter a valid monetary amount greater than zero.');
       return;
@@ -255,17 +308,22 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
     setIsSubmitting(true);
 
     try {
-      const selectedCampus = campuses.find((c) => c.id === selectedCampusId);
+      const targetCampusId = effectiveCampusId;
+      const selectedCampus =
+        authorizedCampuses.find((c) => c.id === targetCampusId) ||
+        campuses.find((c) => c.id === targetCampusId);
       const campusCode = selectedCampus?.code || 'HQ';
       const cleanVoucherNo = (
         generatedVoucherNo.trim() ||
         (getNextVoucherNumber
-          ? getNextVoucherNumber(voucherType, selectedCampusId)
+          ? getNextVoucherNumber(voucherType, targetCampusId)
           : `${campusCode}-${voucherType}-${new Date().getFullYear()}-${Date.now().toString().slice(-4)}`)
       ).trim();
 
       const duplicateTx = (transactions || []).find(
-        (tx) => String(tx.voucherNo || '').trim().toLowerCase() === cleanVoucherNo.toLowerCase()
+        (tx) =>
+          tx.campusId === targetCampusId &&
+          String(tx.voucherNo || '').trim().toLowerCase() === cleanVoucherNo.toLowerCase()
       );
       if (duplicateTx) {
         setErrorNotice(
@@ -299,8 +357,8 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
       const newTx: any = {
         voucherNo: cleanVoucherNo,
         voucherType,
-        campusId: selectedCampusId,
-        clientId: currentUser?.clientId || undefined,
+        campusId: targetCampusId,
+        clientId: selectedCampus?.clientId || currentUser?.clientId || undefined,
         date,
         narration: narration || `Express ${voucherType} for ${selectedCampus?.name || 'Campus'}`,
         chequeNo: chequeNo.trim() || undefined,
@@ -313,14 +371,13 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
 
       const created = addTransaction(newTx);
 
-      // Audit Log
       if (logActivity) {
         logActivity(
           'CREATE_VOUCHER',
           'Voucher',
           created.id || cleanVoucherNo,
           `Express posted ${voucherType} #${cleanVoucherNo} for Rs. ${numAmount.toLocaleString('en-PK')}`,
-          selectedCampusId,
+          targetCampusId,
           numAmount,
           { voucherNo: cleanVoucherNo, voucherType }
         );
@@ -341,14 +398,16 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
     setNarration('');
     setChequeNo('');
     setErrorNotice(null);
-    if (getNextVoucherNumber) {
-      setGeneratedVoucherNo(getNextVoucherNumber(voucherType, selectedCampusId));
+    if (getNextVoucherNumber && effectiveCampusId) {
+      setGeneratedVoucherNo(getNextVoucherNumber(voucherType, effectiveCampusId));
     }
   };
 
   if (!isOpen) return null;
 
-  const currentCampusObj = campuses.find((c) => c.id === selectedCampusId);
+  const currentCampusObj =
+    authorizedCampuses.find((c) => c.id === effectiveCampusId) ||
+    campuses.find((c) => c.id === effectiveCampusId);
 
   const handlePrintCreatedVoucher = async () => {
     refreshPrintTimestamp();
@@ -371,24 +430,24 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="express-voucher-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-900/35 backdrop-blur-xs animate-in fade-in duration-150 voucher-print-modal-backdrop"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-900/40 backdrop-blur-xs animate-in fade-in duration-150 voucher-print-modal-backdrop"
     >
-      <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden text-slate-800 voucher-print-modal-card">
+      <div className="bg-white rounded-2xl shadow-2xl border border-[#E8ECF4] w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden text-slate-800 voucher-print-modal-card">
         {/* Header */}
-        <div className="px-5 py-3.5 bg-gradient-to-r from-violet-50/90 via-white to-sky-50/80 text-slate-900 flex items-center justify-between border-b border-indigo-200 print:hidden">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center font-black shadow-xs">
+        <div className="px-6 py-4 bg-white text-slate-900 flex items-center justify-between border-b border-[#E8ECF4] print:hidden">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-600 flex items-center justify-center shrink-0">
               <Zap className="w-4 h-4 fill-current" />
             </div>
             <div>
-              <h2 id="express-voucher-title" className="text-sm sm:text-base font-black flex items-center gap-2">
-                <span>Express Voucher Entry</span>
-                <span className="text-[10px] bg-indigo-100 text-indigo-700 border border-indigo-200 px-2 py-0.5 rounded-full font-mono font-bold">
-                  Overlay Mode
-                </span>
+              <h2 id="express-voucher-title" className="text-base font-extrabold text-slate-900 tracking-tight">
+                Express Voucher Entry
               </h2>
-              <p className="text-[11px] text-slate-600">
-                Rapid double-entry posting without page reload • Auto-saved to global Firestore
+              <p className="text-xs text-slate-500">
+                Rapid double-entry posting · {currentCampusObj?.name || 'Active Campus'}
               </p>
             </div>
           </div>
@@ -396,7 +455,7 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-slate-900 transition-colors cursor-pointer"
+            className="p-2 rounded-xl bg-[#F8FAFC] hover:bg-slate-100 border border-[#E8ECF4] text-slate-500 hover:text-slate-900 transition-colors cursor-pointer"
             aria-label="Close express voucher overlay"
           >
             <X className="w-4 h-4" />
@@ -407,40 +466,40 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
         {createdVoucher ? (
           <div className="p-5 sm:p-6 text-center space-y-4 overflow-y-auto flex-1 print:p-0 print:overflow-visible">
             <div className="space-y-4 print:hidden">
-              <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto shadow-inner">
-                <CheckCircle2 className="w-8 h-8" />
+              <div className="w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
+                <CheckCircle2 className="w-7 h-7" />
               </div>
 
               <div>
-                <h3 className="text-lg font-black text-slate-900">
-                  Voucher Successfully Posted & Synced!
+                <h3 className="text-lg font-extrabold text-slate-900">
+                  Voucher Posted & Synced
                 </h3>
                 <p className="text-xs text-slate-600 mt-1 max-w-md mx-auto">
                   Voucher <strong className="font-mono text-indigo-700">#{createdVoucher.voucherNo}</strong> has
-                  been securely posted to the general ledger and automatically persisted to the global cloud datastore.
+                  been posted to the general ledger and saved to cloud storage.
                 </p>
               </div>
 
-              <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 max-w-md mx-auto text-xs grid grid-cols-2 gap-2 text-left">
+              <div className="bg-[#F8FAFC] border border-[#E8ECF4] rounded-xl p-3.5 max-w-md mx-auto text-xs grid grid-cols-2 gap-3 text-left">
                 <div>
-                  <span className="text-slate-500 text-[10px] uppercase font-bold">Voucher Type</span>
-                  <p className="font-bold text-slate-900">{createdVoucher.voucherType}</p>
+                  <span className="text-slate-500 text-[10px] uppercase font-bold tracking-wider">Voucher Type</span>
+                  <p className="font-bold text-slate-900 mt-0.5">{createdVoucher.voucherType}</p>
                 </div>
                 <div>
-                  <span className="text-slate-500 text-[10px] uppercase font-bold">Amount Posted</span>
-                  <p className="font-mono font-bold text-emerald-700">
+                  <span className="text-slate-500 text-[10px] uppercase font-bold tracking-wider">Amount Posted</span>
+                  <p className="font-mono tabular-nums font-bold text-emerald-700 mt-0.5">
                     Rs. {Number(createdVoucher.totalDebit || 0).toLocaleString('en-PK')}
                   </p>
                 </div>
                 <div>
-                  <span className="text-slate-500 text-[10px] uppercase font-bold">Campus Branch</span>
-                  <p className="font-semibold text-slate-800 truncate">
+                  <span className="text-slate-500 text-[10px] uppercase font-bold tracking-wider">Campus Branch</span>
+                  <p className="font-semibold text-slate-800 truncate mt-0.5">
                     {currentCampusObj?.name || createdVoucher.campusId}
                   </p>
                 </div>
                 <div>
-                  <span className="text-slate-500 text-[10px] uppercase font-bold">Posting Date</span>
-                  <p className="font-mono text-slate-800">{createdVoucher.date}</p>
+                  <span className="text-slate-500 text-[10px] uppercase font-bold tracking-wider">Posting Date</span>
+                  <p className="font-mono tabular-nums text-slate-800 mt-0.5">{createdVoucher.date}</p>
                 </div>
               </div>
 
@@ -448,7 +507,7 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
                 <button
                   type="button"
                   onClick={handlePrintCreatedVoucher}
-                  className="px-4 py-2 rounded-xl aurora-sidebar-active hover:brightness-105 text-white font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
+                  className="px-4 py-2 rounded-xl aurora-sidebar-active hover:brightness-105 text-white font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer shadow-xs"
                 >
                   <Printer className="w-3.5 h-3.5" />
                   <span>Print Official Voucher</span>
@@ -457,7 +516,7 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
                 <button
                   type="button"
                   onClick={handleResetForAnother}
-                  className="px-4 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-900 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-white hover:bg-slate-50 border border-[#E2E8F0] text-slate-900 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Create Another Voucher</span>
@@ -468,18 +527,18 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
                   onClick={onClose}
                   className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition-colors cursor-pointer"
                 >
-                  Close Overlay
+                  Close
                 </button>
               </div>
             </div>
 
-            <div className="border border-slate-200 rounded-xl overflow-hidden text-left max-h-[340px] overflow-y-auto print:border-none print:max-h-none print:overflow-visible">
+            <div className="border border-[#E8ECF4] rounded-xl overflow-hidden text-left max-h-[340px] overflow-y-auto print:border-none print:max-h-none print:overflow-visible">
               <div ref={printRef} id="printable-voucher-document">
                 <PrintableVoucherA4Layout
                   voucher={createdVoucher}
                   campus={currentCampusObj}
                   campuses={campuses}
-                  currentCampusId={currentCampusId}
+                  currentCampusId={effectiveCampusId}
                   orgSettings={orgSettings}
                   printTimestamp={printTimestamp}
                   showConfigureBar={false}
@@ -489,7 +548,7 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
           </div>
         ) : (
           /* Form Screen */
-          <form onSubmit={handleSubmit} className="p-5 overflow-y-auto space-y-4">
+          <form onSubmit={handleSubmit} className="p-5 sm:p-6 overflow-y-auto space-y-4">
             {errorNotice && (
               <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
@@ -498,32 +557,36 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
             )}
 
             {/* Quick Template Presets */}
-            <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-200 space-y-1.5">
-              <span className="text-[10px] font-black uppercase text-slate-500 flex items-center gap-1">
-                <Sparkles className="w-3 h-3 text-amber-500" /> 1-Click Fast Templates:
+            <div className="bg-[#F8FAFC] p-3 rounded-xl border border-[#E8ECF4] space-y-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-indigo-500" />
+                <span>Quick Presets</span>
               </span>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                 {TEMPLATES.map((t, idx) => (
                   <button
                     key={idx}
                     type="button"
                     onClick={() => applyTemplate(t)}
-                    className="px-2 py-1 rounded-lg bg-white hover:bg-indigo-50 border border-slate-200 hover:border-indigo-300 text-[11px] font-semibold text-slate-700 hover:text-indigo-900 transition-colors cursor-pointer flex items-center gap-1 shadow-2xs"
+                    className="px-3 py-1.5 rounded-lg bg-white hover:bg-indigo-50/70 border border-[#E2E8F0] hover:border-indigo-300 text-xs font-semibold text-slate-700 hover:text-indigo-900 transition-colors cursor-pointer flex items-center justify-between gap-2 text-left"
                   >
-                    <span>{t.label}</span>
+                    <span className="truncate">{t.label}</span>
+                    <span className="font-mono text-[10px] font-bold text-indigo-600 shrink-0">
+                      {t.type}
+                    </span>
                   </button>
                 ))}
               </div>
             </div>
 
-            {/* Top Row: Voucher Type & Campus Branch Defaults */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {/* Voucher Type Pills */}
+            {/* Top Row: Voucher Type & Campus Branch */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {/* Voucher Type */}
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
-                  1. Voucher Standard Type:
+                <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                  1. Voucher Standard Type
                 </label>
-                <div className="grid grid-cols-5 gap-1">
+                <div className="grid grid-cols-5 gap-1.5">
                   {(['CPV', 'CRV', 'BPV', 'BRV', 'JV'] as VoucherType[]).map((t) => {
                     const isSelected = voucherType === t;
                     return (
@@ -531,18 +594,18 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
                         key={t}
                         type="button"
                         onClick={() => setVoucherType(t)}
-                        className={`py-1.5 rounded-lg font-mono font-black text-xs transition-all cursor-pointer border ${
+                        className={`py-2 rounded-lg font-mono font-bold text-xs transition-all cursor-pointer border ${
                           isSelected
                             ? t === 'CPV'
-                              ? 'bg-rose-600 text-white border-rose-300 shadow-xs'
+                              ? 'bg-rose-600 text-white border-rose-600 shadow-xs'
                               : t === 'CRV'
-                              ? 'bg-teal-600 text-white border-teal-700 shadow-xs'
+                              ? 'bg-teal-600 text-white border-teal-600 shadow-xs'
                               : t === 'BPV'
-                              ? 'bg-blue-600 text-white border-blue-700 shadow-xs'
+                              ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
                               : t === 'BRV'
-                              ? 'bg-emerald-600 text-white border-emerald-300 shadow-xs'
-                              : 'bg-purple-600 text-white border-purple-700 shadow-xs'
-                            : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-300 font-semibold'
+                              ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
+                              : 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+                            : 'bg-[#F8FAFC] hover:bg-slate-100 text-slate-700 border-[#E2E8F0]'
                         }`}
                       >
                         {t}
@@ -550,7 +613,7 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
                     );
                   })}
                 </div>
-                <span className="text-[10px] text-slate-500 mt-1 block">
+                <span className="text-[11px] text-slate-500 mt-1.5 block">
                   {voucherType === 'CPV' && 'Cash Payment Voucher (Disbursement)'}
                   {voucherType === 'CRV' && 'Cash Receipt Voucher (Collection)'}
                   {voucherType === 'BPV' && 'Bank Payment Voucher (Cheque / Transfer)'}
@@ -559,41 +622,60 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
                 </span>
               </div>
 
-              {/* Pre-filled Campus Branch */}
+              {/* Campus Branch (Strictly Locked for Branch Users) */}
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
-                  2. Campus Branch (Pre-filled):
+                <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                  2. Campus Branch {canSelectCampus ? '' : '(Assigned)'}
                 </label>
-                <div className="flex items-center gap-2 bg-slate-100 border border-slate-300 rounded-xl px-3 py-1.5">
-                  <Building2 className="w-4 h-4 text-indigo-600 shrink-0" />
-                  <select
-                    value={selectedCampusId}
-                    onChange={(e) => setSelectedCampusId(e.target.value)}
-                    className="bg-transparent text-xs font-bold text-slate-900 w-full focus:outline-hidden cursor-pointer"
+                {canSelectCampus ? (
+                  <div className="flex items-center gap-2 bg-[#F8FAFC] border border-[#CBD5E1] rounded-xl px-3 py-2 focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/15">
+                    <Building2 className="w-4 h-4 text-indigo-600 shrink-0" />
+                    <select
+                      value={selectedCampusId}
+                      onChange={(e) => setSelectedCampusId(e.target.value)}
+                      className="bg-transparent text-xs font-bold text-slate-900 w-full focus:outline-hidden cursor-pointer"
+                    >
+                      {authorizedCampuses.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name} ({c.code})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                ) : (
+                  <div
+                    className="flex items-center justify-between gap-2 bg-emerald-50/70 border border-emerald-200 rounded-xl px-3 py-2"
+                    title="Campus is strictly bound to your signed-in branch account"
                   >
-                    {campuses.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name} ({c.code}) {c.id === currentUser?.campusId ? '★ My Campus' : ''}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="flex items-center gap-1.5 text-[10px] text-slate-500 mt-1.5 font-mono">
-                  <span className="shrink-0 font-bold text-slate-700">Voucher #:</span>
+                    <div className="flex items-center gap-2 min-w-0">
+                      <Lock className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                      <span className="text-xs font-bold text-emerald-950 truncate">
+                        {currentCampusObj?.name || effectiveCampusId}
+                        {currentCampusObj?.code ? ` (${currentCampusObj.code})` : ''}
+                      </span>
+                    </div>
+                    <span className="text-[10px] font-semibold text-emerald-800 shrink-0">
+                      Locked
+                    </span>
+                  </div>
+                )}
+
+                <div className="flex items-center gap-1.5 text-[11px] text-slate-500 mt-1.5 font-mono">
+                  <span className="shrink-0 font-bold text-slate-700">Voucher #</span>
                   <input
                     type="text"
                     value={generatedVoucherNo}
                     onChange={(e) => setGeneratedVoucherNo(e.target.value)}
                     placeholder="Unique Voucher No"
-                    className="flex-1 min-w-0 bg-white border border-slate-300 rounded-md px-2 py-0.5 text-[11px] font-bold text-slate-900 focus:ring-1 focus:ring-indigo-500 focus:outline-hidden"
+                    className="flex-1 min-w-0 bg-white border border-[#CBD5E1] rounded-lg px-2.5 py-1 text-xs font-bold text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 focus:outline-hidden tabular-nums"
                   />
-                  {getNextVoucherNumber && (
+                  {getNextVoucherNumber && effectiveCampusId && (
                     <button
                       type="button"
                       onClick={() =>
-                        setGeneratedVoucherNo(getNextVoucherNumber(voucherType, selectedCampusId))
+                        setGeneratedVoucherNo(getNextVoucherNumber(voucherType, effectiveCampusId))
                       }
-                      className="px-2 py-0.5 rounded-md bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold cursor-pointer shrink-0"
+                      className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-[#E2E8F0] text-slate-700 font-bold cursor-pointer shrink-0 transition-colors"
                     >
                       Auto
                     </button>
@@ -605,26 +687,28 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
             {/* Date, Amount & Cheque No Row */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
-                  Voucher Date:
+                <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                  Voucher Date
                 </label>
-                <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5">
-                  <Calendar className="w-3.5 h-3.5 text-slate-500" />
+                <div className="flex items-center gap-2 bg-[#F8FAFC] border border-[#CBD5E1] rounded-xl px-3 py-2 focus-within:border-indigo-500 focus-within:bg-white">
+                  <Calendar className="w-3.5 h-3.5 text-slate-500 shrink-0" />
                   <input
                     type="date"
                     value={date}
                     onChange={(e) => setDate(e.target.value)}
-                    className="bg-transparent text-xs font-mono font-bold text-slate-900 w-full focus:outline-hidden"
+                    className="bg-transparent text-xs font-mono tabular-nums font-bold text-slate-900 w-full focus:outline-hidden"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
-                  Amount in PKR: <span className="text-rose-600">*</span>
+                <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                  Amount in PKR <span className="text-rose-600">*</span>
                 </label>
-                <div className="flex items-center gap-1.5 bg-slate-50 border-2 border-indigo-400 rounded-xl px-3 py-1.5 focus-within:ring-2 focus-within:ring-indigo-500">
-                  <span className="font-bold text-xs text-indigo-700">Rs.</span>
+                <div className="flex items-center gap-2 bg-white border border-indigo-400 rounded-xl px-3 py-2 focus-within:border-indigo-600 focus-within:ring-2 focus-within:ring-indigo-500/20">
+                  <span className="font-semibold text-xs text-indigo-700 select-none shrink-0">
+                    Rs.
+                  </span>
                   <input
                     ref={firstInputRef}
                     type="number"
@@ -633,47 +717,47 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
                     required
                     value={amount}
                     onChange={(e) => setAmount(e.target.value)}
-                    placeholder="e.g. 15000"
-                    className="bg-transparent text-sm font-mono font-black text-slate-900 w-full focus:outline-hidden"
+                    placeholder="15000"
+                    className="bg-transparent text-sm font-mono tabular-nums font-extrabold text-slate-900 placeholder:font-normal placeholder:text-slate-400 w-full focus:outline-hidden"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
-                  {voucherType === 'BPV' || voucherType === 'BRV' ? 'Cheque / Ref #:' : 'Receipt / Ref #:'}
+                <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                  {voucherType === 'BPV' || voucherType === 'BRV' ? 'Cheque / Ref #' : 'Receipt / Ref #'}
                 </label>
                 <input
                   type="text"
                   value={chequeNo}
                   onChange={(e) => setChequeNo(e.target.value)}
                   placeholder={voucherType.startsWith('B') ? 'e.g. CHQ-98124' : 'Optional ref'}
-                  className="bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-xs text-slate-900 w-full focus:outline-hidden"
+                  className="bg-[#F8FAFC] border border-[#CBD5E1] rounded-xl px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 w-full focus:bg-white focus:border-indigo-500 focus:outline-hidden"
                 />
               </div>
             </div>
 
             {/* Double Entry Posting Rows (Debit & Credit) */}
-            <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-3">
-              <span className="text-[11px] font-black uppercase text-slate-700 block">
-                3. Double-Entry Ledger Heads (Balanced IAS 1):
+            <div className="bg-[#F8FAFC] p-4 rounded-xl border border-[#E8ECF4] space-y-3">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-700 block">
+                3. Double-Entry Ledger Heads (IAS 1 Balanced)
               </span>
 
               {/* Debit Account Head Selector */}
               <div className="space-y-1">
                 <div className="flex justify-between items-center text-xs">
-                  <span className="font-bold text-emerald-800 flex items-center gap-1">
+                  <span className="font-bold text-emerald-800 flex items-center gap-1.5">
                     <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                    DEBIT ACCOUNT (Dr):
+                    DEBIT ACCOUNT (Dr)
                   </span>
-                  <span className="font-mono text-[11px] text-emerald-800 font-bold">
+                  <span className="font-mono tabular-nums text-xs text-emerald-800 font-bold">
                     {numAmount > 0 ? `Rs. ${numAmount.toLocaleString('en-PK')}` : '—'}
                   </span>
                 </div>
                 <select
                   value={debitAccountId}
                   onChange={(e) => setDebitAccountId(e.target.value)}
-                  className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-hidden cursor-pointer"
+                  className="w-full bg-white border border-[#CBD5E1] rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15 focus:outline-hidden cursor-pointer"
                 >
                   <option value="">-- Select Debit Account Head --</option>
                   {accountHeads.map((acc) => (
@@ -687,18 +771,18 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
               {/* Credit Account Head Selector */}
               <div className="space-y-1">
                 <div className="flex justify-between items-center text-xs">
-                  <span className="font-bold text-blue-800 flex items-center gap-1">
+                  <span className="font-bold text-blue-800 flex items-center gap-1.5">
                     <span className="w-2 h-2 rounded-full bg-blue-500" />
-                    CREDIT ACCOUNT (Cr):
+                    CREDIT ACCOUNT (Cr)
                   </span>
-                  <span className="font-mono text-[11px] text-blue-800 font-bold">
+                  <span className="font-mono tabular-nums text-xs text-blue-800 font-bold">
                     {numAmount > 0 ? `Rs. ${numAmount.toLocaleString('en-PK')}` : '—'}
                   </span>
                 </div>
                 <select
                   value={creditAccountId}
                   onChange={(e) => setCreditAccountId(e.target.value)}
-                  className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:ring-2 focus:ring-blue-500 focus:outline-hidden cursor-pointer"
+                  className="w-full bg-white border border-[#CBD5E1] rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 focus:outline-hidden cursor-pointer"
                 >
                   <option value="">-- Select Credit Account Head --</option>
                   {accountHeads.map((acc) => (
@@ -711,25 +795,25 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
 
               {/* Invariant Balance Status Strip */}
               <div
-                className={`flex items-center justify-between text-xs p-2 rounded-lg font-semibold ${
+                className={`flex items-center justify-between text-xs px-3 py-2 rounded-lg font-medium border ${
                   isBalanced
-                    ? 'bg-emerald-100/70 border border-emerald-300 text-emerald-900'
-                    : 'bg-amber-100/70 border border-amber-300 text-amber-900'
+                    ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                    : 'bg-amber-50 border-amber-200 text-amber-900'
                 }`}
               >
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-2">
                   {isBalanced ? (
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                   ) : (
-                    <Info className="w-4 h-4 text-amber-600" />
+                    <Info className="w-4 h-4 text-amber-600 shrink-0" />
                   )}
-                  <span>
+                  <span className="tabular-nums">
                     {isBalanced
-                      ? '✓ Double-Entry Invariant: Debits equal Credits (Rs. ' + numAmount.toLocaleString('en-PK') + ')'
-                      : 'Ensure both accounts are selected and amount is greater than zero.'}
+                      ? `Double-entry balanced: Debits equal Credits (Rs. ${numAmount.toLocaleString('en-PK')})`
+                      : 'Select both ledger accounts and enter an amount greater than zero.'}
                   </span>
                 </div>
-                <span className="font-mono text-[10px] uppercase font-bold">
+                <span className="font-mono text-[10px] uppercase font-bold shrink-0">
                   {isBalanced ? 'Balanced' : 'Pending'}
                 </span>
               </div>
@@ -737,29 +821,29 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
 
             {/* Narration */}
             <div>
-              <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
-                Voucher Narration / Description:
+              <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                Voucher Narration / Description
               </label>
               <textarea
                 rows={2}
                 value={narration}
                 onChange={(e) => setNarration(e.target.value)}
                 placeholder="Enter description of transaction, payee name, or institutional reference..."
-                className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs text-slate-900 focus:ring-2 focus:ring-indigo-500 focus:outline-hidden"
+                className="w-full bg-[#F8FAFC] border border-[#CBD5E1] rounded-xl p-2.5 text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 focus:outline-hidden"
               />
             </div>
 
             {/* Footer Buttons */}
-            <div className="pt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200">
-              <div className="text-[11px] text-slate-500">
-                Prepared By: <strong>{currentUser?.name || 'Accountant'}</strong>
+            <div className="pt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#E8ECF4]">
+              <div className="text-xs text-slate-500">
+                Prepared by <strong className="text-slate-800">{currentUser?.name || 'Accountant'}</strong>
               </div>
 
               <div className="flex items-center gap-2 ml-auto">
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+                  className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -767,14 +851,14 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
                 <button
                   type="submit"
                   disabled={isSubmitting || !isBalanced}
-                  className={`px-5 py-2 rounded-xl text-xs font-black flex items-center gap-2 transition-all cursor-pointer shadow-sm ${
+                  className={`px-5 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all shadow-sm ${
                     isBalanced && !isSubmitting
-                      ? 'bg-gradient-to-r from-emerald-600 via-teal-600 to-indigo-600 hover:opacity-95 text-slate-900 shadow-emerald-500/20'
+                      ? 'bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer shadow-indigo-600/20'
                       : 'bg-slate-200 text-slate-500 cursor-not-allowed'
                   }`}
                 >
                   <Zap className="w-3.5 h-3.5 fill-current" />
-                  <span>{isSubmitting ? 'Posting...' : '⚡ Post & Save to Cloud'}</span>
+                  <span>{isSubmitting ? 'Posting...' : 'Post & Save to Cloud'}</span>
                 </button>
               </div>
             </div>
@@ -784,3 +868,4 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
     </div>
   );
 };
+
