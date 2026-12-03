@@ -40,6 +40,22 @@ import {
   runVoucherBatchQueue,
   VoucherBatchProgress,
 } from '../src/utils/voucherBatchQueue';
+import {
+  resolveChartOfAccountsAccess,
+  isCreditNormalAccount,
+  suggestNextAccountCode,
+  buildNewAccountHeadPayload,
+} from '../src/utils/coaPermissions';
+import {
+  buildChartOfAccountsTree,
+  wouldCreateParentCycle,
+  suggestNextHierarchyCode,
+  buildChartOfAccountsCsv,
+  collectAvailableSubGroups,
+  collectExpandableTreeKeys,
+  getTreeStats,
+  splitTextForHighlight,
+} from '../src/utils/coaHierarchy';
 
 const ROOT = process.cwd();
 const readSource = (relPath: string) =>
@@ -1268,8 +1284,457 @@ test('Update 21: async-generator chunked voucher batch queue prevents memory spi
   assert.ok(engine.includes('A4 Density:'));
 });
 
+test('Update 22: Chart of Accounts creation unlocked for Level 1 & Level 2 Organization Owners with tenant-scoped balances and RBAC guards', () => {
+  // 1. Permission Matrix Resolution
+  const platformAdmin = {
+    id: 'sa-1',
+    username: 'superadmin',
+    name: 'Platform Admin',
+    role: 'super_admin',
+    permissionLevel: 'level_1_platform_admin',
+  } as any;
+  const level1Perm = resolveChartOfAccountsAccess(platformAdmin, true);
+  assert.equal(level1Perm.canCreate, true);
+  assert.equal(level1Perm.canEdit, true);
+  assert.equal(level1Perm.canDelete, true);
+  assert.equal(level1Perm.canSwitchCampusValues, true);
 
+  const clientOwner = {
+    id: 'owner-maqsood',
+    username: 'Maqsood',
+    name: 'Maqsood',
+    role: 'level_2_client_super_admin',
+    permissionLevel: 'level_2_client_super_admin',
+    clientId: 'client-aplus',
+  } as any;
+  const level2Perm = resolveChartOfAccountsAccess(clientOwner, false);
+  assert.equal(level2Perm.canCreate, true);
+  assert.equal(level2Perm.canEdit, true);
+  assert.equal(level2Perm.canDelete, false);
+  assert.equal(level2Perm.canDeleteCustom, true);
+  assert.equal(level2Perm.canSyncOfficial, true);
+  assert.equal(level2Perm.canSwitchCampusValues, true);
 
+  const mainCampusAdmin = {
+    id: 'main-1',
+    username: 'main_admin',
+    name: 'Main Admin',
+    role: 'level_3_main_campus_admin',
+    permissionLevel: 'level_3_main_campus_admin',
+    campusId: 'campus-main',
+    clientId: 'client-aplus',
+  } as any;
+  const level3Default = resolveChartOfAccountsAccess(mainCampusAdmin, false);
+  assert.equal(level3Default.canCreate, false);
+  assert.equal(level3Default.canSyncOfficial, true);
 
+  const level3WithOverride = resolveChartOfAccountsAccess(mainCampusAdmin, false, {
+    create_account_heads: { create: true, edit: true },
+  });
+  assert.equal(level3WithOverride.canCreate, true);
+  assert.equal(level3WithOverride.canEdit, true);
+
+  const branchUser = {
+    id: 'br-1',
+    username: 'khiali_acc',
+    name: 'Khiali Accountant',
+    role: 'campus_accountant',
+    permissionLevel: 'level_5_branch_user',
+    campusId: 'campus-khiali',
+    clientId: 'client-aplus',
+  } as any;
+  const level5Perm = resolveChartOfAccountsAccess(branchUser, false);
+  assert.equal(level5Perm.canCreate, false);
+  assert.equal(level5Perm.canEdit, false);
+  assert.equal(level5Perm.canDelete, false);
+
+  // 2. Credit-Normal classification & Sequential code suggestion
+  assert.equal(isCreditNormalAccount('Asset', '100-4-01', 'Cash & Bank', 'Cash in Hand'), false);
+  assert.equal(isCreditNormalAccount('Asset', '100-2-01', 'Accumulated Depreciation', 'Accumulated Dep - Bldg'), true);
+  assert.equal(isCreditNormalAccount('Expense', '500-3-01', 'Operating Expense', 'Utilities'), false);
+  assert.equal(isCreditNormalAccount('Revenue', '400-1-01', 'Income', 'Tuition Fee'), true);
+  assert.equal(isCreditNormalAccount('Liability', '200-1-01', 'Payable', 'Accounts Payable'), true);
+
+  const suggested = suggestNextAccountCode(
+    [
+      { code: '500-3-01' },
+      { code: '500-3-09' },
+      { code: '100-1-01' },
+    ],
+    '500-3'
+  );
+  assert.equal(suggested, '500-3-10');
+
+  // 3. New Account Head payload builder with campus-scoped opening balance (Dr vs Cr)
+  const assetHead = buildNewAccountHeadPayload(
+    {
+      code: '100-1-25',
+      accountId: 'SB-01',
+      name: 'Interactive Smart Boards',
+      category: 'Asset',
+      type: 'Asset',
+      mainCode: '100',
+      mainAccount: 'Non-Current Assets',
+      groupCode: '100-1',
+      groupName: 'Fixed Assets',
+      balance: 250000,
+      campusId: 'campus-khiali',
+    },
+    {
+      currentUser: clientOwner,
+      activeCampusId: 'all',
+      campuses: [{ id: 'campus-khiali' }, { id: 'campus-cvt' }],
+    }
+  );
+  assert.equal(assetHead.code, '100-1-25');
+  assert.equal(assetHead.accountId, 'SB-01');
+  assert.equal(assetHead.clientId, 'client-aplus');
+  assert.equal((assetHead as any).isCustom, true);
+  assert.equal(assetHead.campusBalances?.['campus-khiali'], 250000);
+  assert.equal(assetHead.campusDebitBalances?.['campus-khiali'], 250000);
+  assert.equal(assetHead.campusCreditBalances?.['campus-khiali'], 0);
+
+  const revenueHead = buildNewAccountHeadPayload(
+    {
+      code: '400-1-12',
+      name: 'Robotics Club Fee',
+      category: 'Revenue',
+      type: 'Income',
+      balance: 85000,
+      campusId: 'campus-cvt',
+    },
+    {
+      currentUser: clientOwner,
+      campuses: [{ id: 'campus-khiali' }, { id: 'campus-cvt' }],
+    }
+  );
+  assert.equal(revenueHead.campusCreditBalances?.['campus-cvt'], 85000);
+  assert.equal(revenueHead.campusDebitBalances?.['campus-cvt'], 0);
+
+  // 4. Engine & Component Integration Verification
+  const engine = readSource('src/core/aplusEngine.js');
+  assert.doesNotThrow(() => parseAst(engine));
+  assert.ok(engine.includes('__resolveCoaAccess'));
+  assert.ok(engine.includes('__buildNewAccountHead'));
+  assert.ok(engine.includes('Create Account Head'));
+  assert.ok(engine.includes('_zwCampuses'));
+  assert.ok(engine.includes('aplus-open-create-coa'));
+  assert.equal(
+    engine.includes('if(!l)throw Error(`Access Denied: Only Super Administrators can create account heads.`)'),
+    false
+  );
+  assert.equal(
+    engine.includes('if(!s){ne({message:`Access Denied: Only Super Administrators can create account heads.`'),
+    false
+  );
+
+  const ownerHub = readSource('src/components/ClientOwnerManagementHub.tsx');
+  assert.ok(ownerHub.includes('aplus-open-create-coa'));
+  assert.ok(ownerHub.includes('Chart of Accounts'));
+
+  const expressModal = readSource('src/components/ExpressVoucherModal.tsx');
+  assert.ok(expressModal.includes('resolveChartOfAccountsAccess'));
+  assert.ok(expressModal.includes('Create Account Head'));
+});
+
+test('Update 23: ChartOfAccountsManager supports hierarchical Parent/Child grouping, rollups, cycle detection, and AccountingContext persistence', () => {
+  const sampleHeads: any[] = [
+    {
+      id: 'acc-bank-parent',
+      code: '100-4-02',
+      name: 'Bank Accounts Control',
+      category: 'Asset',
+      type: 'Bank',
+      mainCode: '100',
+      mainAccount: '100 — ASSETS',
+      groupCode: '100-4',
+      groupName: 'Cash & Bank',
+      balance: 100000,
+    },
+    {
+      id: 'acc-bank-hbl',
+      code: '100-4-02-01',
+      name: 'HBL Main Branch Operational',
+      category: 'Asset',
+      type: 'Bank',
+      mainCode: '100',
+      mainAccount: '100 — ASSETS',
+      groupCode: '100-4',
+      groupName: 'Cash & Bank',
+      parentAccountId: 'acc-bank-parent',
+      parentAccountCode: '100-4-02',
+      balance: 450000,
+    },
+    {
+      id: 'acc-bank-meezan',
+      code: '100-4-02-02',
+      name: 'Meezan Bank Fee Collection',
+      category: 'Asset',
+      type: 'Bank',
+      mainCode: '100',
+      mainAccount: '100 — ASSETS',
+      groupCode: '100-4',
+      groupName: 'Cash & Bank',
+      parentAccountId: 'acc-bank-parent',
+      parentAccountCode: '100-4-02',
+      balance: 300000,
+    },
+    {
+      id: 'acc-meezan-sub',
+      code: '100-4-02-02-01',
+      name: 'Meezan Digital Wallet Sub-Account',
+      category: 'Asset',
+      type: 'Bank',
+      mainCode: '100',
+      mainAccount: '100 — ASSETS',
+      groupCode: '100-4',
+      groupName: 'Cash & Bank',
+      parentAccountId: 'acc-bank-meezan',
+      parentAccountCode: '100-4-02-02',
+      balance: 50000,
+    },
+    {
+      id: 'acc-util-1',
+      code: '500-2-01',
+      name: 'Electricity & WAPDA',
+      category: 'Expense',
+      type: 'Expense',
+      mainCode: '500',
+      mainAccount: '500 — EXPENSES',
+      groupCode: '500-2',
+      groupName: 'Utilities Expense',
+      balance: 45000,
+    },
+    {
+      id: 'acc-custom-grp',
+      code: '500-11-01',
+      name: 'Robotics Lab Consumables',
+      category: 'Expense',
+      type: 'Expense',
+      mainCode: '500',
+      mainAccount: '500 — EXPENSES',
+      groupCode: '500-11',
+      groupName: 'STEM Lab Expenses',
+      balance: 18000,
+    },
+  ];
+
+  // 1. Sub-group discovery merges standard groups + custom group (500-11)
+  const subGroups = collectAvailableSubGroups(sampleHeads);
+  assert.ok(subGroups.some((g) => g.groupCode === '500-11' && g.groupName === 'STEM Lab Expenses'));
+
+  // 2. Hierarchical tree rollups (3 levels deep: parent -> child -> grandchild)
+  const tree = buildChartOfAccountsTree(sampleHeads, {
+    getBalance: (h) => Number(h.balance) || 0,
+    getVoucherCount: (h) => (h.id === 'acc-bank-hbl' ? 3 : h.id === 'acc-meezan-sub' ? 2 : 0),
+  });
+  const assetsCat = tree.find((c) => c.def.mainCode === '100');
+  assert.ok(assetsCat);
+  assert.equal(assetsCat.accountCount, 4);
+  assert.equal(assetsCat.rollupBalance, 900000);
+  assert.equal(assetsCat.rollupVoucherCount, 5);
+
+  const cashGroup = assetsCat.groups.find((g) => g.groupCode === '100-4');
+  assert.ok(cashGroup);
+  assert.equal(cashGroup.accounts.length, 1);
+  const bankParentNode = cashGroup.accounts[0];
+  assert.equal(bankParentNode.account.id, 'acc-bank-parent');
+  assert.equal(bankParentNode.children.length, 2);
+  assert.equal(bankParentNode.rollupBalance, 900000);
+  const meezanNode = bankParentNode.children.find((n) => n.account.id === 'acc-bank-meezan');
+  assert.ok(meezanNode);
+  assert.equal(meezanNode.children.length, 1);
+  assert.equal(meezanNode.rollupBalance, 350000);
+
+  // 3. Cycle detection prevents attaching a parent to itself or any descendant
+  assert.equal(wouldCreateParentCycle(sampleHeads, 'acc-bank-parent', 'acc-bank-parent'), true);
+  assert.equal(wouldCreateParentCycle(sampleHeads, 'acc-bank-parent', 'acc-meezan-sub'), true);
+  assert.equal(wouldCreateParentCycle(sampleHeads, 'acc-bank-hbl', 'acc-bank-parent'), false);
+
+  // 4. Child code suggestion under parent vs sub-group
+  assert.equal(
+    suggestNextHierarchyCode(sampleHeads, '100-4-02', 'acc-bank-parent'),
+    '100-4-02-03'
+  );
+  assert.equal(suggestNextHierarchyCode(sampleHeads, '500-2'), '500-2-02');
+
+  // 5. Parent/child payload persistence & CSV export
+  const createdChild = buildNewAccountHeadPayload(
+    {
+      code: '100-4-02-03',
+      name: 'Allied Bank Escrow',
+      category: 'Asset',
+      mainCode: '100',
+      groupCode: '100-4',
+      groupName: 'Cash & Bank',
+      parentAccountId: 'acc-bank-parent',
+      parentAccountCode: '100-4-02',
+      balance: 25000,
+    },
+    { currentUser: { clientId: 'client-aplus' } as any }
+  );
+  assert.equal(createdChild.parentAccountId, 'acc-bank-parent');
+  assert.equal(createdChild.parentAccountCode, '100-4-02');
+
+  const csv = buildChartOfAccountsCsv(sampleHeads, {
+    orgName: 'A+ School System',
+    scopeLabel: 'Consolidated',
+    getBalance: (h) => Number(h.balance) || 0,
+    getVoucherCount: () => 0,
+  });
+  assert.ok(csv.includes('Parent Account Code'));
+  assert.ok(csv.includes('100-4-02-01'));
+  assert.ok(csv.includes('Bank Accounts Control'));
+
+  // 6. Component & Engine integration verification
+  const coaMgrSrc = readSource('src/components/ChartOfAccountsManager.tsx');
+  assert.ok(coaMgrSrc.includes('useAccounting()'));
+  assert.ok(coaMgrSrc.includes('addAccountHead('));
+  assert.ok(coaMgrSrc.includes('updateAccountHead('));
+  assert.ok(coaMgrSrc.includes('deleteAccountHead('));
+  assert.ok(coaMgrSrc.includes('buildChartOfAccountsTree'));
+  assert.ok(coaMgrSrc.includes('Parent Account'));
+
+  const appSrc = readSource('src/App.tsx');
+  assert.ok(appSrc.includes('__APLUS_COA_MANAGER__ = ChartOfAccountsManager'));
+
+  const engineSrc = readSource('src/core/aplusEngine.js');
+  assert.doesNotThrow(() => parseAst(engineSrc));
+  assert.ok(engineSrc.includes('window.__APLUS_COA_MANAGER__'));
+});
+
+test('Update 24: searchable collapsible tree-view preserves true rollups during search, highlights matches, supports tree focus filters & structural connectors', () => {
+  const sampleHeads: any[] = [
+    {
+      id: 'acc-bank-ctrl',
+      code: '100-4-02',
+      name: 'Bank Accounts Control',
+      category: 'Asset',
+      type: 'Bank',
+      mainCode: '100',
+      groupCode: '100-4',
+      groupName: 'Cash & Bank',
+      balance: 100000,
+    },
+    {
+      id: 'acc-hbl',
+      code: '100-4-02-01',
+      name: 'HBL Main Operational',
+      category: 'Asset',
+      type: 'Bank',
+      mainCode: '100',
+      groupCode: '100-4',
+      groupName: 'Cash & Bank',
+      parentAccountId: 'acc-bank-ctrl',
+      parentAccountCode: '100-4-02',
+      balance: 450000,
+      isCustom: true,
+    },
+    {
+      id: 'acc-meezan',
+      code: '100-4-02-02',
+      name: 'Meezan Bank Fee Collection',
+      category: 'Asset',
+      type: 'Bank',
+      mainCode: '100',
+      groupCode: '100-4',
+      groupName: 'Cash & Bank',
+      parentAccountId: 'acc-bank-ctrl',
+      parentAccountCode: '100-4-02',
+      balance: 300000,
+    },
+    {
+      id: 'acc-meezan-wallet',
+      code: '100-4-02-02-01',
+      name: 'Meezan Digital Wallet',
+      category: 'Asset',
+      type: 'Bank',
+      mainCode: '100',
+      groupCode: '100-4',
+      groupName: 'Cash & Bank',
+      parentAccountId: 'acc-meezan',
+      parentAccountCode: '100-4-02-02',
+      balance: 50000,
+    },
+    {
+      id: 'acc-standalone-exp',
+      code: '500-2-01',
+      name: 'Electricity & WAPDA',
+      category: 'Expense',
+      type: 'Expense',
+      mainCode: '500',
+      groupCode: '500-2',
+      groupName: 'Utilities Expense',
+      balance: 0,
+    },
+  ];
+
+  // 1. Highlight text splitting is case-insensitive and preserves exact casing
+  const segments = splitTextForHighlight('Meezan Digital Wallet', 'wallet');
+  assert.deepEqual(segments, [
+    { text: 'Meezan Digital ', match: false },
+    { text: 'Wallet', match: true },
+  ]);
+
+  // 2. Searching a grandchild keeps its full parent chain AND retains true unfiltered rollup balances
+  const childSearchTree = buildChartOfAccountsTree(sampleHeads, {
+    getBalance: (h) => Number(h.balance) || 0,
+    getVoucherCount: () => 0,
+    searchQuery: 'wallet',
+  });
+  assert.equal(childSearchTree.length, 1);
+  const ctrlNode = childSearchTree[0].groups[0].accounts[0];
+  assert.equal(ctrlNode.account.id, 'acc-bank-ctrl');
+  assert.equal(ctrlNode.isDirectMatch, false);
+  assert.equal(ctrlNode.hasMatchingDescendant, true);
+  assert.equal(ctrlNode.rollupBalance, 900000); // True full subtree balance (100k + 450k + 300k + 50k)
+  assert.equal(ctrlNode.totalDescendantCount, 3);
+  assert.equal(ctrlNode.children.length, 1); // Only Meezan branch kept in chain, HBL sibling pruned
+  assert.equal(ctrlNode.children[0].children[0].isDirectMatch, true);
+  assert.deepEqual(ctrlNode.children[0].children[0].ancestorPathCodes, ['100-4-02', '100-4-02-02']);
+
+  // 3. Searching a parent account retains its child subtree when includeDescendantsOfDirectMatch is active
+  const parentSearchTree = buildChartOfAccountsTree(sampleHeads, {
+    getBalance: (h) => Number(h.balance) || 0,
+    getVoucherCount: () => 0,
+    searchQuery: 'Bank Accounts Control',
+  });
+  assert.equal(parentSearchTree[0].groups[0].accounts[0].isDirectMatch, true);
+  assert.equal(parentSearchTree[0].groups[0].accounts[0].children.length, 2);
+
+  // 4. Tree mode filter: 'nested_only' isolates parent/child branches and omits flat standalone leaves
+  const nestedTree = buildChartOfAccountsTree(sampleHeads, {
+    getBalance: (h) => Number(h.balance) || 0,
+    getVoucherCount: () => 0,
+    treeModeFilter: 'nested_only',
+  });
+  assert.equal(nestedTree.length, 1);
+  assert.equal(nestedTree[0].def.mainCode, '100');
+
+  // 5. Tree stats & expandable key collection
+  const fullTree = buildChartOfAccountsTree(sampleHeads, {
+    getBalance: (h) => Number(h.balance) || 0,
+    getVoucherCount: () => 0,
+  });
+  const stats = getTreeStats(fullTree);
+  assert.equal(stats.totalNodes, 5);
+  assert.equal(stats.parentNodeCount, 2); // acc-bank-ctrl & acc-meezan
+  assert.equal(stats.nestedChildCount, 3);
+  assert.equal(stats.maxDepth, 2);
+
+  const keys = collectExpandableTreeKeys(fullTree);
+  assert.deepEqual(keys.categoryCodes, ['100', '200', '300', '400', '500']);
+  assert.deepEqual(keys.groupCodes, ['100-4', '500-2']);
+  assert.deepEqual(keys.parentAccountIds, ['acc-bank-ctrl', 'acc-meezan']);
+
+  // 6. Component UI verification: no inline style={} in ChartOfAccountsManager, highlights, tree focus, and search collapse overrides
+  const coaMgrSrc = readSource('src/components/ChartOfAccountsManager.tsx');
+  assert.equal(coaMgrSrc.includes('style={{'), false, 'Tree connector rails should use pure Tailwind without inline styles');
+  assert.ok(coaMgrSrc.includes('HighlightText'));
+  assert.ok(coaMgrSrc.includes('treeModeFilter'));
+  assert.ok(coaMgrSrc.includes('searchNodeOverrides'));
+  assert.ok(coaMgrSrc.includes('expandGroupsOnly'));
+  assert.ok(coaMgrSrc.includes('aria-expanded={expanded}'));
+});
 
 

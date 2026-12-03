@@ -32,6 +32,7 @@ import { PermissionEngine } from './components/PermissionEngine';
 import { PlatformSiteAdminHub } from './components/PlatformSiteAdminHub';
 import { ClientOwnerManagementHub } from './components/ClientOwnerManagementHub';
 import { CampusMonthlyBudgetExpenditureChart } from './components/CampusMonthlyBudgetExpenditureChart';
+import { ChartOfAccountsManager } from './components/ChartOfAccountsManager';
 import {
   initFirebaseCloudSync,
   subscribeCloudSync,
@@ -151,6 +152,7 @@ window.__APLUS_MULTI_FORMAT_REPORTS__ = MultiFormatReportsHub;
 window.__APLUS_REPORT_SIGNATURES_BLOCK__ = DynamicReportSignatureBlock;
 window.__APLUS_PERMISSION_ENGINE__ = PermissionEngine;
 window.__APLUS_TOP_BAR__ = AplusTopBar;
+window.__APLUS_COA_MANAGER__ = ChartOfAccountsManager;
 (window as any).__APLUS_CAMPUS_BUDGET_COMPARISON_CHART__ = CampusMonthlyBudgetExpenditureChart;
 
 function InnerApp() {
@@ -625,6 +627,7 @@ export default function App() {
     window.__APLUS_REPORT_SIGNATURES_BLOCK__ = DynamicReportSignatureBlock;
     window.__APLUS_PERMISSION_ENGINE__ = PermissionEngine;
     window.__APLUS_TOP_BAR__ = AplusTopBar;
+    window.__APLUS_COA_MANAGER__ = ChartOfAccountsManager;
     (window as any).__APLUS_CAMPUS_BUDGET_COMPARISON_CHART__ = CampusMonthlyBudgetExpenditureChart;
     (window as any).__APLUS_LOGOUT__ = () => {
       logoutAccount().catch(() => {});

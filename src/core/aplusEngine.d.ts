@@ -90,6 +90,10 @@ export interface AccountHead {
   accountType?: string;
   description?: string;
   clientId?: string;
+  parentAccountId?: string;
+  parentAccountCode?: string;
+  isCustom?: boolean;
+  isSystem?: boolean;
   openingBalance?: number;
   openingDebit?: number;
   openingCredit?: number;
@@ -221,6 +225,7 @@ export interface AccountingContextType {
   currentUser: any;
   users: any[];
   isSuperAdmin: boolean;
+  canAccessAllCampuses?: boolean;
   login: (username: string, password?: string) => Promise<{ success: boolean; message?: string }>;
   loginAsUser?: (userId: string, isSuperAdmin?: boolean) => void;
   loginAsCampus?: (campusId: string) => void;
@@ -266,14 +271,19 @@ export interface AccountingContextType {
   addCampus: (campus: any) => Campus;
   updateCampus: (id: string, updates: any) => void;
   deleteCampus?: (id: string) => void;
-  addAccountHead: (head: any) => void;
+  addAccountHead: (head: any) => AccountHead | void;
   updateAccountHead: (id: string, updates: any) => void;
   deleteAccountHead: (id: string) => { success: boolean; message?: string };
   getAccountBalance?: (head: AccountHead, campusId?: string) => number;
   getAccountOpeningBalance?: (head: AccountHead, campusId?: string) => number;
   getAccountOpeningDrCr?: (head: any, campusId: string) => { debit: number; credit: number };
+  getAccountTransactionStats?: (
+    head: AccountHead,
+    campusId?: string
+  ) => { debit: number; credit: number; net: number; voucherCount: number };
+  updateCampusOpeningBalance?: (accountId: string, campusId: string, amount: number) => void;
   updateCampusOpeningDrCr: (accountId: string, campusId: string, debit: number, credit: number) => void;
-  importOfficialAccountsHeads: () => void;
+  importOfficialAccountsHeads: () => any;
   getNextVoucherNumber: (type: string, campusId?: string) => string;
   getNextPettyCashNumber: (campusId?: string) => string;
   clearAllData: () => void;
@@ -406,6 +416,10 @@ declare global {
     __APLUS_PERMISSION_ENGINE__?: React.ComponentType<any>;
     __APLUS_VISIBILITY_CHECK__?: (moduleId: string, user?: any, campuses?: any[]) => boolean;
     __APLUS_TOP_BAR__?: React.ComponentType<{ activeTab: string; onNavigate: (tab: string) => void }>;
+    __APLUS_COA_MANAGER__?: React.ComponentType<{
+      LegacyChartOfAccounts?: React.ComponentType<any>;
+      OfficialPdfView?: React.ComponentType<any>;
+    }>;
     __OPEN_SUPER_ADMIN_IMPORT__?: (initialTab?: ImportCategoryTab) => void;
   }
 }

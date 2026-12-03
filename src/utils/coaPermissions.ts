@@ -210,6 +210,8 @@ export function buildNewAccountHeadPayload(
       input.accountType || input.groupName || input.type || category
     ).trim(),
     description: input.description ? String(input.description).trim() : undefined,
+    parentAccountId: input.parentAccountId ? String(input.parentAccountId).trim() : undefined,
+    parentAccountCode: input.parentAccountCode ? String(input.parentAccountCode).trim() : undefined,
     clientId:
       input.clientId ||
       (options.currentUser?.clientId ? String(options.currentUser.clientId) : undefined),
