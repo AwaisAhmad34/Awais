@@ -50,6 +50,7 @@ import {
   suggestNextHierarchyCode,
   wouldCreateParentCycle,
 } from '../utils/coaHierarchy';
+import { CoaBulkTemplateImportModal } from './CoaBulkTemplateImportModal';
 
 export interface ChartOfAccountsManagerProps {
   LegacyChartOfAccounts?: React.ComponentType<any>;
@@ -143,6 +144,7 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
     getAccountTransactionStats,
     updateCampusOpeningBalance,
     importOfficialAccountsHeads,
+    logActivity,
   } = useAccounting();
 
   const coaAccess = useMemo(
@@ -213,6 +215,7 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
   const [detailsTarget, setDetailsTarget] = useState<AccountHead | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<AccountHead | null>(null);
   const [showOfficialPdf, setShowOfficialPdf] = useState(false);
+  const [showTemplateImportModal, setShowTemplateImportModal] = useState(false);
 
   const printableRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -234,13 +237,13 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
       if (tag === 'input' || tag === 'textarea' || tag === 'select' || target?.isContentEditable) {
         return;
       }
-      if (formModal || detailsTarget || deleteTarget || showOfficialPdf) return;
+      if (formModal || detailsTarget || deleteTarget || showOfficialPdf || showTemplateImportModal) return;
       ev.preventDefault();
       searchInputRef.current?.focus();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [formModal, detailsTarget, deleteTarget, showOfficialPdf]);
+  }, [formModal, detailsTarget, deleteTarget, showOfficialPdf, showTemplateImportModal]);
 
   const showNotice = (message: string, type: 'success' | 'error' = 'success', ms = 4200) => {
     setToast({ message, type });
@@ -1179,6 +1182,18 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
                 <Lock className="w-3.5 h-3.5" />
                 <span>Read-Only ({coaAccess.roleLabel})</span>
               </span>
+            )}
+
+            {coaAccess.canCreate && (
+              <button
+                type="button"
+                onClick={() => setShowTemplateImportModal(true)}
+                className="px-3.5 py-2 rounded-lg border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100/80 text-indigo-800 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                title="Bulk import standardized Chart of Accounts templates or custom CSV/JSON packs for any campus"
+              >
+                <Layers className="w-3.5 h-3.5 text-indigo-600" />
+                <span>Bulk Campus Templates</span>
+              </button>
             )}
 
             {coaAccess.canSyncOfficial && (
@@ -2517,6 +2532,29 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
             </div>
           </div>
         </div>
+      )}
+
+      {/* Standardized Campus COA Template Bulk Import Modal */}
+      {showTemplateImportModal && (
+        <CoaBulkTemplateImportModal
+          isOpen={showTemplateImportModal}
+          onClose={() => setShowTemplateImportModal(false)}
+          campuses={authorizedCampuses.length > 0 ? authorizedCampuses : campuses}
+          defaultCampusId={scopeCampusId !== 'all' ? scopeCampusId : fallbackCampusId}
+          canSelectCampus={canSwitchCampusValues}
+          accountHeads={accountHeads}
+          addAccountHead={addAccountHead}
+          updateCampusOpeningBalance={updateCampusOpeningBalance}
+          logActivity={logActivity}
+          onImportComplete={(summary) => {
+            if (canSwitchCampusValues && summary.targetCampusId) {
+              setScopeCampusId(summary.targetCampusId);
+            }
+            showNotice(
+              `Imported ${summary.templateName}: ${summary.addedCount} new head(s) created, ${summary.initializedCount} campus ledger(s) initialized.`
+            );
+          }}
+        />
       )}
     </div>
   );

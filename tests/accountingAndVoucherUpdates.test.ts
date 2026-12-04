@@ -56,6 +56,20 @@ import {
   getTreeStats,
   splitTextForHighlight,
 } from '../src/utils/coaHierarchy';
+import {
+  BACKUP_SNAPSHOTS_KEY,
+  LAST_AUTO_BACKUP_KEY,
+  buildCompactBackupJson,
+  persistBackupSnapshotsQuotaSafe,
+  safeLocalStorageSet,
+} from '../src/utils/safeStorage';
+import {
+  STANDARDIZED_CAMPUS_COA_TEMPLATES,
+  analyzeCoaTemplateImport,
+  parseCustomCoaTemplateText,
+  sortTemplateItemsParentsFirst,
+  summarizeTemplateAccounts,
+} from '../src/utils/coaTemplates';
 
 const ROOT = process.cwd();
 const readSource = (relPath: string) =>
@@ -1736,5 +1750,223 @@ test('Update 24: searchable collapsible tree-view preserves true rollups during 
   assert.ok(coaMgrSrc.includes('expandGroupsOnly'));
   assert.ok(coaMgrSrc.includes('aria-expanded={expanded}'));
 });
+
+test('Update 25: QuotaExceededError in ams_backup_snapshots_v1 is eliminated via pure state updaters, compact serialization, and quota-safe storage eviction', () => {
+  // 1. Compact backup JSON omits indentation whitespace
+  const samplePayload = { transactions: [{ id: 'tx-1', amount: 500 }], campuses: [{ id: 'c1' }] };
+  const compact = buildCompactBackupJson(samplePayload);
+  assert.equal(compact.includes('\n'), false);
+  assert.ok(compact.length < JSON.stringify(samplePayload, null, 2).length);
+
+  // 2. Simulated browser window.localStorage throwing QuotaExceededError until backup caches are evicted
+  const store = new Map<string, string>([
+    [LAST_AUTO_BACKUP_KEY, 'large-auto-backup-cache'],
+    [
+      BACKUP_SNAPSHOTS_KEY,
+      JSON.stringify([
+        { id: 's1', jsonData: 'a' },
+        { id: 's2', jsonData: 'b' },
+      ]),
+    ],
+  ]);
+
+  let quotaArmed = true;
+  const originalWindow = (globalThis as any).window;
+  (globalThis as any).window = {
+    localStorage: {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        if (quotaArmed && k === 'ams_transactions_v5_clean') {
+          const err: any = new Error('Setting the value exceeded the quota.');
+          err.name = 'QuotaExceededError';
+          err.code = 22;
+          throw err;
+        }
+        store.set(k, v);
+      },
+      removeItem: (k: string) => {
+        store.delete(k);
+        if (k === LAST_AUTO_BACKUP_KEY) {
+          quotaArmed = false; // freeing backup cache releases quota
+        }
+      },
+    },
+  };
+
+  try {
+    // Primary key write triggers eviction of LAST_AUTO_BACKUP_KEY + retry and succeeds cleanly
+    const ok = safeLocalStorageSet('ams_transactions_v5_clean', '[{"id":"tx-new"}]');
+    assert.equal(ok, true);
+    assert.equal(store.get('ams_transactions_v5_clean'), '[{"id":"tx-new"}]');
+    assert.equal(store.has(LAST_AUTO_BACKUP_KEY), false);
+
+    // persistBackupSnapshotsQuotaSafe compacts pretty JSON and enforces byte budget without throwing
+    const bloatedSnapshots = [
+      { id: 'new', jsonData: JSON.stringify({ huge: 'x'.repeat(200) }, null, 2) },
+      { id: 'mid', jsonData: JSON.stringify({ huge: 'y'.repeat(200) }, null, 2) },
+      { id: 'old', jsonData: JSON.stringify({ huge: 'z'.repeat(200) }, null, 2) },
+      { id: 'extra', jsonData: JSON.stringify({ huge: 'w'.repeat(200) }, null, 2) },
+    ];
+    const saved = persistBackupSnapshotsQuotaSafe(BACKUP_SNAPSHOTS_KEY, bloatedSnapshots, 420);
+    assert.equal(saved.length, 1);
+    assert.equal(saved[0].id, 'new');
+    assert.equal(saved[0].jsonData.includes('\n'), false);
+
+    // Even if localStorage.setItem ALWAYS throws QuotaExceededError, persistBackupSnapshotsQuotaSafe never crashes
+    (globalThis as any).window.localStorage.setItem = () => {
+      const err: any = new Error('Hard quota full');
+      err.name = 'QuotaExceededError';
+      throw err;
+    };
+    assert.doesNotThrow(() => {
+      persistBackupSnapshotsQuotaSafe(BACKUP_SNAPSHOTS_KEY, bloatedSnapshots);
+      safeLocalStorageSet('ams_transactions_v5_clean', '[]');
+    });
+  } finally {
+    (globalThis as any).window = originalWindow;
+  }
+
+  // 3. Engine check: no localStorage.setItem inside ce(...) useState updaters
+  const engineSrc = readSource('src/core/aplusEngine.js');
+  assert.doesNotThrow(() => parseAst(engineSrc));
+  assert.equal(
+    engineSrc.includes('ce(e=>{let t=[u,...e.slice(0,9)];return localStorage.setItem(q.BACKUP_SNAPSHOTS'),
+    false,
+    'ce(...) updater must remain pure and never write BACKUP_SNAPSHOTS during React render'
+  );
+  assert.ok(engineSrc.includes('__persistBackupSnapshots(q.BACKUP_SNAPSHOTS,se)'));
+  assert.ok(engineSrc.includes('__safeStorageSet(q.LAST_AUTO_BACKUP'));
+  assert.ok(engineSrc.includes('ce(e=>[u,...e].slice(0,3))'));
+});
+
+test('Update 26: ChartOfAccountsManager bulk standardized campus templates & Luminous Aurora theme/animations in Voucher and Petty Cash entry', () => {
+  // 1. All built-in campus templates have valid unique codes and balanced structure
+  assert.ok(STANDARDIZED_CAMPUS_COA_TEMPLATES.length >= 4);
+  for (const tpl of STANDARDIZED_CAMPUS_COA_TEMPLATES) {
+    assert.ok(tpl.accounts.length > 0, `Template ${tpl.id} must include accounts`);
+    const seen = new Set<string>();
+    for (const acc of tpl.accounts) {
+      const k = acc.code.toLowerCase();
+      assert.equal(seen.has(k), false, `Duplicate code ${acc.code} in template ${tpl.id}`);
+      seen.add(k);
+    }
+    const counts = summarizeTemplateAccounts(tpl.accounts);
+    const totalByCategory =
+      counts.Asset + counts.Equity + counts.Liability + counts.Revenue + counts.Expense;
+    assert.equal(totalByCategory, tpl.accounts.length);
+  }
+
+  // 2. Official 157 template covers all 157 institutional accounts
+  const officialTpl = STANDARDIZED_CAMPUS_COA_TEMPLATES.find((t) => t.id === 'official_157_standard');
+  assert.ok(officialTpl);
+  assert.equal(officialTpl.accounts.length, 157);
+
+  // 3. Parent-first topological sorting places parent accounts ahead of children
+  const stemTpl = STANDARDIZED_CAMPUS_COA_TEMPLATES.find((t) => t.id === 'stem_science_labs_wing')!;
+  const reversed = [...stemTpl.accounts].reverse();
+  const sorted = sortTemplateItemsParentsFirst(reversed);
+  const ctrlIdx = sorted.findIndex((x) => x.code === '100-1-20');
+  const childIdx = sorted.findIndex((x) => x.code === '100-1-20-01');
+  assert.ok(ctrlIdx >= 0 && childIdx > ctrlIdx, 'Parent control head must sort before child sub-accounts');
+
+  // 4. Campus conflict analyzer detects new heads vs uninitialized campus slots vs already active heads
+  const existingHeads: any[] = [
+    {
+      id: 'acc-existing-only-khiali',
+      code: '100-1-20',
+      name: 'STEM & Robotics Lab Assets Control',
+      category: 'Asset',
+      type: 'FixedAsset',
+      mainCode: '100',
+      mainAccount: '100 — ASSETS',
+      groupCode: '100-1',
+      groupName: 'Fixed Assets',
+      balance: 50000,
+      campusBalances: { 'campus-khiali': 50000 },
+    },
+    {
+      id: 'acc-existing-both',
+      code: '400-1-20',
+      name: 'Science & Computer Lab Fee Income',
+      category: 'Revenue',
+      type: 'Revenue',
+      mainCode: '400',
+      mainAccount: '400 — REVENUE / INCOME',
+      groupCode: '400-1',
+      groupName: 'Educational & Tuition Fees',
+      balance: 10000,
+      campusBalances: { 'campus-khiali': 10000, 'campus-new-branch': 0 },
+    },
+  ];
+  const analysis = analyzeCoaTemplateImport(stemTpl.accounts, existingHeads, 'campus-new-branch');
+  assert.equal(analysis.needsCampusInitCount, 1);
+  assert.equal(analysis.alreadyReadyCount, 1);
+  assert.equal(analysis.newCount, stemTpl.accounts.length - 2);
+
+  // 5. Custom CSV / JSON template parser handles quoted descriptions and parent codes
+  const csvSample = [
+    'Code,Account Title,Category,Group Code,Group Name,Parent Account Code,Opening Balance,Description',
+    '100-4-88,"Campus JazzCash, Till Account",Asset,100-4,Cash & Bank,100-4-01,25000,"Digital fee till"',
+    '500-4-88,Robotics Spare Parts,Expense,500-4,Genral & Administrative Expenses,,0,Microcontrollers',
+  ].join('\n');
+  const parsedCsv = parseCustomCoaTemplateText(csvSample);
+  assert.equal(parsedCsv.errors.length, 0);
+  assert.equal(parsedCsv.items.length, 2);
+  assert.equal(parsedCsv.items[0].name, 'Campus JazzCash, Till Account');
+  assert.equal(parsedCsv.items[0].parentAccountCode, '100-4-01');
+  assert.equal(parsedCsv.items[0].defaultOpeningBalance, 25000);
+
+  const parsedJson = parseCustomCoaTemplateText(
+    JSON.stringify([{ code: '400-1-99', name: 'Summer Camp Fee', category: 'Revenue' }])
+  );
+  assert.equal(parsedJson.items.length, 1);
+  assert.equal(parsedJson.items[0].category, 'Revenue');
+
+  // 6. ChartOfAccountsManager + CoaBulkTemplateImportModal integration & pure-Tailwind guard
+  const coaMgrSrc = readSource('src/components/ChartOfAccountsManager.tsx');
+  assert.equal(coaMgrSrc.includes('style={{'), false);
+  assert.ok(coaMgrSrc.includes('CoaBulkTemplateImportModal'));
+  assert.ok(coaMgrSrc.includes('Bulk Campus Templates'));
+
+  const modalSrc = readSource('src/components/CoaBulkTemplateImportModal.tsx');
+  assert.ok(modalSrc.includes('STANDARDIZED_CAMPUS_COA_TEMPLATES'));
+  assert.ok(modalSrc.includes('aurora-modal-enter'));
+  assert.ok(modalSrc.includes('sortTemplateItemsParentsFirst'));
+
+  // 7. Luminous Aurora theme + compositor animation verification across CSS, modals, and core engine views
+  const indexCss = readSource('src/index.css');
+  assert.ok(indexCss.includes('@keyframes auroraModalEnter'));
+  assert.ok(indexCss.includes('@keyframes auroraPanelEnter'));
+  assert.ok(indexCss.includes('@keyframes auroraSuccessPop'));
+  assert.ok(indexCss.includes('prefers-reduced-motion: reduce'));
+
+  const voucherModalSrc = readSource('src/components/ExpressVoucherModal.tsx');
+  assert.ok(voucherModalSrc.includes('aurora-modal-enter'));
+  assert.ok(voucherModalSrc.includes('aurora-header-wash'));
+  assert.ok(voucherModalSrc.includes('aurora-btn-primary'));
+
+  const pettyModalSrc = readSource('src/components/ExpressPettyCashModal.tsx');
+  assert.ok(pettyModalSrc.includes('aurora-modal-enter'));
+  assert.ok(pettyModalSrc.includes('aurora-kpi-emerald'));
+  assert.ok(pettyModalSrc.includes('aurora-btn-primary'));
+
+  const engineSrc = readSource('src/core/aplusEngine.js');
+  assert.doesNotThrow(() => parseAst(engineSrc));
+  assert.ok(engineSrc.includes('aurora-panel-enter'));
+  assert.ok(engineSrc.includes('aurora-header-wash'));
+
+  // 8. Edit-Voucher-matched structured layout verification across Voucher & Petty Cash entry
+  assert.ok(voucherModalSrc.includes('Voucher Line Entries'));
+  assert.ok(voucherModalSrc.includes('Account Head (Code &amp; Title)'));
+  assert.ok(voucherModalSrc.includes('bg-violet-600 hover:bg-violet-700'));
+  assert.ok(pettyModalSrc.includes('Petty Cash Line Entries'));
+  assert.ok(pettyModalSrc.includes('bg-violet-600 hover:bg-violet-700'));
+  assert.ok(engineSrc.includes('Voucher Line Entries'));
+  assert.ok(engineSrc.includes('Petty Cash Line Entries'));
+  assert.ok(engineSrc.includes('Account Head (Code & Title)'));
+});
+
+
+
 
 
