@@ -190,7 +190,7 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
 
   useEffect(() => {
     if (isOpen) {
-      setSelectedCampusId(initialCampusId);
+      setSelectedCampusId(initialCampusId || '');
       setDate(new Date().toISOString().slice(0, 10));
       setErrorNotice(null);
       setCreatedVoucher(null);
@@ -220,7 +220,7 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
     if (isOpen && getNextVoucherNumber && effectiveCampusId) {
       try {
         const nextNo = getNextVoucherNumber(voucherType, effectiveCampusId);
-        setGeneratedVoucherNo(nextNo);
+        setGeneratedVoucherNo(nextNo || '');
       } catch {
         const campusObj = campuses.find((c) => c.id === effectiveCampusId);
         const code = campusObj?.code || 'HQ';
@@ -764,7 +764,7 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
                     Voucher Type
                   </label>
                   <select
-                    value={voucherType}
+                    value={voucherType ?? 'CPV'}
                     onChange={(e) => handleVoucherTypeChange(e.target.value as VoucherType)}
                     className="w-full px-2.5 py-2 rounded-lg bg-white border border-slate-300 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-violet-500/30 cursor-pointer"
                   >
@@ -783,7 +783,7 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
                   <div className="flex items-center gap-1">
                     <input
                       type="text"
-                      value={generatedVoucherNo}
+                      value={generatedVoucherNo ?? ''}
                       onChange={(e) => {
                         setGeneratedVoucherNo(e.target.value);
                         setErrorNotice(null);
@@ -796,7 +796,7 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
                       <button
                         type="button"
                         onClick={() =>
-                          setGeneratedVoucherNo(getNextVoucherNumber(voucherType, effectiveCampusId))
+                          setGeneratedVoucherNo(getNextVoucherNumber(voucherType, effectiveCampusId) || '')
                         }
                         title="Auto-generate next voucher number"
                         className="p-2 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-600 hover:text-violet-700 cursor-pointer shrink-0 transition-colors"
@@ -813,7 +813,7 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
                   </label>
                   <input
                     type="date"
-                    value={date}
+                    value={date ?? ''}
                     onChange={(e) => {
                       setDate(e.target.value);
                       setErrorNotice(null);
@@ -831,7 +831,7 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
                     <div className="relative flex items-center bg-white border border-slate-300 rounded-lg px-2.5 focus-within:ring-2 focus-within:ring-violet-500/30">
                       <Building2 className="w-3.5 h-3.5 text-violet-600 mr-1.5 shrink-0" />
                       <select
-                        value={selectedCampusId}
+                        value={selectedCampusId ?? ''}
                         onChange={(e) => setSelectedCampusId(e.target.value)}
                         className="w-full py-2 bg-transparent text-xs font-semibold text-slate-900 focus:outline-none cursor-pointer"
                       >
@@ -863,7 +863,7 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
                   </label>
                   <input
                     type="text"
-                    value={chequeNo}
+                    value={chequeNo ?? ''}
                     onChange={(e) => setChequeNo(e.target.value)}
                     className="w-full px-2.5 py-2 rounded-lg bg-white border border-slate-300 text-xs font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-violet-500/30"
                     placeholder="e.g. CASH-AUG-003"
@@ -876,7 +876,7 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
                   </label>
                   <input
                     type="text"
-                    value={narration}
+                    value={narration ?? ''}
                     onChange={(e) => setNarration(e.target.value)}
                     className="w-full px-2.5 py-2 rounded-lg bg-white border border-slate-300 text-xs font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-violet-500/30"
                     placeholder="Voucher purpose, payee name, or institutional description..."
@@ -1034,7 +1034,7 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
                             <td className="py-2 px-2.5">
                               <input
                                 type="text"
-                                value={row.description}
+                                value={row.description ?? ''}
                                 onChange={(e) => handleLineChange(row.id, 'description', e.target.value)}
                                 className="w-full px-2 py-1.5 rounded-lg border border-slate-300 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-violet-500/30"
                                 placeholder="Line details..."
@@ -1043,7 +1043,7 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
                             <td className="py-2 px-2.5">
                               <input
                                 type="text"
-                                value={row.refCheckNo}
+                                value={row.refCheckNo ?? ''}
                                 onChange={(e) => handleLineChange(row.id, 'refCheckNo', e.target.value)}
                                 className="w-full px-2 py-1.5 rounded-lg border border-slate-300 text-xs font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-violet-500/30"
                                 placeholder="Ref #"

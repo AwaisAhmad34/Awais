@@ -245,8 +245,8 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
   const [orgPhoneInput, setOrgPhoneInput] = useState('');
 
   const handleOpenEditOrgModal = () => {
-    setOrgNameInput(clientInfo.name);
-    setOrgCodeInput(clientInfo.code);
+    setOrgNameInput(clientInfo.name || '');
+    setOrgCodeInput(clientInfo.code || '');
     setOrgLogoInput(clientInfo.logoUrl || '');
     setOrgContactInput(clientInfo.contactPerson || '');
     setOrgEmailInput(clientInfo.contactEmail || '');

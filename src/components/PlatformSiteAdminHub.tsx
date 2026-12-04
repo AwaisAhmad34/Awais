@@ -2786,15 +2786,15 @@ export const PlatformSiteAdminHub: React.FC<{
                               <button
                                 type="button"
                                 onClick={() => {
-                                  setClientFormId(c.id);
-                                  setClientFormName(c.name);
-                                  setClientFormCode(c.code);
-                                  setClientFormTier(c.tier);
-                                  setClientFormContact(c.contactPerson);
-                                  setClientFormEmail(c.contactEmail);
-                                  setClientFormPhone(c.contactPhone);
-                                  setClientFormMaxCampuses(String(c.maxCampuses));
-                                  setClientFormMaxUsers(String(c.maxUsers));
+                                  setClientFormId(c.id || '');
+                                  setClientFormName(c.name || '');
+                                  setClientFormCode(c.code || '');
+                                  setClientFormTier(c.tier || 'standard');
+                                  setClientFormContact(c.contactPerson || '');
+                                  setClientFormEmail(c.contactEmail || '');
+                                  setClientFormPhone(c.contactPhone || '');
+                                  setClientFormMaxCampuses(String(c.maxCampuses ?? 10));
+                                  setClientFormMaxUsers(String(c.maxUsers ?? 25));
                                   setClientFormLogoUrl(c.logoUrl || '');
                                   setIsClientModalOpen(true);
                                 }}

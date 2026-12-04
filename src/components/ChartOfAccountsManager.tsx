@@ -1946,7 +1946,7 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
                     Sub-Group / Section <span className="text-rose-600">*</span>
                   </label>
                   <select
-                    value={formModal.isCustomGroup ? '__custom__' : formModal.groupCode}
+                    value={formModal.isCustomGroup ? '__custom__' : (formModal.groupCode ?? '')}
                     onChange={(e) => {
                       const val = e.target.value;
                       if (val === '__custom__') {
@@ -2007,7 +2007,7 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
                     Parent Account (Optional Child Nesting)
                   </label>
                   <select
-                    value={formModal.parentAccountId}
+                    value={formModal.parentAccountId ?? ''}
                     onChange={(e) => {
                       const pId = e.target.value;
                       const parent = pId ? byId.get(pId) : null;
@@ -2054,7 +2054,7 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
                     <input
                       type="text"
                       required
-                      value={formModal.customGroupCode}
+                      value={formModal.customGroupCode ?? ''}
                       onChange={(e) => {
                         const val = e.target.value;
                         setFormModal((prev) =>
@@ -2081,7 +2081,7 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
                     <input
                       type="text"
                       required
-                      value={formModal.customGroupName}
+                      value={formModal.customGroupName ?? ''}
                       onChange={(e) =>
                         setFormModal((prev) =>
                           prev ? { ...prev, customGroupName: e.target.value } : prev
@@ -2108,7 +2108,7 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
                       !isSuperAdmin &&
                       !formModal.editingAccount?.isCustom
                     }
-                    value={formModal.code}
+                    value={formModal.code ?? ''}
                     onChange={(e) =>
                       setFormModal((prev) =>
                         prev ? { ...prev, code: e.target.value } : prev
@@ -2130,7 +2130,7 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
                   </label>
                   <input
                     type="text"
-                    value={formModal.accountId}
+                    value={formModal.accountId ?? ''}
                     onChange={(e) =>
                       setFormModal((prev) =>
                         prev ? { ...prev, accountId: e.target.value } : prev
@@ -2148,7 +2148,7 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
                   <input
                     type="text"
                     required
-                    value={formModal.name}
+                    value={formModal.name ?? ''}
                     onChange={(e) =>
                       setFormModal((prev) =>
                         prev ? { ...prev, name: e.target.value } : prev
@@ -2169,7 +2169,7 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
                   <input
                     type="text"
                     list="coa-mgr-subtype-list"
-                    value={formModal.accountType}
+                    value={formModal.accountType ?? ''}
                     onChange={(e) =>
                       setFormModal((prev) =>
                         prev ? { ...prev, accountType: e.target.value } : prev
@@ -2210,7 +2210,7 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
                       Opening Balance Campus
                     </label>
                     <select
-                      value={formModal.openingCampusId}
+                      value={formModal.openingCampusId ?? ''}
                       onChange={(e) => {
                         const cid = e.target.value;
                         setFormModal((prev) => {
@@ -2244,7 +2244,7 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
                 </label>
                 <textarea
                   rows={2}
-                  value={formModal.description}
+                  value={formModal.description ?? ''}
                   onChange={(e) =>
                     setFormModal((prev) =>
                       prev ? { ...prev, description: e.target.value } : prev

@@ -1692,7 +1692,7 @@ export const DailyCashSummary: React.FC<{
                   Target Campus Branch
                 </label>
                 <select
-                  value={quickEntryModal.campusId}
+                  value={quickEntryModal.campusId ?? ''}
                   onChange={(e) =>
                     setQuickEntryModal({
                       ...quickEntryModal,
@@ -1719,7 +1719,7 @@ export const DailyCashSummary: React.FC<{
                   type="number"
                   min="1"
                   step="1"
-                  value={quickEntryModal.amount}
+                  value={quickEntryModal.amount ?? ''}
                   onChange={(e) =>
                     setQuickEntryModal({
                       ...quickEntryModal,
@@ -1741,7 +1741,7 @@ export const DailyCashSummary: React.FC<{
                 </label>
                 <input
                   type="text"
-                  value={quickEntryModal.payee}
+                  value={quickEntryModal.payee ?? ''}
                   onChange={(e) =>
                     setQuickEntryModal({
                       ...quickEntryModal,
@@ -1765,7 +1765,7 @@ export const DailyCashSummary: React.FC<{
                 </label>
                 <textarea
                   rows={2}
-                  value={quickEntryModal.narration}
+                  value={quickEntryModal.narration ?? ''}
                   onChange={(e) =>
                     setQuickEntryModal({
                       ...quickEntryModal,
@@ -1784,7 +1784,7 @@ export const DailyCashSummary: React.FC<{
                   Chart of Account Classification
                 </label>
                 <select
-                  value={quickEntryModal.accountHeadId}
+                  value={quickEntryModal.accountHeadId ?? ''}
                   onChange={(e) =>
                     setQuickEntryModal({
                       ...quickEntryModal,

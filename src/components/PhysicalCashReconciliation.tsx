@@ -692,16 +692,16 @@ export const PhysicalCashReconciliation: React.FC<{
   };
 
   const loadHistoricalRecord = (rec: CertifiedCashCountRecord) => {
-    setSelectedCampusId(rec.campusId);
-    setTargetBook(rec.targetBook);
-    setCountDate(rec.date);
-    setDenominations(rec.denominations.map((d) => ({ ...d })));
+    setSelectedCampusId(rec.campusId || '');
+    setTargetBook(rec.targetBook || 'PettyCash');
+    setCountDate(rec.date || '');
+    setDenominations((rec.denominations || []).map((d) => ({ ...d })));
     setUnpostedVouchersInSafe(rec.unpostedVouchersInSafe || 0);
     setIouAdvancesInSafe(rec.iouAdvancesInSafe || 0);
     setMutilatedNotesInSafe(rec.mutilatedNotesInSafe || 0);
-    setCustodianName(rec.custodianName);
-    setVerifiedByName(rec.verifiedByName);
-    setRemarks(rec.remarks);
+    setCustodianName(rec.custodianName || '');
+    setVerifiedByName(rec.verifiedByName || '');
+    setRemarks(rec.remarks || '');
     setBannerMessage(`Loaded certified cash count ${rec.certificateNo} (${rec.date}).`);
     setTimeout(() => setBannerMessage(null), 4000);
   };

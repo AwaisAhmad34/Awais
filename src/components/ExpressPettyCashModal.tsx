@@ -132,7 +132,7 @@ export const ExpressPettyCashModal: React.FC<ExpressPettyCashModalProps> = ({
 
   useEffect(() => {
     if (isOpen) {
-      setSelectedCampusId(initialCampusId);
+      setSelectedCampusId(initialCampusId || '');
       setDate(new Date().toISOString().slice(0, 10));
       setErrorNotice(null);
       setRecordedItems(null);
@@ -163,7 +163,7 @@ export const ExpressPettyCashModal: React.FC<ExpressPettyCashModalProps> = ({
     if (isOpen && getNextPettyCashNumber && effectiveCampusId) {
       try {
         const nextNo = getNextPettyCashNumber(effectiveCampusId);
-        setVoucherNo(nextNo);
+        setVoucherNo(nextNo || '');
       } catch {
         const c = campuses.find((x) => x.id === effectiveCampusId);
         setVoucherNo(`${c?.code || 'HQ'}-PC-${Date.now().toString().slice(-4)}`);
@@ -340,7 +340,7 @@ export const ExpressPettyCashModal: React.FC<ExpressPettyCashModalProps> = ({
     setErrorNotice(null);
     setLines(makeInitialLines(type));
     if (getNextPettyCashNumber && effectiveCampusId) {
-      setVoucherNo(getNextPettyCashNumber(effectiveCampusId));
+      setVoucherNo(getNextPettyCashNumber(effectiveCampusId) || '');
     }
   };
 
@@ -493,7 +493,7 @@ export const ExpressPettyCashModal: React.FC<ExpressPettyCashModalProps> = ({
                     Transaction Type
                   </label>
                   <select
-                    value={type}
+                    value={type ?? 'Disbursement'}
                     onChange={(e) =>
                       handleTypeSwitch(e.target.value as 'Disbursement' | 'Replenishment')
                     }
@@ -510,7 +510,7 @@ export const ExpressPettyCashModal: React.FC<ExpressPettyCashModalProps> = ({
                   </label>
                   <input
                     type="text"
-                    value={voucherNo}
+                    value={voucherNo ?? ''}
                     onChange={(e) => {
                       setVoucherNo(e.target.value);
                       setErrorNotice(null);
@@ -527,7 +527,7 @@ export const ExpressPettyCashModal: React.FC<ExpressPettyCashModalProps> = ({
                   </label>
                   <input
                     type="date"
-                    value={date}
+                    value={date ?? ''}
                     onChange={(e) => {
                       setDate(e.target.value);
                       setErrorNotice(null);
@@ -545,7 +545,7 @@ export const ExpressPettyCashModal: React.FC<ExpressPettyCashModalProps> = ({
                     <div className="relative flex items-center bg-white border border-slate-300 rounded-lg px-2.5 focus-within:ring-2 focus-within:ring-violet-500/30">
                       <Building2 className="w-3.5 h-3.5 text-violet-600 mr-1.5 shrink-0" />
                       <select
-                        value={selectedCampusId}
+                        value={selectedCampusId ?? ''}
                         onChange={(e) => setSelectedCampusId(e.target.value)}
                         className="w-full py-2 bg-transparent text-xs font-semibold text-slate-900 focus:outline-none cursor-pointer"
                       >
@@ -579,7 +579,7 @@ export const ExpressPettyCashModal: React.FC<ExpressPettyCashModalProps> = ({
                     ref={payeeInputRef}
                     type="text"
                     required
-                    value={payee}
+                    value={payee ?? ''}
                     onChange={(e) => setPayee(e.target.value)}
                     className="w-full px-2.5 py-2 rounded-lg bg-white border border-slate-300 text-xs font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-violet-500/30"
                     placeholder={
@@ -596,7 +596,7 @@ export const ExpressPettyCashModal: React.FC<ExpressPettyCashModalProps> = ({
                   </label>
                   <input
                     type="text"
-                    value={receiptNo}
+                    value={receiptNo ?? ''}
                     onChange={(e) => setReceiptNo(e.target.value)}
                     className="w-full px-2.5 py-2 rounded-lg bg-white border border-slate-300 text-xs font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-violet-500/30"
                     placeholder="e.g. SLIP-104"
@@ -609,7 +609,7 @@ export const ExpressPettyCashModal: React.FC<ExpressPettyCashModalProps> = ({
                   </label>
                   <input
                     type="text"
-                    value={narration}
+                    value={narration ?? ''}
                     onChange={(e) => setNarration(e.target.value)}
                     className="w-full px-2.5 py-2 rounded-lg bg-white border border-slate-300 text-xs font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-violet-500/30"
                     placeholder="Overall slip memo..."
@@ -765,7 +765,7 @@ export const ExpressPettyCashModal: React.FC<ExpressPettyCashModalProps> = ({
                             <td className="py-2 px-2.5">
                               <input
                                 type="text"
-                                value={row.description}
+                                value={row.description ?? ''}
                                 onChange={(e) =>
                                   handleLineChange(row.id, 'description', e.target.value)
                                 }
@@ -776,7 +776,7 @@ export const ExpressPettyCashModal: React.FC<ExpressPettyCashModalProps> = ({
                             <td className="py-2 px-2.5">
                               <input
                                 type="text"
-                                value={row.receiptNo}
+                                value={row.receiptNo ?? ''}
                                 onChange={(e) =>
                                   handleLineChange(row.id, 'receiptNo', e.target.value)
                                 }

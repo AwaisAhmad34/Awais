@@ -111,10 +111,10 @@ export const VoucherEditingModal: React.FC<VoucherEditingModalProps> = ({
   // Populate form when active voucher changes
   useEffect(() => {
     if (activeVoucher) {
-      setFormVoucherNo(activeVoucher.voucherNo);
-      setFormVoucherType(activeVoucher.voucherType);
+      setFormVoucherNo(activeVoucher.voucherNo || '');
+      setFormVoucherType(activeVoucher.voucherType || 'BPV');
       setFormDate(activeVoucher.date || new Date().toISOString().slice(0, 10));
-      setFormCampusId(activeVoucher.campusId);
+      setFormCampusId(activeVoucher.campusId || '');
       setFormNarration(activeVoucher.narration || '');
       setFormChequeNo(activeVoucher.chequeNo || '');
       setFormEntries(
@@ -562,7 +562,7 @@ export const VoucherEditingModal: React.FC<VoucherEditingModalProps> = ({
                     Voucher Type
                   </label>
                   <select
-                    value={formVoucherType}
+                    value={formVoucherType ?? 'BPV'}
                     onChange={(e) => {
                       const nextType = e.target.value as 'BPV' | 'BRV' | 'CPV' | 'CRV' | 'JV';
                       setFormVoucherType(nextType);
@@ -571,9 +571,9 @@ export const VoucherEditingModal: React.FC<VoucherEditingModalProps> = ({
                         nextType === activeVoucher.voucherType &&
                         formCampusId === activeVoucher.campusId
                       ) {
-                        setFormVoucherNo(activeVoucher.voucherNo);
+                        setFormVoucherNo(activeVoucher.voucherNo || '');
                       } else if (getNextVoucherNumber) {
-                        setFormVoucherNo(getNextVoucherNumber(nextType, formCampusId));
+                        setFormVoucherNo(getNextVoucherNumber(nextType, formCampusId) || '');
                       }
                       setHasUnsavedChanges(true);
                     }}
@@ -595,7 +595,7 @@ export const VoucherEditingModal: React.FC<VoucherEditingModalProps> = ({
                   <div className="flex items-center gap-1">
                     <input
                       type="text"
-                      value={formVoucherNo}
+                      value={formVoucherNo ?? ''}
                       onChange={(e) => {
                         setFormVoucherNo(e.target.value);
                         setHasUnsavedChanges(true);
@@ -607,7 +607,7 @@ export const VoucherEditingModal: React.FC<VoucherEditingModalProps> = ({
                       <button
                         type="button"
                         onClick={() => {
-                          setFormVoucherNo(getNextVoucherNumber(formVoucherType, formCampusId));
+                          setFormVoucherNo(getNextVoucherNumber(formVoucherType, formCampusId) || '');
                           setHasUnsavedChanges(true);
                         }}
                         title="Generate Next Unique Voucher No"
@@ -626,7 +626,7 @@ export const VoucherEditingModal: React.FC<VoucherEditingModalProps> = ({
                   </label>
                   <input
                     type="date"
-                    value={formDate}
+                    value={formDate ?? ''}
                     onChange={(e) => {
                       setFormDate(e.target.value);
                       setHasUnsavedChanges(true);
@@ -641,7 +641,7 @@ export const VoucherEditingModal: React.FC<VoucherEditingModalProps> = ({
                     Assigned Campus Branch
                   </label>
                   <select
-                    value={formCampusId}
+                    value={formCampusId ?? ''}
                     onChange={(e) => {
                       const nextCampus = e.target.value;
                       setFormCampusId(nextCampus);
@@ -650,9 +650,9 @@ export const VoucherEditingModal: React.FC<VoucherEditingModalProps> = ({
                         formVoucherType === activeVoucher.voucherType &&
                         nextCampus === activeVoucher.campusId
                       ) {
-                        setFormVoucherNo(activeVoucher.voucherNo);
+                        setFormVoucherNo(activeVoucher.voucherNo || '');
                       } else if (getNextVoucherNumber) {
-                        setFormVoucherNo(getNextVoucherNumber(formVoucherType, nextCampus));
+                        setFormVoucherNo(getNextVoucherNumber(formVoucherType, nextCampus) || '');
                       }
                       setHasUnsavedChanges(true);
                     }}
@@ -673,7 +673,7 @@ export const VoucherEditingModal: React.FC<VoucherEditingModalProps> = ({
                   </label>
                   <input
                     type="text"
-                    value={formChequeNo}
+                    value={formChequeNo ?? ''}
                     onChange={(e) => {
                       setFormChequeNo(e.target.value);
                       setHasUnsavedChanges(true);
@@ -690,7 +690,7 @@ export const VoucherEditingModal: React.FC<VoucherEditingModalProps> = ({
                   </label>
                   <input
                     type="text"
-                    value={formNarration}
+                    value={formNarration ?? ''}
                     onChange={(e) => {
                       setFormNarration(e.target.value);
                       setHasUnsavedChanges(true);

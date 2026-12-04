@@ -1966,6 +1966,102 @@ test('Update 26: ChartOfAccountsManager bulk standardized campus templates & Lum
   assert.ok(engineSrc.includes('Account Head (Code & Title)'));
 });
 
+test('Update 27: All controlled input/select/textarea elements guard against undefined values', () => {
+  // 1. AST walk across src/core/aplusEngine.js ensuring zero unguarded MemberExpression value/checked props
+  const engineSrc = readSource('src/core/aplusEngine.js');
+  const ast = parseAst(engineSrc);
+
+  const getTagName = (node: any): string | null => {
+    if (!node) return null;
+    if (node.type === 'Literal' && typeof node.value === 'string') return node.value;
+    if (
+      node.type === 'TemplateLiteral' &&
+      node.expressions.length === 0 &&
+      node.quasis.length === 1
+    ) {
+      return node.quasis[0].value?.cooked ?? null;
+    }
+    return null;
+  };
+
+  const unguardedProps: string[] = [];
+  const visit = (node: any) => {
+    if (!node || typeof node !== 'object') return;
+    if (node.type === 'CallExpression' && Array.isArray(node.arguments) && node.arguments.length >= 2) {
+      const tag = getTagName(node.arguments[0]);
+      if (tag === 'input' || tag === 'select' || tag === 'textarea') {
+        const propsObj = node.arguments[1];
+        if (propsObj && propsObj.type === 'ObjectExpression') {
+          for (const prop of propsObj.properties) {
+            if (
+              prop.type === 'Property' &&
+              prop.key?.type === 'Identifier' &&
+              (prop.key.name === 'value' || prop.key.name === 'checked') &&
+              prop.value?.type === 'MemberExpression'
+            ) {
+              unguardedProps.push(`${tag}.${prop.key.name}@${prop.start}`);
+            }
+          }
+        }
+      }
+    }
+    for (const key of Object.keys(node)) {
+      const child = (node as any)[key];
+      if (Array.isArray(child)) {
+        for (const item of child) visit(item);
+      } else if (child && typeof child.type === 'string') {
+        visit(child);
+      }
+    }
+  };
+  visit(ast);
+  assert.deepEqual(
+    unguardedProps,
+    [],
+    `Found unguarded MemberExpression controlled props in aplusEngine.js: ${unguardedProps.join(', ')}`
+  );
+
+  // 2. Verify core engine Voucher & Petty Cash entry line/draft guards
+  assert.ok(engineSrc.includes('e.description??``') || engineSrc.includes("e.description??''"));
+  assert.ok(engineSrc.includes('e.trDescription??``') || engineSrc.includes("e.trDescription??''"));
+  assert.ok(engineSrc.includes('e.debit==null'));
+
+  // 3. Verify React TSX modal and manager controlled-input safeguards
+  const financialHealthSrc = readSource('src/components/FinancialHealthAndSuggestions.tsx');
+  assert.ok(financialHealthSrc.includes("(campuses[0]?.id ?? '')"));
+
+  const expressVoucherSrc = readSource('src/components/ExpressVoucherModal.tsx');
+  assert.ok(expressVoucherSrc.includes("voucherType ?? 'CPV'"));
+  assert.ok(expressVoucherSrc.includes("row.description ?? ''"));
+
+  const expressPettySrc = readSource('src/components/ExpressPettyCashModal.tsx');
+  assert.ok(expressPettySrc.includes("voucherNo ?? ''"));
+  assert.ok(expressPettySrc.includes("row.description ?? ''"));
+
+  const voucherEditSrc = readSource('src/components/VoucherEditModal.tsx');
+  assert.ok(voucherEditSrc.includes('Boolean(resubmitRejected)'));
+  assert.ok(voucherEditSrc.includes("row.refCheckNo ?? ''"));
+
+  const voucherEditingSrc = readSource('src/components/VoucherEditingModal.tsx');
+  assert.ok(voucherEditingSrc.includes("formVoucherType ?? 'BPV'"));
+  assert.ok(voucherEditingSrc.includes("formNarration ?? ''"));
+
+  const coaMgrSrc = readSource('src/components/ChartOfAccountsManager.tsx');
+  assert.ok(coaMgrSrc.includes("formModal.groupCode ?? ''"));
+  assert.ok(coaMgrSrc.includes("formModal.accountId ?? ''"));
+
+  const sigMgrSrc = readSource('src/components/ReportSignatureManager.tsx');
+  assert.ok(sigMgrSrc.includes('Boolean(currentRule.includeDateColumn)'));
+  assert.ok(sigMgrSrc.includes("person.roleTitle ?? ''"));
+
+  const secureVoucherSrc = readSource('src/components/secure/VoucherWorkspace.tsx');
+  assert.ok(secureVoucherSrc.includes("draft.voucherNo ?? ''"));
+
+  const dailyCashSrc = readSource('src/components/DailyCashSummary.tsx');
+  assert.ok(dailyCashSrc.includes("quickEntryModal.campusId ?? ''"));
+});
+
+
 
 
 

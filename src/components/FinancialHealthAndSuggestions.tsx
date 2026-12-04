@@ -811,7 +811,7 @@ export const FinancialHealthAndSuggestions: React.FC<{
                       Target Campus
                     </label>
                     <select
-                      value={currentCampusId === 'all' ? campuses[0]?.id : currentCampusId}
+                      value={currentCampusId === 'all' ? (campuses[0]?.id ?? '') : (currentCampusId ?? '')}
                       onChange={(e) => setCurrentCampusId(e.target.value)}
                       className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-bold"
                     >

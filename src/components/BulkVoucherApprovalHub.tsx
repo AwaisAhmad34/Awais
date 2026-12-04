@@ -647,15 +647,15 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
                       key={rec.id}
                       className="px-3.5 py-2 flex items-center justify-between hover:bg-indigo-50/70 transition-colors group cursor-pointer"
                       onClick={() => {
-                        setSearchQuery(rec.query);
+                        setSearchQuery(rec.query || '');
                         if (rec.campusId && rec.campusId !== 'all') {
-                          setSelectedCampus(rec.campusId);
+                          setSelectedCampus(rec.campusId || 'all');
                         }
                         if (rec.voucherType && rec.voucherType !== 'ALL') {
-                          setVoucherTypeFilter(rec.voucherType);
+                          setVoucherTypeFilter(rec.voucherType || 'ALL');
                         }
                         if (rec.dateFilter && (rec.dateFilter as any) !== 'ALL') {
-                          setDateFilter(rec.dateFilter as any);
+                          setDateFilter((rec.dateFilter as any) || 'ALL');
                         }
                         setShowRecentSearches(false);
                       }}

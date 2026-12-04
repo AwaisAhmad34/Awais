@@ -367,7 +367,7 @@ export const VoucherEditModal: React.FC<VoucherEditModalProps> = ({
               <label className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white border border-rose-200 text-slate-800 font-semibold cursor-pointer select-none">
                 <input
                   type="checkbox"
-                  checked={resubmitRejected}
+                  checked={Boolean(resubmitRejected)}
                   onChange={(e) => setResubmitRejected(e.target.checked)}
                   className="w-4 h-4 rounded text-violet-600 border-slate-300 cursor-pointer"
                 />
@@ -391,7 +391,7 @@ export const VoucherEditModal: React.FC<VoucherEditModalProps> = ({
                 Voucher Type
               </label>
               <select
-                value={voucherType}
+                value={voucherType ?? 'CPV'}
                 onChange={(e) => setVoucherType(e.target.value as any)}
                 className="w-full px-2.5 py-2 rounded-lg bg-white border border-slate-300 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-violet-500/30"
               >
@@ -409,7 +409,7 @@ export const VoucherEditModal: React.FC<VoucherEditModalProps> = ({
               </label>
               <input
                 type="text"
-                value={voucherNo}
+                value={voucherNo ?? ''}
                 onChange={(e) => {
                   setVoucherNo(e.target.value);
                   setErrorMsg(null);
@@ -426,7 +426,7 @@ export const VoucherEditModal: React.FC<VoucherEditModalProps> = ({
               </label>
               <input
                 type="date"
-                value={date}
+                value={date ?? ''}
                 onChange={(e) => {
                   setDate(e.target.value);
                   setErrorMsg(null);
@@ -442,7 +442,7 @@ export const VoucherEditModal: React.FC<VoucherEditModalProps> = ({
               </label>
               {canSwitchCampus && ownCampuses.length > 1 ? (
                 <select
-                  value={campusId}
+                  value={campusId ?? ''}
                   onChange={(e) => setCampusId(e.target.value)}
                   className="w-full px-2.5 py-2 rounded-lg bg-white border border-slate-300 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-violet-500/30"
                 >
@@ -465,7 +465,7 @@ export const VoucherEditModal: React.FC<VoucherEditModalProps> = ({
               </label>
               <input
                 type="text"
-                value={chequeNo}
+                value={chequeNo ?? ''}
                 onChange={(e) => setChequeNo(e.target.value)}
                 className="w-full px-2.5 py-2 rounded-lg bg-white border border-slate-300 text-xs font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-violet-500/30"
                 placeholder="e.g. CASH-AUG-003"
@@ -478,7 +478,7 @@ export const VoucherEditModal: React.FC<VoucherEditModalProps> = ({
               </label>
               <input
                 type="text"
-                value={narration}
+                value={narration ?? ''}
                 onChange={(e) => setNarration(e.target.value)}
                 className="w-full px-2.5 py-2 rounded-lg bg-white border border-slate-300 text-xs font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-violet-500/30"
                 placeholder="Voucher purpose or description..."
@@ -616,7 +616,7 @@ export const VoucherEditModal: React.FC<VoucherEditModalProps> = ({
                         <td className="py-2 px-2.5">
                           <input
                             type="text"
-                            value={row.description}
+                            value={row.description ?? ''}
                             onChange={(e) => handleLineChange(row.id, 'description', e.target.value)}
                             className="w-full px-2 py-1.5 rounded-lg border border-slate-300 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-violet-500/30"
                             placeholder="Line details..."
@@ -625,7 +625,7 @@ export const VoucherEditModal: React.FC<VoucherEditModalProps> = ({
                         <td className="py-2 px-2.5">
                           <input
                             type="text"
-                            value={row.refCheckNo}
+                            value={row.refCheckNo ?? ''}
                             onChange={(e) => handleLineChange(row.id, 'refCheckNo', e.target.value)}
                             className="w-full px-2 py-1.5 rounded-lg border border-slate-300 text-xs font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-violet-500/30"
                             placeholder="Ref #"

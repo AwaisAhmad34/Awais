@@ -860,7 +860,7 @@ export const ReportSignatureConfigPanel: React.FC<{
                 <label className="inline-flex items-center gap-1.5 cursor-pointer">
                   <input
                     type="checkbox"
-                    checked={currentRule.includeDateColumn}
+                    checked={Boolean(currentRule.includeDateColumn)}
                     onChange={(e) =>
                       updateCurrentRule((r) => ({
                         ...r,
@@ -876,7 +876,7 @@ export const ReportSignatureConfigPanel: React.FC<{
                 <label className="inline-flex items-center gap-1.5 cursor-pointer">
                   <input
                     type="checkbox"
-                    checked={currentRule.includeStampBox}
+                    checked={Boolean(currentRule.includeStampBox)}
                     onChange={(e) =>
                       updateCurrentRule((r) => ({
                         ...r,
@@ -890,7 +890,7 @@ export const ReportSignatureConfigPanel: React.FC<{
                 </label>
 
                 <select
-                  value={currentRule.layoutStyle}
+                  value={currentRule.layoutStyle ?? 'boxed_table'}
                   onChange={(e) =>
                     updateCurrentRule((r) => ({
                       ...r,
@@ -1030,7 +1030,7 @@ export const ReportSignatureConfigPanel: React.FC<{
                       </label>
                       <input
                         type="text"
-                        value={person.roleTitle}
+                        value={person.roleTitle ?? ''}
                         onChange={(e) =>
                           handleUpdatePersonField(
                             person.id,
@@ -1049,7 +1049,7 @@ export const ReportSignatureConfigPanel: React.FC<{
                       </label>
                       <input
                         type="text"
-                        value={person.personName}
+                        value={person.personName ?? ''}
                         onChange={(e) =>
                           handleUpdatePersonField(
                             person.id,
@@ -1068,7 +1068,7 @@ export const ReportSignatureConfigPanel: React.FC<{
                       </label>
                       <input
                         type="text"
-                        value={person.designation}
+                        value={person.designation ?? ''}
                         onChange={(e) =>
                           handleUpdatePersonField(
                             person.id,
