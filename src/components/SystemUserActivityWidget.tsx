@@ -174,33 +174,33 @@ export const SystemUserActivityWidget: React.FC<SystemUserActivityWidgetProps> =
   };
 
   return (
-    <div className={`aurora-card rounded-3xl p-6 space-y-6 text-slate-800 ${className}`}>
+    <div className={`aurora-card rounded-3xl p-6 space-y-6 text-slate-800 dark:text-slate-100 ${className}`}>
       {/* Toast Feedback */}
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 bg-indigo-50 border border-indigo-300 text-indigo-900 px-4 py-2.5 rounded-xl shadow-2xl flex items-center gap-2 text-xs font-bold animate-in fade-in slide-in-from-bottom-2">
-          <Sparkles className="w-4 h-4 text-indigo-600 shrink-0" />
+        <div className="fixed bottom-6 right-6 z-50 bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-300 text-indigo-900 dark:text-indigo-200 px-4 py-2.5 rounded-xl shadow-2xl flex items-center gap-2 text-xs font-bold animate-in fade-in slide-in-from-bottom-2">
+          <Sparkles className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
           <span>{toastMessage}</span>
         </div>
       )}
 
       {/* Widget Header */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-[#E8ECF4]">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-[#E8ECF4] dark:border-slate-800">
         <div className="space-y-1">
           <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-2xl bg-indigo-50 text-indigo-600 border border-indigo-200 flex items-center justify-center shadow-xs">
+            <div className="w-10 h-10 rounded-2xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800 flex items-center justify-center shadow-xs">
               <Activity className="w-5 h-5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-base font-black text-slate-900 tracking-tight">
+                <h3 className="text-base font-black text-slate-900 dark:text-white tracking-tight">
                   System-Wide User Activity & Login Telemetry
                 </h3>
-                <span className="flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <span className="flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
                   Live Stream Active
                 </span>
               </div>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 Detailed login frequency visualization across multi-tenant campuses and 5-tier governance roles.
               </p>
             </div>
@@ -212,7 +212,7 @@ export const SystemUserActivityWidget: React.FC<SystemUserActivityWidgetProps> =
           <button
             type="button"
             onClick={loadActivities}
-            className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 transition-colors cursor-pointer"
+            className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
             title="Reload Activity Telemetry"
           >
             <RefreshCw className="w-4 h-4" />
@@ -221,7 +221,7 @@ export const SystemUserActivityWidget: React.FC<SystemUserActivityWidgetProps> =
           <button
             type="button"
             onClick={handleExportCsv}
-            className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+            className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
             title="Export CSV audit telemetry report"
           >
             <Download className="w-3.5 h-3.5" />
@@ -229,8 +229,8 @@ export const SystemUserActivityWidget: React.FC<SystemUserActivityWidgetProps> =
           </button>
 
           {confirmClearTelemetry ? (
-            <div className="flex items-center gap-1.5 bg-rose-50 border border-rose-300 px-2.5 py-1 rounded-xl">
-              <span className="text-[11px] font-bold text-rose-800">Clear logs?</span>
+            <div className="flex items-center gap-1.5 bg-rose-50 dark:bg-rose-950/50 border border-rose-300 px-2.5 py-1 rounded-xl">
+              <span className="text-[11px] font-bold text-rose-800 dark:text-rose-200">Clear logs?</span>
               <button
                 type="button"
                 onClick={handleClearActivities}
@@ -241,7 +241,7 @@ export const SystemUserActivityWidget: React.FC<SystemUserActivityWidgetProps> =
               <button
                 type="button"
                 onClick={() => setConfirmClearTelemetry(false)}
-                className="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-bold cursor-pointer"
+                className="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[11px] font-bold cursor-pointer"
               >
                 Cancel
               </button>
@@ -250,7 +250,7 @@ export const SystemUserActivityWidget: React.FC<SystemUserActivityWidgetProps> =
             <button
               type="button"
               onClick={() => setConfirmClearTelemetry(true)}
-              className="p-2 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-600 transition-colors cursor-pointer"
+              className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/60 text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 transition-colors cursor-pointer"
               title="Clear login telemetry logs"
             >
               <Trash2 className="w-4 h-4" />
@@ -261,75 +261,75 @@ export const SystemUserActivityWidget: React.FC<SystemUserActivityWidgetProps> =
 
       {/* KPI Cards Row */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-        <div className="bg-white border border-[#E8ECF4] rounded-2xl p-4 space-y-1">
-          <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 uppercase">
+        <div className="bg-white dark:bg-slate-900 border border-[#E8ECF4] dark:border-slate-800 rounded-2xl p-4 space-y-1">
+          <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase">
             <span>Total Logins</span>
-            <Users className="w-3.5 h-3.5 text-indigo-600" />
+            <Users className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
           </div>
-          <div className="text-2xl font-black text-slate-900 font-mono">
+          <div className="text-2xl font-black text-slate-900 dark:text-white font-mono">
             {stats.totalLogins}
           </div>
-          <div className="text-[10px] text-slate-500 flex items-center gap-1">
-            <span className="text-emerald-600 font-bold">100%</span>
+          <div className="text-[10px] text-slate-500 dark:text-slate-400 flex items-center gap-1">
+            <span className="text-emerald-600 dark:text-emerald-400 font-bold">100%</span>
             <span>telemetry indexed</span>
           </div>
         </div>
 
-        <div className="bg-white border border-[#E8ECF4] rounded-2xl p-4 space-y-1">
-          <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 uppercase">
+        <div className="bg-white dark:bg-slate-900 border border-[#E8ECF4] dark:border-slate-800 rounded-2xl p-4 space-y-1">
+          <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase">
             <span>Auth Success Rate</span>
-            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
           </div>
-          <div className="text-2xl font-black text-emerald-600 font-mono">
+          <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400 font-mono">
             {stats.overallSuccessRate}%
           </div>
-          <div className="text-[10px] text-slate-500">
+          <div className="text-[10px] text-slate-500 dark:text-slate-400">
             {stats.successfulLogins} ok / {stats.failedLogins} failed
           </div>
         </div>
 
-        <div className="bg-white border border-[#E8ECF4] rounded-2xl p-4 space-y-1">
-          <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 uppercase">
+        <div className="bg-white dark:bg-slate-900 border border-[#E8ECF4] dark:border-slate-800 rounded-2xl p-4 space-y-1">
+          <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase">
             <span>Active Campuses</span>
             <Building2 className="w-3.5 h-3.5 text-purple-600" />
           </div>
-          <div className="text-2xl font-black text-slate-900 font-mono">
+          <div className="text-2xl font-black text-slate-900 dark:text-white font-mono">
             {stats.activeCampusesCount}
           </div>
-          <div className="text-[10px] text-slate-500 truncate" title={stats.mostActiveCampus.name}>
+          <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate" title={stats.mostActiveCampus.name}>
             Top: {stats.mostActiveCampus.name.split(' ')[0]} ({stats.mostActiveCampus.count})
           </div>
         </div>
 
-        <div className="bg-white border border-[#E8ECF4] rounded-2xl p-4 space-y-1">
-          <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 uppercase">
+        <div className="bg-white dark:bg-slate-900 border border-[#E8ECF4] dark:border-slate-800 rounded-2xl p-4 space-y-1">
+          <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase">
             <span>Unique Users</span>
             <ShieldCheck className="w-3.5 h-3.5 text-sky-600" />
           </div>
-          <div className="text-2xl font-black text-slate-900 font-mono">
+          <div className="text-2xl font-black text-slate-900 dark:text-white font-mono">
             {stats.uniqueActiveUsers}
           </div>
-          <div className="text-[10px] text-slate-500 truncate" title={stats.mostActiveRole.name}>
+          <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate" title={stats.mostActiveRole.name}>
             Top Role: {stats.mostActiveRole.name.split(':')[0]}
           </div>
         </div>
 
-        <div className="bg-white border border-[#E8ECF4] rounded-2xl p-4 space-y-1 col-span-2 sm:col-span-1">
-          <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 uppercase">
+        <div className="bg-white dark:bg-slate-900 border border-[#E8ECF4] dark:border-slate-800 rounded-2xl p-4 space-y-1 col-span-2 sm:col-span-1">
+          <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase">
             <span>Peak Activity</span>
             <Clock className="w-3.5 h-3.5 text-amber-600" />
           </div>
-          <div className="text-sm font-black text-amber-700 font-mono mt-1">
+          <div className="text-sm font-black text-amber-700 dark:text-amber-300 font-mono mt-1">
             {stats.peakOperatingHour.split(' ')[0]}
           </div>
-          <div className="text-[10px] text-slate-500">
+          <div className="text-[10px] text-slate-500 dark:text-slate-400">
             High operational density
           </div>
         </div>
       </div>
 
       {/* Filter and View Bar */}
-      <div className="bg-white border border-[#E8ECF4] rounded-2xl p-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+      <div className="bg-white dark:bg-slate-900 border border-[#E8ECF4] dark:border-slate-800 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-3 text-xs">
         {/* Navigation Sub-Tabs */}
         <div className="flex flex-wrap items-center gap-1.5">
           <button
@@ -338,7 +338,7 @@ export const SystemUserActivityWidget: React.FC<SystemUserActivityWidgetProps> =
             className={`px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer ${
               activeTab === 'overview'
                 ? 'aurora-sidebar-active text-white font-semibold'
-                : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100'
+                : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
             }`}
           >
             All Analytics
@@ -349,12 +349,12 @@ export const SystemUserActivityWidget: React.FC<SystemUserActivityWidgetProps> =
             className={`px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
               activeTab === 'by_campus'
                 ? 'aurora-sidebar-active text-white font-semibold'
-                : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100'
+                : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
             }`}
           >
             <Building2 className="w-3.5 h-3.5" />
             <span>Campus Frequency</span>
-            <span className="px-1.5 py-0.2 rounded-full bg-slate-100 text-[10px]">
+            <span className="px-1.5 py-0.2 rounded-full bg-slate-100 dark:bg-slate-800 text-[10px]">
               {stats.campusBreakdown.length}
             </span>
           </button>
@@ -364,12 +364,12 @@ export const SystemUserActivityWidget: React.FC<SystemUserActivityWidgetProps> =
             className={`px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
               activeTab === 'by_role'
                 ? 'aurora-sidebar-active text-white font-semibold'
-                : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100'
+                : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
             }`}
           >
             <KeyRound className="w-3.5 h-3.5" />
             <span>Role Frequency</span>
-            <span className="px-1.5 py-0.2 rounded-full bg-slate-100 text-[10px]">
+            <span className="px-1.5 py-0.2 rounded-full bg-slate-100 dark:bg-slate-800 text-[10px]">
               {stats.roleBreakdown.length}
             </span>
           </button>
@@ -379,7 +379,7 @@ export const SystemUserActivityWidget: React.FC<SystemUserActivityWidgetProps> =
             className={`px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
               activeTab === 'trend'
                 ? 'aurora-sidebar-active text-white font-semibold'
-                : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100'
+                : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
             }`}
           >
             <TrendingUp className="w-3.5 h-3.5" />
@@ -391,12 +391,12 @@ export const SystemUserActivityWidget: React.FC<SystemUserActivityWidgetProps> =
             className={`px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
               activeTab === 'live_stream'
                 ? 'aurora-sidebar-active text-white font-semibold'
-                : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100'
+                : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
             }`}
           >
-            <Radio className="w-3.5 h-3.5 text-emerald-600" />
+            <Radio className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
             <span>Live Audit Stream</span>
-            <span className="px-1.5 py-0.2 rounded-full bg-slate-100 text-[10px]">
+            <span className="px-1.5 py-0.2 rounded-full bg-slate-100 dark:bg-slate-800 text-[10px]">
               {stats.recentActivities.length}
             </span>
           </button>
@@ -405,14 +405,14 @@ export const SystemUserActivityWidget: React.FC<SystemUserActivityWidgetProps> =
         {/* Dropdown Filters */}
         <div className="flex flex-wrap items-center gap-2">
           {/* Time Filter */}
-          <div className="flex items-center gap-1 bg-white border border-[#E8ECF4] rounded-xl p-1">
+          <div className="flex items-center gap-1 bg-white dark:bg-slate-900 border border-[#E8ECF4] dark:border-slate-800 rounded-xl p-1">
             {(['all', '24h', '7d', '30d'] as const).map((t) => (
               <button
                 key={t}
                 type="button"
                 onClick={() => setTimeFilter(t)}
                 className={`px-2 py-0.5 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
-                  timeFilter === t ? 'aurora-sidebar-active text-white font-semibold' : 'text-slate-500 hover:text-slate-800'
+                  timeFilter === t ? 'aurora-sidebar-active text-white font-semibold' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100'
                 }`}
               >
                 {t === 'all' ? 'All Time' : t === '24h' ? '24h' : t === '7d' ? '7 Days' : '30 Days'}
@@ -424,7 +424,7 @@ export const SystemUserActivityWidget: React.FC<SystemUserActivityWidgetProps> =
           <select
             value={selectedCampusFilter}
             onChange={(e) => setSelectedCampusFilter(e.target.value)}
-            className="bg-white border border-[#E8ECF4] rounded-xl px-2.5 py-1.5 text-xs text-slate-900 outline-none focus:border-indigo-500 cursor-pointer"
+            className="bg-white dark:bg-slate-900 border border-[#E8ECF4] dark:border-slate-800 rounded-xl px-2.5 py-1.5 text-xs text-slate-900 dark:text-white outline-none focus:border-indigo-500 cursor-pointer"
           >
             <option value="all">All Campuses</option>
             {campuses.map((c) => (
@@ -438,7 +438,7 @@ export const SystemUserActivityWidget: React.FC<SystemUserActivityWidgetProps> =
           <select
             value={selectedRoleFilter}
             onChange={(e) => setSelectedRoleFilter(e.target.value)}
-            className="bg-white border border-[#E8ECF4] rounded-xl px-2.5 py-1.5 text-xs text-slate-900 outline-none focus:border-indigo-500 cursor-pointer"
+            className="bg-white dark:bg-slate-900 border border-[#E8ECF4] dark:border-slate-800 rounded-xl px-2.5 py-1.5 text-xs text-slate-900 dark:text-white outline-none focus:border-indigo-500 cursor-pointer"
           >
             <option value="all">All Roles</option>
             <option value="level_1">Level 1: Platform Super Admin</option>
@@ -451,13 +451,13 @@ export const SystemUserActivityWidget: React.FC<SystemUserActivityWidgetProps> =
 
           {/* Search Box */}
           <div className="relative">
-            <Search className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search user, campus, IP..."
-              className="pl-8 pr-2.5 py-1 bg-white border border-[#E8ECF4] rounded-xl text-xs text-slate-900 placeholder-slate-500 outline-none focus:border-indigo-500 w-44"
+              className="pl-8 pr-2.5 py-1 bg-white dark:bg-slate-900 border border-[#E8ECF4] dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-500 outline-none focus:border-indigo-500 w-44"
             />
           </div>
         </div>
@@ -470,21 +470,21 @@ export const SystemUserActivityWidget: React.FC<SystemUserActivityWidgetProps> =
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Building2 className="w-4 h-4 text-indigo-600" />
-              <h4 className="text-sm font-bold text-slate-900 uppercase tracking-wider">
+              <Building2 className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+              <h4 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">
                 1. Login Frequency Across Campuses
               </h4>
             </div>
-            <span className="text-xs text-slate-500">
+            <span className="text-xs text-slate-500 dark:text-slate-400">
               Showing {stats.campusBreakdown.length} active campus branches
             </span>
           </div>
 
           {/* Recharts Bar Chart: Logins by Campus */}
-          <div className="p-4 rounded-2xl bg-white border border-[#E8ECF4]">
+          <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-[#E8ECF4] dark:border-slate-800">
             <div className="h-64 w-full">
               {stats.campusBreakdown.length === 0 ? (
-                <div className="h-full flex items-center justify-center text-slate-500 text-xs">
+                <div className="h-full flex items-center justify-center text-slate-500 dark:text-slate-400 text-xs">
                   No login activities found for the selected filter criteria.
                 </div>
               ) : (
@@ -511,31 +511,31 @@ export const SystemUserActivityWidget: React.FC<SystemUserActivityWidgetProps> =
                         if (!active || !payload || !payload.length) return null;
                         const data = payload[0].payload as CampusActivitySummary;
                         return (
-                          <div className="bg-white border border-[#E2E8F0] p-3 rounded-xl shadow-xl text-xs space-y-1">
-                            <div className="font-bold text-slate-900 flex items-center gap-2">
+                          <div className="bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 p-3 rounded-xl shadow-xl text-xs space-y-1">
+                            <div className="font-bold text-slate-900 dark:text-white flex items-center gap-2">
                               <span>{data.campusName}</span>
-                              <span className="font-mono text-[10px] text-indigo-700 bg-indigo-50 px-1 rounded border border-indigo-200">
+                              <span className="font-mono text-[10px] text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/50 px-1 rounded border border-indigo-200 dark:border-indigo-800">
                                 {data.campusCode}
                               </span>
                             </div>
-                            <div className="text-slate-500 text-[11px]">{data.clientName}</div>
-                            <div className="pt-1 border-t border-[#E8ECF4] flex items-center justify-between gap-4">
-                              <span className="text-slate-500">Total Logins:</span>
-                              <span className="font-mono font-bold text-slate-900">{data.totalLogins} ({data.percentage}%)</span>
+                            <div className="text-slate-500 dark:text-slate-400 text-[11px]">{data.clientName}</div>
+                            <div className="pt-1 border-t border-[#E8ECF4] dark:border-slate-800 flex items-center justify-between gap-4">
+                              <span className="text-slate-500 dark:text-slate-400">Total Logins:</span>
+                              <span className="font-mono font-bold text-slate-900 dark:text-white">{data.totalLogins} ({data.percentage}%)</span>
                             </div>
-                            <div className="flex items-center justify-between gap-4 text-emerald-600">
+                            <div className="flex items-center justify-between gap-4 text-emerald-600 dark:text-emerald-400">
                               <span>Successful:</span>
                               <span className="font-mono font-bold">{data.successCount}</span>
                             </div>
                             {data.failedCount > 0 && (
-                              <div className="flex items-center justify-between gap-4 text-rose-600">
+                              <div className="flex items-center justify-between gap-4 text-rose-600 dark:text-rose-400">
                                 <span>Failed Attempts:</span>
                                 <span className="font-mono font-bold">{data.failedCount}</span>
                               </div>
                             )}
-                            <div className="flex items-center justify-between gap-4 text-slate-500 text-[10px]">
+                            <div className="flex items-center justify-between gap-4 text-slate-500 dark:text-slate-400 text-[10px]">
                               <span>Active Users:</span>
-                              <span className="text-slate-900">{data.uniqueUsers} accounts</span>
+                              <span className="text-slate-900 dark:text-white">{data.uniqueUsers} accounts</span>
                             </div>
                           </div>
                         );
@@ -556,10 +556,10 @@ export const SystemUserActivityWidget: React.FC<SystemUserActivityWidgetProps> =
           </div>
 
           {/* Detailed Campus Breakdown Table */}
-          <div className="rounded-2xl border border-[#E8ECF4] overflow-hidden bg-white">
+          <div className="rounded-2xl border border-[#E8ECF4] dark:border-slate-800 overflow-hidden bg-white dark:bg-slate-900">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-white text-slate-500 uppercase tracking-wider text-[10px] font-bold border-b border-[#E8ECF4]">
+                <thead className="bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-400 uppercase tracking-wider text-[10px] font-bold border-b border-[#E8ECF4] dark:border-slate-800">
                   <tr>
                     <th className="p-3">Campus Branch</th>
                     <th className="p-3">Organization Client</th>
@@ -570,11 +570,11 @@ export const SystemUserActivityWidget: React.FC<SystemUserActivityWidgetProps> =
                     <th className="p-3 text-right">Last Login</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#F1F5F9]">
+                <tbody className="divide-y divide-[#F1F5F9] dark:divide-slate-800">
                   {stats.campusBreakdown.map((camp, idx) => (
                     <tr
                       key={camp.campusId}
-                      className="hover:bg-slate-100 transition-colors"
+                      className="hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
                     >
                       <td className="p-3">
                         <div className="flex items-center gap-2">
@@ -583,31 +583,31 @@ export const SystemUserActivityWidget: React.FC<SystemUserActivityWidgetProps> =
                             style={{ backgroundColor: CAMPUS_COLORS[idx % CAMPUS_COLORS.length] }}
                           />
                           <div>
-                            <div className="font-bold text-slate-900 flex items-center gap-1.5">
+                            <div className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
                               <span>{camp.campusName}</span>
                             </div>
-                            <div className="text-[10px] font-mono text-slate-500">
+                            <div className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
                               {camp.campusCode}
                             </div>
                           </div>
                         </div>
                       </td>
-                      <td className="p-3 text-slate-600 text-[11px]">
+                      <td className="p-3 text-slate-600 dark:text-slate-300 text-[11px]">
                         {camp.clientName}
                       </td>
                       <td className="p-3">
-                        <div className="font-mono font-bold text-slate-900 text-sm">
+                        <div className="font-mono font-bold text-slate-900 dark:text-white text-sm">
                           {camp.totalLogins}
                         </div>
-                        <div className="text-[10px] text-slate-500">
+                        <div className="text-[10px] text-slate-500 dark:text-slate-400">
                           {camp.uniqueUsers} unique users
                         </div>
                       </td>
                       <td className="p-3 w-36">
                         <div className="flex items-center justify-between text-[11px] mb-1 font-mono">
-                          <span className="text-indigo-700 font-bold">{camp.percentage}%</span>
+                          <span className="text-indigo-700 dark:text-indigo-300 font-bold">{camp.percentage}%</span>
                         </div>
-                        <div className="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                        <div className="w-full h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
                           <div
                             className="h-full rounded-full"
                             style={{
@@ -619,23 +619,23 @@ export const SystemUserActivityWidget: React.FC<SystemUserActivityWidgetProps> =
                       </td>
                       <td className="p-3">
                         <div className="flex items-center gap-2 text-[11px]">
-                          <span className="text-emerald-600 font-mono font-bold">
+                          <span className="text-emerald-600 dark:text-emerald-400 font-mono font-bold">
                             ✓ {camp.successCount}
                           </span>
                           {camp.failedCount > 0 ? (
-                            <span className="text-rose-600 font-mono font-bold">
+                            <span className="text-rose-600 dark:text-rose-400 font-mono font-bold">
                               ✗ {camp.failedCount}
                             </span>
                           ) : (
-                            <span className="text-slate-500 text-[10px]">0 fails</span>
+                            <span className="text-slate-500 dark:text-slate-400 text-[10px]">0 fails</span>
                           )}
                         </div>
                       </td>
-                      <td className="p-3 text-slate-600 text-[11px]">
-                        <span className="font-medium text-slate-900">{camp.mostActiveUser}</span>
+                      <td className="p-3 text-slate-600 dark:text-slate-300 text-[11px]">
+                        <span className="font-medium text-slate-900 dark:text-white">{camp.mostActiveUser}</span>
                       </td>
                       <td className="p-3 text-right">
-                        <span className="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-600 text-[10px] font-mono">
+                        <span className="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[10px] font-mono">
                           {camp.lastLoginFormatted}
                         </span>
                       </td>
@@ -652,15 +652,15 @@ export const SystemUserActivityWidget: React.FC<SystemUserActivityWidgetProps> =
       {/* SECTION 2: ROLE FREQUENCY BREAKDOWN                                  */}
       {/* -------------------------------------------------------------------- */}
       {(activeTab === 'overview' || activeTab === 'by_role') && (
-        <div className="space-y-4 pt-3 border-t border-[#E8ECF4]">
+        <div className="space-y-4 pt-3 border-t border-[#E8ECF4] dark:border-slate-800">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <KeyRound className="w-4 h-4 text-purple-600" />
-              <h4 className="text-sm font-bold text-slate-900 uppercase tracking-wider">
+              <h4 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">
                 2. Login Frequency Across Governance Roles (5-Tier Architecture)
               </h4>
             </div>
-            <span className="text-xs text-slate-500">
+            <span className="text-xs text-slate-500 dark:text-slate-400">
               Comparing access frequencies across administrative tiers
             </span>
           </div>
@@ -672,29 +672,29 @@ export const SystemUserActivityWidget: React.FC<SystemUserActivityWidgetProps> =
               return (
                 <div
                   key={role.roleKey}
-                  className="bg-white border border-[#E8ECF4] rounded-2xl p-4 space-y-3 hover:border-[#E2E8F0] transition-all shadow-xs"
+                  className="bg-white dark:bg-slate-900 border border-[#E8ECF4] dark:border-slate-800 rounded-2xl p-4 space-y-3 hover:border-[#E2E8F0] dark:hover:border-slate-700 transition-all shadow-xs"
                 >
                   <div className="flex items-start justify-between">
                     <div>
                       <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold border uppercase ${role.colorClass}`}>
                         {role.levelBadge}
                       </span>
-                      <h5 className="font-bold text-slate-900 text-xs mt-1.5">
+                      <h5 className="font-bold text-slate-900 dark:text-white text-xs mt-1.5">
                         {role.roleDisplayName}
                       </h5>
                     </div>
                     <div className="text-right">
-                      <div className="text-xl font-black font-mono text-slate-900">
+                      <div className="text-xl font-black font-mono text-slate-900 dark:text-white">
                         {role.totalLogins}
                       </div>
-                      <div className="text-[10px] text-slate-500 font-mono">
+                      <div className="text-[10px] text-slate-500 dark:text-slate-400 font-mono">
                         {role.percentage}% share
                       </div>
                     </div>
                   </div>
 
                   {/* Progress frequency bar */}
-                  <div className="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                  <div className="w-full h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
                     <div
                       className="h-full rounded-full transition-all"
                       style={{
@@ -705,14 +705,14 @@ export const SystemUserActivityWidget: React.FC<SystemUserActivityWidgetProps> =
                   </div>
 
                   {/* Micro stats */}
-                  <div className="pt-2 border-t border-[#E8ECF4] flex items-center justify-between text-[11px] text-slate-500">
+                  <div className="pt-2 border-t border-[#E8ECF4] dark:border-slate-800 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
                     <div>
                       <span>Unique Accounts: </span>
-                      <strong className="text-slate-900 font-mono">{role.uniqueUsers}</strong>
+                      <strong className="text-slate-900 dark:text-white font-mono">{role.uniqueUsers}</strong>
                     </div>
                     <div>
                       <span>Success Rate: </span>
-                      <strong className="text-emerald-600 font-mono">{role.successRate}%</strong>
+                      <strong className="text-emerald-600 dark:text-emerald-400 font-mono">{role.successRate}%</strong>
                     </div>
                   </div>
                 </div>
@@ -721,8 +721,8 @@ export const SystemUserActivityWidget: React.FC<SystemUserActivityWidgetProps> =
           </div>
 
           {/* Recharts Bar Chart: Role Frequencies */}
-          <div className="p-4 rounded-2xl bg-white border border-[#E8ECF4]">
-            <div className="text-xs font-bold text-slate-500 mb-2 uppercase">
+          <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-[#E8ECF4] dark:border-slate-800">
+            <div className="text-xs font-bold text-slate-500 dark:text-slate-400 mb-2 uppercase">
               Role Login Volume Comparison
             </div>
             <div className="h-48 w-full">
@@ -752,12 +752,12 @@ export const SystemUserActivityWidget: React.FC<SystemUserActivityWidgetProps> =
                       if (!active || !payload || !payload.length) return null;
                       const d = payload[0].payload as RoleActivitySummary;
                       return (
-                        <div className="bg-white border border-[#E2E8F0] p-2.5 rounded-xl shadow-xl text-xs space-y-1">
-                          <div className="font-bold text-slate-900">{d.roleDisplayName}</div>
-                          <div className="text-slate-500 text-[11px]">
-                            Logins: <strong className="text-slate-900 font-mono">{d.totalLogins}</strong> ({d.percentage}%)
+                        <div className="bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 p-2.5 rounded-xl shadow-xl text-xs space-y-1">
+                          <div className="font-bold text-slate-900 dark:text-white">{d.roleDisplayName}</div>
+                          <div className="text-slate-500 dark:text-slate-400 text-[11px]">
+                            Logins: <strong className="text-slate-900 dark:text-white font-mono">{d.totalLogins}</strong> ({d.percentage}%)
                           </div>
-                          <div className="text-emerald-600 text-[11px]">
+                          <div className="text-emerald-600 dark:text-emerald-400 text-[11px]">
                             Success Rate: <strong className="font-mono">{d.successRate}%</strong>
                           </div>
                         </div>
@@ -783,20 +783,20 @@ export const SystemUserActivityWidget: React.FC<SystemUserActivityWidgetProps> =
       {/* SECTION 3: HOURLY ACTIVITY TREND                                     */}
       {/* -------------------------------------------------------------------- */}
       {(activeTab === 'overview' || activeTab === 'trend') && (
-        <div className="space-y-4 pt-3 border-t border-[#E8ECF4]">
+        <div className="space-y-4 pt-3 border-t border-[#E8ECF4] dark:border-slate-800">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <TrendingUp className="w-4 h-4 text-emerald-600" />
-              <h4 className="text-sm font-bold text-slate-900 uppercase tracking-wider">
+              <TrendingUp className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+              <h4 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">
                 3. Hourly Activity Trend & Peak Operating Density
               </h4>
             </div>
-            <span className="text-xs text-amber-700 font-mono">
+            <span className="text-xs text-amber-700 dark:text-amber-300 font-mono">
               Peak: {stats.peakOperatingHour}
             </span>
           </div>
 
-          <div className="p-4 rounded-2xl bg-white border border-[#E8ECF4]">
+          <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-[#E8ECF4] dark:border-slate-800">
             <div className="h-48 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
@@ -822,12 +822,12 @@ export const SystemUserActivityWidget: React.FC<SystemUserActivityWidgetProps> =
                       if (!active || !payload || !payload.length) return null;
                       const d = payload[0].payload as { label: string; logins: number; success: number; failed: number };
                       return (
-                        <div className="bg-white border border-[#E2E8F0] p-2.5 rounded-xl shadow-xl text-xs space-y-1">
-                          <div className="font-bold text-slate-900">Hour: {d.label}</div>
-                          <div className="text-indigo-700">
-                            Logins Recorded: <strong className="font-mono text-slate-900">{d.logins}</strong>
+                        <div className="bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 p-2.5 rounded-xl shadow-xl text-xs space-y-1">
+                          <div className="font-bold text-slate-900 dark:text-white">Hour: {d.label}</div>
+                          <div className="text-indigo-700 dark:text-indigo-300">
+                            Logins Recorded: <strong className="font-mono text-slate-900 dark:text-white">{d.logins}</strong>
                           </div>
-                          <div className="text-emerald-600 text-[10px]">
+                          <div className="text-emerald-600 dark:text-emerald-400 text-[10px]">
                             Success: {d.success} &bull; Failed: {d.failed}
                           </div>
                         </div>
@@ -846,15 +846,15 @@ export const SystemUserActivityWidget: React.FC<SystemUserActivityWidgetProps> =
       {/* SECTION 4: REAL-TIME AUDIT STREAM                                    */}
       {/* -------------------------------------------------------------------- */}
       {(activeTab === 'overview' || activeTab === 'live_stream') && (
-        <div className="space-y-4 pt-3 border-t border-[#E8ECF4]">
+        <div className="space-y-4 pt-3 border-t border-[#E8ECF4] dark:border-slate-800">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Radio className="w-4 h-4 text-emerald-600" />
-              <h4 className="text-sm font-bold text-slate-900 uppercase tracking-wider">
+              <Radio className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+              <h4 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">
                 4. Live Real-Time Authentication Stream
               </h4>
             </div>
-            <span className="text-xs text-slate-500">
+            <span className="text-xs text-slate-500 dark:text-slate-400">
               Showing recent {Math.min(15, stats.recentActivities.length)} of {stats.recentActivities.length} events
             </span>
           </div>
@@ -865,14 +865,14 @@ export const SystemUserActivityWidget: React.FC<SystemUserActivityWidgetProps> =
               return (
                 <div
                   key={act.id}
-                  className="p-3 rounded-2xl bg-white border border-[#E8ECF4] hover:border-[#E2E8F0] flex flex-wrap items-center justify-between gap-3 transition-colors"
+                  className="p-3 rounded-2xl bg-white dark:bg-slate-900 border border-[#E8ECF4] dark:border-slate-800 hover:border-[#E2E8F0] dark:hover:border-slate-700 flex flex-wrap items-center justify-between gap-3 transition-colors"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <div
                       className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-sm font-black ${
                         act.status === 'success'
-                          ? 'bg-emerald-50 border border-emerald-200 text-emerald-600'
-                          : 'bg-rose-50 border border-rose-200 text-rose-600'
+                          ? 'bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-600 dark:text-emerald-400'
+                          : 'bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-400'
                       }`}
                     >
                       {act.status === 'success' ? '✓' : '✗'}
@@ -880,32 +880,32 @@ export const SystemUserActivityWidget: React.FC<SystemUserActivityWidgetProps> =
 
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-bold text-slate-900 text-xs truncate">
+                        <span className="font-bold text-slate-900 dark:text-white text-xs truncate">
                           {act.userName}
                         </span>
                         <span className={`px-2 py-0.2 rounded-md text-[9px] font-bold border uppercase ${roleMeta.colorClass}`}>
                           {roleMeta.levelBadge}
                         </span>
-                        <span className="px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 font-mono text-[10px] font-bold">
+                        <span className="px-1.5 py-0.2 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-mono text-[10px] font-bold">
                           {act.campusCode}
                         </span>
                       </div>
-                      <div className="text-[11px] text-slate-500 flex items-center gap-2 flex-wrap mt-0.5">
-                        <span className="text-slate-600">{act.campusName}</span>
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-2 flex-wrap mt-0.5">
+                        <span className="text-slate-600 dark:text-slate-300">{act.campusName}</span>
                         <span>&bull;</span>
-                        <span className="font-mono text-slate-500">{act.ipAddress}</span>
+                        <span className="font-mono text-slate-500 dark:text-slate-400">{act.ipAddress}</span>
                         <span>&bull;</span>
-                        <span className="text-slate-500 truncate max-w-xs">{act.device}</span>
+                        <span className="text-slate-500 dark:text-slate-400 truncate max-w-xs">{act.device}</span>
                       </div>
                     </div>
                   </div>
 
                   <div className="flex items-center gap-3 shrink-0">
                     <div className="text-right">
-                      <span className="text-[10px] font-mono text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-md uppercase">
+                      <span className="text-[10px] font-mono text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800 px-2 py-0.5 rounded-md uppercase">
                         {act.method.replace('_', ' ')}
                       </span>
-                      <div className="text-[10px] text-slate-500 font-mono mt-1">
+                      <div className="text-[10px] text-slate-500 dark:text-slate-400 font-mono mt-1">
                         {formatRelativeTime(act.epochMs)}
                       </div>
                     </div>

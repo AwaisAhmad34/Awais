@@ -272,19 +272,19 @@ export const PrintableVoucherA4Layout: React.FC<PrintableVoucherA4LayoutProps> =
       {showConfigureBar && (
         <div
           data-no-print="true"
-          className="print:hidden mb-3 px-4 py-2.5 rounded-xl bg-slate-100 border border-slate-300 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-700"
+          className="print:hidden mb-3 px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-700 dark:text-slate-200"
         >
-          <div className="flex items-center gap-2 font-bold text-slate-900">
+          <div className="flex items-center gap-2 font-bold text-slate-900 dark:text-white">
             <Sliders className="w-3.5 h-3.5 text-blue-600" />
             <span>A4 Print Layout Specification ({meta.shortCode}):</span>
-            <span className="font-mono text-[11px] text-slate-500 font-normal">
+            <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400 font-normal">
               ISO A4 (210mm × 297mm) • Print-Exact Borders & Tabular Numerals
             </span>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
             <div className="flex items-center gap-1.5">
-              <span className="text-[11px] font-semibold text-slate-600">
+              <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
                 A4 Margin / Padding:
               </span>
               {(['compact', 'standard', 'spacious'] as A4PaddingPreset[]).map(
@@ -296,7 +296,7 @@ export const PrintableVoucherA4Layout: React.FC<PrintableVoucherA4LayoutProps> =
                     className={`px-2.5 py-1 rounded text-[11px] font-bold capitalize transition-colors cursor-pointer ${
                       paddingPreset === preset
                         ? 'bg-slate-900 text-white'
-                        : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-50'
+                        : 'bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70'
                     }`}
                   >
                     {preset === 'compact'
@@ -310,7 +310,7 @@ export const PrintableVoucherA4Layout: React.FC<PrintableVoucherA4LayoutProps> =
             </div>
 
             <div className="flex items-center gap-1.5">
-              <span className="text-[11px] font-semibold text-slate-600">
+              <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
                 Typography:
               </span>
               {(['10pt', '11pt', '12pt'] as A4TypographyScale[]).map((sz) => (
@@ -321,7 +321,7 @@ export const PrintableVoucherA4Layout: React.FC<PrintableVoucherA4LayoutProps> =
                   className={`px-2 py-1 rounded text-[11px] font-mono font-bold transition-colors cursor-pointer ${
                     typographyScale === sz
                       ? 'bg-blue-600 text-white'
-                      : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-50'
+                      : 'bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70'
                   }`}
                 >
                   {sz}
@@ -817,10 +817,10 @@ export const VoucherA4PrintStudioModal: React.FC<{
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/35 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 overflow-y-auto print:p-0 print:bg-white voucher-print-modal-backdrop">
-      <div className="bg-slate-100 rounded-2xl max-w-5xl w-full border border-slate-300 shadow-2xl overflow-hidden my-6 flex flex-col max-h-[94vh] print:max-h-none print:border-none print:shadow-none voucher-print-modal-card">
+    <div className="fixed inset-0 z-50 bg-slate-900/35 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 overflow-y-auto print:p-0 print:bg-white dark:bg-slate-900 voucher-print-modal-backdrop">
+      <div className="bg-slate-100 dark:bg-slate-800 rounded-2xl max-w-5xl w-full border border-slate-300 dark:border-slate-700 shadow-2xl overflow-hidden my-6 flex flex-col max-h-[94vh] print:max-h-none print:border-none print:shadow-none voucher-print-modal-card">
         {/* Top Studio Header */}
-        <div className="bg-white text-slate-900 border-b border-[#E8ECF4] px-6 py-4 flex flex-wrap items-center justify-between gap-3 shrink-0 print:hidden">
+        <div className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white border-b border-[#E8ECF4] dark:border-slate-800 px-6 py-4 flex flex-wrap items-center justify-between gap-3 shrink-0 print:hidden">
           <div>
             <div className="text-[10px] font-mono text-emerald-400 uppercase tracking-wider">
               ISO A4 Document Generator (210mm × 297mm) • Four Voucher Standard
@@ -849,7 +849,7 @@ export const VoucherA4PrintStudioModal: React.FC<{
             </button>
             <button
               onClick={onClose}
-              className="p-1.5 text-slate-400 hover:text-slate-900 rounded-lg cursor-pointer"
+              className="p-1.5 text-slate-400 hover:text-slate-900 dark:hover:text-white rounded-lg cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
@@ -857,7 +857,7 @@ export const VoucherA4PrintStudioModal: React.FC<{
         </div>
 
         {/* Voucher Type & Record Selector Bar */}
-        <div className="bg-white border-b border-slate-200 px-6 py-3 flex flex-wrap items-center justify-between gap-3 text-xs shrink-0 print:hidden">
+        <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-6 py-3 flex flex-wrap items-center justify-between gap-3 text-xs shrink-0 print:hidden">
           <div className="flex flex-wrap items-center gap-1.5">
             {(['BPV', 'BRV', 'CPV', 'CRV'] as const).map((type) => (
               <button
@@ -868,8 +868,8 @@ export const VoucherA4PrintStudioModal: React.FC<{
                 }}
                 className={`px-3.5 py-1.5 rounded-lg font-bold transition-colors cursor-pointer ${
                   selectedType === type
-                    ? 'bg-white text-slate-900 border-b border-[#E8ECF4] shadow-2xs'
-                    : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                    ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white border-b border-[#E8ECF4] dark:border-slate-800 shadow-2xs'
+                    : 'bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200'
                 }`}
               >
                 {type} — {VOUCHER_TYPE_META[type].fullTitle}
@@ -878,11 +878,11 @@ export const VoucherA4PrintStudioModal: React.FC<{
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="font-bold text-slate-600">Select Voucher:</span>
+            <span className="font-bold text-slate-600 dark:text-slate-300">Select Voucher:</span>
             <select
               value={activeVoucher?.id || ''}
               onChange={(e) => setSelectedVoucherId(e.target.value)}
-              className="px-3 py-1.5 rounded-lg border border-slate-300 bg-slate-50 font-mono font-bold text-slate-800"
+              className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 font-mono font-bold text-slate-800 dark:text-slate-100"
             >
               {matchingVouchers.length > 0 ? (
                 matchingVouchers.map((v) => (
@@ -916,11 +916,11 @@ export const VoucherA4PrintStudioModal: React.FC<{
               />
             </div>
           ) : (
-            <div className="bg-white border border-slate-200 rounded-2xl p-12 text-center max-w-xl mx-auto my-8">
-              <div className="text-sm font-bold text-slate-800">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-12 text-center max-w-xl mx-auto my-8">
+              <div className="text-sm font-bold text-slate-800 dark:text-slate-100">
                 No {VOUCHER_TYPE_META[selectedType].fullTitle} ({selectedType}) Vouchers Found
               </div>
-              <p className="text-xs text-slate-500 mt-1.5">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5">
                 Record a {selectedType} transaction in the Voucher Ledger to preview or print its ISO A4 voucher document.
               </p>
             </div>

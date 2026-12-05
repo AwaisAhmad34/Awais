@@ -488,7 +488,7 @@ export const CampusAccountHeadPermissionPanel: React.FC<CampusAccountHeadPermiss
         `Synchronized Campus Account Head Access & 5-Tier RBAC to Cloud Database [${firebaseConfig.firestoreDatabaseId}]`
       );
     } else {
-      showToast('info', 'Saved locally. Check your internet connection for cloud sync.');
+      showToast('info', 'Saved locally. Changes will synchronize automatically when online.');
     }
   };
 
@@ -518,7 +518,7 @@ export const CampusAccountHeadPermissionPanel: React.FC<CampusAccountHeadPermiss
 
   return (
     <div
-      className={`bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden ${
+      className={`bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden ${
         embedded ? 'mb-4' : 'max-w-7xl mx-auto px-4 sm:px-6 mb-6'
       }`}
     >
@@ -546,20 +546,20 @@ export const CampusAccountHeadPermissionPanel: React.FC<CampusAccountHeadPermiss
       )}
 
       {/* Top Header */}
-      <div className="bg-gradient-to-r from-violet-50/90 via-white to-sky-50/80 text-slate-900 px-5 py-4 flex flex-wrap items-center justify-between gap-4 border-b border-[#E8ECF4]">
+      <div className="bg-gradient-to-r from-violet-50/90 via-white to-sky-50/80 dark:from-slate-900 dark:via-slate-900 dark:to-indigo-950/40 text-slate-900 dark:text-white px-5 py-4 flex flex-wrap items-center justify-between gap-4 border-b border-[#E8ECF4] dark:border-slate-800">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-600 shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/50 border border-blue-200 flex items-center justify-center text-blue-600 shrink-0">
             <ShieldCheck className="w-5 h-5 text-blue-600" />
           </div>
           <div>
-            <div className="flex items-center gap-2 text-[11px] font-semibold text-blue-700 uppercase tracking-wider">
+            <div className="flex items-center gap-2 text-[11px] font-semibold text-blue-700 dark:text-blue-300 uppercase tracking-wider">
               <span>Campus Permission Levels</span>
               <span>·</span>
               <span>Multi-Campus School Management System</span>
             </div>
-            <h2 className="text-base sm:text-lg font-black tracking-tight text-slate-900 flex items-center gap-2">
+            <h2 className="text-base sm:text-lg font-black tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
               <span>Campus Account Head Access</span>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border border-blue-200">
                 Super Admin Panel
               </span>
             </h2>
@@ -569,14 +569,14 @@ export const CampusAccountHeadPermissionPanel: React.FC<CampusAccountHeadPermiss
         {/* Level Selector & Action Buttons */}
         <div className="flex flex-wrap items-center gap-2">
           {/* View Mode Toggle Buttons */}
-          <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-[#E2E8F0] text-xs">
+          <div className="flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-[#E2E8F0] dark:border-slate-700 text-xs">
             <button
               type="button"
               onClick={() => setActiveViewMode('illustrative_demo')}
               className={`px-3 py-1 rounded-lg font-bold transition-all cursor-pointer ${
                 activeViewMode === 'illustrative_demo'
                   ? 'bg-blue-600 text-white shadow-2xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
               }`}
               title="Illustrative configuration panel specified in Section 4"
             >
@@ -588,7 +588,7 @@ export const CampusAccountHeadPermissionPanel: React.FC<CampusAccountHeadPermiss
               className={`px-3 py-1 rounded-lg font-bold transition-all cursor-pointer ${
                 activeViewMode === 'live_account_heads'
                   ? 'bg-blue-600 text-white shadow-2xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
               }`}
               title="Full production account head permissions editor"
             >
@@ -600,7 +600,7 @@ export const CampusAccountHeadPermissionPanel: React.FC<CampusAccountHeadPermiss
               className={`px-3 py-1 rounded-lg font-bold transition-all cursor-pointer ${
                 activeViewMode === 'rbac_matrix_rules'
                   ? 'bg-blue-600 text-white shadow-2xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
               }`}
               title="5-Tier Hierarchy & Permission Action Matrix"
             >
@@ -609,28 +609,28 @@ export const CampusAccountHeadPermissionPanel: React.FC<CampusAccountHeadPermiss
           </div>
 
           {/* 5-Tier Level Switcher */}
-          <div className="flex items-center gap-1.5 bg-slate-100 border border-[#E2E8F0] rounded-xl px-3 py-1.5 text-xs">
+          <div className="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 border border-[#E2E8F0] dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs">
             <Eye className="w-3.5 h-3.5 text-amber-400" />
             <span className="text-slate-400 font-medium hidden sm:inline">Active Level:</span>
             <select
               value={rbacConfig.activeLevel}
               onChange={(e) => handleSelectLevel(e.target.value as PermissionLevel)}
-              className="bg-transparent text-amber-700 font-bold focus:outline-hidden cursor-pointer"
+              className="bg-transparent text-amber-700 dark:text-amber-300 font-bold focus:outline-hidden cursor-pointer"
               aria-label="Active Permission Level"
             >
-              <option value="level_1_platform_super_admin" className="text-slate-900">
+              <option value="level_1_platform_super_admin" className="text-slate-900 dark:text-white">
                 Level 1: Platform Super Admin (Full)
               </option>
-              <option value="level_2_client_super_admin" className="text-slate-900">
+              <option value="level_2_client_super_admin" className="text-slate-900 dark:text-white">
                 Level 2: Client / School Super Admin
               </option>
-              <option value="level_3_main_campus_admin" className="text-slate-900">
+              <option value="level_3_main_campus_admin" className="text-slate-900 dark:text-white">
                 Level 3: Main Campus Admin
               </option>
-              <option value="level_4_sub_campus_admin" className="text-slate-900">
+              <option value="level_4_sub_campus_admin" className="text-slate-900 dark:text-white">
                 Level 4: Sub-Campus Admin
               </option>
-              <option value="level_5_departmental_staff" className="text-slate-900">
+              <option value="level_5_departmental_staff" className="text-slate-900 dark:text-white">
                 Level 5: Departmental Staff / Accountant
               </option>
             </select>
@@ -650,7 +650,7 @@ export const CampusAccountHeadPermissionPanel: React.FC<CampusAccountHeadPermiss
             <button
               type="button"
               onClick={onClose}
-              className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 flex items-center justify-center transition-colors cursor-pointer"
+              className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white flex items-center justify-center transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -664,19 +664,19 @@ export const CampusAccountHeadPermissionPanel: React.FC<CampusAccountHeadPermiss
       {activeViewMode === 'illustrative_demo' && (
         <div className="p-6 space-y-6">
           {/* Subheader & Illustrative Card */}
-          <div className="bg-slate-50 border border-slate-200 rounded-2xl p-6 shadow-xs max-w-4xl mx-auto space-y-6">
-            <div className="border-b border-slate-200 pb-4">
-              <h3 className="text-lg font-black text-slate-900 flex items-center gap-2">
+          <div className="bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs max-w-4xl mx-auto space-y-6">
+            <div className="border-b border-slate-200 dark:border-slate-800 pb-4">
+              <h3 className="text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
                 <span>Campus Account Head Access</span>
               </h3>
-              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mt-1">
+              <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mt-1">
                 Illustrative configuration panel
               </p>
             </div>
 
             {/* Select Campus Section */}
             <div className="space-y-3">
-              <label className="text-xs font-black text-slate-900 uppercase tracking-wider block">
+              <label className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider block">
                 Select Campus
               </label>
 
@@ -690,15 +690,15 @@ export const CampusAccountHeadPermissionPanel: React.FC<CampusAccountHeadPermiss
                       onClick={() => setDemoSelectedCampus(camp.id)}
                       className={`p-3.5 rounded-xl text-left border transition-all cursor-pointer flex flex-col justify-between ${
                         isSelected
-                          ? 'bg-blue-50 border-blue-600 text-blue-950 shadow-xs ring-1 ring-blue-600'
-                          : 'bg-white border-slate-200 hover:border-slate-300 text-slate-700'
+                          ? 'bg-blue-50 dark:bg-blue-950/50 border-blue-600 text-blue-950 dark:text-blue-200 shadow-xs ring-1 ring-blue-600'
+                          : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 text-slate-700 dark:text-slate-200'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-1">
                         <span className="font-bold text-xs leading-snug">{camp.name}</span>
                         {isSelected && <CheckCircle2 className="w-4 h-4 text-blue-600 shrink-0" />}
                       </div>
-                      <span className="text-[10px] font-mono text-slate-500 mt-2 block">
+                      <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400 mt-2 block">
                         {camp.code} · {camp.type}
                       </span>
                     </button>
@@ -710,21 +710,21 @@ export const CampusAccountHeadPermissionPanel: React.FC<CampusAccountHeadPermiss
             {/* Available account heads Section */}
             <div className="space-y-3 pt-2">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-black text-slate-900 uppercase tracking-wider block">
+                <label className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider block">
                   Available account heads
                 </label>
-                <span className="px-2.5 py-1 rounded-full bg-blue-100 text-blue-800 font-mono font-black text-xs">
+                <span className="px-2.5 py-1 rounded-full bg-blue-100 text-blue-800 dark:text-blue-200 font-mono font-black text-xs">
                   {demoSelectedCount} selected
                 </span>
               </div>
 
-              <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden bg-white shadow-2xs">
+              <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden bg-white dark:bg-slate-900 shadow-2xs">
                 {demoHeadsState.map((head) => (
                   <div
                     key={head.code}
                     onClick={() => handleToggleDemoHead(head.code)}
                     className={`p-3.5 flex items-center justify-between gap-3 cursor-pointer transition-colors ${
-                      head.selected ? 'bg-blue-50/40 hover:bg-blue-50/70' : 'hover:bg-slate-50'
+                      head.selected ? 'bg-blue-50/40 dark:bg-blue-950/50 hover:bg-blue-50/70 dark:hover:bg-blue-950/50' : 'hover:bg-slate-50 dark:hover:bg-slate-800/70'
                     }`}
                   >
                     <div className="flex items-center gap-3">
@@ -736,17 +736,17 @@ export const CampusAccountHeadPermissionPanel: React.FC<CampusAccountHeadPermiss
                       />
                       <div>
                         <div className="flex items-center gap-2">
-                          <span className="font-mono font-black text-xs text-slate-900">
+                          <span className="font-mono font-black text-xs text-slate-900 dark:text-white">
                             {head.code}
                           </span>
-                          <span className="font-bold text-xs text-slate-800">{head.name}</span>
+                          <span className="font-bold text-xs text-slate-800 dark:text-slate-100">{head.name}</span>
                           {head.isParent && (
-                            <span className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-indigo-100 text-indigo-800">
+                            <span className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-indigo-100 text-indigo-800 dark:text-indigo-200">
                               Main Head
                             </span>
                           )}
                         </div>
-                        <span className="text-[10px] text-slate-500 font-medium">
+                        <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">
                           {head.category}
                         </span>
                       </div>
@@ -756,8 +756,8 @@ export const CampusAccountHeadPermissionPanel: React.FC<CampusAccountHeadPermiss
                       <span
                         className={`text-[10px] font-bold px-2 py-0.5 rounded ${
                           head.selected
-                            ? 'bg-emerald-100 text-emerald-800'
-                            : 'bg-slate-100 text-slate-500'
+                            ? 'bg-emerald-100 text-emerald-800 dark:text-emerald-200'
+                            : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
                         }`}
                       >
                         {head.selected ? 'Authorized' : 'Restricted'}
@@ -790,52 +790,52 @@ export const CampusAccountHeadPermissionPanel: React.FC<CampusAccountHeadPermiss
             </div>
 
             {demoCopyFeedback && (
-              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-900 text-xs font-bold flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+              <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-300 text-emerald-900 dark:text-emerald-200 text-xs font-bold flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                 <span>{demoCopyFeedback}</span>
               </div>
             )}
 
             {/* Verbatim Demonstration Disclaimer Banner */}
-            <div className="p-3.5 rounded-xl bg-amber-50/80 border border-amber-300/80 text-amber-900 text-xs flex items-start gap-2.5">
-              <Info className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+            <div className="p-3.5 rounded-xl bg-amber-50/80 dark:bg-amber-950/50 border border-amber-300/80 text-amber-900 dark:text-amber-200 text-xs flex items-start gap-2.5">
+              <Info className="w-4 h-4 text-amber-700 dark:text-amber-300 shrink-0 mt-0.5" />
               <div>
                 <strong className="font-black">Notice:</strong> This is a demonstration only. Changes made in this preview mock are not saved to your website or database until synchronized via the production manager.
               </div>
             </div>
 
             {/* Section 4 System Capabilities Feature Checklist */}
-            <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-2.5">
-              <h4 className="text-xs font-black text-slate-900 uppercase tracking-wider">
+            <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-2.5">
+              <h4 className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider">
                 System Support Requirements & Architecture:
               </h4>
-              <ul className="text-xs text-slate-700 space-y-2 list-none">
+              <ul className="text-xs text-slate-700 dark:text-slate-200 space-y-2 list-none">
                 <li className="flex items-start gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                   <span>
                     <strong>Assigning account heads individually or by parent account group:</strong> Granular single-code selection or 1-click group cascade.
                   </span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                   <span>
                     <strong>Inheriting access from a main account head to its sub-accounts:</strong> Automated sub-ledger inheritance with explicit exceptions.
                   </span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                   <span>
                     <strong>Separate permissions:</strong> Discrete multi-level flags for Viewing, Recording transactions, Editing, Approving, and Reporting.
                   </span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                   <span>
                     <strong>Restricting access to sensitive accounts:</strong> Payroll, partner drawings, and management expenses restricted to authorized tiers.
                   </span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                   <span>
                     <strong>Preserving historical records:</strong> Revoking access prohibits new posting while permanently preserving historical ledger entries.
                   </span>
@@ -852,35 +852,35 @@ export const CampusAccountHeadPermissionPanel: React.FC<CampusAccountHeadPermiss
       {activeViewMode === 'live_account_heads' && (
         <div className="p-5 space-y-6">
           {/* Permanent Account Code & Security Invariants Banner */}
-          <div className="bg-amber-50/80 border border-amber-300/80 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs text-amber-950">
+          <div className="bg-amber-50/80 dark:bg-amber-950/50 border border-amber-300/80 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs text-amber-950 dark:text-amber-200">
             <div className="flex items-start gap-2.5">
-              <Lock className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+              <Lock className="w-4 h-4 text-amber-700 dark:text-amber-300 shrink-0 mt-0.5" />
               <div>
                 <strong className="font-bold">Permanent Code Rule Enforced:</strong> Account codes are
                 generated once and cannot be changed or reused.
-                <span className="text-amber-800 ml-1">
+                <span className="text-amber-800 dark:text-amber-300 ml-1">
                   Revoking access to an account head restricts new transactions for that campus while strictly
                   preserving all historical ledger balances.
                 </span>
               </div>
             </div>
 
-            <span className="text-[11px] font-mono font-bold bg-amber-100 text-amber-900 px-2 py-0.5 rounded border border-amber-300">
+            <span className="text-[11px] font-mono font-bold bg-amber-100 text-amber-900 dark:text-amber-200 px-2 py-0.5 rounded border border-amber-300">
               Immutable COA Standard (IAS 1)
             </span>
           </div>
 
           {/* Campus Selector & Search Toolbar */}
-          <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-wrap items-center justify-between gap-4">
+          <div className="bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-xl p-4 flex flex-wrap items-center justify-between gap-4">
             <div className="flex flex-wrap items-center gap-3">
               <div>
-                <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
+                <label className="text-[11px] font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider block mb-1">
                   Select Campus
                 </label>
                 <select
                   value={selectedCampusId}
                   onChange={(e) => setSelectedCampusId(e.target.value)}
-                  className="text-xs font-bold text-slate-900 bg-white border border-slate-300 rounded-lg px-3 py-2 focus:outline-hidden focus:ring-1 focus:ring-blue-500 cursor-pointer min-w-[240px]"
+                  className="text-xs font-bold text-slate-900 dark:text-white bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 focus:outline-hidden focus:ring-1 focus:ring-blue-500 cursor-pointer min-w-[240px]"
                 >
                   {campuses.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -891,7 +891,7 @@ export const CampusAccountHeadPermissionPanel: React.FC<CampusAccountHeadPermiss
               </div>
 
               <div className="pt-4 sm:pt-5">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-bold text-slate-800 shadow-2xs">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-800 dark:text-slate-100 shadow-2xs">
                   <span>Available account heads:</span>
                   <strong className="text-blue-600 font-mono">
                     {filteredCount} / {accountHeads.length} selected
@@ -909,7 +909,7 @@ export const CampusAccountHeadPermissionPanel: React.FC<CampusAccountHeadPermiss
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search account code or name..."
-                  className="text-xs bg-white border border-slate-300 rounded-lg pl-8 pr-3 py-1.5 focus:outline-hidden focus:ring-1 focus:ring-blue-500 min-w-[200px]"
+                  className="text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg pl-8 pr-3 py-1.5 focus:outline-hidden focus:ring-1 focus:ring-blue-500 min-w-[200px]"
                 />
               </div>
 
@@ -917,7 +917,7 @@ export const CampusAccountHeadPermissionPanel: React.FC<CampusAccountHeadPermiss
               <button
                 type="button"
                 onClick={() => setIsCopyModalOpen(true)}
-                className="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-2xs transition-colors"
+                className="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-2xs transition-colors"
                 title="Copy this permission profile to another campus"
               >
                 <Copy className="w-3.5 h-3.5 text-blue-600" />
@@ -934,7 +934,7 @@ export const CampusAccountHeadPermissionPanel: React.FC<CampusAccountHeadPermiss
               return (
                 <div
                   key={mainCode}
-                  className="border border-slate-200 rounded-xl overflow-hidden bg-white shadow-2xs"
+                  className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden bg-white dark:bg-slate-900 shadow-2xs"
                 >
                   {/* Category Header */}
                   <div
@@ -944,7 +944,7 @@ export const CampusAccountHeadPermissionPanel: React.FC<CampusAccountHeadPermiss
                         [mainCode]: !prev[mainCode],
                       }))
                     }
-                    className="p-3.5 bg-white text-slate-900 border-b border-[#E8ECF4] flex items-center justify-between cursor-pointer select-none"
+                    className="p-3.5 bg-white dark:bg-slate-900 text-slate-900 dark:text-white border-b border-[#E8ECF4] dark:border-slate-800 flex items-center justify-between cursor-pointer select-none"
                   >
                     <div className="flex items-center gap-2.5">
                       <Layers className="w-4 h-4 text-blue-400" />
@@ -952,7 +952,7 @@ export const CampusAccountHeadPermissionPanel: React.FC<CampusAccountHeadPermiss
                     </div>
 
                     <div className="flex items-center gap-2">
-                      <span className="text-[10px] font-mono text-slate-400 bg-slate-100 px-2 py-0.5 rounded">
+                      <span className="text-[10px] font-mono text-slate-400 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded">
                         {Object.values(catData.groups).reduce((acc, g) => acc + g.heads.length, 0)} Heads
                       </span>
                       {isCategoryExpanded ? (
@@ -965,7 +965,7 @@ export const CampusAccountHeadPermissionPanel: React.FC<CampusAccountHeadPermiss
 
                   {/* Groups within Category */}
                   {isCategoryExpanded && (
-                    <div className="p-4 space-y-4 divide-y divide-slate-100">
+                    <div className="p-4 space-y-4 divide-y divide-slate-100 dark:divide-slate-800">
                       {Object.entries(catData.groups).map(([grpCode, groupData]) => {
                         const matchingHeads = groupData.heads.filter(
                           (h) =>
@@ -980,10 +980,10 @@ export const CampusAccountHeadPermissionPanel: React.FC<CampusAccountHeadPermiss
                             {/* Group Header & Batch Group Toggles */}
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <div className="flex items-center gap-2">
-                                <span className="font-mono text-xs font-black text-blue-900 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
+                                <span className="font-mono text-xs font-black text-blue-900 dark:text-blue-200 bg-blue-50 dark:bg-blue-950/50 px-2 py-0.5 rounded border border-blue-200">
                                   {grpCode}
                                 </span>
-                                <span className="text-xs font-bold text-slate-800">
+                                <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
                                   {groupData.groupName}
                                 </span>
                               </div>
@@ -992,15 +992,15 @@ export const CampusAccountHeadPermissionPanel: React.FC<CampusAccountHeadPermiss
                                 <button
                                   type="button"
                                   onClick={() => handleToggleGroup(groupData.heads, true)}
-                                  className="px-2 py-0.5 rounded bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-700 font-bold transition-colors cursor-pointer"
+                                  className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-950/50 text-slate-700 dark:text-slate-200 hover:text-blue-700 dark:hover:text-blue-300 font-bold transition-colors cursor-pointer"
                                 >
                                   Select All in Group
                                 </button>
-                                <span className="text-slate-600">·</span>
+                                <span className="text-slate-600 dark:text-slate-300">·</span>
                                 <button
                                   type="button"
                                   onClick={() => handleToggleGroup(groupData.heads, false)}
-                                  className="px-2 py-0.5 rounded bg-slate-100 hover:bg-rose-50 text-slate-700 hover:text-rose-700 font-bold transition-colors cursor-pointer"
+                                  className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/60 text-slate-700 dark:text-slate-200 hover:text-rose-700 dark:hover:text-rose-300 font-bold transition-colors cursor-pointer"
                                 >
                                   Deselect Group
                                 </button>
@@ -1027,8 +1027,8 @@ export const CampusAccountHeadPermissionPanel: React.FC<CampusAccountHeadPermiss
                                     key={head.code}
                                     className={`p-3 rounded-xl border text-xs flex flex-col justify-between gap-2.5 transition-all ${
                                       isAllowed
-                                        ? 'bg-white border-blue-200 shadow-2xs'
-                                        : 'bg-slate-50 border-slate-200 opacity-70'
+                                        ? 'bg-white dark:bg-slate-900 border-blue-200 shadow-2xs'
+                                        : 'bg-slate-50 dark:bg-slate-800/70 border-slate-200 dark:border-slate-800 opacity-70'
                                     }`}
                                   >
                                     <div className="flex items-start justify-between gap-2">
@@ -1041,14 +1041,14 @@ export const CampusAccountHeadPermissionPanel: React.FC<CampusAccountHeadPermiss
                                         />
                                         <div className="min-w-0">
                                           <div className="flex items-center gap-1.5">
-                                            <span className="font-mono font-bold text-slate-900">
+                                            <span className="font-mono font-bold text-slate-900 dark:text-white">
                                               {head.code}
                                             </span>
-                                            <span className="font-bold text-slate-800 truncate">
+                                            <span className="font-bold text-slate-800 dark:text-slate-100 truncate">
                                               {head.name}
                                             </span>
                                           </div>
-                                          <p className="text-[10px] text-slate-500 truncate mt-0.5">
+                                          <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
                                             {head.description || head.groupName}
                                           </p>
                                         </div>
@@ -1061,8 +1061,8 @@ export const CampusAccountHeadPermissionPanel: React.FC<CampusAccountHeadPermiss
                                           onClick={() => handleToggleSensitive(head.code)}
                                           className={`px-1.5 py-0.5 rounded text-[10px] font-bold flex items-center gap-1 cursor-pointer transition-colors ${
                                             isRestricted
-                                              ? 'bg-rose-100 text-rose-800 border border-rose-300'
-                                              : 'bg-amber-100 text-amber-800 border border-amber-300'
+                                              ? 'bg-rose-100 text-rose-800 dark:text-rose-200 border border-rose-300'
+                                              : 'bg-amber-100 text-amber-800 dark:text-amber-300 border border-amber-300'
                                           }`}
                                           title={
                                             isRestricted
@@ -1087,8 +1087,8 @@ export const CampusAccountHeadPermissionPanel: React.FC<CampusAccountHeadPermiss
                                           onClick={() => handleToggleActionPermission(head.code, 'canView')}
                                           className={`px-1.5 py-0.5 rounded font-bold transition-colors cursor-pointer ${
                                             perms.canView
-                                              ? 'bg-blue-100 text-blue-900'
-                                              : 'bg-slate-100 text-slate-400 line-through'
+                                              ? 'bg-blue-100 text-blue-900 dark:text-blue-200'
+                                              : 'bg-slate-100 dark:bg-slate-800 text-slate-400 line-through'
                                           }`}
                                           title="Can View Ledgers of this account"
                                         >
@@ -1099,8 +1099,8 @@ export const CampusAccountHeadPermissionPanel: React.FC<CampusAccountHeadPermiss
                                           onClick={() => handleToggleActionPermission(head.code, 'canPost')}
                                           className={`px-1.5 py-0.5 rounded font-bold transition-colors cursor-pointer ${
                                             perms.canPost
-                                              ? 'bg-emerald-100 text-emerald-900'
-                                              : 'bg-slate-100 text-slate-400 line-through'
+                                              ? 'bg-emerald-100 text-emerald-900 dark:text-emerald-200'
+                                              : 'bg-slate-100 dark:bg-slate-800 text-slate-400 line-through'
                                           }`}
                                           title="Can Record / Post transactions"
                                         >
@@ -1111,8 +1111,8 @@ export const CampusAccountHeadPermissionPanel: React.FC<CampusAccountHeadPermiss
                                           onClick={() => handleToggleActionPermission(head.code, 'canEdit')}
                                           className={`px-1.5 py-0.5 rounded font-bold transition-colors cursor-pointer ${
                                             perms.canEdit
-                                              ? 'bg-indigo-100 text-indigo-900'
-                                              : 'bg-slate-100 text-slate-400 line-through'
+                                              ? 'bg-indigo-100 text-indigo-900 dark:text-indigo-200'
+                                              : 'bg-slate-100 dark:bg-slate-800 text-slate-400 line-through'
                                           }`}
                                           title="Can Edit posted transactions"
                                         >
@@ -1123,8 +1123,8 @@ export const CampusAccountHeadPermissionPanel: React.FC<CampusAccountHeadPermiss
                                           onClick={() => handleToggleActionPermission(head.code, 'canApprove')}
                                           className={`px-1.5 py-0.5 rounded font-bold transition-colors cursor-pointer ${
                                             perms.canApprove
-                                              ? 'bg-amber-100 text-amber-900'
-                                              : 'bg-slate-100 text-slate-400 line-through'
+                                              ? 'bg-amber-100 text-amber-900 dark:text-amber-200'
+                                              : 'bg-slate-100 dark:bg-slate-800 text-slate-400 line-through'
                                           }`}
                                           title="Can Approve vouchers"
                                         >
@@ -1135,8 +1135,8 @@ export const CampusAccountHeadPermissionPanel: React.FC<CampusAccountHeadPermiss
                                           onClick={() => handleToggleActionPermission(head.code, 'canReport')}
                                           className={`px-1.5 py-0.5 rounded font-bold transition-colors cursor-pointer ${
                                             perms.canReport
-                                              ? 'bg-purple-100 text-purple-900'
-                                              : 'bg-slate-100 text-slate-400 line-through'
+                                              ? 'bg-purple-100 text-purple-900 dark:text-purple-200'
+                                              : 'bg-slate-100 dark:bg-slate-800 text-slate-400 line-through'
                                           }`}
                                           title="Can Export & Report on this account"
                                         >
@@ -1167,75 +1167,75 @@ export const CampusAccountHeadPermissionPanel: React.FC<CampusAccountHeadPermiss
         <div className="p-6 space-y-6">
           {/* Section 1 & 2: 5-Tier Level Overview Cards */}
           <div>
-            <div className="flex items-center justify-between pb-3 border-b border-slate-200">
-              <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
+              <h3 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider">
                 1. Multi-Campus Permission Hierarchy (Levels 1 to 5)
               </h3>
               <span className="text-xs text-blue-600 font-bold">Configurable Governance</span>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-5 gap-3 pt-3">
-              <div className="p-3.5 rounded-xl border border-blue-300 bg-blue-50/60 space-y-1.5">
+              <div className="p-3.5 rounded-xl border border-blue-300 bg-blue-50/60 dark:bg-blue-950/50 space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-mono font-black uppercase text-blue-800">
+                  <span className="text-[10px] font-mono font-black uppercase text-blue-800 dark:text-blue-200">
                     Level 1
                   </span>
                   <ShieldCheck className="w-4 h-4 text-blue-600" />
                 </div>
-                <h4 className="text-xs font-black text-slate-900">Platform Super Admin</h4>
-                <p className="text-[10px] text-slate-600 leading-relaxed">
+                <h4 className="text-xs font-black text-slate-900 dark:text-white">Platform Super Admin</h4>
+                <p className="text-[10px] text-slate-600 dark:text-slate-300 leading-relaxed">
                   Full platform control across all clients, campuses, account heads, permanent codes & global audit logs.
                 </p>
               </div>
 
-              <div className="p-3.5 rounded-xl border border-indigo-300 bg-indigo-50/60 space-y-1.5">
+              <div className="p-3.5 rounded-xl border border-indigo-300 bg-indigo-50/60 dark:bg-indigo-950/50 space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-mono font-black uppercase text-indigo-800">
+                  <span className="text-[10px] font-mono font-black uppercase text-indigo-800 dark:text-indigo-200">
                     Level 2
                   </span>
-                  <Building2 className="w-4 h-4 text-indigo-600" />
+                  <Building2 className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
                 </div>
-                <h4 className="text-xs font-black text-slate-900">Client / School Super Admin</h4>
-                <p className="text-[10px] text-slate-600 leading-relaxed">
+                <h4 className="text-xs font-black text-slate-900 dark:text-white">Client / School Super Admin</h4>
+                <p className="text-[10px] text-slate-600 dark:text-slate-300 leading-relaxed">
                   Manages assigned school organization, authorized campuses, campus administrator roles & consolidated client reports.
                 </p>
               </div>
 
-              <div className="p-3.5 rounded-xl border border-emerald-300 bg-emerald-50/60 space-y-1.5">
+              <div className="p-3.5 rounded-xl border border-emerald-300 bg-emerald-50/60 dark:bg-emerald-950/50 space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-mono font-black uppercase text-emerald-800">
+                  <span className="text-[10px] font-mono font-black uppercase text-emerald-800 dark:text-emerald-200">
                     Level 3
                   </span>
-                  <Users className="w-4 h-4 text-emerald-600" />
+                  <Users className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                 </div>
-                <h4 className="text-xs font-black text-slate-900">Main Campus Admin</h4>
-                <p className="text-[10px] text-slate-600 leading-relaxed">
+                <h4 className="text-xs font-black text-slate-900 dark:text-white">Main Campus Admin</h4>
+                <p className="text-[10px] text-slate-600 dark:text-slate-300 leading-relaxed">
                   Manages main campus and authorized sub-campuses, delegated sub-campus users, and campus-assigned account heads.
                 </p>
               </div>
 
-              <div className="p-3.5 rounded-xl border border-amber-300 bg-amber-50/60 space-y-1.5">
+              <div className="p-3.5 rounded-xl border border-amber-300 bg-amber-50/60 dark:bg-amber-950/50 space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-mono font-black uppercase text-amber-800">
+                  <span className="text-[10px] font-mono font-black uppercase text-amber-800 dark:text-amber-300">
                     Level 4
                   </span>
                   <KeyRound className="w-4 h-4 text-amber-600" />
                 </div>
-                <h4 className="text-xs font-black text-slate-900">Sub-Campus Admin</h4>
-                <p className="text-[10px] text-slate-600 leading-relaxed">
+                <h4 className="text-xs font-black text-slate-900 dark:text-white">Sub-Campus Admin</h4>
+                <p className="text-[10px] text-slate-600 dark:text-slate-300 leading-relaxed">
                   Day-to-day operations of assigned sub-campus only. Records transactions using permitted heads; cannot access other campuses.
                 </p>
               </div>
 
-              <div className="p-3.5 rounded-xl border border-purple-300 bg-purple-50/60 space-y-1.5">
+              <div className="p-3.5 rounded-xl border border-purple-300 bg-purple-50/60 dark:bg-purple-950/50 space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-mono font-black uppercase text-purple-800">
+                  <span className="text-[10px] font-mono font-black uppercase text-purple-800 dark:text-purple-200">
                     Level 5
                   </span>
                   <FileText className="w-4 h-4 text-purple-600" />
                 </div>
-                <h4 className="text-xs font-black text-slate-900">Departmental Staff</h4>
-                <p className="text-[10px] text-slate-600 leading-relaxed">
+                <h4 className="text-xs font-black text-slate-900 dark:text-white">Departmental Staff</h4>
+                <p className="text-[10px] text-slate-600 dark:text-slate-300 leading-relaxed">
                   Accountant (vouchers & ledgers), Fee Manager (challans), HR Manager (payroll), Teacher (classes), Viewer/Auditor.
                 </p>
               </div>
@@ -1244,16 +1244,16 @@ export const CampusAccountHeadPermissionPanel: React.FC<CampusAccountHeadPermiss
 
           {/* Section 3: Permission Action Matrix Table */}
           <div className="space-y-3">
-            <div className="flex items-center justify-between pb-2 border-b border-slate-200">
-              <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider">
+            <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-slate-800">
+              <h3 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider">
                 3. Permission Action Matrix by Feature & Role
               </h3>
-              <span className="text-[11px] font-mono text-slate-500">Default Policy Enforcement</span>
+              <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">Default Policy Enforcement</span>
             </div>
 
-            <div className="overflow-x-auto rounded-xl border border-slate-300 shadow-2xs">
-              <table className="w-full text-left text-xs divide-y divide-slate-200">
-                <thead className="bg-white text-slate-900 border-b border-[#E8ECF4] font-bold text-[11px] uppercase tracking-wider">
+            <div className="overflow-x-auto rounded-xl border border-slate-300 dark:border-slate-700 shadow-2xs">
+              <table className="w-full text-left text-xs divide-y divide-slate-200 dark:divide-slate-800">
+                <thead className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white border-b border-[#E8ECF4] dark:border-slate-800 font-bold text-[11px] uppercase tracking-wider">
                   <tr>
                     <th className="p-3">Feature</th>
                     <th className="p-3">Platform Super Admin</th>
@@ -1263,86 +1263,86 @@ export const CampusAccountHeadPermissionPanel: React.FC<CampusAccountHeadPermiss
                     <th className="p-3">Staff / Accountant</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200 bg-white font-medium text-slate-800">
-                  <tr className="hover:bg-slate-50">
-                    <td className="p-3 font-bold text-slate-900">Manage all clients</td>
-                    <td className="p-3 font-mono font-bold text-emerald-700">Full</td>
+                <tbody className="divide-y divide-slate-200 dark:divide-slate-800 bg-white dark:bg-slate-900 font-medium text-slate-800 dark:text-slate-100">
+                  <tr className="hover:bg-slate-50 dark:hover:bg-slate-800/70">
+                    <td className="p-3 font-bold text-slate-900 dark:text-white">Manage all clients</td>
+                    <td className="p-3 font-mono font-bold text-emerald-700 dark:text-emerald-300">Full</td>
                     <td className="p-3 font-mono text-slate-400">No</td>
                     <td className="p-3 font-mono text-slate-400">No</td>
                     <td className="p-3 font-mono text-slate-400">No</td>
                     <td className="p-3 font-mono text-slate-400">No</td>
                   </tr>
-                  <tr className="hover:bg-slate-50">
-                    <td className="p-3 font-bold text-slate-900">Manage assigned campuses</td>
-                    <td className="p-3 font-mono font-bold text-emerald-700">Full</td>
-                    <td className="p-3 font-mono font-bold text-blue-700">Authorized</td>
-                    <td className="p-3 font-mono font-bold text-blue-700">Assigned</td>
-                    <td className="p-3 font-mono font-bold text-blue-700">Assigned only</td>
+                  <tr className="hover:bg-slate-50 dark:hover:bg-slate-800/70">
+                    <td className="p-3 font-bold text-slate-900 dark:text-white">Manage assigned campuses</td>
+                    <td className="p-3 font-mono font-bold text-emerald-700 dark:text-emerald-300">Full</td>
+                    <td className="p-3 font-mono font-bold text-blue-700 dark:text-blue-300">Authorized</td>
+                    <td className="p-3 font-mono font-bold text-blue-700 dark:text-blue-300">Assigned</td>
+                    <td className="p-3 font-mono font-bold text-blue-700 dark:text-blue-300">Assigned only</td>
                     <td className="p-3 font-mono text-slate-400">No</td>
                   </tr>
-                  <tr className="hover:bg-slate-50">
-                    <td className="p-3 font-bold text-slate-900">Create account heads</td>
-                    <td className="p-3 font-mono font-bold text-emerald-700">Full</td>
-                    <td className="p-3 font-mono text-indigo-700">If authorized</td>
-                    <td className="p-3 font-mono text-amber-700">Normally no</td>
-                    <td className="p-3 font-mono text-slate-400">No</td>
-                    <td className="p-3 font-mono text-slate-400">No</td>
-                  </tr>
-                  <tr className="hover:bg-slate-50 bg-amber-50/40">
-                    <td className="p-3 font-bold text-slate-900">Change account codes</td>
-                    <td className="p-3 font-mono font-black text-rose-700">Never after creation</td>
-                    <td className="p-3 font-mono text-rose-700 font-bold">No</td>
-                    <td className="p-3 font-mono text-rose-700 font-bold">No</td>
-                    <td className="p-3 font-mono text-rose-700 font-bold">No</td>
-                    <td className="p-3 font-mono text-rose-700 font-bold">No</td>
-                  </tr>
-                  <tr className="hover:bg-slate-50">
-                    <td className="p-3 font-bold text-slate-900">Assign account head visibility</td>
-                    <td className="p-3 font-mono font-bold text-emerald-700">All campuses</td>
-                    <td className="p-3 font-mono text-blue-700">Within assigned client</td>
-                    <td className="p-3 font-mono text-amber-700">If delegated</td>
+                  <tr className="hover:bg-slate-50 dark:hover:bg-slate-800/70">
+                    <td className="p-3 font-bold text-slate-900 dark:text-white">Create account heads</td>
+                    <td className="p-3 font-mono font-bold text-emerald-700 dark:text-emerald-300">Full</td>
+                    <td className="p-3 font-mono text-indigo-700 dark:text-indigo-300">If authorized</td>
+                    <td className="p-3 font-mono text-amber-700 dark:text-amber-300">Normally no</td>
                     <td className="p-3 font-mono text-slate-400">No</td>
                     <td className="p-3 font-mono text-slate-400">No</td>
                   </tr>
-                  <tr className="hover:bg-slate-50">
-                    <td className="p-3 font-bold text-slate-900">View financial reports</td>
-                    <td className="p-3 font-mono font-bold text-emerald-700">All clients</td>
-                    <td className="p-3 font-mono text-blue-700">Assigned client</td>
-                    <td className="p-3 font-mono text-blue-700">Authorized campuses</td>
-                    <td className="p-3 font-mono text-blue-700">Own campus</td>
-                    <td className="p-3 font-mono text-indigo-700">Assigned reports</td>
+                  <tr className="hover:bg-slate-50 dark:hover:bg-slate-800/70 bg-amber-50/40 dark:bg-amber-950/50">
+                    <td className="p-3 font-bold text-slate-900 dark:text-white">Change account codes</td>
+                    <td className="p-3 font-mono font-black text-rose-700 dark:text-rose-300">Never after creation</td>
+                    <td className="p-3 font-mono text-rose-700 dark:text-rose-300 font-bold">No</td>
+                    <td className="p-3 font-mono text-rose-700 dark:text-rose-300 font-bold">No</td>
+                    <td className="p-3 font-mono text-rose-700 dark:text-rose-300 font-bold">No</td>
+                    <td className="p-3 font-mono text-rose-700 dark:text-rose-300 font-bold">No</td>
                   </tr>
-                  <tr className="hover:bg-slate-50">
-                    <td className="p-3 font-bold text-slate-900">Record transactions</td>
-                    <td className="p-3 font-mono text-indigo-700">If enabled</td>
-                    <td className="p-3 font-mono text-indigo-700">If enabled</td>
-                    <td className="p-3 font-mono font-bold text-emerald-700">Authorized</td>
-                    <td className="p-3 font-mono font-bold text-emerald-700">Authorized</td>
-                    <td className="p-3 font-mono text-indigo-700">By role</td>
-                  </tr>
-                  <tr className="hover:bg-slate-50">
-                    <td className="p-3 font-bold text-slate-900">Approve transactions</td>
-                    <td className="p-3 font-mono text-indigo-700">Configurable</td>
-                    <td className="p-3 font-mono font-bold text-emerald-700">Authorized</td>
-                    <td className="p-3 font-mono text-indigo-700">Delegated</td>
-                    <td className="p-3 font-mono text-indigo-700">Delegated</td>
-                    <td className="p-3 font-mono text-indigo-700">If authorized</td>
-                  </tr>
-                  <tr className="hover:bg-slate-50">
-                    <td className="p-3 font-bold text-slate-900">Manage user permissions</td>
-                    <td className="p-3 font-mono font-bold text-emerald-700">All users</td>
-                    <td className="p-3 font-mono text-blue-700">Client users</td>
-                    <td className="p-3 font-mono text-blue-700">Delegated users</td>
-                    <td className="p-3 font-mono text-amber-700">Own campus, if delegated</td>
+                  <tr className="hover:bg-slate-50 dark:hover:bg-slate-800/70">
+                    <td className="p-3 font-bold text-slate-900 dark:text-white">Assign account head visibility</td>
+                    <td className="p-3 font-mono font-bold text-emerald-700 dark:text-emerald-300">All campuses</td>
+                    <td className="p-3 font-mono text-blue-700 dark:text-blue-300">Within assigned client</td>
+                    <td className="p-3 font-mono text-amber-700 dark:text-amber-300">If delegated</td>
+                    <td className="p-3 font-mono text-slate-400">No</td>
                     <td className="p-3 font-mono text-slate-400">No</td>
                   </tr>
-                  <tr className="hover:bg-slate-50">
-                    <td className="p-3 font-bold text-slate-900">Access audit logs</td>
-                    <td className="p-3 font-mono font-bold text-emerald-700">Global</td>
-                    <td className="p-3 font-mono text-blue-700">Assigned client</td>
-                    <td className="p-3 font-mono text-blue-700">Own scope</td>
-                    <td className="p-3 font-mono text-blue-700">Own scope</td>
-                    <td className="p-3 font-mono text-indigo-700">If authorized</td>
+                  <tr className="hover:bg-slate-50 dark:hover:bg-slate-800/70">
+                    <td className="p-3 font-bold text-slate-900 dark:text-white">View financial reports</td>
+                    <td className="p-3 font-mono font-bold text-emerald-700 dark:text-emerald-300">All clients</td>
+                    <td className="p-3 font-mono text-blue-700 dark:text-blue-300">Assigned client</td>
+                    <td className="p-3 font-mono text-blue-700 dark:text-blue-300">Authorized campuses</td>
+                    <td className="p-3 font-mono text-blue-700 dark:text-blue-300">Own campus</td>
+                    <td className="p-3 font-mono text-indigo-700 dark:text-indigo-300">Assigned reports</td>
+                  </tr>
+                  <tr className="hover:bg-slate-50 dark:hover:bg-slate-800/70">
+                    <td className="p-3 font-bold text-slate-900 dark:text-white">Record transactions</td>
+                    <td className="p-3 font-mono text-indigo-700 dark:text-indigo-300">If enabled</td>
+                    <td className="p-3 font-mono text-indigo-700 dark:text-indigo-300">If enabled</td>
+                    <td className="p-3 font-mono font-bold text-emerald-700 dark:text-emerald-300">Authorized</td>
+                    <td className="p-3 font-mono font-bold text-emerald-700 dark:text-emerald-300">Authorized</td>
+                    <td className="p-3 font-mono text-indigo-700 dark:text-indigo-300">By role</td>
+                  </tr>
+                  <tr className="hover:bg-slate-50 dark:hover:bg-slate-800/70">
+                    <td className="p-3 font-bold text-slate-900 dark:text-white">Approve transactions</td>
+                    <td className="p-3 font-mono text-indigo-700 dark:text-indigo-300">Configurable</td>
+                    <td className="p-3 font-mono font-bold text-emerald-700 dark:text-emerald-300">Authorized</td>
+                    <td className="p-3 font-mono text-indigo-700 dark:text-indigo-300">Delegated</td>
+                    <td className="p-3 font-mono text-indigo-700 dark:text-indigo-300">Delegated</td>
+                    <td className="p-3 font-mono text-indigo-700 dark:text-indigo-300">If authorized</td>
+                  </tr>
+                  <tr className="hover:bg-slate-50 dark:hover:bg-slate-800/70">
+                    <td className="p-3 font-bold text-slate-900 dark:text-white">Manage user permissions</td>
+                    <td className="p-3 font-mono font-bold text-emerald-700 dark:text-emerald-300">All users</td>
+                    <td className="p-3 font-mono text-blue-700 dark:text-blue-300">Client users</td>
+                    <td className="p-3 font-mono text-blue-700 dark:text-blue-300">Delegated users</td>
+                    <td className="p-3 font-mono text-amber-700 dark:text-amber-300">Own campus, if delegated</td>
+                    <td className="p-3 font-mono text-slate-400">No</td>
+                  </tr>
+                  <tr className="hover:bg-slate-50 dark:hover:bg-slate-800/70">
+                    <td className="p-3 font-bold text-slate-900 dark:text-white">Access audit logs</td>
+                    <td className="p-3 font-mono font-bold text-emerald-700 dark:text-emerald-300">Global</td>
+                    <td className="p-3 font-mono text-blue-700 dark:text-blue-300">Assigned client</td>
+                    <td className="p-3 font-mono text-blue-700 dark:text-blue-300">Own scope</td>
+                    <td className="p-3 font-mono text-blue-700 dark:text-blue-300">Own scope</td>
+                    <td className="p-3 font-mono text-indigo-700 dark:text-indigo-300">If authorized</td>
                   </tr>
                 </tbody>
               </table>
@@ -1351,80 +1351,80 @@ export const CampusAccountHeadPermissionPanel: React.FC<CampusAccountHeadPermiss
 
           {/* Section 5: Recommended Permission Inheritance Rules */}
           <div className="space-y-3">
-            <div className="flex items-center justify-between pb-2 border-b border-slate-200">
-              <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider">
+            <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-slate-800">
+              <h3 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider">
                 5. Seven Recommended Permission Inheritance Rules
               </h3>
-              <span className="text-[11px] font-bold text-emerald-600">Engine Invariants Active</span>
+              <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">Engine Invariants Active</span>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-              <div className="p-3.5 rounded-xl border border-slate-200 bg-slate-50 space-y-1">
-                <div className="font-black text-slate-900 flex items-center gap-2">
-                  <span className="w-5 h-5 rounded-full bg-blue-100 text-blue-800 flex items-center justify-center text-[10px]">1</span>
+              <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/70 space-y-1">
+                <div className="font-black text-slate-900 dark:text-white flex items-center gap-2">
+                  <span className="w-5 h-5 rounded-full bg-blue-100 text-blue-800 dark:text-blue-200 flex items-center justify-center text-[10px]">1</span>
                   <span>Platform boundary</span>
                 </div>
-                <p className="text-slate-600 pl-7 leading-relaxed">
+                <p className="text-slate-600 dark:text-slate-300 pl-7 leading-relaxed">
                   A client organization cannot access another client's information under any circumstance.
                 </p>
               </div>
 
-              <div className="p-3.5 rounded-xl border border-slate-200 bg-slate-50 space-y-1">
-                <div className="font-black text-slate-900 flex items-center gap-2">
-                  <span className="w-5 h-5 rounded-full bg-blue-100 text-blue-800 flex items-center justify-center text-[10px]">2</span>
+              <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/70 space-y-1">
+                <div className="font-black text-slate-900 dark:text-white flex items-center gap-2">
+                  <span className="w-5 h-5 rounded-full bg-blue-100 text-blue-800 dark:text-blue-200 flex items-center justify-center text-[10px]">2</span>
                   <span>Campus boundary</span>
                 </div>
-                <p className="text-slate-600 pl-7 leading-relaxed">
+                <p className="text-slate-600 dark:text-slate-300 pl-7 leading-relaxed">
                   A campus user can access only the campus records explicitly assigned or delegated to them.
                 </p>
               </div>
 
-              <div className="p-3.5 rounded-xl border border-slate-200 bg-slate-50 space-y-1">
-                <div className="font-black text-slate-900 flex items-center gap-2">
-                  <span className="w-5 h-5 rounded-full bg-blue-100 text-blue-800 flex items-center justify-center text-[10px]">3</span>
+              <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/70 space-y-1">
+                <div className="font-black text-slate-900 dark:text-white flex items-center gap-2">
+                  <span className="w-5 h-5 rounded-full bg-blue-100 text-blue-800 dark:text-blue-200 flex items-center justify-center text-[10px]">3</span>
                   <span>Account boundary</span>
                 </div>
-                <p className="text-slate-600 pl-7 leading-relaxed">
+                <p className="text-slate-600 dark:text-slate-300 pl-7 leading-relaxed">
                   A user can work only with account heads authorized for their campus and role.
                 </p>
               </div>
 
-              <div className="p-3.5 rounded-xl border border-slate-200 bg-slate-50 space-y-1">
-                <div className="font-black text-slate-900 flex items-center gap-2">
-                  <span className="w-5 h-5 rounded-full bg-blue-100 text-blue-800 flex items-center justify-center text-[10px]">4</span>
+              <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/70 space-y-1">
+                <div className="font-black text-slate-900 dark:text-white flex items-center gap-2">
+                  <span className="w-5 h-5 rounded-full bg-blue-100 text-blue-800 dark:text-blue-200 flex items-center justify-center text-[10px]">4</span>
                   <span>Action boundary</span>
                 </div>
-                <p className="text-slate-600 pl-7 leading-relaxed">
+                <p className="text-slate-600 dark:text-slate-300 pl-7 leading-relaxed">
                   Seeing a report does not automatically grant permission to edit or approve its underlying records.
                 </p>
               </div>
 
-              <div className="p-3.5 rounded-xl border border-slate-200 bg-slate-50 space-y-1">
-                <div className="font-black text-slate-900 flex items-center gap-2">
-                  <span className="w-5 h-5 rounded-full bg-blue-100 text-blue-800 flex items-center justify-center text-[10px]">5</span>
+              <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/70 space-y-1">
+                <div className="font-black text-slate-900 dark:text-white flex items-center gap-2">
+                  <span className="w-5 h-5 rounded-full bg-blue-100 text-blue-800 dark:text-blue-200 flex items-center justify-center text-[10px]">5</span>
                   <span>Permanent code rule</span>
                 </div>
-                <p className="text-slate-600 pl-7 leading-relaxed">
+                <p className="text-slate-600 dark:text-slate-300 pl-7 leading-relaxed">
                   Account codes are generated once and cannot be changed or reused, even when account access is revoked.
                 </p>
               </div>
 
-              <div className="p-3.5 rounded-xl border border-slate-200 bg-slate-50 space-y-1">
-                <div className="font-black text-slate-900 flex items-center gap-2">
-                  <span className="w-5 h-5 rounded-full bg-blue-100 text-blue-800 flex items-center justify-center text-[10px]">6</span>
+              <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/70 space-y-1">
+                <div className="font-black text-slate-900 dark:text-white flex items-center gap-2">
+                  <span className="w-5 h-5 rounded-full bg-blue-100 text-blue-800 dark:text-blue-200 flex items-center justify-center text-[10px]">6</span>
                   <span>Delegation rule</span>
                 </div>
-                <p className="text-slate-600 pl-7 leading-relaxed">
+                <p className="text-slate-600 dark:text-slate-300 pl-7 leading-relaxed">
                   Administrators may grant permissions only within their own granted authority.
                 </p>
               </div>
 
-              <div className="p-3.5 rounded-xl border border-slate-200 bg-slate-50 space-y-1 md:col-span-2">
-                <div className="font-black text-slate-900 flex items-center gap-2">
-                  <span className="w-5 h-5 rounded-full bg-blue-100 text-blue-800 flex items-center justify-center text-[10px]">7</span>
+              <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/70 space-y-1 md:col-span-2">
+                <div className="font-black text-slate-900 dark:text-white flex items-center gap-2">
+                  <span className="w-5 h-5 rounded-full bg-blue-100 text-blue-800 dark:text-blue-200 flex items-center justify-center text-[10px]">7</span>
                   <span>Audit rule</span>
                 </div>
-                <p className="text-slate-600 pl-7 leading-relaxed">
+                <p className="text-slate-600 dark:text-slate-300 pl-7 leading-relaxed">
                   Every permission change automatically records the administrator, timestamp, affected campus, and granular changes made into forensic audit trails.
                 </p>
               </div>
@@ -1436,34 +1436,34 @@ export const CampusAccountHeadPermissionPanel: React.FC<CampusAccountHeadPermiss
       {/* Copy Permission Modal Dialog */}
       {isCopyModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/35 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl p-6 max-w-md w-full space-y-4">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl p-6 max-w-md w-full space-y-4">
             <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-              <h3 className="text-sm font-black text-slate-900 flex items-center gap-2">
+              <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
                 <Copy className="w-4 h-4 text-blue-600" />
                 <span>Copy Permission Configuration</span>
               </h3>
               <button
                 type="button"
                 onClick={() => setIsCopyModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600 cursor-pointer"
+                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <p className="text-xs text-slate-600">
+            <p className="text-xs text-slate-600 dark:text-slate-300">
               Duplicate all <strong>{filteredCount}</strong> authorized account head rules and sensitive
               restrictions from <strong>{selectedCampus?.name}</strong> to:
             </p>
 
             <div>
-              <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
+              <label className="text-[11px] font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider block mb-1">
                 Destination Target Campus
               </label>
               <select
                 value={copyTargetCampusId}
                 onChange={(e) => setCopyTargetCampusId(e.target.value)}
-                className="w-full text-xs font-bold text-slate-900 bg-white border border-slate-300 rounded-lg p-2.5 focus:outline-hidden focus:ring-1 focus:ring-blue-500 cursor-pointer"
+                className="w-full text-xs font-bold text-slate-900 dark:text-white bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2.5 focus:outline-hidden focus:ring-1 focus:ring-blue-500 cursor-pointer"
               >
                 {campuses
                   .filter((c) => c.id !== selectedCampusId)
@@ -1479,7 +1479,7 @@ export const CampusAccountHeadPermissionPanel: React.FC<CampusAccountHeadPermiss
               <button
                 type="button"
                 onClick={() => setIsCopyModalOpen(false)}
-                className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer"
+                className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold cursor-pointer"
               >
                 Cancel
               </button>

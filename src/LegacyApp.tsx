@@ -190,13 +190,13 @@ function InnerApp() {
   // Dedicated Platform-Level Control Panel (Level 1)
   if (isPlatformSiteAdmin && adminViewMode === 'platform_control_panel') {
     return (
-      <div className="min-h-screen aurora-page-bg text-slate-900 p-2 sm:p-4">
+      <div className="min-h-screen aurora-page-bg text-slate-900 dark:text-slate-100 p-2 sm:p-4">
         {/* Platform Creator Workspace Bar */}
-        <div className="max-w-7xl mx-auto mb-2 flex flex-wrap items-center justify-between gap-2 px-4 py-2 bg-white border border-[#E8ECF4] rounded-2xl shadow-sm">
+        <div className="max-w-7xl mx-auto mb-2 flex flex-wrap items-center justify-between gap-2 px-4 py-2 bg-white dark:bg-slate-900 border border-[#E8ECF4] dark:border-slate-800 rounded-2xl shadow-sm">
           <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
-            <span className="text-xs font-mono font-bold text-slate-600">
-              Platform Administration Workspace • Signed in as <strong className="text-white">{currentUser.name || currentUser.username}</strong> (Site Owner)
+            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
+            <span className="text-xs font-mono font-bold text-slate-600 dark:text-slate-300">
+              Platform Administration Workspace • Signed in as <strong className="text-slate-900 dark:text-white">{currentUser.name || currentUser.username}</strong> (Site Owner)
             </span>
           </div>
           <div className="flex items-center gap-2">
@@ -237,9 +237,9 @@ function InnerApp() {
   return (
     <div>
       {isPlatformSiteAdmin && (
-        <div className="bg-gradient-to-r from-violet-50 via-white to-sky-50 text-slate-900 border-b border-indigo-200 px-4 py-1.5 text-xs flex items-center justify-between text-indigo-700">
+        <div className="bg-gradient-to-r from-violet-50 via-white to-sky-50 dark:from-slate-900 dark:via-slate-900 dark:to-indigo-950/60 text-indigo-700 dark:text-indigo-200 border-b border-indigo-200 dark:border-slate-800 px-4 py-1.5 text-xs flex items-center justify-between">
           <div className="flex items-center gap-2 font-mono">
-            <span className="font-bold text-white">Platform Site Admin:</span>
+            <span className="font-bold text-slate-900 dark:text-white">Platform Site Admin:</span>
             <span>Auditing Campus Operations</span>
           </div>
           <button
@@ -253,9 +253,9 @@ function InnerApp() {
       )}
 
       {isClientOwnerMainAdmin && clientViewMode === 'campus_operations' && (
-        <div className="bg-gradient-to-r from-indigo-50 via-white to-violet-50 text-slate-900 border-b border-indigo-200 px-4 py-1.5 text-xs flex items-center justify-between text-indigo-700">
+        <div className="bg-gradient-to-r from-indigo-50 via-white to-violet-50 dark:from-slate-900 dark:via-slate-900 dark:to-violet-950/60 text-indigo-700 dark:text-indigo-200 border-b border-indigo-200 dark:border-slate-800 px-4 py-1.5 text-xs flex items-center justify-between">
           <div className="flex items-center gap-2 font-mono">
-            <span className="font-bold text-white">Client Owner:</span>
+            <span className="font-bold text-slate-900 dark:text-white">Client Owner:</span>
             <span>Viewing Branch Operations</span>
           </div>
           <button

@@ -263,22 +263,22 @@ export const GlobalRecycleBinModule: React.FC<GlobalRecycleBinModuleProps> = ({
   return (
     <div className="space-y-6 animate-in fade-in duration-200">
       {/* Top Banner & Control Header */}
-      <div className="aurora-card bg-gradient-to-r from-violet-50/75 via-white to-sky-50/75 border border-[#E8ECF4] rounded-3xl p-6 relative overflow-hidden">
+      <div className="aurora-card bg-gradient-to-r from-violet-50/75 via-white to-sky-50/75 dark:from-slate-900 dark:via-slate-900 dark:to-indigo-950/40 border border-[#E8ECF4] dark:border-slate-800 rounded-3xl p-6 relative overflow-hidden">
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <span className="text-[10px] font-mono font-black uppercase tracking-wider bg-emerald-50 text-emerald-600 border border-emerald-200 px-2 py-0.5 rounded-full">
+              <span className="text-[10px] font-mono font-black uppercase tracking-wider bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 px-2 py-0.5 rounded-full">
                 Zero Data-Loss Standard
               </span>
-              <span className="text-[10px] font-mono font-bold uppercase tracking-wider bg-indigo-50 text-indigo-700 border border-indigo-200 px-2 py-0.5 rounded-full">
+              <span className="text-[10px] font-mono font-bold uppercase tracking-wider bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 px-2 py-0.5 rounded-full">
                 Global Multi-Campus Vault
               </span>
             </div>
-            <h3 className="text-xl font-black text-slate-900 tracking-tight flex items-center gap-2">
-              <RotateCcw className="w-5 h-5 text-indigo-600" />
+            <h3 className="text-xl font-black text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
+              <RotateCcw className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
               <span>Global Recycle Bin & Financial Record Recovery</span>
             </h3>
-            <p className="text-xs text-slate-600 max-w-2xl">
+            <p className="text-xs text-slate-600 dark:text-slate-300 max-w-2xl">
               Centralized platform repository for soft-deleted financial vouchers, petty cash, chart of accounts, and campus entities across all client organizations. Protects balance integrity and prevents duplicate postings during recovery.
             </p>
           </div>
@@ -287,16 +287,16 @@ export const GlobalRecycleBinModule: React.FC<GlobalRecycleBinModuleProps> = ({
             <button
               type="button"
               onClick={exportRecycleBinAuditReportCSV}
-              className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs flex items-center gap-2 transition-all border border-[#E2E8F0] cursor-pointer shadow-sm"
+              className="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-bold text-xs flex items-center gap-2 transition-all border border-[#E2E8F0] dark:border-slate-700 cursor-pointer shadow-sm"
               title="Export complete recovery audit history to CSV"
             >
-              <Download className="w-4 h-4 text-indigo-600" />
+              <Download className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
               <span>Export Audit Report</span>
             </button>
             <button
               type="button"
               onClick={() => setRecords(getStoredRecycleBinRecords())}
-              className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 transition-all border border-[#E2E8F0] cursor-pointer"
+              className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all border border-[#E2E8F0] dark:border-slate-700 cursor-pointer"
               title="Refresh recycle bin state"
             >
               <RefreshCw className="w-4 h-4" />
@@ -305,40 +305,40 @@ export const GlobalRecycleBinModule: React.FC<GlobalRecycleBinModuleProps> = ({
         </div>
 
         {/* Highlight Stats Row */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-5 pt-5 border-t border-[#E8ECF4]">
-          <div className="bg-white border border-[#E8ECF4] rounded-2xl p-3">
-            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-5 pt-5 border-t border-[#E8ECF4] dark:border-slate-800">
+          <div className="bg-white dark:bg-slate-900 border border-[#E8ECF4] dark:border-slate-800 rounded-2xl p-3">
+            <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
               In Recycle Bin
             </span>
             <span className="text-lg font-black text-amber-600 font-mono">
-              {stats.softDeleted} <span className="text-xs font-normal text-slate-500">records</span>
+              {stats.softDeleted} <span className="text-xs font-normal text-slate-500 dark:text-slate-400">records</span>
             </span>
           </div>
 
-          <div className="bg-white border border-[#E8ECF4] rounded-2xl p-3">
-            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
+          <div className="bg-white dark:bg-slate-900 border border-[#E8ECF4] dark:border-slate-800 rounded-2xl p-3">
+            <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
               Recoverable Value
             </span>
-            <span className="text-lg font-black text-emerald-600 font-mono">
+            <span className="text-lg font-black text-emerald-600 dark:text-emerald-400 font-mono">
               PKR {stats.totalRecoverableAmount.toLocaleString()}
             </span>
           </div>
 
-          <div className="bg-white border border-[#E8ECF4] rounded-2xl p-3">
-            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
+          <div className="bg-white dark:bg-slate-900 border border-[#E8ECF4] dark:border-slate-800 rounded-2xl p-3">
+            <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
               Restored Vouchers
             </span>
-            <span className="text-lg font-black text-indigo-700 font-mono">
-              {stats.restored} <span className="text-xs font-normal text-slate-500">recovered</span>
+            <span className="text-lg font-black text-indigo-700 dark:text-indigo-300 font-mono">
+              {stats.restored} <span className="text-xs font-normal text-slate-500 dark:text-slate-400">recovered</span>
             </span>
           </div>
 
-          <div className="bg-white border border-[#E8ECF4] rounded-2xl p-3">
-            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
+          <div className="bg-white dark:bg-slate-900 border border-[#E8ECF4] dark:border-slate-800 rounded-2xl p-3">
+            <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
               Active Campuses Covered
             </span>
             <span className="text-lg font-black text-sky-600 font-mono">
-              {campuses.length} <span className="text-xs font-normal text-slate-500">branches</span>
+              {campuses.length} <span className="text-xs font-normal text-slate-500 dark:text-slate-400">branches</span>
             </span>
           </div>
         </div>
@@ -349,19 +349,19 @@ export const GlobalRecycleBinModule: React.FC<GlobalRecycleBinModuleProps> = ({
         <div
           className={`p-4 rounded-2xl border text-xs font-medium flex items-start justify-between gap-3 animate-in fade-in duration-200 ${
             feedback.type === 'success'
-              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+              ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200'
               : feedback.type === 'error'
-              ? 'bg-rose-50 border-rose-200 text-rose-800'
+              ? 'bg-rose-50 dark:bg-rose-950/50 border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200'
               : feedback.type === 'warning'
-              ? 'bg-amber-50 border-amber-200 text-amber-800'
-              : 'bg-indigo-50 border-indigo-200 text-indigo-800'
+              ? 'bg-amber-50 dark:bg-amber-950/50 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300'
+              : 'bg-indigo-50 dark:bg-indigo-950/50 border-indigo-200 dark:border-indigo-800 text-indigo-800 dark:text-indigo-200'
           }`}
         >
           <div className="flex items-start gap-2.5">
             {feedback.type === 'success' ? (
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
             ) : feedback.type === 'error' ? (
-              <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+              <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
             ) : (
               <Info className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
             )}
@@ -374,7 +374,7 @@ export const GlobalRecycleBinModule: React.FC<GlobalRecycleBinModuleProps> = ({
             type="button"
             onClick={() => setFeedback(null)}
             aria-label="Dismiss notice"
-            className="p-1 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
+            className="p-1 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
           >
             <X className="w-3.5 h-3.5" />
           </button>
@@ -382,17 +382,17 @@ export const GlobalRecycleBinModule: React.FC<GlobalRecycleBinModuleProps> = ({
       )}
 
       {/* Multi-Parameter Filter Toolbar */}
-      <div className="bg-white border border-[#E8ECF4] rounded-2xl p-4 space-y-3">
+      <div className="bg-white dark:bg-slate-900 border border-[#E8ECF4] dark:border-slate-800 rounded-2xl p-4 space-y-3">
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3">
           {/* Organization filter */}
           <div>
-            <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">
+            <label className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1">
               Client / Organization
             </label>
             <select
               value={selectedOrg}
               onChange={(e) => setSelectedOrg(e.target.value)}
-              className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-indigo-500"
+              className="w-full bg-[#F8FAFC] dark:bg-slate-950 border border-[#E2E8F0] dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
             >
               <option value="all">All Client Organizations</option>
               {organizations.map((org) => (
@@ -405,13 +405,13 @@ export const GlobalRecycleBinModule: React.FC<GlobalRecycleBinModuleProps> = ({
 
           {/* Campus filter */}
           <div>
-            <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">
+            <label className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1">
               Campus Branch
             </label>
             <select
               value={selectedCampus}
               onChange={(e) => setSelectedCampus(e.target.value)}
-              className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-indigo-500"
+              className="w-full bg-[#F8FAFC] dark:bg-slate-950 border border-[#E2E8F0] dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
             >
               <option value="all">All Campus Branches</option>
               {campuses.map((c) => (
@@ -424,13 +424,13 @@ export const GlobalRecycleBinModule: React.FC<GlobalRecycleBinModuleProps> = ({
 
           {/* Record Type filter */}
           <div>
-            <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">
+            <label className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1">
               Entity Type
             </label>
             <select
               value={selectedType}
               onChange={(e) => setSelectedType(e.target.value)}
-              className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-indigo-500"
+              className="w-full bg-[#F8FAFC] dark:bg-slate-950 border border-[#E2E8F0] dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
             >
               <option value="all">All Entity Types</option>
               <option value="VOUCHER">Financial Vouchers (GL)</option>
@@ -445,13 +445,13 @@ export const GlobalRecycleBinModule: React.FC<GlobalRecycleBinModuleProps> = ({
 
           {/* Status filter */}
           <div>
-            <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">
+            <label className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1">
               Vault Status
             </label>
             <select
               value={selectedStatus}
               onChange={(e) => setSelectedStatus(e.target.value)}
-              className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-indigo-500"
+              className="w-full bg-[#F8FAFC] dark:bg-slate-950 border border-[#E2E8F0] dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
             >
               <option value="all">All Statuses</option>
               <option value="soft_deleted">Soft-Deleted (Pending Restore)</option>
@@ -461,13 +461,13 @@ export const GlobalRecycleBinModule: React.FC<GlobalRecycleBinModuleProps> = ({
 
           {/* Date range filter */}
           <div>
-            <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">
+            <label className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1">
               Deletion Timeline
             </label>
             <select
               value={dateFilter}
               onChange={(e) => setDateFilter(e.target.value as any)}
-              className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-indigo-500"
+              className="w-full bg-[#F8FAFC] dark:bg-slate-950 border border-[#E2E8F0] dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
             >
               <option value="all">All Time</option>
               <option value="today">Today</option>
@@ -479,19 +479,19 @@ export const GlobalRecycleBinModule: React.FC<GlobalRecycleBinModuleProps> = ({
 
         {/* Search input */}
         <div className="relative">
-          <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-3" />
+          <Search className="w-4 h-4 text-slate-500 dark:text-slate-400 absolute left-3.5 top-3" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search by Voucher Number (e.g. BPV-0089), Account Code (1001-2), Record ID, deleting officer, or reason..."
-            className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl pl-10 pr-4 py-2 text-xs text-slate-900 placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+            className="w-full bg-[#F8FAFC] dark:bg-slate-950 border border-[#E2E8F0] dark:border-slate-700 rounded-xl pl-10 pr-4 py-2 text-xs text-slate-900 dark:text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
           />
           {searchQuery && (
             <button
               type="button"
               onClick={() => setSearchQuery('')}
-              className="absolute right-3 top-2.5 text-slate-500 hover:text-slate-900"
+              className="absolute right-3 top-2.5 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
             >
               <X className="w-4 h-4" />
             </button>
@@ -500,18 +500,18 @@ export const GlobalRecycleBinModule: React.FC<GlobalRecycleBinModuleProps> = ({
       </div>
 
       {/* Records Table */}
-      <div className="bg-white border border-[#E8ECF4] rounded-2xl overflow-hidden shadow-lg">
-        <div className="p-4 border-b border-[#E8ECF4] flex items-center justify-between">
+      <div className="bg-white dark:bg-slate-900 border border-[#E8ECF4] dark:border-slate-800 rounded-2xl overflow-hidden shadow-lg">
+        <div className="p-4 border-b border-[#E8ECF4] dark:border-slate-800 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <span className="text-xs font-bold text-slate-900 uppercase tracking-wider">
+            <span className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
               Recoverable Vault Items
             </span>
-            <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
+            <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
               Showing {filteredRecords.length} of {records.length}
             </span>
           </div>
 
-          <div className="flex items-center gap-2 text-[11px] text-slate-500">
+          <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
             <span className="inline-block w-2 h-2 rounded-full bg-amber-400" />
             <span>Soft-Deleted</span>
             <span className="inline-block w-2 h-2 rounded-full bg-emerald-400 ml-2" />
@@ -521,9 +521,9 @@ export const GlobalRecycleBinModule: React.FC<GlobalRecycleBinModuleProps> = ({
 
         {filteredRecords.length === 0 ? (
           <div className="py-14 text-center space-y-3">
-            <RotateCcw className="w-10 h-10 text-slate-600 mx-auto" />
-            <h4 className="text-sm font-bold text-slate-600">No records found matching filters</h4>
-            <p className="text-xs text-slate-500 max-w-md mx-auto">
+            <RotateCcw className="w-10 h-10 text-slate-600 dark:text-slate-300 mx-auto" />
+            <h4 className="text-sm font-bold text-slate-600 dark:text-slate-300">No records found matching filters</h4>
+            <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
               Any vouchers, petty cash, or accounts soft-deleted from campuses will safely appear here for validation and atomic recovery.
             </p>
           </div>
@@ -531,7 +531,7 @@ export const GlobalRecycleBinModule: React.FC<GlobalRecycleBinModuleProps> = ({
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-[#E8ECF4] text-[10px] font-bold text-slate-500 uppercase tracking-wider bg-white">
+                <tr className="border-b border-[#E8ECF4] dark:border-slate-800 text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider bg-white dark:bg-slate-900">
                   <th className="py-3 px-4">Entity & Identifier</th>
                   <th className="py-3 px-4">Campus & Org</th>
                   <th className="py-3 px-4">Financial Impact</th>
@@ -540,14 +540,14 @@ export const GlobalRecycleBinModule: React.FC<GlobalRecycleBinModuleProps> = ({
                   <th className="py-3 px-4 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#F1F5F9] text-xs">
+              <tbody className="divide-y divide-[#F1F5F9] dark:divide-slate-800 text-xs">
                 {filteredRecords.map((r) => {
                   const isRestored = r.status === 'restored';
                   return (
                     <tr
                       key={r.id}
-                      className={`hover:bg-slate-100 transition-colors ${
-                        isRestored ? 'opacity-70 bg-white' : ''
+                      className={`hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors ${
+                        isRestored ? 'opacity-70 bg-white dark:bg-slate-900' : ''
                       }`}
                     >
                       {/* Entity & Identifier */}
@@ -556,24 +556,24 @@ export const GlobalRecycleBinModule: React.FC<GlobalRecycleBinModuleProps> = ({
                           <span
                             className={`text-[10px] font-mono font-black px-2 py-0.5 rounded border mt-0.5 ${
                               r.recordType === 'VOUCHER'
-                                ? 'bg-indigo-50 text-indigo-700 border-indigo-300'
+                                ? 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border-indigo-300'
                                 : r.recordType === 'PETTY_CASH'
-                                ? 'bg-amber-50 text-amber-700 border-amber-300'
+                                ? 'bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border-amber-300'
                                 : r.recordType === 'ACCOUNT_HEAD'
-                                ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
-                                : 'bg-slate-100 text-slate-600 border-[#E2E8F0]'
+                                ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-300'
+                                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-[#E2E8F0] dark:border-slate-700'
                             }`}
                           >
                             {r.recordType}
                           </span>
                           <div>
-                            <span className="font-mono font-bold text-slate-900 text-xs block">
+                            <span className="font-mono font-bold text-slate-900 dark:text-white text-xs block">
                               {r.identifier}
                             </span>
-                            <span className="text-slate-600 text-xs block line-clamp-1 max-w-sm">
+                            <span className="text-slate-600 dark:text-slate-300 text-xs block line-clamp-1 max-w-sm">
                               {r.title}
                             </span>
-                            <span className="text-[10px] text-slate-500 font-mono">
+                            <span className="text-[10px] text-slate-500 dark:text-slate-400 font-mono">
                               ID: {r.originalId}
                             </span>
                           </div>
@@ -583,10 +583,10 @@ export const GlobalRecycleBinModule: React.FC<GlobalRecycleBinModuleProps> = ({
                       {/* Campus & Org */}
                       <td className="py-3.5 px-4">
                         <div className="space-y-0.5">
-                          <span className="font-semibold text-slate-800 block text-xs">
+                          <span className="font-semibold text-slate-800 dark:text-slate-100 block text-xs">
                             {r.campusName}
                           </span>
-                          <span className="text-[11px] text-slate-500 block font-mono">
+                          <span className="text-[11px] text-slate-500 dark:text-slate-400 block font-mono">
                             [{r.campusCode}] • {r.organizationName}
                           </span>
                         </div>
@@ -596,30 +596,30 @@ export const GlobalRecycleBinModule: React.FC<GlobalRecycleBinModuleProps> = ({
                       <td className="py-3.5 px-4 font-mono">
                         {r.financialImpact?.totalAmount !== undefined ? (
                           <div className="space-y-0.5">
-                            <span className="font-bold text-emerald-600 text-xs block">
+                            <span className="font-bold text-emerald-600 dark:text-emerald-400 text-xs block">
                               PKR {r.financialImpact.totalAmount.toLocaleString()}
                             </span>
                             {r.financialImpact.affectedAccountCodes?.length > 0 && (
-                              <span className="text-[10px] text-slate-500 block truncate max-w-xs">
+                              <span className="text-[10px] text-slate-500 dark:text-slate-400 block truncate max-w-xs">
                                 Codes: {r.financialImpact.affectedAccountCodes.join(', ')}
                               </span>
                             )}
                           </div>
                         ) : (
-                          <span className="text-slate-500 text-xs">N/A (Metadata)</span>
+                          <span className="text-slate-500 dark:text-slate-400 text-xs">N/A (Metadata)</span>
                         )}
                       </td>
 
                       {/* Deletion Details */}
                       <td className="py-3.5 px-4">
                         <div className="space-y-0.5 max-w-xs">
-                          <span className="text-[11px] text-slate-600 block">
+                          <span className="text-[11px] text-slate-600 dark:text-slate-300 block">
                             By <strong>{r.deletedByUserName}</strong> ({r.deletedByUserRole})
                           </span>
-                          <span className="text-[10px] text-slate-500 block">
+                          <span className="text-[10px] text-slate-500 dark:text-slate-400 block">
                             {new Date(r.deletedAt).toLocaleString()}
                           </span>
-                          <p className="text-[11px] text-amber-700/90 italic truncate" title={r.deletionReason}>
+                          <p className="text-[11px] text-amber-700 dark:text-amber-300/90 italic truncate" title={r.deletionReason}>
                             "{r.deletionReason}"
                           </p>
                         </div>
@@ -628,12 +628,12 @@ export const GlobalRecycleBinModule: React.FC<GlobalRecycleBinModuleProps> = ({
                       {/* Status */}
                       <td className="py-3.5 px-4">
                         {isRestored ? (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-300">
-                            <Check className="w-3 h-3 text-emerald-600" />
+                          <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-300">
+                            <Check className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
                             Restored
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-300">
+                          <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-300">
                             <Clock className="w-3 h-3 text-amber-600" />
                             Soft-Deleted
                           </span>
@@ -645,7 +645,7 @@ export const GlobalRecycleBinModule: React.FC<GlobalRecycleBinModuleProps> = ({
                         <div className="flex items-center justify-end gap-1.5">
                           {r.recordType === 'ACCOUNT_HEAD' && !canRestoreCOA ? (
                             <span
-                              className="px-2.5 py-1.5 rounded-xl bg-slate-100 text-amber-700 font-bold text-[11px] flex items-center gap-1 border border-amber-200"
+                              className="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-amber-700 dark:text-amber-300 font-bold text-[11px] flex items-center gap-1 border border-amber-200 dark:border-amber-800"
                               title="Restoration of deleted COA is restricted to Site Owner and Main Branch"
                             >
                               <Lock className="w-3 h-3 text-amber-600" />
@@ -680,7 +680,7 @@ export const GlobalRecycleBinModule: React.FC<GlobalRecycleBinModuleProps> = ({
                                 setConfirmPhrase('');
                                 setDeleteReason('');
                               }}
-                              className="p-1.5 rounded-xl bg-slate-100 hover:bg-rose-50 hover:text-rose-700 text-slate-500 transition-colors border border-[#E2E8F0] hover:border-rose-200 cursor-pointer"
+                              className="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/60 hover:text-rose-700 dark:hover:text-rose-300 text-slate-500 dark:text-slate-400 transition-colors border border-[#E2E8F0] dark:border-slate-700 hover:border-rose-200 dark:hover:border-rose-800 cursor-pointer"
                               title="Permanently erase record (Restricted / High-Risk)"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -702,23 +702,23 @@ export const GlobalRecycleBinModule: React.FC<GlobalRecycleBinModuleProps> = ({
       {/* --------------------------------------------------------------------- */}
       {inspectRecord && currentPrecheck && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-900/35 backdrop-blur-md animate-in fade-in duration-200">
-          <div className="bg-white border border-[#E8ECF4] rounded-3xl shadow-2xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden text-slate-900">
+          <div className="bg-white dark:bg-slate-900 border border-[#E8ECF4] dark:border-slate-800 rounded-3xl shadow-2xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden text-slate-900 dark:text-white">
             {/* Modal Header */}
-            <div className="px-6 py-4 border-b border-[#E8ECF4] flex items-center justify-between bg-white">
+            <div className="px-6 py-4 border-b border-[#E8ECF4] dark:border-slate-800 flex items-center justify-between bg-white dark:bg-slate-900">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-indigo-50 border border-indigo-200 flex items-center justify-center text-indigo-600">
+                <div className="w-10 h-10 rounded-2xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
                   <RotateCcw className="w-5 h-5" />
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-300">
+                    <span className="text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border border-indigo-300">
                       {inspectRecord.recordType}
                     </span>
-                    <span className="text-xs font-mono font-black text-amber-700">
+                    <span className="text-xs font-mono font-black text-amber-700 dark:text-amber-300">
                       #{inspectRecord.identifier}
                     </span>
                   </div>
-                  <h4 className="text-base font-black text-slate-900 tracking-tight">
+                  <h4 className="text-base font-black text-slate-900 dark:text-white tracking-tight">
                     Restore Preview & Financial Integrity Check
                   </h4>
                 </div>
@@ -727,7 +727,7 @@ export const GlobalRecycleBinModule: React.FC<GlobalRecycleBinModuleProps> = ({
               <button
                 type="button"
                 onClick={() => setInspectRecord(null)}
-                className="text-slate-500 hover:text-slate-900 p-2 rounded-xl bg-slate-100 hover:bg-slate-200"
+                className="text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -739,23 +739,23 @@ export const GlobalRecycleBinModule: React.FC<GlobalRecycleBinModuleProps> = ({
               <div
                 className={`p-4 rounded-2xl border ${
                   currentPrecheck.canRestoreSafely
-                    ? 'bg-emerald-50 border-emerald-200'
-                    : 'bg-rose-50 border-rose-200'
+                    ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800'
+                    : 'bg-rose-50 dark:bg-rose-950/50 border-rose-200 dark:border-rose-800'
                 }`}
               >
                 <div className="flex items-start gap-3">
                   {currentPrecheck.canRestoreSafely ? (
-                    <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+                    <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                   ) : (
-                    <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
+                    <AlertTriangle className="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
                   )}
                   <div className="space-y-1">
-                    <h5 className="text-sm font-bold text-slate-900">
+                    <h5 className="text-sm font-bold text-slate-900 dark:text-white">
                       {currentPrecheck.canRestoreSafely
                         ? 'Dependencies Verified — Ready for Safe Restoration'
                         : 'Pre-Restoration Conflicts Detected'}
                     </h5>
-                    <p className="text-xs text-slate-600">
+                    <p className="text-xs text-slate-600 dark:text-slate-300">
                       {currentPrecheck.canRestoreSafely
                         ? 'Original accounts, ledger codes, and campus records are intact. No duplicate vouchers detected.'
                         : 'The following dependency warnings or duplicate collisions must be resolved before restoring.'}
@@ -764,10 +764,10 @@ export const GlobalRecycleBinModule: React.FC<GlobalRecycleBinModuleProps> = ({
                 </div>
 
                 {currentPrecheck.errors.length > 0 && (
-                  <div className="mt-3 pt-3 border-t border-rose-200 space-y-1.5">
+                  <div className="mt-3 pt-3 border-t border-rose-200 dark:border-rose-800 space-y-1.5">
                     {currentPrecheck.errors.map((err, idx) => (
-                      <div key={idx} className="flex items-start gap-2 text-xs text-rose-800">
-                        <AlertCircle className="w-3.5 h-3.5 text-rose-600 shrink-0 mt-0.5" />
+                      <div key={idx} className="flex items-start gap-2 text-xs text-rose-800 dark:text-rose-200">
+                        <AlertCircle className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
                         <span>{err}</span>
                       </div>
                     ))}
@@ -775,9 +775,9 @@ export const GlobalRecycleBinModule: React.FC<GlobalRecycleBinModuleProps> = ({
                 )}
 
                 {currentPrecheck.warnings.length > 0 && (
-                  <div className="mt-3 pt-3 border-t border-amber-200 space-y-1.5">
+                  <div className="mt-3 pt-3 border-t border-amber-200 dark:border-amber-800 space-y-1.5">
                     {currentPrecheck.warnings.map((warn, idx) => (
-                      <div key={idx} className="flex items-start gap-2 text-xs text-amber-800">
+                      <div key={idx} className="flex items-start gap-2 text-xs text-amber-800 dark:text-amber-300">
                         <Info className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
                         <span>{warn}</span>
                       </div>
@@ -788,11 +788,11 @@ export const GlobalRecycleBinModule: React.FC<GlobalRecycleBinModuleProps> = ({
 
               {/* Duplicate Voucher Number Resolution */}
               {currentPrecheck.duplicateConflict && (
-                <div className="p-4 rounded-2xl bg-[#F8FAFC] border border-amber-600/60 space-y-2">
-                  <label className="text-xs font-bold text-amber-700 block">
+                <div className="p-4 rounded-2xl bg-[#F8FAFC] dark:bg-slate-950 border border-amber-600/60 space-y-2">
+                  <label className="text-xs font-bold text-amber-700 dark:text-amber-300 block">
                     Resolve Duplicate Voucher Conflict:
                   </label>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
                     Provide an alternate unique voucher number to prevent overwriting or double-posting:
                   </p>
                   <input
@@ -800,19 +800,19 @@ export const GlobalRecycleBinModule: React.FC<GlobalRecycleBinModuleProps> = ({
                     value={alternateVoucherNo}
                     onChange={(e) => setAlternateVoucherNo(e.target.value)}
                     placeholder={`e.g. ${inspectRecord.identifier}-RESTORED`}
-                    className="w-full bg-white border border-[#E2E8F0] rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-indigo-500 font-mono"
+                    className="w-full bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500 font-mono"
                   />
                 </div>
               )}
 
               {/* Missing Account Heads Auto-Recreate Option */}
               {currentPrecheck.missingAccountCodes.length > 0 && (
-                <div className="p-4 rounded-2xl bg-[#F8FAFC] border border-indigo-300 flex items-center justify-between gap-4">
+                <div className="p-4 rounded-2xl bg-[#F8FAFC] dark:bg-slate-950 border border-indigo-300 flex items-center justify-between gap-4">
                   <div>
-                    <h6 className="text-xs font-bold text-slate-900">
+                    <h6 className="text-xs font-bold text-slate-900 dark:text-white">
                       Auto-Recreate Missing Chart of Accounts Heads
                     </h6>
-                    <p className="text-xs text-slate-500 mt-0.5">
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                       Automatically re-create missing codes ({currentPrecheck.missingAccountCodes.join(', ')}) with initial zero balance to maintain ledger integrity.
                     </p>
                   </div>
@@ -820,38 +820,38 @@ export const GlobalRecycleBinModule: React.FC<GlobalRecycleBinModuleProps> = ({
                     type="checkbox"
                     checked={autoRecreateHeads}
                     onChange={(e) => setAutoRecreateHeads(e.target.checked)}
-                    className="w-4 h-4 rounded text-indigo-600 focus:ring-0 cursor-pointer"
+                    className="w-4 h-4 rounded text-indigo-600 dark:text-indigo-400 focus:ring-0 cursor-pointer"
                   />
                 </div>
               )}
 
               {/* Original Payload & Financial Details */}
               <div className="space-y-2">
-                <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
+                <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
                   Original Record Payload & Voucher Lines
                 </span>
 
-                <div className="bg-[#F8FAFC] border border-[#E8ECF4] rounded-2xl p-4 space-y-3">
+                <div className="bg-[#F8FAFC] dark:bg-slate-950 border border-[#E8ECF4] dark:border-slate-800 rounded-2xl p-4 space-y-3">
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                     <div>
-                      <span className="text-[10px] text-slate-500 block">Campus:</span>
-                      <span className="font-bold text-slate-900">
+                      <span className="text-[10px] text-slate-500 dark:text-slate-400 block">Campus:</span>
+                      <span className="font-bold text-slate-900 dark:text-white">
                         {inspectRecord.campusName} ({inspectRecord.campusCode})
                       </span>
                     </div>
                     <div>
-                      <span className="text-[10px] text-slate-500 block">Transaction Date:</span>
-                      <span className="font-mono text-slate-800">{inspectRecord.date}</span>
+                      <span className="text-[10px] text-slate-500 dark:text-slate-400 block">Transaction Date:</span>
+                      <span className="font-mono text-slate-800 dark:text-slate-100">{inspectRecord.date}</span>
                     </div>
                     <div>
-                      <span className="text-[10px] text-slate-500 block">Total Amount:</span>
-                      <span className="font-mono font-bold text-emerald-600">
+                      <span className="text-[10px] text-slate-500 dark:text-slate-400 block">Total Amount:</span>
+                      <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400">
                         PKR {inspectRecord.financialImpact?.totalAmount?.toLocaleString() || 0}
                       </span>
                     </div>
                     <div>
-                      <span className="text-[10px] text-slate-500 block">Original ID:</span>
-                      <span className="font-mono text-slate-500 truncate block">
+                      <span className="text-[10px] text-slate-500 dark:text-slate-400 block">Original ID:</span>
+                      <span className="font-mono text-slate-500 dark:text-slate-400 truncate block">
                         {inspectRecord.originalId}
                       </span>
                     </div>
@@ -860,25 +860,25 @@ export const GlobalRecycleBinModule: React.FC<GlobalRecycleBinModuleProps> = ({
                   {/* Voucher entries breakdown if voucher */}
                   {inspectRecord.recordType === 'VOUCHER' &&
                     inspectRecord.originalPayload.entries && (
-                      <div className="pt-2 border-t border-[#E8ECF4]">
-                        <span className="text-[10px] font-bold text-slate-500 uppercase block mb-1.5">
+                      <div className="pt-2 border-t border-[#E8ECF4] dark:border-slate-800">
+                        <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase block mb-1.5">
                           Debit & Credit Journal Entries:
                         </span>
                         <div className="space-y-1 text-xs font-mono">
                           {inspectRecord.originalPayload.entries.map((entry: any, i: number) => (
                             <div
                               key={i}
-                              className="flex items-center justify-between p-2 rounded-lg bg-white border border-[#E8ECF4]"
+                              className="flex items-center justify-between p-2 rounded-lg bg-white dark:bg-slate-900 border border-[#E8ECF4] dark:border-slate-800"
                             >
                               <div className="truncate max-w-sm">
-                                <span className="text-indigo-600 font-bold">
+                                <span className="text-indigo-600 dark:text-indigo-400 font-bold">
                                   [{entry.accountCode}]
                                 </span>{' '}
-                                <span className="text-slate-600 font-sans">{entry.accountName}</span>
+                                <span className="text-slate-600 dark:text-slate-300 font-sans">{entry.accountName}</span>
                               </div>
                               <div className="text-right space-x-3">
                                 {entry.debit > 0 && (
-                                  <span className="text-emerald-600">
+                                  <span className="text-emerald-600 dark:text-emerald-400">
                                     Dr: PKR {Number(entry.debit).toLocaleString()}
                                   </span>
                                 )}
@@ -898,7 +898,7 @@ export const GlobalRecycleBinModule: React.FC<GlobalRecycleBinModuleProps> = ({
 
               {/* Restoration Audit Note */}
               <div className="space-y-1">
-                <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
+                <label className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
                   Restoration Audit Note (Optional)
                 </label>
                 <input
@@ -906,17 +906,17 @@ export const GlobalRecycleBinModule: React.FC<GlobalRecycleBinModuleProps> = ({
                   value={restoreNotes}
                   onChange={(e) => setRestoreNotes(e.target.value)}
                   placeholder="e.g. Authorized restoration following financial audit verification..."
-                  className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-indigo-500"
+                  className="w-full bg-[#F8FAFC] dark:bg-slate-950 border border-[#E2E8F0] dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
                 />
               </div>
             </div>
 
             {/* Modal Actions */}
-            <div className="px-6 py-4 border-t border-[#E8ECF4] bg-[#F8FAFC] flex items-center justify-between">
+            <div className="px-6 py-4 border-t border-[#E8ECF4] dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-950 flex items-center justify-between">
               <button
                 type="button"
                 onClick={() => setInspectRecord(null)}
-                className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold transition-colors cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs font-bold transition-colors cursor-pointer"
               >
                 Cancel
               </button>
@@ -928,7 +928,7 @@ export const GlobalRecycleBinModule: React.FC<GlobalRecycleBinModuleProps> = ({
                 className={`px-5 py-2.5 rounded-xl font-bold text-xs flex items-center gap-2 transition-all cursor-pointer shadow-md ${
                   currentPrecheck.canRestoreSafely || alternateVoucherNo.trim()
                     ? 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-emerald-600/30'
-                    : 'bg-slate-100 text-slate-500 cursor-not-allowed'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 cursor-not-allowed'
                 }`}
               >
                 <RotateCcw className="w-4 h-4" />
@@ -943,8 +943,8 @@ export const GlobalRecycleBinModule: React.FC<GlobalRecycleBinModuleProps> = ({
       {/* CONTROLLED PERMANENT DELETION MODAL */}
       {/* --------------------------------------------------------------------- */}
       {permanentDeleteTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-white backdrop-blur-md animate-in fade-in duration-200">
-          <div className="relative bg-white border border-rose-200 rounded-3xl shadow-2xl w-full max-w-lg p-6 space-y-4 text-slate-900">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-white dark:bg-slate-900 backdrop-blur-md animate-in fade-in duration-200">
+          <div className="relative bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-800 rounded-3xl shadow-2xl w-full max-w-lg p-6 space-y-4 text-slate-900 dark:text-white">
             <button
               type="button"
               onClick={() => {
@@ -952,56 +952,56 @@ export const GlobalRecycleBinModule: React.FC<GlobalRecycleBinModuleProps> = ({
                 setConfirmPhrase('');
               }}
               aria-label="Close modal"
-              className="absolute top-4 right-4 w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 flex items-center justify-center transition-colors cursor-pointer"
+              className="absolute top-4 right-4 w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white flex items-center justify-center transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
-            <div className="w-12 h-12 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-center text-rose-600 mx-auto">
+            <div className="w-12 h-12 rounded-2xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 flex items-center justify-center text-rose-600 dark:text-rose-400 mx-auto">
               <ShieldAlert className="w-6 h-6" />
             </div>
 
             <div className="text-center space-y-1">
-              <h4 className="text-base font-black text-slate-900">Controlled Permanent Deletion</h4>
-              <p className="text-xs text-rose-700">
+              <h4 className="text-base font-black text-slate-900 dark:text-white">Controlled Permanent Deletion</h4>
+              <p className="text-xs text-rose-700 dark:text-rose-300">
                 Warning: Permanent erasure permanently purges this record from the database. It cannot be recovered without an offline cold backup.
               </p>
             </div>
 
-            <div className="bg-[#F8FAFC] border border-[#E8ECF4] rounded-xl p-3 text-xs space-y-1">
+            <div className="bg-[#F8FAFC] dark:bg-slate-950 border border-[#E8ECF4] dark:border-slate-800 rounded-xl p-3 text-xs space-y-1">
               <div>
-                <span className="text-slate-500">Target Record:</span>{' '}
-                <span className="font-mono font-bold text-slate-900">
+                <span className="text-slate-500 dark:text-slate-400">Target Record:</span>{' '}
+                <span className="font-mono font-bold text-slate-900 dark:text-white">
                   {permanentDeleteTarget.identifier}
                 </span>{' '}
                 ({permanentDeleteTarget.recordType})
               </div>
               <div>
-                <span className="text-slate-500">Campus:</span>{' '}
-                <span className="text-slate-600">{permanentDeleteTarget.campusName}</span>
+                <span className="text-slate-500 dark:text-slate-400">Campus:</span>{' '}
+                <span className="text-slate-600 dark:text-slate-300">{permanentDeleteTarget.campusName}</span>
               </div>
               <div>
-                <span className="text-slate-500">Value:</span>{' '}
-                <span className="font-mono text-emerald-600">
+                <span className="text-slate-500 dark:text-slate-400">Value:</span>{' '}
+                <span className="font-mono text-emerald-600 dark:text-emerald-400">
                   PKR {permanentDeleteTarget.financialImpact?.totalAmount?.toLocaleString() || 0}
                 </span>
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-[11px] font-bold text-slate-600 block">
-                Type <span className="font-mono text-rose-600 select-all">PERMANENT_DELETE_CONFIRMED</span> to proceed:
+              <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block">
+                Type <span className="font-mono text-rose-600 dark:text-rose-400 select-all">PERMANENT_DELETE_CONFIRMED</span> to proceed:
               </label>
               <input
                 type="text"
                 value={confirmPhrase}
                 onChange={(e) => setConfirmPhrase(e.target.value)}
                 placeholder="PERMANENT_DELETE_CONFIRMED"
-                className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-rose-500 font-mono"
+                className="w-full bg-[#F8FAFC] dark:bg-slate-950 border border-[#E2E8F0] dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-rose-500 font-mono"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-[11px] font-bold text-slate-600 block">
+              <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block">
                 Administrative Justification:
               </label>
               <input
@@ -1009,7 +1009,7 @@ export const GlobalRecycleBinModule: React.FC<GlobalRecycleBinModuleProps> = ({
                 value={deleteReason}
                 onChange={(e) => setDeleteReason(e.target.value)}
                 placeholder="Reason for permanent database purge..."
-                className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-rose-500"
+                className="w-full bg-[#F8FAFC] dark:bg-slate-950 border border-[#E2E8F0] dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-rose-500"
               />
             </div>
 
@@ -1017,7 +1017,7 @@ export const GlobalRecycleBinModule: React.FC<GlobalRecycleBinModuleProps> = ({
               <button
                 type="button"
                 onClick={() => setPermanentDeleteTarget(null)}
-                className="flex-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold transition-colors cursor-pointer"
+                className="flex-1 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs font-bold transition-colors cursor-pointer"
               >
                 Cancel
               </button>
@@ -1028,7 +1028,7 @@ export const GlobalRecycleBinModule: React.FC<GlobalRecycleBinModuleProps> = ({
                 className={`flex-1 py-2 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer ${
                   confirmPhrase.trim() === 'PERMANENT_DELETE_CONFIRMED'
                     ? 'bg-rose-600 hover:bg-rose-500 text-white shadow-lg shadow-rose-600/30'
-                    : 'bg-slate-100 text-slate-500 cursor-not-allowed'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 cursor-not-allowed'
                 }`}
               >
                 <Trash2 className="w-4 h-4" />

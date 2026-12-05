@@ -108,7 +108,7 @@ export const VoucherQRCodeBadge: React.FC<VoucherQRCodeBadgeProps> = ({
   return (
     <>
       <div
-        className={`inline-flex flex-col items-center justify-center p-1.5 bg-white border border-black rounded cursor-pointer hover:bg-slate-50 transition-colors select-none ${className}`}
+        className={`inline-flex flex-col items-center justify-center p-1.5 bg-white dark:bg-slate-900 border border-black rounded cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors select-none ${className}`}
         style={{ width: `${size + 14}px` }}
         onClick={() => setShowModal(true)}
         title={`Scan or Click to Verify Voucher ${voucher.voucherNo || voucher.id}`}
@@ -141,30 +141,30 @@ export const VoucherQRCodeBadge: React.FC<VoucherQRCodeBadgeProps> = ({
           onClick={() => setShowModal(false)}
         >
           <div
-            className="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-slate-200 space-y-4"
+            className="bg-white dark:bg-slate-900 rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                <div className="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 dark:text-emerald-300 flex items-center justify-center">
                   <ShieldCheck className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-black text-slate-900">Digital Voucher Verification</h3>
-                  <p className="text-[11px] text-slate-500 font-mono">Secured Audit Hash</p>
+                  <h3 className="text-sm font-black text-slate-900 dark:text-white">Digital Voucher Verification</h3>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">Secured Audit Hash</p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setShowModal(false)}
                 aria-label="Close modal"
-                className="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center transition-colors cursor-pointer"
+                className="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="flex flex-col items-center justify-center p-4 bg-slate-50 rounded-xl border border-slate-200">
+            <div className="flex flex-col items-center justify-center p-4 bg-slate-50 dark:bg-slate-800/70 rounded-xl border border-slate-200 dark:border-slate-800">
               <svg width={140} height={140} viewBox="0 0 19 19" className="text-black">
                 {matrix.map((row, r) =>
                   row.map((filled, c) =>
@@ -174,37 +174,37 @@ export const VoucherQRCodeBadge: React.FC<VoucherQRCodeBadgeProps> = ({
                   )
                 )}
               </svg>
-              <div className="mt-2 text-xs font-mono font-bold text-slate-700">
+              <div className="mt-2 text-xs font-mono font-bold text-slate-700 dark:text-slate-200">
                 AUTH TOKEN: {voucherHash}
               </div>
             </div>
 
-            <div className="space-y-1.5 text-xs text-slate-600">
+            <div className="space-y-1.5 text-xs text-slate-600 dark:text-slate-300">
               <div className="flex justify-between py-1 border-b border-slate-100">
-                <span className="font-semibold text-slate-500">Voucher No:</span>
-                <span className="font-mono font-bold text-slate-900">{voucher.voucherNo || voucher.id}</span>
+                <span className="font-semibold text-slate-500 dark:text-slate-400">Voucher No:</span>
+                <span className="font-mono font-bold text-slate-900 dark:text-white">{voucher.voucherNo || voucher.id}</span>
               </div>
               <div className="flex justify-between py-1 border-b border-slate-100">
-                <span className="font-semibold text-slate-500">Type:</span>
-                <span className="font-bold text-slate-900">{voucher.voucherType}</span>
+                <span className="font-semibold text-slate-500 dark:text-slate-400">Type:</span>
+                <span className="font-bold text-slate-900 dark:text-white">{voucher.voucherType}</span>
               </div>
               <div className="flex justify-between py-1 border-b border-slate-100">
-                <span className="font-semibold text-slate-500">Amount (PKR):</span>
-                <span className="font-mono font-bold text-emerald-700">
+                <span className="font-semibold text-slate-500 dark:text-slate-400">Amount (PKR):</span>
+                <span className="font-mono font-bold text-emerald-700 dark:text-emerald-300">
                   Rs. {Math.round(voucher.totalDebit || 0).toLocaleString('en-PK')}
                 </span>
               </div>
               <div className="flex justify-between py-1 border-b border-slate-100">
-                <span className="font-semibold text-slate-500">Campus:</span>
-                <span className="font-semibold text-slate-900">{campus?.name || voucher.campusId}</span>
+                <span className="font-semibold text-slate-500 dark:text-slate-400">Campus:</span>
+                <span className="font-semibold text-slate-900 dark:text-white">{campus?.name || voucher.campusId}</span>
               </div>
               <div className="flex justify-between py-1 border-b border-slate-100">
-                <span className="font-semibold text-slate-500">Date:</span>
-                <span className="font-semibold text-slate-900">{voucher.date}</span>
+                <span className="font-semibold text-slate-500 dark:text-slate-400">Date:</span>
+                <span className="font-semibold text-slate-900 dark:text-white">{voucher.date}</span>
               </div>
               <div className="flex justify-between py-1">
-                <span className="font-semibold text-slate-500">Status:</span>
-                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">
+                <span className="font-semibold text-slate-500 dark:text-slate-400">Status:</span>
+                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:text-emerald-200">
                   {voucher.status || 'Verified'}
                 </span>
               </div>
@@ -222,7 +222,7 @@ export const VoucherQRCodeBadge: React.FC<VoucherQRCodeBadgeProps> = ({
               <button
                 type="button"
                 onClick={() => setShowModal(false)}
-                className="py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer"
+                className="py-2 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold cursor-pointer"
               >
                 Close
               </button>

@@ -309,7 +309,7 @@ export const FullTransactionLedgerPdfExport: React.FC<FullTransactionLedgerPdfEx
 
   return (
     <div
-      className={`bg-white rounded-2xl border border-slate-200 shadow-xl overflow-hidden ${
+      className={`bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl overflow-hidden ${
         embedded ? 'mb-6' : 'max-w-7xl mx-auto px-4 sm:px-6 my-6'
       }`}
     >
@@ -331,20 +331,20 @@ export const FullTransactionLedgerPdfExport: React.FC<FullTransactionLedgerPdfEx
       )}
 
       {/* Top Controls Toolbar (Hidden in Print) */}
-      <div className="bg-white text-slate-900 border-b border-[#E8ECF4] px-6 py-4 flex flex-wrap items-center justify-between gap-4 border-b border-[#E8ECF4] print:hidden">
+      <div className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white border-b border-[#E8ECF4] dark:border-slate-800 px-6 py-4 flex flex-wrap items-center justify-between gap-4 border-b border-[#E8ECF4] dark:border-slate-800 print:hidden">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center text-indigo-600 shrink-0">
-            <Printer className="w-5 h-5 text-indigo-600" />
+          <div className="w-10 h-10 rounded-xl bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0">
+            <Printer className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
           </div>
           <div>
-            <div className="flex items-center gap-2 text-[11px] font-semibold text-indigo-600 uppercase tracking-wider">
+            <div className="flex items-center gap-2 text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider">
               <span>Financial Reports & Statutory Ledgers</span>
               <span>·</span>
               <span>IAS 1 Compliant PDF Export</span>
             </div>
-            <h2 className="text-base sm:text-lg font-black tracking-tight text-slate-900 flex items-center gap-2">
+            <h2 className="text-base sm:text-lg font-black tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
               <span>Full Transaction Ledger PDF Export Studio</span>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
                 Official Signature Lines
               </span>
             </h2>
@@ -375,9 +375,9 @@ export const FullTransactionLedgerPdfExport: React.FC<FullTransactionLedgerPdfEx
           <button
             type="button"
             onClick={handleExportCsv}
-            className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-[#E2E8F0] font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer"
+            className="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-[#E2E8F0] dark:border-slate-700 font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer"
           >
-            <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
+            <FileSpreadsheet className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
             <span>Export CSV</span>
           </button>
 
@@ -385,7 +385,7 @@ export const FullTransactionLedgerPdfExport: React.FC<FullTransactionLedgerPdfEx
             <button
               type="button"
               onClick={onClose}
-              className="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 flex items-center justify-center transition-colors cursor-pointer"
+              className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white flex items-center justify-center transition-colors cursor-pointer"
               title="Close PDF Studio"
             >
               <X className="w-4 h-4" />
@@ -395,18 +395,18 @@ export const FullTransactionLedgerPdfExport: React.FC<FullTransactionLedgerPdfEx
       </div>
 
       {/* Filter and Settings Panel (Hidden in Print) */}
-      <div className="bg-slate-50 border-b border-slate-200 p-5 space-y-4 print:hidden">
+      <div className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 p-5 space-y-4 print:hidden">
         {/* Row 1: Campus, Type, Status, Account Head */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
           <div>
-            <label className="font-bold text-slate-700 uppercase tracking-wider block mb-1">
+            <label className="font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider block mb-1">
               Campus Branch Scope
             </label>
             <select
               value={selectedCampusId}
               disabled={!canSwitchCampuses}
               onChange={(e) => setSelectedCampusId(e.target.value)}
-              className="w-full bg-white border border-slate-300 rounded-lg p-2 font-bold text-slate-900 focus:outline-none focus:ring-1 focus:ring-indigo-500 cursor-pointer disabled:opacity-75"
+              className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2 font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-indigo-500 cursor-pointer disabled:opacity-75"
             >
               {canSwitchCampuses && (
                 <option value="all">
@@ -424,13 +424,13 @@ export const FullTransactionLedgerPdfExport: React.FC<FullTransactionLedgerPdfEx
           </div>
 
           <div>
-            <label className="font-bold text-slate-700 uppercase tracking-wider block mb-1">
+            <label className="font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider block mb-1">
               Voucher Type
             </label>
             <select
               value={voucherTypeFilter}
               onChange={(e) => setVoucherTypeFilter(e.target.value)}
-              className="w-full bg-white border border-slate-300 rounded-lg p-2 font-bold text-slate-900 focus:outline-none focus:ring-1 focus:ring-indigo-500 cursor-pointer"
+              className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2 font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-indigo-500 cursor-pointer"
             >
               <option value="ALL">All Types (BPV, BRV, CPV, CRV, JV)</option>
               <option value="BPV">BPV — Bank Payment Voucher</option>
@@ -442,13 +442,13 @@ export const FullTransactionLedgerPdfExport: React.FC<FullTransactionLedgerPdfEx
           </div>
 
           <div>
-            <label className="font-bold text-slate-700 uppercase tracking-wider block mb-1">
+            <label className="font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider block mb-1">
               Status Filter
             </label>
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as any)}
-              className="w-full bg-white border border-slate-300 rounded-lg p-2 font-bold text-slate-900 focus:outline-none focus:ring-1 focus:ring-indigo-500 cursor-pointer"
+              className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2 font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-indigo-500 cursor-pointer"
             >
               <option value="ALL">All Statuses (Approved & Pending)</option>
               <option value="Approved">Approved & Posted Vouchers Only</option>
@@ -457,13 +457,13 @@ export const FullTransactionLedgerPdfExport: React.FC<FullTransactionLedgerPdfEx
           </div>
 
           <div>
-            <label className="font-bold text-slate-700 uppercase tracking-wider block mb-1">
+            <label className="font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider block mb-1">
               Filter by Account Head
             </label>
             <select
               value={accountHeadFilter}
               onChange={(e) => setAccountHeadFilter(e.target.value)}
-              className="w-full bg-white border border-slate-300 rounded-lg p-2 font-medium text-slate-900 focus:outline-none focus:ring-1 focus:ring-indigo-500 cursor-pointer"
+              className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2 font-medium text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-indigo-500 cursor-pointer"
             >
               <option value="ALL">All Account Heads (Complete Ledger)</option>
               {accountHeads.map((h) => (
@@ -476,9 +476,9 @@ export const FullTransactionLedgerPdfExport: React.FC<FullTransactionLedgerPdfEx
         </div>
 
         {/* Row 2: Date Range, Presets & Orientation */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-200">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-200 dark:border-slate-800">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[11px] font-bold text-slate-600 uppercase tracking-wider">
+            <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider">
               Date Period:
             </span>
 
@@ -489,7 +489,7 @@ export const FullTransactionLedgerPdfExport: React.FC<FullTransactionLedgerPdfEx
                 setDateFrom(e.target.value);
                 setDatePreset('ALL');
               }}
-              className="text-xs font-mono font-bold text-slate-800 bg-white border border-slate-300 rounded-lg px-2.5 py-1 focus:outline-none cursor-pointer"
+              className="text-xs font-mono font-bold text-slate-800 dark:text-slate-100 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1 focus:outline-none cursor-pointer"
             />
             <span className="text-slate-400 text-xs">to</span>
             <input
@@ -499,7 +499,7 @@ export const FullTransactionLedgerPdfExport: React.FC<FullTransactionLedgerPdfEx
                 setDateTo(e.target.value);
                 setDatePreset('ALL');
               }}
-              className="text-xs font-mono font-bold text-slate-800 bg-white border border-slate-300 rounded-lg px-2.5 py-1 focus:outline-none cursor-pointer"
+              className="text-xs font-mono font-bold text-slate-800 dark:text-slate-100 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1 focus:outline-none cursor-pointer"
             />
 
             {/* Quick Presets */}
@@ -520,7 +520,7 @@ export const FullTransactionLedgerPdfExport: React.FC<FullTransactionLedgerPdfEx
                   className={`px-2 py-1 rounded-md text-[11px] font-bold transition-colors cursor-pointer ${
                     datePreset === p.id && (!dateFrom || p.id !== 'ALL')
                       ? 'bg-indigo-600 text-white'
-                      : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'
+                      : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800'
                   }`}
                 >
                   {p.label}
@@ -531,14 +531,14 @@ export const FullTransactionLedgerPdfExport: React.FC<FullTransactionLedgerPdfEx
 
           {/* Orientation & Spacing Density Options */}
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center bg-white border border-slate-300 rounded-lg p-0.5 text-xs">
+            <div className="flex items-center bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-0.5 text-xs">
               <button
                 type="button"
                 onClick={() => setPageOrientation('landscape')}
                 className={`px-2.5 py-1 rounded-md font-bold transition-colors cursor-pointer ${
                   pageOrientation === 'landscape'
                     ? 'bg-slate-900 text-white'
-                    : 'text-slate-600 hover:text-slate-900'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 Landscape (Recommended)
@@ -549,14 +549,14 @@ export const FullTransactionLedgerPdfExport: React.FC<FullTransactionLedgerPdfEx
                 className={`px-2.5 py-1 rounded-md font-bold transition-colors cursor-pointer ${
                   pageOrientation === 'portrait'
                     ? 'bg-slate-900 text-white'
-                    : 'text-slate-600 hover:text-slate-900'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 Portrait
               </button>
             </div>
 
-            <label className="flex items-center gap-1.5 text-xs text-slate-700 font-semibold cursor-pointer select-none">
+            <label className="flex items-center gap-1.5 text-xs text-slate-700 dark:text-slate-200 font-semibold cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={showStampBox}
@@ -572,7 +572,7 @@ export const FullTransactionLedgerPdfExport: React.FC<FullTransactionLedgerPdfEx
       {/* ========================================================================= */}
       {/* PRINT-READY FORMATTED LEDGER DOCUMENT CANVAS (Captured for PDF & Direct Print) */}
       {/* ========================================================================= */}
-      <div className="p-4 sm:p-8 bg-slate-100 flex justify-center overflow-x-auto print:p-0 print:bg-white">
+      <div className="p-4 sm:p-8 bg-slate-100 dark:bg-slate-800 flex justify-center overflow-x-auto print:p-0 print:bg-white dark:bg-slate-900">
         <div
           ref={printDocumentRef}
           className={`bg-white text-slate-900 shadow-xl border border-slate-200 rounded-xl p-8 sm:p-10 w-full print:shadow-none print:border-none print:p-0 print:rounded-none ${

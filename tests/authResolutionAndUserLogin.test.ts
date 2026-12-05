@@ -182,12 +182,13 @@ test('aplusEngine synchronously persists users to localStorage and bridges CoreU
 
 test('DynamicCampusLoginPortal displays clear Firebase Auth errors and provides show/hide password toggles', () => {
   const portal = readSource('src/components/DynamicCampusLoginPortal.tsx');
+  const ownerPortal = readSource('src/components/OwnerClientSetupPortal.tsx');
   assert.ok(portal.includes('mapFirebaseAuthErrorMessage'));
   assert.ok(portal.includes("setErrorMessage(friendlyError)"));
   assert.ok(portal.includes("aria-label={showPassword ? 'Hide password' : 'Show password'}"));
-  assert.ok(portal.includes("aria-label={showOwnerPassword ? 'Hide master password' : 'Show master password'}"));
-  assert.ok(portal.includes("aria-label={showConfirmOwnerPassword ? 'Hide confirm password' : 'Show confirm password'}"));
-  assert.ok(portal.includes("aria-label={showOwnerSecret ? 'Hide bootstrap secret' : 'Show bootstrap secret'}"));
+  assert.ok(ownerPortal.includes("aria-label={showOwnerPassword ? 'Hide master password' : 'Show master password'}"));
+  assert.ok(ownerPortal.includes("aria-label={showConfirmOwnerPassword ? 'Hide confirm password' : 'Show confirm password'}"));
+  assert.ok(ownerPortal.includes("aria-label={showOwnerSecret ? 'Hide bootstrap secret' : 'Show bootstrap secret'}"));
 });
 
 test('refresh never auto-authenticates and login portal stays mounted during failed sign-in attempts', () => {

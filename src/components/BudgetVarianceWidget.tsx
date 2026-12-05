@@ -430,9 +430,9 @@ export const BudgetVarianceWidget: React.FC<{
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6 mb-8 print:hidden">
-      <div className="bg-white rounded-2xl border border-slate-300 shadow-xs overflow-hidden">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-300 dark:border-slate-700 shadow-xs overflow-hidden">
         {/* Top Widget Header */}
-        <div className="bg-white text-slate-900 border-b border-[#E8ECF4] px-6 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white border-b border-[#E8ECF4] dark:border-slate-800 px-6 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div className="space-y-0.5">
             <div className="flex items-center gap-2 text-[11px] font-mono text-emerald-400">
               <Layers className="w-3.5 h-3.5 shrink-0" />
@@ -443,14 +443,14 @@ export const BudgetVarianceWidget: React.FC<{
             <h2 className="text-base sm:text-lg font-black tracking-tight">
               Departmental Budget vs. Actual Expense Variance Analysis
             </h2>
-            <p className="text-xs text-slate-600">
+            <p className="text-xs text-slate-600 dark:text-slate-300">
               Real-time comparison of posted ledger expenses (`500-1` to `500-9` / IDs `5001`–`5065`) against institutional department budgets
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             {/* Period Horizon Selector */}
-            <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-[#E2E8F0]">
+            <div className="flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-[#E2E8F0] dark:border-slate-700">
               {(['annual', 'quarterly', 'monthly'] as const).map((h) => (
                 <button
                   key={h}
@@ -459,7 +459,7 @@ export const BudgetVarianceWidget: React.FC<{
                   className={`px-2.5 py-1 rounded-lg text-xs font-bold capitalize transition-colors cursor-pointer ${
                     horizon === h
                       ? 'bg-blue-600 text-white'
-                      : 'text-slate-600 hover:text-slate-900'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
                   {h}
@@ -472,7 +472,7 @@ export const BudgetVarianceWidget: React.FC<{
               value={selectedCampusId}
               onChange={(e) => setSelectedCampusId(e.target.value)}
               disabled={!isSuperAdmin}
-              className="px-3 py-1.5 rounded-xl bg-slate-100 border border-[#E2E8F0] text-xs font-bold text-slate-800 cursor-pointer disabled:opacity-60"
+              className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-[#E2E8F0] dark:border-slate-700 text-xs font-bold text-slate-800 dark:text-slate-100 cursor-pointer disabled:opacity-60"
             >
               <option value="all">All Campuses (Consolidated)</option>
               {(campuses || []).map((c: any) => (
@@ -487,8 +487,8 @@ export const BudgetVarianceWidget: React.FC<{
               onClick={() => setIsEditingBudgets((v) => !v)}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
                 isEditingBudgets
-                  ? 'bg-amber-500 text-slate-950'
-                  : 'bg-white hover:bg-[#F8FAFC] text-slate-700 border border-[#E2E8F0] shadow-2xs'
+                  ? 'bg-amber-500 text-slate-950 dark:text-white'
+                  : 'bg-white dark:bg-slate-900 hover:bg-[#F8FAFC] dark:hover:bg-slate-950 text-slate-700 dark:text-slate-200 border border-[#E2E8F0] dark:border-slate-700 shadow-2xs'
               }`}
             >
               <Sliders className="w-3.5 h-3.5" />
@@ -498,60 +498,60 @@ export const BudgetVarianceWidget: React.FC<{
             <button
               type="button"
               onClick={handleExportCsv}
-              className="px-3 py-1.5 rounded-xl bg-white hover:bg-[#F8FAFC] text-slate-700 border border-[#E2E8F0] shadow-2xs text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 hover:bg-[#F8FAFC] dark:hover:bg-slate-950 text-slate-700 dark:text-slate-200 border border-[#E2E8F0] dark:border-slate-700 shadow-2xs text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
             >
-              <Download className="w-3.5 h-3.5 text-emerald-600" />
+              <Download className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
               <span>Export CSV</span>
             </button>
           </div>
         </div>
 
         {savedNotice && (
-          <div className="bg-emerald-50 border-b border-emerald-200 px-6 py-2.5 text-xs font-bold text-emerald-900 flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+          <div className="bg-emerald-50 dark:bg-emerald-950/50 border-b border-emerald-200 dark:border-emerald-800 px-6 py-2.5 text-xs font-bold text-emerald-900 dark:text-emerald-200 flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
             <span>{savedNotice}</span>
           </div>
         )}
 
         {/* Executive KPI Summary Strip */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 border-b border-slate-200 bg-slate-50/70">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 dark:divide-slate-800 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/70">
           <div className="p-4">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Total Allocated Budget ({horizon})
             </div>
-            <div className="text-xl font-black font-mono tabular-nums text-slate-900 mt-1">
+            <div className="text-xl font-black font-mono tabular-nums text-slate-900 dark:text-white mt-1">
               PKR {totals.totalBudget.toLocaleString()}
             </div>
-            <div className="text-[11px] text-slate-500 mt-0.5">
+            <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
               Across 9 Institutional Departments (`500-1`–`500-9`)
             </div>
           </div>
 
           <div className="p-4">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Actual Ledger Expenses
             </div>
-            <div className="text-xl font-black font-mono tabular-nums text-blue-700 mt-1">
+            <div className="text-xl font-black font-mono tabular-nums text-blue-700 dark:text-blue-300 mt-1">
               PKR {totals.totalActual.toLocaleString()}
             </div>
-            <div className="text-[11px] text-slate-500 mt-0.5">
+            <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
               Overall Utilization: <strong>{totals.overallUtilization}%</strong>
             </div>
           </div>
 
           <div className="p-4">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Net Budget Variance
             </div>
             <div
               className={`text-xl font-black font-mono tabular-nums mt-1 ${
-                totals.totalVariance >= 0 ? 'text-emerald-700' : 'text-rose-700'
+                totals.totalVariance >= 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'
               }`}
             >
               {totals.totalVariance >= 0 ? '+' : ''}PKR{' '}
               {totals.totalVariance.toLocaleString()}
             </div>
-            <div className="text-[11px] text-slate-500 mt-0.5">
+            <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
               {totals.totalVariance >= 0
                 ? 'Favorable (Under Budget Savings)'
                 : 'Unfavorable (Net Budget Overrun)'}
@@ -559,7 +559,7 @@ export const BudgetVarianceWidget: React.FC<{
           </div>
 
           <div className="p-4 flex flex-col justify-between">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Departmental Health Filter
             </div>
             <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
@@ -568,8 +568,8 @@ export const BudgetVarianceWidget: React.FC<{
                 onClick={() => setStatusFilter('ALL')}
                 className={`px-2 py-1 rounded text-[11px] font-bold cursor-pointer ${
                   statusFilter === 'ALL'
-                    ? 'bg-white text-slate-900 border-b border-[#E8ECF4]'
-                    : 'bg-white border border-slate-300 text-slate-700'
+                    ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white border-b border-[#E8ECF4] dark:border-slate-800'
+                    : 'bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200'
                 }`}
               >
                 All (9)
@@ -580,7 +580,7 @@ export const BudgetVarianceWidget: React.FC<{
                 className={`px-2 py-1 rounded text-[11px] font-bold cursor-pointer ${
                   statusFilter === 'FAVORABLE'
                     ? 'bg-emerald-600 text-white'
-                    : 'bg-emerald-50 border border-emerald-200 text-emerald-800'
+                    : 'bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200'
                 }`}
               >
                 On Track ({totals.favorableCount})
@@ -590,8 +590,8 @@ export const BudgetVarianceWidget: React.FC<{
                 onClick={() => setStatusFilter('NEAR_LIMIT')}
                 className={`px-2 py-1 rounded text-[11px] font-bold cursor-pointer ${
                   statusFilter === 'NEAR_LIMIT'
-                    ? 'bg-amber-500 text-slate-950'
-                    : 'bg-amber-50 border border-amber-200 text-amber-800'
+                    ? 'bg-amber-500 text-slate-950 dark:text-white'
+                    : 'bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300'
                 }`}
               >
                 Near Limit ({totals.nearLimitCount})
@@ -602,7 +602,7 @@ export const BudgetVarianceWidget: React.FC<{
                 className={`px-2 py-1 rounded text-[11px] font-bold cursor-pointer ${
                   statusFilter === 'OVER_BUDGET'
                     ? 'bg-rose-600 text-white'
-                    : 'bg-rose-50 border border-rose-200 text-rose-800'
+                    : 'bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200'
                 }`}
               >
                 Overrun ({totals.overBudgetCount})
@@ -613,15 +613,15 @@ export const BudgetVarianceWidget: React.FC<{
 
         {/* Optional Inline Annual Budget Editor Toolbar */}
         {isEditingBudgets && (
-          <div className="px-6 py-3 bg-amber-50 border-b border-amber-200 flex flex-wrap items-center justify-between gap-3 text-xs">
-            <div className="text-amber-950 font-semibold">
+          <div className="px-6 py-3 bg-amber-50 dark:bg-amber-950/50 border-b border-amber-200 dark:border-amber-800 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div className="text-amber-950 dark:text-amber-200 font-semibold">
               <strong>Budget Configuration Mode:</strong> Edit the Annual Departmental Budgets (PKR) in the table below, then click <strong>Save Budgets to Cloud</strong>.
             </div>
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={handleResetDefaultBudgets}
-                className="px-3 py-1.5 rounded-lg bg-white border border-amber-300 text-amber-900 font-bold flex items-center gap-1 cursor-pointer"
+                className="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-amber-300 text-amber-900 dark:text-amber-200 font-bold flex items-center gap-1 cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>Reset Defaults</span>
@@ -642,7 +642,7 @@ export const BudgetVarianceWidget: React.FC<{
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="bg-slate-100 text-slate-700 font-bold border-b border-slate-300 text-[11px] divide-x divide-slate-200">
+              <tr className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold border-b border-slate-300 dark:border-slate-700 text-[11px] divide-x divide-slate-200 dark:divide-slate-800">
                 <th className="py-3 px-4">Department & COA Expense Group</th>
                 <th className="py-3 px-3 w-28 text-center">COA Group</th>
                 <th className="py-3 px-3 w-36 text-right font-mono">
@@ -659,7 +659,7 @@ export const BudgetVarianceWidget: React.FC<{
                 <th className="py-3 px-2.5 w-16 text-center">Heads</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200">
+            <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
               {filteredDepartments.map((dept) => {
                 const isExpanded = expandedDept === dept.groupCode;
                 const barWidth = Math.min(100, Math.max(2, dept.utilizationPct));
@@ -676,29 +676,29 @@ export const BudgetVarianceWidget: React.FC<{
                       onClick={() =>
                         setExpandedDept(isExpanded ? null : dept.groupCode)
                       }
-                      className="hover:bg-slate-50/90 divide-x divide-slate-100 transition-colors cursor-pointer"
+                      className="hover:bg-slate-50 dark:hover:bg-slate-800/90 divide-x divide-slate-100 dark:divide-slate-800 transition-colors cursor-pointer"
                     >
                       <td className="py-3 px-4">
-                        <div className="font-black text-slate-900 text-xs">
+                        <div className="font-black text-slate-900 dark:text-white text-xs">
                           {dept.departmentName}
                         </div>
-                        <div className="text-[11px] text-slate-500 mt-0.5">
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                           {dept.groupName} · IDs {dept.headRange} ({dept.headsCount}{' '}
                           heads)
                         </div>
                       </td>
 
                       <td className="py-3 px-3 text-center font-mono">
-                        <div className="font-bold text-slate-900">
+                        <div className="font-bold text-slate-900 dark:text-white">
                           {dept.groupCode}
                         </div>
-                        <div className="text-[10px] text-slate-500">
+                        <div className="text-[10px] text-slate-500 dark:text-slate-400">
                           {dept.deptCode}
                         </div>
                       </td>
 
                       <td
-                        className="py-3 px-3 text-right font-mono font-bold text-slate-800 tabular-nums"
+                        className="py-3 px-3 text-right font-mono font-bold text-slate-800 dark:text-slate-100 tabular-nums"
                         onClick={(e) => isEditingBudgets && e.stopPropagation()}
                       >
                         {isEditingBudgets ? (
@@ -716,48 +716,48 @@ export const BudgetVarianceWidget: React.FC<{
                                 ),
                               }))
                             }
-                            className="w-32 px-2 py-1 border border-amber-400 rounded bg-white text-right font-mono font-bold text-slate-900"
+                            className="w-32 px-2 py-1 border border-amber-400 rounded bg-white dark:bg-slate-900 text-right font-mono font-bold text-slate-900 dark:text-white"
                           />
                         ) : (
                           dept.budgetedExpense.toLocaleString()
                         )}
                       </td>
 
-                      <td className="py-3 px-3 text-right font-mono font-black text-blue-900 tabular-nums">
+                      <td className="py-3 px-3 text-right font-mono font-black text-blue-900 dark:text-blue-200 tabular-nums">
                         {dept.actualExpense.toLocaleString()}
                       </td>
 
                       <td
                         className={`py-3 px-3 text-right font-mono font-black tabular-nums ${
                           dept.varianceAmount >= 0
-                            ? 'text-emerald-700'
-                            : 'text-rose-700'
+                            ? 'text-emerald-700 dark:text-emerald-300'
+                            : 'text-rose-700 dark:text-rose-300'
                         }`}
                       >
                         <div className="flex items-center justify-end gap-1">
                           {dept.varianceAmount >= 0 ? (
-                            <TrendingDown className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                            <TrendingDown className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                           ) : (
-                            <TrendingUp className="w-3.5 h-3.5 text-rose-600 shrink-0" />
+                            <TrendingUp className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400 shrink-0" />
                           )}
                           <span>
                             {dept.varianceAmount >= 0 ? '+' : ''}
                             {dept.varianceAmount.toLocaleString()}
                           </span>
                         </div>
-                        <div className="text-[10px] font-normal text-slate-500">
+                        <div className="text-[10px] font-normal text-slate-500 dark:text-slate-400">
                           {dept.varianceAmount >= 0 ? 'Remaining' : 'Overrun'}
                         </div>
                       </td>
 
                       <td className="py-3 px-4">
                         <div className="flex items-center justify-between text-[11px] font-mono mb-1">
-                          <span className="font-bold text-slate-800">
+                          <span className="font-bold text-slate-800 dark:text-slate-100">
                             {dept.utilizationPct}%
                           </span>
-                          <span className="text-slate-500">of budget</span>
+                          <span className="text-slate-500 dark:text-slate-400">of budget</span>
                         </div>
-                        <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+                        <div className="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
                           <div
                             className={`h-full rounded-full ${barColor}`}
                             style={{ width: `${barWidth}%` }}
@@ -767,24 +767,24 @@ export const BudgetVarianceWidget: React.FC<{
 
                       <td className="py-3 px-3 text-center font-bold text-[11px]">
                         {dept.status === 'OVER_BUDGET' ? (
-                          <span className="text-rose-700 flex items-center justify-center gap-1">
+                          <span className="text-rose-700 dark:text-rose-300 flex items-center justify-center gap-1">
                             <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
                             <span>Over Budget</span>
                           </span>
                         ) : dept.status === 'NEAR_LIMIT' ? (
-                          <span className="text-amber-700 flex items-center justify-center gap-1">
+                          <span className="text-amber-700 dark:text-amber-300 flex items-center justify-center gap-1">
                             <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
                             <span>Near Limit</span>
                           </span>
                         ) : (
-                          <span className="text-emerald-700 flex items-center justify-center gap-1">
+                          <span className="text-emerald-700 dark:text-emerald-300 flex items-center justify-center gap-1">
                             <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                             <span>Favorable</span>
                           </span>
                         )}
                       </td>
 
-                      <td className="py-3 px-2.5 text-center text-slate-500">
+                      <td className="py-3 px-2.5 text-center text-slate-500 dark:text-slate-400">
                         {isExpanded ? (
                           <ChevronUp className="w-4 h-4 mx-auto text-blue-600" />
                         ) : (
@@ -795,10 +795,10 @@ export const BudgetVarianceWidget: React.FC<{
 
                     {/* Expanded Drill-Down of Individual Account Heads in this Department */}
                     {isExpanded && (
-                      <tr className="bg-slate-50/90">
-                        <td colSpan={8} className="p-4 border-b border-slate-300">
+                      <tr className="bg-slate-50/90 dark:bg-slate-800/70">
+                        <td colSpan={8} className="p-4 border-b border-slate-300 dark:border-slate-700">
                           <div className="flex items-center justify-between mb-2.5">
-                            <div className="text-xs font-black text-slate-900">
+                            <div className="text-xs font-black text-slate-900 dark:text-white">
                               Ledger Account Head Breakdown — {dept.departmentName} (
                               {dept.groupCode})
                             </div>
@@ -806,7 +806,7 @@ export const BudgetVarianceWidget: React.FC<{
                               <button
                                 type="button"
                                 onClick={() => onNavigate('accounts')}
-                                className="text-xs font-bold text-blue-600 hover:text-blue-800 cursor-pointer"
+                                className="text-xs font-bold text-blue-600 hover:text-blue-800 dark:hover:text-blue-200 cursor-pointer"
                               >
                                 View in Chart of Accounts →
                               </button>
@@ -816,20 +816,20 @@ export const BudgetVarianceWidget: React.FC<{
                             {dept.heads.map((h: any) => (
                               <div
                                 key={h.id}
-                                className="p-2.5 rounded-xl bg-white border border-slate-200 flex items-center justify-between gap-2"
+                                className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2"
                               >
                                 <div className="min-w-0">
-                                  <div className="text-[11px] font-mono font-bold text-blue-800">
+                                  <div className="text-[11px] font-mono font-bold text-blue-800 dark:text-blue-200">
                                     {h.code}{' '}
                                     {h.accountId !== h.code
                                       ? `[ID: ${h.accountId}]`
                                       : ''}
                                   </div>
-                                  <div className="text-xs font-semibold text-slate-900 truncate">
+                                  <div className="text-xs font-semibold text-slate-900 dark:text-white truncate">
                                     {h.name}
                                   </div>
                                 </div>
-                                <div className="text-right font-mono font-bold text-slate-900 shrink-0 tabular-nums">
+                                <div className="text-right font-mono font-bold text-slate-900 dark:text-white shrink-0 tabular-nums">
                                   PKR {h.actual.toLocaleString()}
                                 </div>
                               </div>
@@ -843,21 +843,21 @@ export const BudgetVarianceWidget: React.FC<{
               })}
             </tbody>
             <tfoot>
-              <tr className="bg-slate-100 border-t-2 border-slate-900 font-black text-slate-900 divide-x divide-slate-300">
+              <tr className="bg-slate-100 dark:bg-slate-800 border-t-2 border-slate-900 font-black text-slate-900 dark:text-white divide-x divide-slate-300">
                 <td colSpan={2} className="py-3 px-4 text-right uppercase">
                   Total Departmental Expense Budget vs. Actual:
                 </td>
                 <td className="py-3 px-3 text-right font-mono tabular-nums">
                   PKR {totals.totalBudget.toLocaleString()}
                 </td>
-                <td className="py-3 px-3 text-right font-mono text-blue-950 tabular-nums">
+                <td className="py-3 px-3 text-right font-mono text-blue-950 dark:text-blue-200 tabular-nums">
                   PKR {totals.totalActual.toLocaleString()}
                 </td>
                 <td
                   className={`py-3 px-3 text-right font-mono tabular-nums ${
                     totals.totalVariance >= 0
-                      ? 'text-emerald-700'
-                      : 'text-rose-700'
+                      ? 'text-emerald-700 dark:text-emerald-300'
+                      : 'text-rose-700 dark:text-rose-300'
                   }`}
                 >
                   {totals.totalVariance >= 0 ? '+' : ''}PKR{' '}

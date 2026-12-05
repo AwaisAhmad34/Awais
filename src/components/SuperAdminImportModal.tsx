@@ -732,9 +732,9 @@ export const SuperAdminImportModal: React.FC<SuperAdminImportModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/35 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 print:hidden">
-      <div className="bg-white rounded-2xl shadow-2xl border border-slate-300 w-full max-w-5xl overflow-hidden flex flex-col max-h-[92vh]">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-300 dark:border-slate-700 w-full max-w-5xl overflow-hidden flex flex-col max-h-[92vh]">
         {/* Header */}
-        <div className="bg-white text-slate-900 border-b border-[#E8ECF4] px-6 py-4 flex items-center justify-between border-b border-[#E8ECF4] shrink-0">
+        <div className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white border-b border-[#E8ECF4] dark:border-slate-800 px-6 py-4 flex items-center justify-between border-b border-[#E8ECF4] dark:border-slate-800 shrink-0">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold shadow-xs">
               <Upload className="w-5 h-5" />
@@ -756,14 +756,14 @@ export const SuperAdminImportModal: React.FC<SuperAdminImportModalProps> = ({
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 text-slate-400 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+            className="p-1.5 text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Category Tabs */}
-        <div className="bg-slate-100 border-b border-slate-200 px-4 pt-2.5 flex items-center gap-1.5 overflow-x-auto shrink-0">
+        <div className="bg-slate-100 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-800 px-4 pt-2.5 flex items-center gap-1.5 overflow-x-auto shrink-0">
           {[
             { id: 'coa', label: `Chart of Accounts (${accountHeads.length})`, icon: Layers },
             { id: 'all', label: 'All Things (Full System JSON / Cloud)', icon: Database },
@@ -784,11 +784,11 @@ export const SuperAdminImportModal: React.FC<SuperAdminImportModalProps> = ({
                 }}
                 className={`px-3.5 py-2 rounded-t-xl text-xs font-bold flex items-center gap-1.5 border-b-2 transition-all whitespace-nowrap cursor-pointer ${
                   active
-                    ? 'bg-white border-indigo-600 text-indigo-950 shadow-2xs'
-                    : 'border-transparent text-slate-600 hover:text-slate-900 hover:bg-white/60'
+                    ? 'bg-white dark:bg-slate-900 border-indigo-600 text-indigo-950 dark:text-indigo-200 shadow-2xs'
+                    : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white dark:hover:bg-slate-800/60'
                 }`}
               >
-                <Icon className={`w-3.5 h-3.5 ${active ? 'text-indigo-600' : 'text-slate-400'}`} />
+                <Icon className={`w-3.5 h-3.5 ${active ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-400'}`} />
                 <span>{t.label}</span>
               </button>
             );
@@ -801,17 +801,17 @@ export const SuperAdminImportModal: React.FC<SuperAdminImportModalProps> = ({
             <div
               className={`p-3.5 rounded-xl border flex items-center justify-between text-xs font-bold ${
                 statusBanner.type === 'success'
-                  ? 'bg-emerald-50 border-emerald-300 text-emerald-950'
+                  ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-300 text-emerald-950 dark:text-emerald-200'
                   : statusBanner.type === 'error'
-                  ? 'bg-rose-50 border-rose-300 text-rose-950'
-                  : 'bg-blue-50 border-blue-300 text-blue-950'
+                  ? 'bg-rose-50 dark:bg-rose-950/50 border-rose-300 text-rose-950 dark:text-rose-200'
+                  : 'bg-blue-50 dark:bg-blue-950/50 border-blue-300 text-blue-950 dark:text-blue-200'
               }`}
             >
               <div className="flex items-center gap-2">
                 {statusBanner.type === 'success' ? (
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                 ) : (
-                  <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+                  <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
                 )}
                 <span>{statusBanner.message}</span>
               </div>
@@ -835,15 +835,15 @@ export const SuperAdminImportModal: React.FC<SuperAdminImportModalProps> = ({
             <div className="space-y-5">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {/* Card 1: 1-Click Official 157 Heads */}
-                <div className="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200 flex flex-col justify-between space-y-3">
+                <div className="p-4 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 flex flex-col justify-between space-y-3">
                   <div>
-                    <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold text-[10px] uppercase">
+                    <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:text-emerald-200 font-bold text-[10px] uppercase">
                       Official Standard
                     </span>
-                    <h4 className="text-sm font-black text-slate-900 mt-1.5">
+                    <h4 className="text-sm font-black text-slate-900 dark:text-white mt-1.5">
                       1. Sync 157 Official PDF Account Heads
                     </h4>
-                    <p className="text-xs text-slate-600 mt-1">
+                    <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">
                       Instantly import and synchronize all 157 institutional Chart of Accounts heads (100 Assets to 500 Expenses).
                     </p>
                   </div>
@@ -874,19 +874,19 @@ export const SuperAdminImportModal: React.FC<SuperAdminImportModalProps> = ({
                 </div>
 
                 {/* Card 2: Upload CSV / JSON COA */}
-                <div className="p-4 rounded-xl bg-indigo-50/70 border border-indigo-200 flex flex-col justify-between space-y-3">
+                <div className="p-4 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800 flex flex-col justify-between space-y-3">
                   <div>
-                    <span className="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold text-[10px] uppercase">
+                    <span className="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 dark:text-indigo-200 font-bold text-[10px] uppercase">
                       File Upload (.CSV / .JSON)
                     </span>
-                    <h4 className="text-sm font-black text-slate-900 mt-1.5">
+                    <h4 className="text-sm font-black text-slate-900 dark:text-white mt-1.5">
                       2. Upload Chart of Accounts File
                     </h4>
-                    <p className="text-xs text-slate-600 mt-1">
+                    <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">
                       Import custom account heads from a CSV spreadsheet or JSON file. Supports Merge or Complete Replace.
                     </p>
                     <div className="flex items-center gap-2 mt-2 text-[11px]">
-                      <label className="flex items-center gap-1 font-bold text-slate-700 cursor-pointer">
+                      <label className="flex items-center gap-1 font-bold text-slate-700 dark:text-slate-200 cursor-pointer">
                         <input
                           type="radio"
                           name="coaMode"
@@ -895,7 +895,7 @@ export const SuperAdminImportModal: React.FC<SuperAdminImportModalProps> = ({
                         />
                         Merge / Update
                       </label>
-                      <label className="flex items-center gap-1 font-bold text-rose-700 cursor-pointer">
+                      <label className="flex items-center gap-1 font-bold text-rose-700 dark:text-rose-300 cursor-pointer">
                         <input
                           type="radio"
                           name="coaMode"
@@ -916,15 +916,15 @@ export const SuperAdminImportModal: React.FC<SuperAdminImportModalProps> = ({
                 </div>
 
                 {/* Card 3: Templates & Current Export */}
-                <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col justify-between space-y-3">
+                <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 flex flex-col justify-between space-y-3">
                   <div>
-                    <span className="px-2 py-0.5 rounded bg-slate-200 text-slate-700 font-bold text-[10px] uppercase">
+                    <span className="px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-[10px] uppercase">
                       Templates & Export
                     </span>
-                    <h4 className="text-sm font-black text-slate-900 mt-1.5">
+                    <h4 className="text-sm font-black text-slate-900 dark:text-white mt-1.5">
                       3. Download Sample Templates
                     </h4>
-                    <p className="text-xs text-slate-600 mt-1">
+                    <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">
                       Download a ready-to-fill CSV or JSON template for Chart of Accounts, or export current {accountHeads.length} heads.
                     </p>
                   </div>
@@ -936,9 +936,9 @@ export const SuperAdminImportModal: React.FC<SuperAdminImportModalProps> = ({
                           'code,name,category,groupCode,groupName,balance,description\n100-4-05,HBL Main School Account,Asset,100-4,CASH & BANK,0,Official campus operational bank account\n500-3-09,Classroom Smart Markers,Expense,500-3,ACADEMIC SUPPLIES,0,Whiteboard markers and dusters for classrooms\n'
                         )
                       }
-                      className="py-2 px-2.5 bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer"
+                      className="py-2 px-2.5 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-300 dark:border-slate-700 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer"
                     >
-                      <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" />
+                      <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                       <span>Sample CSV</span>
                     </button>
                     <button
@@ -949,7 +949,7 @@ export const SuperAdminImportModal: React.FC<SuperAdminImportModalProps> = ({
                           'application/json'
                         )
                       }
-                      className="py-2 px-2.5 bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer"
+                      className="py-2 px-2.5 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-300 dark:border-slate-700 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer"
                     >
                       <FileJson className="w-3.5 h-3.5 text-blue-600" />
                       <span>Export JSON</span>
@@ -959,10 +959,10 @@ export const SuperAdminImportModal: React.FC<SuperAdminImportModalProps> = ({
               </div>
 
               {/* Direct CSV / Excel Paste Box for COA */}
-              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+              <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-bold text-slate-800">
-                    Or Paste Chart of Accounts Rows Directly (CSV format: <code className="font-mono text-indigo-700">code,name,category,groupCode,groupName,balance,description</code>)
+                  <label className="text-xs font-bold text-slate-800 dark:text-slate-100">
+                    Or Paste Chart of Accounts Rows Directly (CSV format: <code className="font-mono text-indigo-700 dark:text-indigo-300">code,name,category,groupCode,groupName,balance,description</code>)
                   </label>
                   <button
                     onClick={() =>
@@ -970,7 +970,7 @@ export const SuperAdminImportModal: React.FC<SuperAdminImportModalProps> = ({
                         '100-4-09,Meezan Bank Fee Collection Account,Asset,100-4,CASH & BANK,0,Meezan Bank fee collection account\n500-3-12,Science Lab Consumables,Expense,500-3,ACADEMIC SUPPLIES,0,Chemicals and glassware for school labs'
                       )
                     }
-                    className="text-[11px] font-bold text-indigo-600 hover:underline cursor-pointer"
+                    className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
                   >
                     Fill Example Rows
                   </button>
@@ -980,7 +980,7 @@ export const SuperAdminImportModal: React.FC<SuperAdminImportModalProps> = ({
                   value={pasteText}
                   onChange={(e) => setPasteText(e.target.value)}
                   placeholder="100-4-09,Meezan Bank Fee Collection Account,Asset,100-4,CASH & BANK,0,Meezan Bank fee collection account"
-                  className="w-full p-3 bg-white border border-slate-300 rounded-xl font-mono text-xs"
+                  className="w-full p-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl font-mono text-xs"
                 />
                 <div className="flex justify-end">
                   <button
@@ -998,18 +998,18 @@ export const SuperAdminImportModal: React.FC<SuperAdminImportModalProps> = ({
           {/* TAB 2: ALL THINGS (COMPLETE SYSTEM BACKUP / MIGRATION) */}
           {activeTab === 'all' && (
             <div className="space-y-5">
-              <div className="p-4 rounded-xl bg-indigo-50/80 border border-indigo-200 space-y-3">
-                <h4 className="text-sm font-black text-indigo-950 flex items-center gap-2">
-                  <Database className="w-4 h-4 text-indigo-600" />
+              <div className="p-4 rounded-xl bg-indigo-50/80 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800 space-y-3">
+                <h4 className="text-sm font-black text-indigo-950 dark:text-indigo-200 flex items-center gap-2">
+                  <Database className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
                   <span>Import All System Data (COA + Vouchers + Petty Cash + Campuses + Settings)</span>
                 </h4>
-                <p className="text-xs text-slate-600">
+                <p className="text-xs text-slate-600 dark:text-slate-300">
                   Restore or merge a complete master JSON package containing Chart of Accounts, General Ledger Vouchers (BPV, BRV, CPV, CRV, JV), Petty Cash Register, Campus Branches, and Institutional Settings.
                 </p>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 text-xs">
-                  <div className="p-3 bg-white rounded-xl border border-slate-200 space-y-1.5">
-                    <div className="font-bold text-slate-900">Import Strategy</div>
+                  <div className="p-3 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1.5">
+                    <div className="font-bold text-slate-900 dark:text-white">Import Strategy</div>
                     <label className="flex items-center gap-2 cursor-pointer">
                       <input
                         type="radio"
@@ -1020,7 +1020,7 @@ export const SuperAdminImportModal: React.FC<SuperAdminImportModalProps> = ({
                         <strong>Merge & Append (Recommended):</strong> Keep existing records and add new items
                       </span>
                     </label>
-                    <label className="flex items-center gap-2 text-rose-800 cursor-pointer">
+                    <label className="flex items-center gap-2 text-rose-800 dark:text-rose-200 cursor-pointer">
                       <input
                         type="radio"
                         checked={importMode === 'replace'}
@@ -1032,8 +1032,8 @@ export const SuperAdminImportModal: React.FC<SuperAdminImportModalProps> = ({
                     </label>
                   </div>
 
-                  <div className="p-3 bg-white rounded-xl border border-slate-200 space-y-1.5">
-                    <div className="font-bold text-slate-900">Included Modules</div>
+                  <div className="p-3 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1.5">
+                    <div className="font-bold text-slate-900 dark:text-white">Included Modules</div>
                     <label className="flex items-center gap-2 cursor-pointer">
                       <input
                         type="checkbox"
@@ -1116,7 +1116,7 @@ export const SuperAdminImportModal: React.FC<SuperAdminImportModalProps> = ({
                       }
                     }}
                     disabled={busy}
-                    className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-bold flex items-center gap-2 cursor-pointer"
+                    className="px-4 py-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 rounded-xl text-xs font-bold flex items-center gap-2 cursor-pointer"
                   >
                     <CloudUpload className="w-4 h-4 text-emerald-400" />
                     <span>Save All Things to Firebase Cloud</span>
@@ -1129,14 +1129,14 @@ export const SuperAdminImportModal: React.FC<SuperAdminImportModalProps> = ({
           {/* TAB 3: VOUCHERS IMPORT */}
           {activeTab === 'vouchers' && (
             <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl bg-slate-50 border border-slate-200">
+              <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800">
                 <div>
-                  <h4 className="text-sm font-black text-slate-900">
+                  <h4 className="text-sm font-black text-slate-900 dark:text-white">
                     Import General Ledger Vouchers (BPV, BRV, CPV, CRV, JV)
                   </h4>
-                  <p className="text-xs text-slate-600 mt-0.5">
+                  <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
                     Upload a CSV or JSON file of vouchers. CSV columns:{' '}
-                    <code className="font-mono text-indigo-700">
+                    <code className="font-mono text-indigo-700 dark:text-indigo-300">
                       voucherNo,voucherType,campusId,date,debitAccountCode,creditAccountCode,amount,narration,chequeNo,status
                     </code>
                   </p>
@@ -1168,9 +1168,9 @@ export const SuperAdminImportModal: React.FC<SuperAdminImportModalProps> = ({
                       );
                       showStatus('success', `Exported ${transactions.length} vouchers to JSON.`);
                     }}
-                    className="px-3 py-2 bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                    className="px-3 py-2 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-300 dark:border-slate-700 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer"
                   >
-                    <FileJson className="w-3.5 h-3.5 text-indigo-600" />
+                    <FileJson className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
                     <span>Export JSON</span>
                   </button>
                   <button
@@ -1180,9 +1180,9 @@ export const SuperAdminImportModal: React.FC<SuperAdminImportModalProps> = ({
                         'voucherNo,voucherType,campusId,date,debitAccountCode,creditAccountCode,amount,narration,chequeNo,status\nAPS-EXP-00101,CPV,campus-khiali,2026-09-30,500-3-01,100-4-01,4500,Stationery purchased for administrative and classroom use,CASH-101,Approved\nBPV-2026-102,BPV,campus-cvt,2026-09-30,500-2-01,100-4-02,35000,Monthly electricity bill payment via bank cheque,CHQ-99201,Approved\n'
                       )
                     }
-                    className="px-3 py-2 bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                    className="px-3 py-2 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-300 dark:border-slate-700 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer"
                   >
-                    <Download className="w-3.5 h-3.5 text-emerald-600" />
+                    <Download className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                     <span>Sample CSV</span>
                   </button>
                   <button
@@ -1195,9 +1195,9 @@ export const SuperAdminImportModal: React.FC<SuperAdminImportModalProps> = ({
                 </div>
               </div>
 
-              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+              <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 space-y-2">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-bold text-slate-800">
+                  <label className="text-xs font-bold text-slate-800 dark:text-slate-100">
                     Paste Voucher Rows (CSV)
                   </label>
                   <button
@@ -1206,7 +1206,7 @@ export const SuperAdminImportModal: React.FC<SuperAdminImportModalProps> = ({
                         'APS-EXP-00105,CPV,campus-khiali,2026-09-30,500-3-01,100-4-01,4500,Stationery purchased for administrative and classroom use,CASH-105,Approved'
                       )
                     }
-                    className="text-[11px] font-bold text-indigo-600 hover:underline cursor-pointer"
+                    className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
                   >
                     Fill Sample Voucher Row
                   </button>
@@ -1216,7 +1216,7 @@ export const SuperAdminImportModal: React.FC<SuperAdminImportModalProps> = ({
                   value={pasteText}
                   onChange={(e) => setPasteText(e.target.value)}
                   placeholder="APS-EXP-00105,CPV,campus-khiali,2026-09-30,500-3-01,100-4-01,4500,Stationery purchased for administrative and classroom use,CASH-105,Approved"
-                  className="w-full p-3 bg-white border border-slate-300 rounded-xl font-mono text-xs"
+                  className="w-full p-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl font-mono text-xs"
                 />
                 <div className="flex justify-end">
                   <button
@@ -1234,14 +1234,14 @@ export const SuperAdminImportModal: React.FC<SuperAdminImportModalProps> = ({
           {/* TAB 4: PETTY CASH IMPORT */}
           {activeTab === 'pettycash' && (
             <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl bg-slate-50 border border-slate-200">
+              <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800">
                 <div>
-                  <h4 className="text-sm font-black text-slate-900">
+                  <h4 className="text-sm font-black text-slate-900 dark:text-white">
                     Import Petty Cash Transactions (Disbursements & Replenishments)
                   </h4>
-                  <p className="text-xs text-slate-600 mt-0.5">
+                  <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
                     CSV columns:{' '}
-                    <code className="font-mono text-indigo-700">
+                    <code className="font-mono text-indigo-700 dark:text-indigo-300">
                       voucherNo,campusId,date,type,payee,category,accountCode,amount,narration,receiptNo
                     </code>
                   </p>
@@ -1273,9 +1273,9 @@ export const SuperAdminImportModal: React.FC<SuperAdminImportModalProps> = ({
                       );
                       showStatus('success', `Exported ${pettyCashTransactions.length} petty cash entries to JSON.`);
                     }}
-                    className="px-3 py-2 bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                    className="px-3 py-2 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-300 dark:border-slate-700 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer"
                   >
-                    <FileJson className="w-3.5 h-3.5 text-indigo-600" />
+                    <FileJson className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
                     <span>Export JSON</span>
                   </button>
                   <button
@@ -1285,9 +1285,9 @@ export const SuperAdminImportModal: React.FC<SuperAdminImportModalProps> = ({
                         'voucherNo,campusId,date,type,payee,category,accountCode,amount,narration,receiptNo\nPCV-2026-051,campus-khiali,2026-09-30,Disbursement,Stationery Supplier,Stationery,500-3-01,4500,Stationery purchased for administrative office use,BILL-501\n'
                       )
                     }
-                    className="px-3 py-2 bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                    className="px-3 py-2 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-300 dark:border-slate-700 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer"
                   >
-                    <Download className="w-3.5 h-3.5 text-emerald-600" />
+                    <Download className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                     <span>Sample CSV</span>
                   </button>
                   <button
@@ -1300,9 +1300,9 @@ export const SuperAdminImportModal: React.FC<SuperAdminImportModalProps> = ({
                 </div>
               </div>
 
-              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+              <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 space-y-2">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-bold text-slate-800">
+                  <label className="text-xs font-bold text-slate-800 dark:text-slate-100">
                     Paste Petty Cash Rows (CSV)
                   </label>
                   <button
@@ -1311,7 +1311,7 @@ export const SuperAdminImportModal: React.FC<SuperAdminImportModalProps> = ({
                         'PCV-2026-055,campus-khiali,2026-09-30,Disbursement,Al-Karam Book Depot,Stationery,500-3-01,2500,Registers and markers for examination branch,RCPT-882'
                       )
                     }
-                    className="text-[11px] font-bold text-indigo-600 hover:underline cursor-pointer"
+                    className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
                   >
                     Fill Sample Petty Cash Row
                   </button>
@@ -1320,7 +1320,7 @@ export const SuperAdminImportModal: React.FC<SuperAdminImportModalProps> = ({
                   rows={4}
                   value={pasteText}
                   onChange={(e) => setPasteText(e.target.value)}
-                  className="w-full p-3 bg-white border border-slate-300 rounded-xl font-mono text-xs"
+                  className="w-full p-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl font-mono text-xs"
                 />
                 <div className="flex justify-end">
                   <button
@@ -1338,14 +1338,14 @@ export const SuperAdminImportModal: React.FC<SuperAdminImportModalProps> = ({
           {/* TAB 5: CAMPUSES IMPORT */}
           {activeTab === 'campuses' && (
             <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl bg-slate-50 border border-slate-200">
+              <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800">
                 <div>
-                  <h4 className="text-sm font-black text-slate-900">
+                  <h4 className="text-sm font-black text-slate-900 dark:text-white">
                     Import School Campus Branches
                   </h4>
-                  <p className="text-xs text-slate-600 mt-0.5">
+                  <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
                     CSV columns:{' '}
-                    <code className="font-mono text-indigo-700">
+                    <code className="font-mono text-indigo-700 dark:text-indigo-300">
                       code,name,city,address,phone,email,accountantName,pettyCashFloat
                     </code>
                   </p>
@@ -1390,8 +1390,8 @@ export const SuperAdminImportModal: React.FC<SuperAdminImportModalProps> = ({
                 </div>
               </div>
 
-              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-                <label className="text-xs font-bold text-slate-800 block">
+              <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 space-y-2">
+                <label className="text-xs font-bold text-slate-800 dark:text-slate-100 block">
                   Paste Campus Rows (CSV)
                 </label>
                 <textarea
@@ -1399,7 +1399,7 @@ export const SuperAdminImportModal: React.FC<SuperAdminImportModalProps> = ({
                   value={pasteText}
                   onChange={(e) => setPasteText(e.target.value)}
                   placeholder="APS-01,Main Campus,Gujranwala,Main Road,055-3829100,main@aplusschool.edu.pk,Mr. Ahmad,100000"
-                  className="w-full p-3 bg-white border border-slate-300 rounded-xl font-mono text-xs"
+                  className="w-full p-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl font-mono text-xs"
                 />
                 <div className="flex justify-end">
                   <button
@@ -1417,14 +1417,14 @@ export const SuperAdminImportModal: React.FC<SuperAdminImportModalProps> = ({
           {/* TAB 6: OPENING BALANCES IMPORT */}
           {activeTab === 'openingbalance' && (
             <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl bg-slate-50 border border-slate-200">
+              <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800">
                 <div className="space-y-1">
-                  <h4 className="text-sm font-black text-slate-900">
+                  <h4 className="text-sm font-black text-slate-900 dark:text-white">
                     Import Campus Opening Balances (IAS 1 Debit / Credit)
                   </h4>
-                  <p className="text-xs text-slate-600">
+                  <p className="text-xs text-slate-600 dark:text-slate-300">
                     CSV columns:{' '}
-                    <code className="font-mono text-indigo-700">
+                    <code className="font-mono text-indigo-700 dark:text-indigo-300">
                       accountCode,debit,credit
                     </code>
                   </p>
@@ -1433,7 +1433,7 @@ export const SuperAdminImportModal: React.FC<SuperAdminImportModalProps> = ({
                   <select
                     value={selectedCampusForOb}
                     onChange={(e) => setSelectedCampusForOb(e.target.value)}
-                    className="px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-900"
+                    className="px-3 py-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-xs font-bold text-slate-900 dark:text-white"
                   >
                     {campuses.map((c) => (
                       <option key={c.id} value={c.id}>
@@ -1448,9 +1448,9 @@ export const SuperAdminImportModal: React.FC<SuperAdminImportModalProps> = ({
                         'accountCode,debit,credit\n100-4-01,250000,0\n200-1-01,0,250000\n'
                       )
                     }
-                    className="px-3 py-2 bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                    className="px-3 py-2 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-300 dark:border-slate-700 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer"
                   >
-                    <Download className="w-3.5 h-3.5 text-emerald-600" />
+                    <Download className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                     <span>Sample OB CSV</span>
                   </button>
                   <button
@@ -1463,8 +1463,8 @@ export const SuperAdminImportModal: React.FC<SuperAdminImportModalProps> = ({
                 </div>
               </div>
 
-              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-                <label className="text-xs font-bold text-slate-800 block">
+              <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 space-y-2">
+                <label className="text-xs font-bold text-slate-800 dark:text-slate-100 block">
                   Paste Opening Balance Rows (<code className="font-mono">accountCode,debit,credit</code>)
                 </label>
                 <textarea
@@ -1472,7 +1472,7 @@ export const SuperAdminImportModal: React.FC<SuperAdminImportModalProps> = ({
                   value={pasteText}
                   onChange={(e) => setPasteText(e.target.value)}
                   placeholder="100-4-01,500000,0&#10;200-1-01,0,500000"
-                  className="w-full p-3 bg-white border border-slate-300 rounded-xl font-mono text-xs"
+                  className="w-full p-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl font-mono text-xs"
                 />
                 <div className="flex justify-end">
                   <button
@@ -1489,9 +1489,9 @@ export const SuperAdminImportModal: React.FC<SuperAdminImportModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-3.5 bg-slate-100 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500 shrink-0">
+        <div className="px-6 py-3.5 bg-slate-100 dark:bg-slate-800 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 shrink-0">
           <div className="flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-emerald-600" />
+            <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
             <span>
               Protected by Super Administrator Role Policy • Automatic Audit Trail & Firebase Sync
             </span>

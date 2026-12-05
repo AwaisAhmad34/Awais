@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @media print {
   @page {
@@ -244,6 +245,12 @@
     background-color: #f8f9fc;
     color: #0f172a;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    transition: background-color 0.22s ease, color 0.22s ease;
+  }
+
+  .dark body {
+    background-color: #090d16;
+    color: #f1f5f9;
   }
 }
 
@@ -251,6 +258,13 @@
   background-color: #f8f9fc;
   background-image:
     radial-gradient(ellipse 85% 42% at 50% -10%, rgba(124, 58, 237, 0.08), rgba(56, 189, 248, 0.05) 55%, transparent 100%);
+  transition: background-color 0.22s ease, color 0.22s ease;
+}
+
+.dark .aurora-page-bg {
+  background-color: #090d16;
+  background-image:
+    radial-gradient(ellipse 85% 42% at 50% -10%, rgba(109, 40, 217, 0.22), rgba(14, 165, 233, 0.08) 55%, transparent 100%);
 }
 
 .aurora-card {
@@ -258,6 +272,13 @@
   border: 1px solid #e8ecf4;
   border-radius: 1rem;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03), 0 8px 24px -14px rgba(79, 70, 229, 0.1);
+  transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.dark .aurora-card {
+  background-color: #0f172a;
+  border: 1px solid #1e293b;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35), 0 12px 28px -14px rgba(79, 70, 229, 0.24);
 }
 
 .aurora-sidebar-active {
@@ -270,10 +291,15 @@
   background: linear-gradient(135deg, #6d28d9 0%, #4f46e5 55%, #0ea5e9 100%);
   color: #ffffff;
   box-shadow: 0 8px 18px -6px rgba(99, 102, 241, 0.45);
+  transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), filter 0.16s ease, box-shadow 0.16s ease;
 }
 .aurora-btn-primary:hover {
-  filter: brightness(1.05);
+  filter: brightness(1.06);
+  transform: translateY(-1px);
   box-shadow: 0 10px 22px -6px rgba(99, 102, 241, 0.55);
+}
+.aurora-btn-primary:active {
+  transform: translateY(0) scale(0.985);
 }
 
 .aurora-kpi-card {
@@ -281,12 +307,22 @@
   border: 1px solid #e8ecf4;
   border-radius: 1rem;
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03), 0 10px 26px -16px rgba(79, 70, 229, 0.12);
-  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s ease, border-color 0.18s ease, background-color 0.2s ease;
 }
 .aurora-kpi-card:hover {
-  transform: translateY(-1px);
+  transform: translateY(-2px);
   border-color: #d8dff0;
   box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04), 0 14px 28px -14px rgba(99, 102, 241, 0.18);
+}
+
+.dark .aurora-kpi-card {
+  background-color: #0f172a;
+  border-color: #1e293b;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), 0 12px 26px -14px rgba(99, 102, 241, 0.25);
+}
+.dark .aurora-kpi-card:hover {
+  border-color: #334155;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45), 0 14px 28px -14px rgba(129, 140, 248, 0.28);
 }
 
 .aurora-kpi-violet {
@@ -294,11 +330,21 @@
   background-image: radial-gradient(circle at 90% 12%, rgba(192, 132, 252, 0.24) 0%, rgba(232, 121, 249, 0.11) 36%, rgba(255, 255, 255, 0) 74%);
   border: 1px solid #e8ecf4;
 }
+.dark .aurora-kpi-violet {
+  background-color: #0f172a;
+  background-image: radial-gradient(circle at 90% 12%, rgba(168, 85, 247, 0.22) 0%, rgba(192, 132, 252, 0.08) 40%, transparent 74%);
+  border-color: #1e293b;
+}
 
 .aurora-kpi-amber {
   background-color: #ffffff;
   background-image: radial-gradient(circle at 90% 12%, rgba(253, 224, 71, 0.24) 0%, rgba(251, 146, 60, 0.12) 36%, rgba(255, 255, 255, 0) 74%);
   border: 1px solid #e8ecf4;
+}
+.dark .aurora-kpi-amber {
+  background-color: #0f172a;
+  background-image: radial-gradient(circle at 90% 12%, rgba(245, 158, 11, 0.2) 0%, rgba(251, 146, 60, 0.08) 40%, transparent 74%);
+  border-color: #1e293b;
 }
 
 .aurora-kpi-emerald {
@@ -306,17 +352,32 @@
   background-image: radial-gradient(circle at 90% 12%, rgba(110, 231, 183, 0.26) 0%, rgba(52, 211, 153, 0.12) 36%, rgba(255, 255, 255, 0) 74%);
   border: 1px solid #e8ecf4;
 }
+.dark .aurora-kpi-emerald {
+  background-color: #0f172a;
+  background-image: radial-gradient(circle at 90% 12%, rgba(16, 185, 129, 0.2) 0%, rgba(52, 211, 153, 0.08) 40%, transparent 74%);
+  border-color: #1e293b;
+}
 
 .aurora-kpi-rose {
   background-color: #ffffff;
   background-image: radial-gradient(circle at 90% 12%, rgba(244, 114, 182, 0.24) 0%, rgba(167, 139, 250, 0.12) 36%, rgba(255, 255, 255, 0) 74%);
   border: 1px solid #e8ecf4;
 }
+.dark .aurora-kpi-rose {
+  background-color: #0f172a;
+  background-image: radial-gradient(circle at 90% 12%, rgba(244, 63, 94, 0.2) 0%, rgba(167, 139, 250, 0.08) 40%, transparent 74%);
+  border-color: #1e293b;
+}
 
 .aurora-kpi-indigo {
   background-color: #ffffff;
   background-image: radial-gradient(circle at 92% 10%, rgba(99, 102, 241, 0.18) 0%, rgba(56, 189, 248, 0.08) 42%, rgba(255, 255, 255, 0) 76%);
   border: 1px solid #e8ecf4;
+}
+.dark .aurora-kpi-indigo {
+  background-color: #0f172a;
+  background-image: radial-gradient(circle at 92% 10%, rgba(99, 102, 241, 0.22) 0%, rgba(56, 189, 248, 0.09) 42%, transparent 76%);
+  border-color: #1e293b;
 }
 
 .aurora-header-wash {
@@ -325,11 +386,17 @@
     radial-gradient(ellipse 70% 120% at 95% -20%, rgba(99, 102, 241, 0.12) 0%, rgba(56, 189, 248, 0.06) 45%, transparent 75%),
     radial-gradient(ellipse 50% 90% at 5% -30%, rgba(16, 185, 129, 0.06) 0%, transparent 70%);
 }
+.dark .aurora-header-wash {
+  background-color: #0f172a;
+  background-image:
+    radial-gradient(ellipse 70% 120% at 95% -20%, rgba(99, 102, 241, 0.22) 0%, rgba(56, 189, 248, 0.1) 45%, transparent 75%),
+    radial-gradient(ellipse 50% 90% at 5% -30%, rgba(16, 185, 129, 0.12) 0%, transparent 70%);
+}
 
 @keyframes auroraModalEnter {
   from {
     opacity: 0;
-    transform: translateY(10px) scale(0.985);
+    transform: translateY(12px) scale(0.982);
   }
   to {
     opacity: 1;
@@ -363,40 +430,69 @@
   }
 }
 
+@keyframes auroraThemeIcon {
+  0% {
+    opacity: 0.4;
+    transform: rotate(-35deg) scale(0.8);
+  }
+  100% {
+    opacity: 1;
+    transform: rotate(0deg) scale(1);
+  }
+}
+
 .aurora-modal-enter {
-  animation: auroraModalEnter 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: auroraModalEnter 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .aurora-panel-enter {
-  animation: auroraPanelEnter 0.18s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: auroraPanelEnter 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .aurora-success-pop {
   animation: auroraSuccessPop 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+.aurora-theme-icon {
+  animation: auroraThemeIcon 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
 .aurora-interactive-card {
-  transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 0.16s cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 0.16s ease,
-    background-color 0.16s ease;
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.18s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.18s ease,
+    background-color 0.18s ease;
 }
 
 .aurora-interactive-card:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 8px 20px -12px rgba(79, 70, 229, 0.25);
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px -12px rgba(79, 70, 229, 0.25);
+}
+
+.dark .aurora-interactive-card:hover {
+  box-shadow: 0 12px 26px -12px rgba(99, 102, 241, 0.35);
 }
 
 .aurora-interactive-card:active {
   transform: translateY(0) scale(0.99);
 }
 
+.aurora-nav-item {
+  transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.15s ease, color 0.15s ease;
+}
+.aurora-nav-item:hover {
+  transform: translateX(2px);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .aurora-modal-enter,
   .aurora-panel-enter,
   .aurora-success-pop,
+  .aurora-theme-icon,
   .aurora-kpi-card,
-  .aurora-interactive-card {
+  .aurora-interactive-card,
+  .aurora-nav-item,
+  .aurora-btn-primary {
     animation: none !important;
     transition: none !important;
     transform: none !important;
@@ -414,6 +510,12 @@ body,
   scrollbar-color: rgba(148, 163, 184, 0.45) transparent;
 }
 
+html.dark,
+html.dark body,
+.dark #root {
+  scrollbar-color: rgba(100, 116, 139, 0.55) transparent;
+}
+
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
@@ -425,9 +527,19 @@ body,
   border-radius: 9999px;
 }
 
+.dark ::-webkit-scrollbar-track {
+  background: rgba(15, 23, 42, 0.45);
+}
+
 ::-webkit-scrollbar-thumb {
   background: rgba(148, 163, 184, 0.55);
   border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: rgba(71, 85, 105, 0.75);
   border: 2px solid transparent;
   background-clip: content-box;
 }

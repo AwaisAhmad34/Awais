@@ -306,23 +306,20 @@ export const ClientFinancialReportsPermissionsManager: React.FC<Props> = ({ trig
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 aurora-panel-enter">
       {/* Module Title Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#F8FAFC] p-5 rounded-3xl border border-[#E8ECF4]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 aurora-header-wash bg-[#F8FAFC] dark:bg-slate-900 p-5 rounded-3xl border border-[#E8ECF4] dark:border-slate-800">
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-[10px] font-black uppercase tracking-wider bg-indigo-50 text-indigo-600 px-2 py-0.5 rounded border border-indigo-200 font-mono">
-              Backend Tenant Isolation & Access Governance
-            </span>
-            <span className="text-[10px] font-black uppercase tracking-wider bg-emerald-50 text-emerald-600 px-2 py-0.5 rounded border border-emerald-200 font-mono">
-              Live Cloud Synced
+            <span className="text-[10px] font-black uppercase tracking-wider bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 px-2 py-0.5 rounded border border-indigo-200 dark:border-indigo-800 font-mono">
+              Tenant Isolation &amp; Access Governance
             </span>
           </div>
-          <h3 className="text-xl font-black text-white tracking-tight mt-1 flex items-center gap-2.5">
-            <FileSpreadsheet className="w-6 h-6 text-indigo-400" />
-            <span>Financial Reports & Client Visibility Permissions Hub</span>
+          <h3 className="text-xl font-black text-slate-900 dark:text-white tracking-tight mt-1 flex items-center gap-2.5">
+            <FileSpreadsheet className="w-6 h-6 text-indigo-600 dark:text-indigo-400" />
+            <span>Financial Reports &amp; Client Visibility Permissions Hub</span>
           </h3>
-          <p className="text-xs text-slate-400 mt-0.5">
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
             Manage which of the 15 financial reports are accessible to each school client organization,
             enforce role-based access tiers, and restrict cross-campus consolidated disclosures.
           </p>
@@ -330,13 +327,13 @@ export const ClientFinancialReportsPermissionsManager: React.FC<Props> = ({ trig
 
         {/* Client Organization Selector */}
         <div className="flex items-center gap-2">
-          <Building2 className="w-4 h-4 text-slate-400" />
+          <Building2 className="w-4 h-4 text-slate-500 dark:text-slate-400" />
           <div className="flex flex-col">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Managing Client:</span>
+            <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Managing Client:</span>
             <select
               value={selectedClientId}
               onChange={(e) => setSelectedClientId(e.target.value)}
-              className="bg-white border border-indigo-200 text-slate-800 font-bold text-xs rounded-xl px-3 py-1.5 outline-none cursor-pointer focus:border-indigo-500 shadow-sm"
+              className="bg-white dark:bg-slate-800 border border-indigo-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 font-bold text-xs rounded-xl px-3 py-1.5 outline-none cursor-pointer focus:border-indigo-500 shadow-sm"
             >
               {clients.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -350,63 +347,63 @@ export const ClientFinancialReportsPermissionsManager: React.FC<Props> = ({ trig
 
       {/* Selected Client Summary Card & KPI Pills */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-        <div className="bg-[#F8FAFC] border border-[#E8ECF4] rounded-2xl p-4 flex items-center justify-between">
+        <div className="aurora-kpi-card aurora-kpi-emerald p-4 flex items-center justify-between">
           <div>
-            <div className="text-[11px] font-bold text-slate-400 uppercase">Reports Granted</div>
-            <div className="text-2xl font-black text-white mt-1">
-              {stats.enabled} <span className="text-xs font-normal text-slate-500">/ {stats.total}</span>
+            <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase">Reports Granted</div>
+            <div className="text-2xl font-black text-slate-900 dark:text-white mt-1 tabular-nums">
+              {stats.enabled} <span className="text-xs font-normal text-slate-500 dark:text-slate-400">/ {stats.total}</span>
             </div>
-            <div className="text-[10px] text-emerald-400 font-mono mt-0.5">
+            <div className="text-[10px] text-emerald-600 dark:text-emerald-400 font-mono mt-0.5 tabular-nums">
               {Math.round((stats.enabled / stats.total) * 100)}% Catalog Access
             </div>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+          <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
             <CheckCircle2 className="w-5 h-5" />
           </div>
         </div>
 
-        <div className="bg-[#F8FAFC] border border-[#E8ECF4] rounded-2xl p-4 flex items-center justify-between">
+        <div className="aurora-kpi-card aurora-kpi-amber p-4 flex items-center justify-between">
           <div>
-            <div className="text-[11px] font-bold text-slate-400 uppercase">Executive / Sensitive</div>
-            <div className="text-2xl font-black text-amber-400 mt-1">{stats.sensitive}</div>
-            <div className="text-[10px] text-slate-400 font-mono mt-0.5">Board & Trustee Gated</div>
+            <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase">Executive / Sensitive</div>
+            <div className="text-2xl font-black text-amber-600 dark:text-amber-400 mt-1 tabular-nums">{stats.sensitive}</div>
+            <div className="text-[10px] text-slate-500 dark:text-slate-400 font-mono mt-0.5">Board &amp; Trustee Gated</div>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400">
+          <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-600 dark:text-amber-400">
             <Lock className="w-5 h-5" />
           </div>
         </div>
 
-        <div className="bg-[#F8FAFC] border border-[#E8ECF4] rounded-2xl p-4 flex items-center justify-between">
+        <div className="aurora-kpi-card aurora-kpi-indigo p-4 flex items-center justify-between">
           <div>
-            <div className="text-[11px] font-bold text-slate-400 uppercase">Cross-Campus Consolidated</div>
-            <div className="text-2xl font-black text-indigo-400 mt-1">{stats.consolidated}</div>
-            <div className="text-[10px] text-indigo-600/80 font-mono mt-0.5">Network Totals Permitted</div>
+            <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase">Cross-Campus Consolidated</div>
+            <div className="text-2xl font-black text-indigo-600 dark:text-indigo-400 mt-1 tabular-nums">{stats.consolidated}</div>
+            <div className="text-[10px] text-indigo-600/80 dark:text-indigo-300/80 font-mono mt-0.5">Network Totals Permitted</div>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-indigo-500/10 border border-indigo-500/30 flex items-center justify-center text-indigo-400">
+          <div className="w-10 h-10 rounded-xl bg-indigo-500/10 border border-indigo-500/30 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
             <Building2 className="w-5 h-5" />
           </div>
         </div>
 
-        <div className="bg-[#F8FAFC] border border-[#E8ECF4] rounded-2xl p-4 flex items-center justify-between">
+        <div className="aurora-kpi-card aurora-kpi-violet p-4 flex items-center justify-between">
           <div>
-            <div className="text-[11px] font-bold text-slate-400 uppercase">Client Plan Tier</div>
-            <div className="text-base font-black text-white mt-1">{selectedClient?.tier || 'Enterprise'}</div>
-            <div className="text-[10px] text-slate-400 font-mono mt-0.5">
-              Code: <span className="font-bold text-white">{selectedClient?.code}</span>
+            <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase">Client Plan Tier</div>
+            <div className="text-base font-black text-slate-900 dark:text-white mt-1">{selectedClient?.tier || 'Enterprise'}</div>
+            <div className="text-[10px] text-slate-500 dark:text-slate-400 font-mono mt-0.5">
+              Code: <span className="font-bold text-slate-800 dark:text-slate-200">{selectedClient?.code}</span>
             </div>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-purple-500/10 border border-purple-500/30 flex items-center justify-center text-purple-400">
+          <div className="w-10 h-10 rounded-xl bg-purple-500/10 border border-purple-500/30 flex items-center justify-center text-purple-600 dark:text-purple-400">
             <Award className="w-5 h-5" />
           </div>
         </div>
       </div>
 
       {/* Preset Action Bar & Search / Category Filters */}
-      <div className="bg-[#F8FAFC] border border-[#E8ECF4] rounded-2xl p-4 space-y-3.5">
-        <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#E8ECF4] text-xs">
+      <div className="aurora-card bg-[#F8FAFC] dark:bg-slate-900 border border-[#E8ECF4] dark:border-slate-800 rounded-2xl p-4 space-y-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#E8ECF4] dark:border-slate-800 text-xs">
           <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-indigo-400" />
-            <span className="font-bold text-white">One-Click Client Report Presets:</span>
+            <Sparkles className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+            <span className="font-bold text-slate-900 dark:text-white">One-Click Client Report Presets:</span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -420,7 +417,7 @@ export const ClientFinancialReportsPermissionsManager: React.FC<Props> = ({ trig
             <button
               type="button"
               onClick={() => handleApplyPreset('standard')}
-              className="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] transition-colors cursor-pointer border border-[#E2E8F0]"
+              className="px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-[11px] transition-colors cursor-pointer border border-[#E2E8F0] dark:border-slate-700"
               title="Enable standard operational ledgers & financial statements"
             >
               Standard Operations
@@ -428,7 +425,7 @@ export const ClientFinancialReportsPermissionsManager: React.FC<Props> = ({ trig
             <button
               type="button"
               onClick={() => handleApplyPreset('subcampus_restricted')}
-              className="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] transition-colors cursor-pointer border border-[#E2E8F0]"
+              className="px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-[11px] transition-colors cursor-pointer border border-[#E2E8F0] dark:border-slate-700"
               title="Restrict client strictly to sub-campus daybooks & petty cash"
             >
               Sub-Campus Branch Restricted
@@ -436,10 +433,10 @@ export const ClientFinancialReportsPermissionsManager: React.FC<Props> = ({ trig
             <button
               type="button"
               onClick={() => handleApplyPreset('auditor_only')}
-              className="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] transition-colors cursor-pointer border border-[#E2E8F0]"
+              className="px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-[11px] transition-colors cursor-pointer border border-[#E2E8F0] dark:border-slate-700"
               title="External auditor profile: Level 2 Client Super Admin only"
             >
-              Auditor & Trustee Suite
+              Auditor &amp; Trustee Suite
             </button>
           </div>
         </div>
@@ -455,7 +452,7 @@ export const ClientFinancialReportsPermissionsManager: React.FC<Props> = ({ trig
                 className={`px-3 py-1 rounded-xl font-bold text-[11px] transition-colors cursor-pointer ${
                   categoryFilter === cat
                     ? 'bg-indigo-600 text-white shadow-sm'
-                    : 'bg-white text-slate-600 border-[#E8ECF4] hover:text-slate-900 border border-[#E8ECF4]'
+                    : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white border border-[#E8ECF4] dark:border-slate-700'
                 }`}
               >
                 {cat === 'all' ? 'All Categories' : cat}
@@ -471,13 +468,13 @@ export const ClientFinancialReportsPermissionsManager: React.FC<Props> = ({ trig
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search reports by title or code..."
-                className="w-full bg-white border border-[#E2E8F0] rounded-xl pl-8 pr-3 py-1.5 text-xs text-slate-800 outline-none focus:border-indigo-500"
+                className="w-full bg-white dark:bg-slate-800 border border-[#E2E8F0] dark:border-slate-700 rounded-xl pl-8 pr-3 py-1.5 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none focus:border-indigo-500"
               />
             </div>
             <select
               value={statusFilter}
               onChange={(e: any) => setStatusFilter(e.target.value)}
-              className="bg-white border border-[#E2E8F0] rounded-xl px-2.5 py-1.5 text-xs text-slate-600 outline-none cursor-pointer"
+              className="bg-white dark:bg-slate-800 border border-[#E2E8F0] dark:border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-slate-700 dark:text-slate-200 outline-none cursor-pointer"
             >
               <option value="all">All Status</option>
               <option value="enabled">Active / Granted Only</option>
@@ -488,15 +485,15 @@ export const ClientFinancialReportsPermissionsManager: React.FC<Props> = ({ trig
       </div>
 
       {/* Reports Permissions Matrix Table */}
-      <div className="border border-[#E8ECF4] rounded-2xl overflow-hidden bg-[#F8FAFC] shadow-xl">
-        <div className="p-3.5 bg-white border-b border-[#E8ECF4] flex items-center justify-between text-xs font-bold text-slate-800">
+      <div className="border border-[#E8ECF4] dark:border-slate-800 rounded-2xl overflow-hidden bg-white dark:bg-slate-900 shadow-sm">
+        <div className="p-3.5 bg-white dark:bg-slate-900 border-b border-[#E8ECF4] dark:border-slate-800 flex items-center justify-between text-xs font-bold text-slate-800 dark:text-slate-100">
           <div className="flex items-center gap-2">
-            <FileSpreadsheet className="w-4 h-4 text-indigo-400" />
+            <FileSpreadsheet className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
             <span>
-              Report Visibility & Capability Matrix for <strong className="text-indigo-600">{selectedClient?.name}</strong>
+              Report Visibility &amp; Capability Matrix for <strong className="text-indigo-600 dark:text-indigo-400">{selectedClient?.name}</strong>
             </span>
           </div>
-          <span className="text-[11px] font-mono text-slate-400">
+          <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
             Showing {filteredPermissions.length} of {currentClientPermissions.length} Reports
           </span>
         </div>
@@ -504,7 +501,7 @@ export const ClientFinancialReportsPermissionsManager: React.FC<Props> = ({ trig
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
-              <tr className="bg-white border-b border-[#E8ECF4] text-slate-400 font-bold uppercase tracking-wider text-[10px]">
+              <tr className="bg-slate-50 dark:bg-slate-950/60 border-b border-[#E8ECF4] dark:border-slate-800 text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider text-[10px]">
                 <th className="py-3 px-4">Financial Report</th>
                 <th className="py-3 px-3 text-center">Client Access</th>
                 <th className="py-3 px-3 text-center">Minimum Role Level</th>
@@ -514,14 +511,16 @@ export const ClientFinancialReportsPermissionsManager: React.FC<Props> = ({ trig
                 <th className="py-3 px-4 text-right">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#F1F5F9]/80 text-[11px]">
+            <tbody className="divide-y divide-[#F1F5F9] dark:divide-slate-800 text-[11px]">
               {filteredPermissions.map((perm) => {
                 const isEnabled = perm.enabled;
                 return (
                   <tr
                     key={perm.reportKey}
                     className={`transition-colors ${
-                      isEnabled ? 'hover:bg-white' : 'bg-[#F8FAFC] text-slate-500 hover:bg-[#F8F9FC]'
+                      isEnabled
+                        ? 'hover:bg-slate-50/70 dark:hover:bg-slate-800/40'
+                        : 'bg-[#F8FAFC] dark:bg-slate-950/40 text-slate-500 dark:text-slate-400 hover:bg-[#F8F9FC] dark:hover:bg-slate-900'
                     }`}
                   >
                     {/* Report Title & Metadata */}
@@ -530,20 +529,20 @@ export const ClientFinancialReportsPermissionsManager: React.FC<Props> = ({ trig
                         <div
                           className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
                             isEnabled
-                              ? 'bg-indigo-500/10 text-indigo-400 border border-indigo-500/30'
-                              : 'bg-slate-100 text-slate-500 border border-[#E2E8F0]'
+                              ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800'
+                              : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-[#E2E8F0] dark:border-slate-700'
                           }`}
                         >
                           <FileText className="w-3.5 h-3.5" />
                         </div>
                         <div>
-                          <div className={`font-bold ${isEnabled ? 'text-white' : 'text-slate-400 line-through'}`}>
+                          <div className={`font-bold ${isEnabled ? 'text-slate-900 dark:text-white' : 'text-slate-400 dark:text-slate-500 line-through'}`}>
                             {perm.reportTitle}
                           </div>
-                          <div className="text-[10px] text-slate-400 font-mono mt-0.5 flex items-center gap-2">
+                          <div className="text-[10px] text-slate-500 dark:text-slate-400 font-mono mt-0.5 flex items-center gap-2">
                             <span>Key: {perm.reportKey}</span>
                             <span>•</span>
-                            <span className="text-indigo-400/90">{perm.category}</span>
+                            <span className="text-indigo-600 dark:text-indigo-400">{perm.category}</span>
                           </div>
                         </div>
                       </div>
@@ -556,19 +555,19 @@ export const ClientFinancialReportsPermissionsManager: React.FC<Props> = ({ trig
                         onClick={() => handleToggleReport(perm.reportKey)}
                         className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-bold text-[10px] transition-all cursor-pointer ${
                           isEnabled
-                            ? 'bg-emerald-50 text-emerald-600 border border-emerald-200 shadow-sm'
-                            : 'bg-rose-950 text-rose-300 border border-rose-200'
+                            ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 shadow-2xs'
+                            : 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800'
                         }`}
                         title={`Click to ${isEnabled ? 'revoke' : 'grant'} report access for ${selectedClient?.name}`}
                       >
                         {isEnabled ? (
                           <>
-                            <Check className="w-3 h-3 text-emerald-400" />
+                            <Check className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
                             <span>Granted</span>
                           </>
                         ) : (
                           <>
-                            <Lock className="w-3 h-3 text-rose-400" />
+                            <Lock className="w-3 h-3 text-rose-600 dark:text-rose-400" />
                             <span>Blocked</span>
                           </>
                         )}
@@ -581,10 +580,10 @@ export const ClientFinancialReportsPermissionsManager: React.FC<Props> = ({ trig
                         value={perm.minimumRole}
                         disabled={!isEnabled}
                         onChange={(e) => handleChangeRole(perm.reportKey, e.target.value as PermissionLevel)}
-                        className={`bg-white border rounded-xl px-2 py-1 text-[11px] font-mono outline-none cursor-pointer ${
+                        className={`bg-white dark:bg-slate-800 border rounded-xl px-2 py-1 text-[11px] font-mono outline-none cursor-pointer ${
                           isEnabled
-                            ? 'border-[#E2E8F0] text-white focus:border-indigo-500'
-                            : 'border-[#E8ECF4] text-slate-600 cursor-not-allowed'
+                            ? 'border-[#E2E8F0] dark:border-slate-700 text-slate-800 dark:text-slate-100 focus:border-indigo-500'
+                            : 'border-[#E8ECF4] dark:border-slate-800 text-slate-400 dark:text-slate-500 cursor-not-allowed'
                         }`}
                       >
                         <option value="level_1_platform_super_admin">Level 1 — Platform Super Admin Only</option>
@@ -603,10 +602,10 @@ export const ClientFinancialReportsPermissionsManager: React.FC<Props> = ({ trig
                         onClick={() => handleToggleConsolidated(perm.reportKey)}
                         className={`px-2.5 py-0.5 rounded-lg text-[10px] font-bold font-mono transition-colors cursor-pointer border ${
                           !isEnabled
-                            ? 'bg-white text-slate-600 border-[#E8ECF4] cursor-not-allowed'
+                            ? 'bg-white dark:bg-slate-900 text-slate-400 dark:text-slate-500 border-[#E8ECF4] dark:border-slate-800 cursor-not-allowed'
                             : perm.allowCrossCampusConsolidated
-                            ? 'bg-indigo-50 text-indigo-600 border-indigo-200 hover:bg-indigo-100'
-                            : 'bg-slate-100 text-slate-400 border-[#E2E8F0] hover:bg-slate-200'
+                            ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100 dark:hover:bg-indigo-900/60'
+                            : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-[#E2E8F0] dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700'
                         }`}
                         title="Allow users to consolidate data across all campuses"
                       >
@@ -619,10 +618,10 @@ export const ClientFinancialReportsPermissionsManager: React.FC<Props> = ({ trig
                       <span
                         className={`text-[10px] font-mono uppercase px-2 py-0.5 rounded border ${
                           perm.sensitivityTier === 'executive_board'
-                            ? 'bg-purple-950 text-violet-600 border-purple-800'
+                            ? 'bg-violet-50 dark:bg-violet-950/60 text-violet-700 dark:text-violet-300 border-violet-200 dark:border-violet-800'
                             : perm.sensitivityTier === 'confidential'
-                            ? 'bg-amber-50 text-amber-700 border-amber-200'
-                            : 'bg-white text-slate-600 border-[#E8ECF4] border-[#E8ECF4]'
+                            ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800'
+                            : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-[#E8ECF4] dark:border-slate-700'
                         }`}
                       >
                         {perm.sensitivityTier}
@@ -642,10 +641,10 @@ export const ClientFinancialReportsPermissionsManager: React.FC<Props> = ({ trig
                               onClick={() => handleToggleExportFormat(perm.reportKey, fmt)}
                               className={`px-1.5 py-0.5 rounded text-[9px] font-mono font-bold uppercase transition-colors cursor-pointer border ${
                                 !isEnabled
-                                  ? 'bg-white text-slate-600 border-[#E8ECF4] cursor-not-allowed'
+                                  ? 'bg-white dark:bg-slate-900 text-slate-400 dark:text-slate-500 border-[#E8ECF4] dark:border-slate-800 cursor-not-allowed'
                                   : active
-                                  ? 'bg-blue-950 text-blue-300 border-blue-700'
-                                  : 'bg-white text-slate-500 border-[#E8ECF4]'
+                                  ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800'
+                                  : 'bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-400 border-[#E8ECF4] dark:border-slate-700'
                               }`}
                               title={`Toggle ${fmt.toUpperCase()} export`}
                             >
@@ -661,7 +660,7 @@ export const ClientFinancialReportsPermissionsManager: React.FC<Props> = ({ trig
                       <button
                         type="button"
                         onClick={() => handleToggleReport(perm.reportKey)}
-                        className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-[10px] transition-colors cursor-pointer border border-[#E2E8F0]"
+                        className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-[10px] transition-colors cursor-pointer border border-[#E2E8F0] dark:border-slate-700"
                       >
                         {isEnabled ? 'Revoke Access' : 'Grant Access'}
                       </button>
@@ -675,20 +674,20 @@ export const ClientFinancialReportsPermissionsManager: React.FC<Props> = ({ trig
       </div>
 
       {/* Live "Tenant Isolation & Report Permission Tester" Sandbox */}
-      <div className="bg-[#F8FAFC] border border-indigo-200 rounded-3xl p-5 sm:p-6 space-y-4 shadow-xl">
-        <div className="flex items-center justify-between pb-3 border-b border-[#E8ECF4]">
+      <div className="aurora-card bg-[#F8FAFC] dark:bg-slate-900 border border-indigo-200 dark:border-slate-800 rounded-3xl p-5 sm:p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#E8ECF4] dark:border-slate-800">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-500/30 flex items-center justify-center">
               <Zap className="w-5 h-5" />
             </div>
             <div>
-              <h4 className="font-black text-sm text-white flex items-center gap-2">
-                <span>Tenant Isolation & Report Authorization Simulator</span>
-                <span className="text-[10px] font-mono bg-indigo-50 text-indigo-600 px-2 py-0.5 rounded border border-indigo-200">
+              <h4 className="font-black text-sm text-slate-900 dark:text-white flex flex-wrap items-center gap-2">
+                <span>Tenant Isolation &amp; Report Authorization Simulator</span>
+                <span className="text-[10px] font-mono bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 px-2 py-0.5 rounded border border-indigo-200 dark:border-indigo-800">
                   Live Test Sandbox
                 </span>
               </h4>
-              <p className="text-[11px] text-slate-400">
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
                 Simulate a real backend query under any client, role, and campus context to verify automatic client_id filter injection and report security gates.
               </p>
             </div>
@@ -706,11 +705,11 @@ export const ClientFinancialReportsPermissionsManager: React.FC<Props> = ({ trig
         {/* Inputs Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
           <div>
-            <label className="block text-slate-400 mb-1 font-bold">Simulated User Role</label>
+            <label className="block text-slate-600 dark:text-slate-300 mb-1 font-bold">Simulated User Role</label>
             <select
               value={testUserRole}
               onChange={(e: any) => setTestUserRole(e.target.value)}
-              className="w-full bg-white border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-800 outline-none cursor-pointer"
+              className="w-full bg-white dark:bg-slate-800 border border-[#E2E8F0] dark:border-slate-700 rounded-xl px-3 py-2 text-slate-800 dark:text-slate-100 outline-none cursor-pointer"
             >
               <option value="level_1_platform_super_admin">Level 1 — Platform Super Admin</option>
               <option value="level_2_client_super_admin">Level 2 — Client Super Admin</option>
@@ -721,11 +720,11 @@ export const ClientFinancialReportsPermissionsManager: React.FC<Props> = ({ trig
           </div>
 
           <div>
-            <label className="block text-slate-400 mb-1 font-bold">Target Campus</label>
+            <label className="block text-slate-600 dark:text-slate-300 mb-1 font-bold">Target Campus</label>
             <select
               value={testCampusId}
               onChange={(e) => setTestCampusId(e.target.value)}
-              className="w-full bg-white border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-800 outline-none cursor-pointer"
+              className="w-full bg-white dark:bg-slate-800 border border-[#E2E8F0] dark:border-slate-700 rounded-xl px-3 py-2 text-slate-800 dark:text-slate-100 outline-none cursor-pointer"
             >
               {campuses.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -736,11 +735,11 @@ export const ClientFinancialReportsPermissionsManager: React.FC<Props> = ({ trig
           </div>
 
           <div>
-            <label className="block text-slate-400 mb-1 font-bold">Target Financial Report</label>
+            <label className="block text-slate-600 dark:text-slate-300 mb-1 font-bold">Target Financial Report</label>
             <select
               value={testReportKey}
               onChange={(e) => setTestReportKey(e.target.value)}
-              className="w-full bg-white border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-800 outline-none cursor-pointer"
+              className="w-full bg-white dark:bg-slate-800 border border-[#E2E8F0] dark:border-slate-700 rounded-xl px-3 py-2 text-slate-800 dark:text-slate-100 outline-none cursor-pointer"
             >
               {PLATFORM_FINANCIAL_REPORTS_CATALOG.map((r) => (
                 <option key={r.key} value={r.key}>
@@ -751,14 +750,14 @@ export const ClientFinancialReportsPermissionsManager: React.FC<Props> = ({ trig
           </div>
 
           <div>
-            <label className="block text-slate-400 mb-1 font-bold">Cross-Campus Scope</label>
+            <label className="block text-slate-600 dark:text-slate-300 mb-1 font-bold">Cross-Campus Scope</label>
             <button
               type="button"
               onClick={() => setTestConsolidated(!testConsolidated)}
               className={`w-full py-2 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer border ${
                 testConsolidated
-                  ? 'bg-purple-950 text-violet-600 border-purple-700'
-                  : 'bg-white text-slate-700 border-[#E8ECF4] border-[#E2E8F0]'
+                  ? 'bg-violet-50 dark:bg-violet-950/60 text-violet-700 dark:text-violet-300 border-violet-200 dark:border-violet-700'
+                  : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-[#E2E8F0] dark:border-slate-700'
               }`}
             >
               <Building2 className="w-3.5 h-3.5" />
@@ -770,40 +769,40 @@ export const ClientFinancialReportsPermissionsManager: React.FC<Props> = ({ trig
         {/* Test Result Display */}
         {testResult?.tested && (
           <div
-            className={`p-4 rounded-2xl border text-xs space-y-2 animate-in fade-in duration-200 ${
+            className={`p-4 rounded-2xl border text-xs space-y-2 aurora-panel-enter ${
               testResult.allowed
-                ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
-                : 'bg-rose-950/60 border-rose-200 text-rose-700'
+                ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200'
+                : 'bg-rose-50 dark:bg-rose-950/50 border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200'
             }`}
           >
             <div className="flex items-center justify-between font-bold">
               <span className="flex items-center gap-2">
                 {testResult.allowed ? (
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                 ) : (
-                  <XCircle className="w-4 h-4 text-rose-400" />
+                  <XCircle className="w-4 h-4 text-rose-600 dark:text-rose-400" />
                 )}
                 <span>
                   Result:{' '}
-                  <strong className={testResult.allowed ? 'text-emerald-600' : 'text-rose-300'}>
+                  <strong className={testResult.allowed ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'}>
                     {testResult.allowed ? '200 OK — ACCESS GRANTED' : '403 FORBIDDEN — ACCESS REJECTED'}
                   </strong>
                 </span>
               </span>
-              <span className="text-[10px] font-mono text-slate-400">Tested at {testResult.timestamp}</span>
+              <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">Tested at {testResult.timestamp}</span>
             </div>
 
             {!testResult.allowed && testResult.reason && (
-              <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-mono">
+              <div className="p-2.5 rounded-xl bg-rose-100/70 dark:bg-rose-950 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200 text-[11px] font-mono">
                 {testResult.reason}
               </div>
             )}
 
-            <div className="pt-2 border-t border-[#E8ECF4] text-[11px] font-mono text-slate-600">
-              <div className="font-bold text-slate-400 mb-1">
+            <div className="pt-2 border-t border-[#E8ECF4] dark:border-slate-800 text-[11px] font-mono text-slate-700 dark:text-slate-300">
+              <div className="font-bold text-slate-500 dark:text-slate-400 mb-1">
                 Backend Tenant Isolation Query Rewriter:
               </div>
-              <pre className="bg-[#F8F9FC] p-2.5 rounded-xl overflow-x-auto text-emerald-400">
+              <pre className="bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-2.5 rounded-xl overflow-x-auto text-emerald-700 dark:text-emerald-400">
                 {JSON.stringify(testResult.rewrittenQuery, null, 2)}
               </pre>
             </div>

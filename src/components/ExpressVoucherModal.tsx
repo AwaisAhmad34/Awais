@@ -594,27 +594,27 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
       }}
       className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-900/50 backdrop-blur-xs voucher-print-modal-backdrop"
     >
-      <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden text-slate-800 aurora-modal-enter voucher-print-modal-card">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden text-slate-800 dark:text-slate-100 aurora-modal-enter voucher-print-modal-card">
         {/* Header — Matched to Edit Voucher Style */}
-        <div className="aurora-header-wash px-5 py-4 bg-white border-b border-[#E8ECF4] flex items-center justify-between gap-3 shrink-0 print:hidden">
+        <div className="aurora-header-wash px-5 py-4 bg-white dark:bg-slate-900 border-b border-[#E8ECF4] dark:border-slate-800 flex items-center justify-between gap-3 shrink-0 print:hidden">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-violet-100 text-violet-700 border border-violet-200 flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-violet-100 text-violet-700 dark:text-violet-300 border border-violet-200 dark:border-violet-800 flex items-center justify-center shrink-0">
               <FileSpreadsheet className="w-4 h-4" />
             </div>
             <div className="min-w-0">
               <h2
                 id="express-voucher-title"
-                className="text-sm sm:text-base font-black text-slate-900 flex flex-wrap items-center gap-2"
+                className="text-sm sm:text-base font-black text-slate-900 dark:text-white flex flex-wrap items-center gap-2"
               >
                 <span>New Voucher #{generatedVoucherNo || 'AUTO'}</span>
-                <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-slate-100 text-slate-700 border border-slate-200 font-mono">
+                <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-800 font-mono">
                   {voucherType}
                 </span>
-                <span className="text-[10px] px-2 py-0.5 rounded-full font-bold border bg-emerald-50 text-emerald-700 border-emerald-200">
+                <span className="text-[10px] px-2 py-0.5 rounded-full font-bold border bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800">
                   Direct Post
                 </span>
               </h2>
-              <p className="text-[11px] text-slate-500 truncate">
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
                 Enter voucher header details, line-item accounts, and debit/credit amounts ·{' '}
                 {currentCampusObj?.name || 'Active Campus'}
               </p>
@@ -624,7 +624,7 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-700 transition-colors cursor-pointer"
+            className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/60 text-slate-500 dark:text-slate-400 hover:text-rose-700 dark:hover:text-rose-300 transition-colors cursor-pointer"
             aria-label="Close voucher entry dialog"
           >
             <X className="w-4 h-4" />
@@ -635,48 +635,48 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
         {createdVoucher ? (
           <div className="p-5 sm:p-6 text-center space-y-4 overflow-y-auto flex-1 print:p-0 print:overflow-visible">
             <div className="space-y-4 print:hidden aurora-success-pop">
-              <div className="w-14 h-14 rounded-2xl aurora-kpi-emerald border border-emerald-200 text-emerald-600 flex items-center justify-center mx-auto">
+              <div className="w-14 h-14 rounded-2xl aurora-kpi-emerald border border-emerald-200 dark:border-emerald-800 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto">
                 <CheckCircle2 className="w-7 h-7" />
               </div>
 
               <div>
-                <h3 className="text-lg font-extrabold text-slate-900">
+                <h3 className="text-lg font-extrabold text-slate-900 dark:text-white">
                   Voucher Posted &amp; Synced
                 </h3>
-                <p className="text-xs text-slate-600 mt-1 max-w-md mx-auto">
-                  Voucher <strong className="font-mono text-violet-700">#{createdVoucher.voucherNo}</strong> has
+                <p className="text-xs text-slate-600 dark:text-slate-300 mt-1 max-w-md mx-auto">
+                  Voucher <strong className="font-mono text-violet-700 dark:text-violet-300">#{createdVoucher.voucherNo}</strong> has
                   been posted to the general ledger and saved to cloud storage.
                 </p>
               </div>
 
               <div className="aurora-kpi-card aurora-kpi-indigo p-3.5 max-w-md mx-auto text-xs grid grid-cols-2 gap-3 text-left">
                 <div>
-                  <span className="text-slate-500 text-[10px] uppercase font-bold tracking-wider">
+                  <span className="text-slate-500 dark:text-slate-400 text-[10px] uppercase font-bold tracking-wider">
                     Voucher Type
                   </span>
-                  <p className="font-bold text-slate-900 mt-0.5">{createdVoucher.voucherType}</p>
+                  <p className="font-bold text-slate-900 dark:text-white mt-0.5">{createdVoucher.voucherType}</p>
                 </div>
                 <div>
-                  <span className="text-slate-500 text-[10px] uppercase font-bold tracking-wider">
+                  <span className="text-slate-500 dark:text-slate-400 text-[10px] uppercase font-bold tracking-wider">
                     Amount Posted
                   </span>
-                  <p className="font-mono tabular-nums font-bold text-emerald-700 mt-0.5">
+                  <p className="font-mono tabular-nums font-bold text-emerald-700 dark:text-emerald-300 mt-0.5">
                     PKR {formatAccountingNumber(Number(createdVoucher.totalDebit || 0))}
                   </p>
                 </div>
                 <div>
-                  <span className="text-slate-500 text-[10px] uppercase font-bold tracking-wider">
+                  <span className="text-slate-500 dark:text-slate-400 text-[10px] uppercase font-bold tracking-wider">
                     Campus Branch
                   </span>
-                  <p className="font-semibold text-slate-800 truncate mt-0.5">
+                  <p className="font-semibold text-slate-800 dark:text-slate-100 truncate mt-0.5">
                     {currentCampusObj?.name || createdVoucher.campusId}
                   </p>
                 </div>
                 <div>
-                  <span className="text-slate-500 text-[10px] uppercase font-bold tracking-wider">
+                  <span className="text-slate-500 dark:text-slate-400 text-[10px] uppercase font-bold tracking-wider">
                     Posting Date
                   </span>
-                  <p className="font-mono tabular-nums text-slate-800 mt-0.5">{createdVoucher.date}</p>
+                  <p className="font-mono tabular-nums text-slate-800 dark:text-slate-100 mt-0.5">{createdVoucher.date}</p>
                 </div>
               </div>
 
@@ -693,7 +693,7 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
                 <button
                   type="button"
                   onClick={handleResetForAnother}
-                  className="px-4 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-900 font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer aurora-interactive-card"
+                  className="px-4 py-2 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/70 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer aurora-interactive-card"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Create Another Voucher</span>
@@ -702,7 +702,7 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition-colors cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs transition-colors cursor-pointer"
                 >
                   Close
                 </button>
@@ -729,8 +729,8 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
             <div className="p-5 space-y-4 overflow-y-auto flex-1">
               {/* Quick Template Presets Bar */}
               <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-violet-600" />
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5 text-violet-600 dark:text-violet-400" />
                   <span>Quick Presets:</span>
                 </span>
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -739,10 +739,10 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
                       key={idx}
                       type="button"
                       onClick={() => applyTemplate(t)}
-                      className="px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-violet-50 border border-slate-200 hover:border-violet-300 text-[11px] font-semibold text-slate-700 hover:text-violet-800 cursor-pointer flex items-center gap-1.5 transition-colors aurora-interactive-card"
+                      className="px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-slate-800/70 hover:bg-violet-50 dark:hover:bg-violet-950/60 border border-slate-200 dark:border-slate-800 hover:border-violet-300 text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:text-violet-800 dark:hover:text-violet-200 cursor-pointer flex items-center gap-1.5 transition-colors aurora-interactive-card"
                     >
                       <span>{t.label}</span>
-                      <span className="font-mono text-[10px] font-bold text-violet-600">
+                      <span className="font-mono text-[10px] font-bold text-violet-600 dark:text-violet-400">
                         {t.type}
                       </span>
                     </button>
@@ -751,22 +751,22 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
               </div>
 
               {errorNotice && (
-                <div className="rounded-xl bg-rose-50 border border-rose-300 px-3.5 py-2.5 text-xs text-rose-800 font-semibold flex items-center gap-2 aurora-success-pop">
-                  <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                <div className="rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-300 px-3.5 py-2.5 text-xs text-rose-800 dark:text-rose-200 font-semibold flex items-center gap-2 aurora-success-pop">
+                  <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
                   <span>{errorNotice}</span>
                 </div>
               )}
 
               {/* Header Metadata Grid */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-slate-50/80 p-3.5 rounded-xl border border-slate-200">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-slate-50/80 dark:bg-slate-800/70 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800">
                 <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
                     Voucher Type
                   </label>
                   <select
                     value={voucherType ?? 'CPV'}
                     onChange={(e) => handleVoucherTypeChange(e.target.value as VoucherType)}
-                    className="w-full px-2.5 py-2 rounded-lg bg-white border border-slate-300 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-violet-500/30 cursor-pointer"
+                    className="w-full px-2.5 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500/30 cursor-pointer"
                   >
                     <option value="CPV">CPV — Cash Payment</option>
                     <option value="CRV">CRV — Cash Receipt</option>
@@ -777,7 +777,7 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
                     Voucher #
                   </label>
                   <div className="flex items-center gap-1">
@@ -788,7 +788,7 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
                         setGeneratedVoucherNo(e.target.value);
                         setErrorNotice(null);
                       }}
-                      className="w-full px-2.5 py-2 rounded-lg bg-white border border-slate-300 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-violet-500/30"
+                      className="w-full px-2.5 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-mono font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500/30"
                       placeholder="e.g. CRV-ASS-KH-01"
                       required
                     />
@@ -799,7 +799,7 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
                           setGeneratedVoucherNo(getNextVoucherNumber(voucherType, effectiveCampusId) || '')
                         }
                         title="Auto-generate next voucher number"
-                        className="p-2 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-600 hover:text-violet-700 cursor-pointer shrink-0 transition-colors"
+                        className="p-2 rounded-lg bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-violet-700 dark:hover:text-violet-300 cursor-pointer shrink-0 transition-colors"
                       >
                         <RefreshCw className="w-3.5 h-3.5" />
                       </button>
@@ -808,7 +808,7 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
                     Transaction Date
                   </label>
                   <input
@@ -818,22 +818,22 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
                       setDate(e.target.value);
                       setErrorNotice(null);
                     }}
-                    className="w-full px-2.5 py-2 rounded-lg bg-white border border-slate-300 text-xs font-mono font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-violet-500/30"
+                    className="w-full px-2.5 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-mono font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500/30"
                     required
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
                     Campus {canSelectCampus ? '' : '(Assigned)'}
                   </label>
                   {canSelectCampus ? (
-                    <div className="relative flex items-center bg-white border border-slate-300 rounded-lg px-2.5 focus-within:ring-2 focus-within:ring-violet-500/30">
-                      <Building2 className="w-3.5 h-3.5 text-violet-600 mr-1.5 shrink-0" />
+                    <div className="relative flex items-center bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 focus-within:ring-2 focus-within:ring-violet-500/30">
+                      <Building2 className="w-3.5 h-3.5 text-violet-600 dark:text-violet-400 mr-1.5 shrink-0" />
                       <select
                         value={selectedCampusId ?? ''}
                         onChange={(e) => setSelectedCampusId(e.target.value)}
-                        className="w-full py-2 bg-transparent text-xs font-semibold text-slate-900 focus:outline-none cursor-pointer"
+                        className="w-full py-2 bg-transparent text-xs font-semibold text-slate-900 dark:text-white focus:outline-none cursor-pointer"
                       >
                         {authorizedCampuses.map((c) => (
                           <option key={c.id} value={c.id}>
@@ -844,10 +844,10 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
                     </div>
                   ) : (
                     <div
-                      className="w-full px-2.5 py-2 rounded-lg bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-700 flex items-center gap-1.5 truncate"
+                      className="w-full px-2.5 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5 truncate"
                       title="Campus is strictly bound to your signed-in branch account"
                     >
-                      <Lock className="w-3 h-3 text-emerald-600 shrink-0" />
+                      <Lock className="w-3 h-3 text-emerald-600 dark:text-emerald-400 shrink-0" />
                       <span className="truncate">
                         {currentCampusObj
                           ? `${currentCampusObj.code} — ${currentCampusObj.name}`
@@ -858,38 +858,38 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
                     Cheque / Reference #
                   </label>
                   <input
                     type="text"
                     value={chequeNo ?? ''}
                     onChange={(e) => setChequeNo(e.target.value)}
-                    className="w-full px-2.5 py-2 rounded-lg bg-white border border-slate-300 text-xs font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-violet-500/30"
+                    className="w-full px-2.5 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500/30"
                     placeholder="e.g. CASH-AUG-003"
                   />
                 </div>
 
                 <div className="sm:col-span-2 lg:col-span-3">
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
                     General Narration / Particulars
                   </label>
                   <input
                     type="text"
                     value={narration ?? ''}
                     onChange={(e) => setNarration(e.target.value)}
-                    className="w-full px-2.5 py-2 rounded-lg bg-white border border-slate-300 text-xs font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-violet-500/30"
+                    className="w-full px-2.5 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-medium text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500/30"
                     placeholder="Voucher purpose, payee name, or institutional description..."
                   />
                 </div>
               </div>
 
               {/* Double-Entry Line Items Table */}
-              <div className="border border-slate-200 rounded-xl overflow-visible bg-white shadow-2xs">
-                <div className="px-3.5 py-2.5 bg-slate-100/90 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+              <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-visible bg-white dark:bg-slate-900 shadow-2xs">
+                <div className="px-3.5 py-2.5 bg-slate-100/90 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-slate-800">Voucher Line Entries</span>
-                    <span className="text-[11px] font-mono text-slate-500">({lines.length} rows)</span>
+                    <span className="text-xs font-bold text-slate-800 dark:text-slate-100">Voucher Line Entries</span>
+                    <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">({lines.length} rows)</span>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     {canCreateCoaHead && (
@@ -903,7 +903,7 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
                           );
                           window.dispatchEvent(new CustomEvent('aplus-open-create-coa'));
                         }}
-                        className="inline-flex items-center gap-1 text-[11px] font-bold text-violet-700 hover:text-violet-900 bg-white hover:bg-violet-50 border border-violet-200 px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1 text-[11px] font-bold text-violet-700 dark:text-violet-300 hover:text-violet-900 dark:hover:text-violet-200 bg-white dark:bg-slate-900 hover:bg-violet-50 dark:hover:bg-violet-950/60 border border-violet-200 dark:border-violet-800 px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
                         title="Open Chart of Accounts to create a new ledger head"
                       >
                         <Plus className="w-3 h-3" />
@@ -915,7 +915,7 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
                       <button
                         type="button"
                         onClick={handleAutoBalance}
-                        className="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-[11px] font-bold flex items-center gap-1 cursor-pointer transition-colors"
+                        className="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 dark:text-amber-200 border border-amber-300 text-[11px] font-bold flex items-center gap-1 cursor-pointer transition-colors"
                       >
                         <Scale className="w-3 h-3" />
                         <span>Auto-Balance (PKR {formatAccountingNumber(Math.abs(totals.diff))})</span>
@@ -936,7 +936,7 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs text-left border-collapse">
                     <thead>
-                      <tr className="bg-slate-50 text-slate-700 font-bold border-b border-slate-200 text-[11px]">
+                      <tr className="bg-slate-50 dark:bg-slate-800/70 text-slate-700 dark:text-slate-200 font-bold border-b border-slate-200 dark:border-slate-800 text-[11px]">
                         <th className="py-2 px-2 w-8 text-center">#</th>
                         <th className="py-2 px-2.5 min-w-[240px]">Account Head (Code &amp; Title)</th>
                         <th className="py-2 px-2.5 min-w-[160px]">Line Description</th>
@@ -946,18 +946,18 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
                         <th className="py-2 px-2 w-10 text-center"></th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100">
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                       {lines.map((row, idx) => {
                         const isSearching = activeSearchRowId === row.id;
                         return (
-                          <tr key={row.id} className="hover:bg-slate-50/70 align-top">
-                            <td className="py-2 px-2 text-center font-mono font-bold text-slate-500 pt-3">
+                          <tr key={row.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/70 align-top">
+                            <td className="py-2 px-2 text-center font-mono font-bold text-slate-500 dark:text-slate-400 pt-3">
                               {idx + 1}
                             </td>
                             <td className="py-2 px-2.5 relative">
                               {isSearching ? (
                                 <div className="relative">
-                                  <div className="flex items-center border border-violet-500 rounded-lg bg-white px-2 py-1">
+                                  <div className="flex items-center border border-violet-500 rounded-lg bg-white dark:bg-slate-900 px-2 py-1">
                                     <Search className="w-3.5 h-3.5 text-violet-500 mr-1.5 shrink-0" />
                                     <input
                                       type="text"
@@ -973,12 +973,12 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
                                         setActiveSearchRowId(null);
                                         setAccountQuery('');
                                       }}
-                                      className="text-slate-400 hover:text-slate-700 ml-1 cursor-pointer"
+                                      className="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 ml-1 cursor-pointer"
                                     >
                                       <X className="w-3.5 h-3.5" />
                                     </button>
                                   </div>
-                                  <div className="mt-1 max-h-48 overflow-y-auto bg-white border border-slate-300 rounded-lg shadow-lg divide-y divide-slate-100 z-50">
+                                  <div className="mt-1 max-h-48 overflow-y-auto bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg shadow-lg divide-y divide-slate-100 dark:divide-slate-800 z-50">
                                     {filteredAccountSuggestions.length === 0 ? (
                                       <div className="p-2.5 text-[11px] text-slate-400 text-center">
                                         No matching account heads
@@ -989,12 +989,12 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
                                           key={h.id}
                                           type="button"
                                           onClick={() => handleSelectAccountForRow(row.id, h)}
-                                          className="w-full px-2.5 py-1.5 text-left hover:bg-violet-50 flex items-center justify-between gap-2 text-xs cursor-pointer"
+                                          className="w-full px-2.5 py-1.5 text-left hover:bg-violet-50 dark:hover:bg-violet-950/60 flex items-center justify-between gap-2 text-xs cursor-pointer"
                                         >
-                                          <span className="font-mono font-bold text-violet-700 shrink-0">
+                                          <span className="font-mono font-bold text-violet-700 dark:text-violet-300 shrink-0">
                                             {h.code}
                                           </span>
-                                          <span className="font-medium text-slate-800 truncate flex-1">
+                                          <span className="font-medium text-slate-800 dark:text-slate-100 truncate flex-1">
                                             {h.name}
                                           </span>
                                           <span className="text-[10px] text-slate-400 shrink-0">
@@ -1012,15 +1012,15 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
                                     setActiveSearchRowId(row.id);
                                     setAccountQuery('');
                                   }}
-                                  className="w-full text-left px-2.5 py-1.5 rounded-lg border border-slate-300 hover:border-violet-400 bg-white flex items-center justify-between gap-2 cursor-pointer transition-colors"
+                                  className="w-full text-left px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 hover:border-violet-400 bg-white dark:bg-slate-900 flex items-center justify-between gap-2 cursor-pointer transition-colors"
                                   title="Click to pick or search Chart of Accounts head"
                                 >
                                   {row.accountCode || row.accountName ? (
                                     <span className="truncate">
-                                      <span className="font-mono font-bold text-violet-700 mr-1.5">
+                                      <span className="font-mono font-bold text-violet-700 dark:text-violet-300 mr-1.5">
                                         {row.accountCode}
                                       </span>
-                                      <span className="font-medium text-slate-900">
+                                      <span className="font-medium text-slate-900 dark:text-white">
                                         {row.accountName}
                                       </span>
                                     </span>
@@ -1036,7 +1036,7 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
                                 type="text"
                                 value={row.description ?? ''}
                                 onChange={(e) => handleLineChange(row.id, 'description', e.target.value)}
-                                className="w-full px-2 py-1.5 rounded-lg border border-slate-300 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-violet-500/30"
+                                className="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-violet-500/30"
                                 placeholder="Line details..."
                               />
                             </td>
@@ -1045,7 +1045,7 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
                                 type="text"
                                 value={row.refCheckNo ?? ''}
                                 onChange={(e) => handleLineChange(row.id, 'refCheckNo', e.target.value)}
-                                className="w-full px-2 py-1.5 rounded-lg border border-slate-300 text-xs font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-violet-500/30"
+                                className="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-mono text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-violet-500/30"
                                 placeholder="Ref #"
                               />
                             </td>
@@ -1057,7 +1057,7 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
                                 value={row.debit || ''}
                                 onChange={(e) => handleLineChange(row.id, 'debit', e.target.value)}
                                 placeholder="0.00"
-                                className="w-full px-2 py-1.5 rounded-lg border border-slate-300 text-xs font-mono tabular-nums font-bold text-right text-blue-900 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                                className="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-mono tabular-nums font-bold text-right text-blue-900 dark:text-blue-200 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
                               />
                             </td>
                             <td className="py-2 px-2.5">
@@ -1068,14 +1068,14 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
                                 value={row.credit || ''}
                                 onChange={(e) => handleLineChange(row.id, 'credit', e.target.value)}
                                 placeholder="0.00"
-                                className="w-full px-2 py-1.5 rounded-lg border border-slate-300 text-xs font-mono tabular-nums font-bold text-right text-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
+                                className="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-mono tabular-nums font-bold text-right text-emerald-900 dark:text-emerald-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
                               />
                             </td>
                             <td className="py-2 px-2 text-center pt-2.5">
                               <button
                                 type="button"
                                 onClick={() => handleRemoveRow(row.id)}
-                                className="p-1 text-slate-400 hover:text-rose-600 rounded hover:bg-rose-50 cursor-pointer transition-colors"
+                                className="p-1 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 rounded hover:bg-rose-50 dark:hover:bg-rose-950/60 cursor-pointer transition-colors"
                                 title="Remove line item"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
@@ -1086,19 +1086,19 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
                       })}
                     </tbody>
                     <tfoot>
-                      <tr className="bg-slate-100/90 border-t border-slate-300 font-bold text-xs">
+                      <tr className="bg-slate-100/90 dark:bg-slate-800 border-t border-slate-300 dark:border-slate-700 font-bold text-xs">
                         <td
                           colSpan={4}
-                          className="py-2.5 px-3 text-right text-slate-700 uppercase text-[11px]"
+                          className="py-2.5 px-3 text-right text-slate-700 dark:text-slate-200 uppercase text-[11px]"
                         >
                           <div className="flex items-center justify-end gap-2">
                             {totals.isBalanced ? (
-                              <span className="inline-flex items-center gap-1 text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full text-[10px] aurora-success-pop">
+                              <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 px-2 py-0.5 rounded-full text-[10px] aurora-success-pop">
                                 <CheckCircle2 className="w-3 h-3" />
                                 Double-Entry Balanced
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1 text-rose-700 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-full text-[10px]">
+                              <span className="inline-flex items-center gap-1 text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 px-2 py-0.5 rounded-full text-[10px]">
                                 <AlertCircle className="w-3 h-3" />
                                 Diff: PKR {formatAccountingNumber(Math.abs(totals.diff))}
                               </span>
@@ -1106,10 +1106,10 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
                             <span>Totals:</span>
                           </div>
                         </td>
-                        <td className="py-2.5 px-2.5 text-right font-mono tabular-nums font-black text-blue-900">
+                        <td className="py-2.5 px-2.5 text-right font-mono tabular-nums font-black text-blue-900 dark:text-blue-200">
                           {formatAccountingNumber(totals.debit)}
                         </td>
-                        <td className="py-2.5 px-2.5 text-right font-mono tabular-nums font-black text-emerald-900">
+                        <td className="py-2.5 px-2.5 text-right font-mono tabular-nums font-black text-emerald-900 dark:text-emerald-200">
                           {formatAccountingNumber(totals.credit)}
                         </td>
                         <td></td>
@@ -1121,8 +1121,8 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
             </div>
 
             {/* Footer */}
-            <div className="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 shrink-0 text-xs">
-              <span className="text-[11px] font-mono text-slate-500">
+            <div className="px-5 py-3.5 bg-slate-50 dark:bg-slate-800/70 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 shrink-0 text-xs">
+              <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
                 Prepared by: {currentUser?.name || 'Campus Accountant'} ·{' '}
                 {currentCampusObj?.code || effectiveCampusId}
               </span>
@@ -1130,7 +1130,7 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold transition-colors cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 text-slate-800 dark:text-slate-100 font-bold transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -1140,7 +1140,7 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
                   className={`px-4 py-2 rounded-xl font-bold flex items-center gap-1.5 shadow-sm transition-all aurora-interactive-card ${
                     totals.isBalanced && !isSubmitting
                       ? 'bg-violet-600 hover:bg-violet-700 text-white cursor-pointer'
-                      : 'bg-slate-300 text-slate-500 cursor-not-allowed'
+                      : 'bg-slate-300 text-slate-500 dark:text-slate-400 cursor-not-allowed'
                   }`}
                 >
                   <Save className="w-3.5 h-3.5" />

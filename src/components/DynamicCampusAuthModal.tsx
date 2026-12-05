@@ -609,12 +609,12 @@ Generated:              ${new Date(c.generatedAt).toLocaleDateString()}
   if (!isCampusSuperAdmin) {
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/35 backdrop-blur-xs animate-in fade-in duration-200">
-        <div className="relative bg-white border border-[#E8ECF4] rounded-2xl max-w-md w-full p-6 text-center space-y-4 shadow-2xl text-slate-800">
+        <div className="relative bg-white dark:bg-slate-900 border border-[#E8ECF4] dark:border-slate-800 rounded-2xl max-w-md w-full p-6 text-center space-y-4 shadow-2xl text-slate-800 dark:text-slate-100">
           <button
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="absolute top-3.5 right-3.5 w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 flex items-center justify-center transition-colors cursor-pointer"
+            className="absolute top-3.5 right-3.5 w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white flex items-center justify-center transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -628,7 +628,7 @@ Generated:              ${new Date(c.generatedAt).toLocaleDateString()}
           <button
             type="button"
             onClick={onClose}
-            className="px-5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition-colors cursor-pointer"
+            className="px-5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-bold transition-colors cursor-pointer"
           >
             Close
           </button>
@@ -639,15 +639,15 @@ Generated:              ${new Date(c.generatedAt).toLocaleDateString()}
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/35 backdrop-blur-xs animate-in fade-in duration-200">
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden">
         {/* Top Header */}
-        <div className="bg-gradient-to-r from-violet-50/90 via-white to-sky-50/80 text-slate-900 px-6 py-4 flex items-center justify-between border-b border-[#E8ECF4]">
+        <div className="bg-gradient-to-r from-violet-50/90 via-white to-sky-50/80 dark:from-slate-900 dark:via-slate-900 dark:to-indigo-950/40 text-slate-900 dark:text-white px-6 py-4 flex items-center justify-between border-b border-[#E8ECF4] dark:border-slate-800">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center text-indigo-600 shrink-0">
-              <KeyRound className="w-5 h-5 text-indigo-600" />
+            <div className="w-10 h-10 rounded-xl bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0">
+              <KeyRound className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
             </div>
             <div>
-              <div className="flex items-center gap-2 text-[11px] font-semibold text-indigo-600 uppercase tracking-wider">
+              <div className="flex items-center gap-2 text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider">
                 <span>Security Vault</span>
                 <span>·</span>
                 <span className="flex items-center gap-1">
@@ -664,7 +664,7 @@ Generated:              ${new Date(c.generatedAt).toLocaleDateString()}
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 flex items-center justify-center transition-colors cursor-pointer"
+            className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white flex items-center justify-center transition-colors cursor-pointer"
             aria-label="Close modal"
           >
             <X className="w-4 h-4" />
@@ -672,7 +672,7 @@ Generated:              ${new Date(c.generatedAt).toLocaleDateString()}
         </div>
 
         {/* Navigation Tabs Bar */}
-        <div className="bg-white border-b border-[#E8ECF4] px-6 py-2 flex items-center justify-between gap-3">
+        <div className="bg-white dark:bg-slate-900 border-b border-[#E8ECF4] dark:border-slate-800 px-6 py-2 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -680,12 +680,12 @@ Generated:              ${new Date(c.generatedAt).toLocaleDateString()}
               className={`px-3.5 py-1.5 rounded-xl font-bold text-xs flex items-center gap-2 transition-all cursor-pointer ${
                 activeTab === 'vault'
                   ? 'bg-indigo-600 text-white shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
               }`}
             >
               <Database className="w-3.5 h-3.5" />
               <span>Campus DB & Passwords</span>
-              <span className="ml-1 px-1.5 py-0.2 rounded-full bg-indigo-50 text-indigo-700 text-[10px]">
+              <span className="ml-1 px-1.5 py-0.2 rounded-full bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 text-[10px]">
                 {visibleCredentials.length}
               </span>
             </button>
@@ -696,12 +696,12 @@ Generated:              ${new Date(c.generatedAt).toLocaleDateString()}
               className={`px-3.5 py-1.5 rounded-xl font-bold text-xs flex items-center gap-2 transition-all cursor-pointer ${
                 activeTab === 'profile_mgmt'
                   ? 'bg-purple-600 text-white shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
               }`}
             >
-              <UserCog className="w-3.5 h-3.5 text-violet-600" />
+              <UserCog className="w-3.5 h-3.5 text-violet-600 dark:text-violet-400" />
               <span>Platform Owner Profile</span>
-              <span className="text-[10px] uppercase font-mono px-1.5 py-0.2 rounded bg-violet-50 text-violet-700">
+              <span className="text-[10px] uppercase font-mono px-1.5 py-0.2 rounded bg-violet-50 dark:bg-violet-950/50 text-violet-700 dark:text-violet-300">
                 Owner Only
               </span>
             </button>
@@ -712,7 +712,7 @@ Generated:              ${new Date(c.generatedAt).toLocaleDateString()}
               className={`px-3.5 py-1.5 rounded-xl font-bold text-xs flex items-center gap-2 transition-all cursor-pointer ${
                 activeTab === 'simulator'
                   ? 'bg-indigo-600 text-white shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
               }`}
             >
               <Smartphone className="w-3.5 h-3.5" />
@@ -722,7 +722,7 @@ Generated:              ${new Date(c.generatedAt).toLocaleDateString()}
 
           <div className="hidden sm:flex items-center gap-2 text-[11px] text-slate-400">
             <span>Role:</span>
-            <span className="font-mono font-bold text-amber-700">
+            <span className="font-mono font-bold text-amber-700 dark:text-amber-300">
               {currentUser?.role || (isSuperAdmin ? 'Platform Owner' : 'Super Admin')}
             </span>
           </div>
@@ -755,7 +755,7 @@ Generated:              ${new Date(c.generatedAt).toLocaleDateString()}
         {activeTab === 'vault' && (
           <>
             {/* Action Controls Bar */}
-            <div className="bg-slate-50 border-b border-slate-200 px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 px-6 py-3 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3 flex-1 min-w-[280px]">
                 <div className="relative flex-1 max-w-xs">
                   <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
@@ -764,10 +764,10 @@ Generated:              ${new Date(c.generatedAt).toLocaleDateString()}
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search campus, code, username..."
-                    className="w-full text-xs pl-8 pr-3 py-1.5 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                    className="w-full text-xs pl-8 pr-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-1 focus:ring-indigo-500"
                   />
                 </div>
-                <span className="text-xs text-slate-500">
+                <span className="text-xs text-slate-500 dark:text-slate-400">
                   Showing <strong>{visibleCredentials.length}</strong> authorized campus branch{visibleCredentials.length === 1 ? '' : 'es'}.
                   {!isPlatformAdmin && ' (Super Admin: Sub-campuses only)'}
                 </span>
@@ -787,7 +787,7 @@ Generated:              ${new Date(c.generatedAt).toLocaleDateString()}
                 <button
                   type="button"
                   onClick={handlePrintSlips}
-                  className="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <Printer className="w-3.5 h-3.5" />
                   <span>Print Login Slips</span>
@@ -797,9 +797,9 @@ Generated:              ${new Date(c.generatedAt).toLocaleDateString()}
 
             {/* Modal Scrollable Content */}
             <div className="p-6 overflow-y-auto space-y-4 flex-1">
-              <div className="rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
+              <div className="rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-2xs">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-white text-slate-900 border-b border-[#E8ECF4] font-bold uppercase tracking-wider text-[11px]">
+                  <thead className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white border-b border-[#E8ECF4] dark:border-slate-800 font-bold uppercase tracking-wider text-[11px]">
                     <tr>
                       <th className="p-3">Campus Branch</th>
                       <th className="p-3">Username</th>
@@ -809,10 +809,10 @@ Generated:              ${new Date(c.generatedAt).toLocaleDateString()}
                       <th className="p-3 text-right">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-200 font-medium text-slate-700">
+                  <tbody className="divide-y divide-slate-200 dark:divide-slate-800 font-medium text-slate-700 dark:text-slate-200">
                     {visibleCredentials.length === 0 ? (
                       <tr>
-                        <td colSpan={6} className="p-8 text-center text-slate-500">
+                        <td colSpan={6} className="p-8 text-center text-slate-500 dark:text-slate-400">
                           No authorized campus credentials match your criteria.
                         </td>
                       </tr>
@@ -825,27 +825,27 @@ Generated:              ${new Date(c.generatedAt).toLocaleDateString()}
                         const canViewExecutivePassword = isPasswordVisibleForUser(cred.campusId);
                         const isVisible = showPasswords[cred.id] && canViewExecutivePassword;
                         return (
-                          <tr key={cred.id} className="hover:bg-slate-50/80 transition-colors">
+                          <tr key={cred.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/80 transition-colors">
                             <td className="p-3">
-                              <div className="font-bold text-slate-900">{cred.campusName}</div>
-                              <div className="font-mono text-[11px] text-slate-500">
+                              <div className="font-bold text-slate-900 dark:text-white">{cred.campusName}</div>
+                              <div className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
                                 {cred.campusCode} · {cred.city || 'Punjab'}
                               </div>
                             </td>
 
                             <td className="p-3">
                               <div className="flex items-center gap-1.5">
-                                <span className="font-mono font-bold text-indigo-900 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200">
+                                <span className="font-mono font-bold text-indigo-900 dark:text-indigo-200 bg-indigo-50 dark:bg-indigo-950/50 px-2 py-0.5 rounded border border-indigo-200 dark:border-indigo-800">
                                   {cred.username}
                                 </span>
                                 <button
                                   type="button"
                                   onClick={() => handleCopyText(cred.username, `user-${cred.id}`)}
-                                  className="text-slate-400 hover:text-slate-600 cursor-pointer"
+                                  className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 cursor-pointer"
                                   title="Copy username"
                                 >
                                   {copiedId === `user-${cred.id}` ? (
-                                    <Check className="w-3 h-3 text-emerald-600" />
+                                    <Check className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
                                   ) : (
                                     <Copy className="w-3 h-3" />
                                   )}
@@ -856,13 +856,13 @@ Generated:              ${new Date(c.generatedAt).toLocaleDateString()}
                             <td className="p-3">
                               {canViewExecutivePassword ? (
                                 <div className="flex items-center gap-1.5">
-                                  <span className="font-mono font-black text-slate-900 bg-slate-100 px-2.5 py-0.5 rounded border border-slate-300">
+                                  <span className="font-mono font-black text-slate-900 dark:text-white bg-slate-100 dark:bg-slate-800 px-2.5 py-0.5 rounded border border-slate-300 dark:border-slate-700">
                                     {isVisible ? cred.password : '••••••••••••'}
                                   </span>
                                   <button
                                     type="button"
                                     onClick={() => handleTogglePassword(cred.id, cred.campusId)}
-                                    className="text-slate-400 hover:text-slate-700 cursor-pointer p-0.5"
+                                    className="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer p-0.5"
                                     title={isVisible ? 'Hide password' : 'Show password'}
                                   >
                                     {isVisible ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
@@ -870,11 +870,11 @@ Generated:              ${new Date(c.generatedAt).toLocaleDateString()}
                                   <button
                                     type="button"
                                     onClick={() => handleCopyText(cred.password, `pass-${cred.id}`, cred.campusId)}
-                                    className="text-slate-400 hover:text-slate-700 cursor-pointer p-0.5"
+                                    className="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer p-0.5"
                                     title="Copy password"
                                   >
                                     {copiedId === `pass-${cred.id}` ? (
-                                      <Check className="w-3.5 h-3.5 text-emerald-600" />
+                                      <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                                     ) : (
                                       <Copy className="w-3.5 h-3.5" />
                                     )}
@@ -882,11 +882,11 @@ Generated:              ${new Date(c.generatedAt).toLocaleDateString()}
                                 </div>
                               ) : (
                                 <div className="flex items-center gap-1.5">
-                                  <span className="font-mono text-slate-400 bg-slate-100/70 px-2 py-0.5 rounded border border-slate-200 text-xs select-none">
+                                  <span className="font-mono text-slate-400 bg-slate-100/70 dark:bg-slate-800 px-2 py-0.5 rounded border border-slate-200 dark:border-slate-800 text-xs select-none">
                                     ••••••••••••
                                   </span>
                                   <span
-                                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200"
+                                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800"
                                     title={
                                       parentCampusObj
                                         ? `Restricted: Executive password only shown to designated Parent Campus (${parentCampusObj.name})`
@@ -902,7 +902,7 @@ Generated:              ${new Date(c.generatedAt).toLocaleDateString()}
 
                             <td className="p-3">
                               <div className="flex items-center gap-1.5">
-                                <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-800">
+                                <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100">
                                   Campus Accountant
                                 </span>
                                 <span
@@ -915,8 +915,8 @@ Generated:              ${new Date(c.generatedAt).toLocaleDateString()}
                             </td>
 
                             <td className="p-3">
-                              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                                <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800">
+                                <CheckCircle2 className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
                                 <span>Synced</span>
                               </span>
                             </td>
@@ -934,10 +934,10 @@ Generated:              ${new Date(c.generatedAt).toLocaleDateString()}
                                         setConfirmPassword('');
                                         setPassError(null);
                                       }}
-                                      className="px-2.5 py-1 rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-bold flex items-center gap-1 cursor-pointer transition-colors"
+                                      className="px-2.5 py-1 rounded bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 text-[11px] font-bold flex items-center gap-1 cursor-pointer transition-colors"
                                       title="Set a custom password for this campus"
                                     >
-                                      <Key className="w-3 h-3 text-indigo-600" />
+                                      <Key className="w-3 h-3 text-indigo-600 dark:text-indigo-400" />
                                       <span>Change Password</span>
                                     </button>
 
@@ -946,7 +946,7 @@ Generated:              ${new Date(c.generatedAt).toLocaleDateString()}
                                       type="button"
                                       onClick={() => handleRotateCampusPassword(cred.campusId)}
                                       disabled={isSyncing}
-                                      className="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold flex items-center gap-1 cursor-pointer transition-colors"
+                                      className="px-2 py-1 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-[11px] font-bold flex items-center gap-1 cursor-pointer transition-colors"
                                       title="Regenerate dynamic password and sync to Firestore"
                                     >
                                       <RefreshCw className="w-3 h-3" />
@@ -968,7 +968,7 @@ Generated:              ${new Date(c.generatedAt).toLocaleDateString()}
                                         onSelectCampusLogin(cred.campusId);
                                       }, 10);
                                     }}
-                                    className="px-2 py-1 rounded bg-slate-200 hover:bg-slate-300 text-slate-800 text-[11px] font-bold cursor-pointer transition-colors"
+                                    className="px-2 py-1 rounded bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 text-slate-800 dark:text-slate-100 text-[11px] font-bold cursor-pointer transition-colors"
                                     title="Fill credentials into login form"
                                   >
                                     Fill Form
@@ -1017,78 +1017,78 @@ Generated:              ${new Date(c.generatedAt).toLocaleDateString()}
 
         {/* TAB 2: Platform Owner Profile Management (Owner Only) */}
         {activeTab === 'profile_mgmt' && (
-          <div className="p-6 overflow-y-auto space-y-6 flex-1 bg-slate-50">
+          <div className="p-6 overflow-y-auto space-y-6 flex-1 bg-slate-50 dark:bg-slate-800/70">
             {!isPlatformOwner ? (
-              <div className="max-w-lg mx-auto bg-white rounded-2xl border border-rose-200 p-8 text-center space-y-4 shadow-sm">
-                <div className="w-14 h-14 rounded-2xl bg-rose-50 border border-rose-200 text-rose-500 mx-auto flex items-center justify-center">
+              <div className="max-w-lg mx-auto bg-white dark:bg-slate-900 rounded-2xl border border-rose-200 dark:border-rose-800 p-8 text-center space-y-4 shadow-sm">
+                <div className="w-14 h-14 rounded-2xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-500 mx-auto flex items-center justify-center">
                   <ShieldAlert className="w-7 h-7" />
                 </div>
-                <h3 className="text-base font-black text-slate-900">
+                <h3 className="text-base font-black text-slate-900 dark:text-white">
                   Profile Management Restricted
                 </h3>
-                <p className="text-xs text-slate-600 leading-relaxed">
+                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
                   Only the designated <strong>Platform Owner</strong> can modify root credentials, master system authentication passwords, and administrative profile settings. Super administrators of main campuses or sub-campuses do not have permission to alter platform owner credentials.
                 </p>
-                <div className="p-3 bg-slate-100 rounded-xl text-[11px] font-mono text-slate-600 text-left">
-                  Current Session Role: <span className="font-bold text-slate-900">{currentUser?.role || 'Campus Admin'}</span>
+                <div className="p-3 bg-slate-100 dark:bg-slate-800 rounded-xl text-[11px] font-mono text-slate-600 dark:text-slate-300 text-left">
+                  Current Session Role: <span className="font-bold text-slate-900 dark:text-white">{currentUser?.role || 'Campus Admin'}</span>
                   <br />
                   Authority Level: <span className="text-amber-600 font-bold">Standard Administrative Scope</span>
                 </div>
               </div>
             ) : (
               <div className="max-w-2xl mx-auto space-y-6">
-                <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-5">
+                <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs space-y-5">
                   <div className="flex items-center justify-between pb-4 border-b border-slate-100">
                     <div className="flex items-center gap-3">
                       <div className="w-10 h-10 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center">
                         <UserCheck className="w-5 h-5" />
                       </div>
                       <div>
-                        <h3 className="text-sm font-black text-slate-900">
+                        <h3 className="text-sm font-black text-slate-900 dark:text-white">
                           Platform Owner Credentials & Master Profile
                         </h3>
-                        <p className="text-xs text-slate-500">
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
                           Change master username, email, and authentication passwords for the Platform Owner.
                         </p>
                       </div>
                     </div>
-                    <span className="px-2.5 py-1 rounded-full bg-purple-100 text-purple-800 font-bold text-[10px] uppercase tracking-wider">
+                    <span className="px-2.5 py-1 rounded-full bg-purple-100 text-purple-800 dark:text-purple-200 font-bold text-[10px] uppercase tracking-wider">
                       Root Clearance
                     </span>
                   </div>
 
                   <form onSubmit={handleSaveOwnerProfile} className="space-y-4">
                     {ownerPassError && (
-                      <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center gap-2">
-                        <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                      <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200 text-xs flex items-center gap-2">
+                        <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
                         <span>{ownerPassError}</span>
                       </div>
                     )}
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
-                        <label className="text-[11px] font-bold text-slate-700 block mb-1">
+                        <label className="text-[11px] font-bold text-slate-700 dark:text-slate-200 block mb-1">
                           Platform Owner Username
                         </label>
                         <input
                           type="text"
                           value={ownerUsername}
                           onChange={(e) => setOwnerUsername(e.target.value)}
-                          className="w-full text-xs font-medium bg-white border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-purple-500"
+                          className="w-full text-xs font-medium bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-purple-500"
                           placeholder="e.g. admin or platform_owner"
                           required
                         />
                       </div>
 
                       <div>
-                        <label className="text-[11px] font-bold text-slate-700 block mb-1">
+                        <label className="text-[11px] font-bold text-slate-700 dark:text-slate-200 block mb-1">
                           Display Name
                         </label>
                         <input
                           type="text"
                           value={ownerDisplayName}
                           onChange={(e) => setOwnerDisplayName(e.target.value)}
-                          className="w-full text-xs font-medium bg-white border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-purple-500"
+                          className="w-full text-xs font-medium bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-purple-500"
                           placeholder="e.g. Platform Super Admin"
                           required
                         />
@@ -1096,28 +1096,28 @@ Generated:              ${new Date(c.generatedAt).toLocaleDateString()}
                     </div>
 
                     <div>
-                      <label className="text-[11px] font-bold text-slate-700 block mb-1">
+                      <label className="text-[11px] font-bold text-slate-700 dark:text-slate-200 block mb-1">
                         Platform Owner Email Address
                       </label>
                       <input
                         type="email"
                         value={ownerEmail}
                         onChange={(e) => setOwnerEmail(e.target.value)}
-                        className="w-full text-xs font-medium bg-white border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-purple-500"
+                        className="w-full text-xs font-medium bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-purple-500"
                         placeholder="owner@platform.org"
                         required
                       />
                     </div>
 
                     <div className="pt-4 border-t border-slate-100">
-                      <h4 className="text-xs font-black text-slate-800 mb-3 uppercase tracking-wider flex items-center gap-1.5">
+                      <h4 className="text-xs font-black text-slate-800 dark:text-slate-100 mb-3 uppercase tracking-wider flex items-center gap-1.5">
                         <Key className="w-3.5 h-3.5 text-purple-600" />
                         <span>Change Master Owner Password</span>
                       </h4>
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                          <label className="text-[11px] font-bold text-slate-700 block mb-1">
+                          <label className="text-[11px] font-bold text-slate-700 dark:text-slate-200 block mb-1">
                             New Password
                           </label>
                           <input
@@ -1125,12 +1125,12 @@ Generated:              ${new Date(c.generatedAt).toLocaleDateString()}
                             value={ownerNewPassword}
                             onChange={(e) => setOwnerNewPassword(e.target.value)}
                             placeholder="Leave blank to keep unchanged"
-                            className="w-full text-xs font-mono bg-white border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-purple-500"
+                            className="w-full text-xs font-mono bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-purple-500"
                           />
                         </div>
 
                         <div>
-                          <label className="text-[11px] font-bold text-slate-700 block mb-1">
+                          <label className="text-[11px] font-bold text-slate-700 dark:text-slate-200 block mb-1">
                             Confirm New Password
                           </label>
                           <input
@@ -1138,7 +1138,7 @@ Generated:              ${new Date(c.generatedAt).toLocaleDateString()}
                             value={ownerConfirmPassword}
                             onChange={(e) => setOwnerConfirmPassword(e.target.value)}
                             placeholder="Re-type new password"
-                            className="w-full text-xs font-mono bg-white border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-purple-500"
+                            className="w-full text-xs font-mono bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-purple-500"
                           />
                         </div>
                       </div>
@@ -1163,22 +1163,22 @@ Generated:              ${new Date(c.generatedAt).toLocaleDateString()}
 
         {/* TAB 3: Interactive Database Authentication Simulator */}
         {activeTab === 'simulator' && (
-          <div className="p-6 overflow-y-auto space-y-6 flex-1 bg-slate-50">
-            <div className="max-w-2xl mx-auto bg-white border border-slate-200 rounded-2xl p-6 shadow-xs">
+          <div className="p-6 overflow-y-auto space-y-6 flex-1 bg-slate-50 dark:bg-slate-800/70">
+            <div className="max-w-2xl mx-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs">
               <div className="flex items-center gap-2 mb-3">
-                <ShieldCheck className="w-5 h-5 text-indigo-600" />
-                <h3 className="text-sm font-black uppercase tracking-wider text-slate-900">
-                  Live Cloud Database Authentication Simulator
+                <ShieldCheck className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+                <h3 className="text-sm font-black uppercase tracking-wider text-slate-900 dark:text-white">
+                  Campus Authentication Simulator
                 </h3>
               </div>
-              <p className="text-xs text-slate-600 mb-5 leading-relaxed">
+              <p className="text-xs text-slate-600 dark:text-slate-300 mb-5 leading-relaxed">
                 Test dynamic campus authentication against the live Firestore database (collection:{' '}
-                <code className="text-indigo-600 font-bold">campus_credentials</code>).
+                <code className="text-indigo-600 dark:text-indigo-400 font-bold">campus_credentials</code>).
               </p>
 
               <form onSubmit={handleRunAuthSimulator} className="space-y-4">
                 <div>
-                  <label className="text-[11px] font-semibold text-slate-600 block mb-1">
+                  <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block mb-1">
                     Select Target Campus Branch
                   </label>
                   <select
@@ -1188,7 +1188,7 @@ Generated:              ${new Date(c.generatedAt).toLocaleDateString()}
                       const found = credentials.find((c) => c.campusId === e.target.value);
                       if (found) setSimPassword(found.password);
                     }}
-                    className="w-full text-xs bg-white border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-indigo-500 cursor-pointer"
+                    className="w-full text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-indigo-500 cursor-pointer"
                   >
                     {authorizedCampuses.map((c) => (
                       <option key={c.id} value={c.id}>
@@ -1199,7 +1199,7 @@ Generated:              ${new Date(c.generatedAt).toLocaleDateString()}
                 </div>
 
                 <div>
-                  <label className="text-[11px] font-semibold text-slate-600 block mb-1">
+                  <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block mb-1">
                     Dynamic Password Credential
                   </label>
                   <input
@@ -1207,7 +1207,7 @@ Generated:              ${new Date(c.generatedAt).toLocaleDateString()}
                     value={simPassword}
                     onChange={(e) => setSimPassword(e.target.value)}
                     placeholder="Enter or test password..."
-                    className="w-full text-xs font-mono font-bold bg-white border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                    className="w-full text-xs font-mono font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-indigo-500"
                   />
                 </div>
 
@@ -1225,14 +1225,14 @@ Generated:              ${new Date(c.generatedAt).toLocaleDateString()}
                 <div
                   className={`mt-4 p-4 rounded-xl text-xs font-medium flex items-start gap-2.5 ${
                     simResult.success
-                      ? 'bg-emerald-50 border border-emerald-200 text-emerald-900'
-                      : 'bg-rose-50 border border-rose-200 text-rose-900'
+                      ? 'bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200'
+                      : 'bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-900 dark:text-rose-200'
                   }`}
                 >
                   {simResult.success ? (
-                    <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+                    <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                   ) : (
-                    <AlertCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
+                    <AlertCircle className="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
                   )}
                   <span className="leading-relaxed">{simResult.message}</span>
                 </div>
@@ -1242,15 +1242,15 @@ Generated:              ${new Date(c.generatedAt).toLocaleDateString()}
         )}
 
         {/* Modal Footer */}
-        <div className="bg-slate-100 border-t border-slate-200 px-6 py-3 flex items-center justify-between text-xs text-slate-500">
+        <div className="bg-slate-100 dark:bg-slate-800 border-t border-slate-200 dark:border-slate-800 px-6 py-3 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
           <span>
             Database synchronization state:{' '}
-            <strong className="text-slate-800">Firestore Cloud Enterprise Edition</strong>
+            <strong className="text-slate-800 dark:text-slate-100">Firestore Cloud Enterprise Edition</strong>
           </span>
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold rounded-lg cursor-pointer transition-colors"
+            className="px-4 py-1.5 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 text-slate-800 dark:text-slate-100 font-bold rounded-lg cursor-pointer transition-colors"
           >
             Done
           </button>
@@ -1260,17 +1260,17 @@ Generated:              ${new Date(c.generatedAt).toLocaleDateString()}
       {/* Change Password Dialog for a Campus Branch */}
       {editingCred && (
         <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-slate-900/35 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-6 space-y-4">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl max-w-md w-full p-6 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-600 flex items-center justify-center">
+                <div className="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
                   <Key className="w-4 h-4" />
                 </div>
                 <div>
-                  <h4 className="text-sm font-bold text-slate-900">
+                  <h4 className="text-sm font-bold text-slate-900 dark:text-white">
                     Change Password for {editingCred.campusName}
                   </h4>
-                  <p className="text-[11px] font-mono text-slate-500">
+                  <p className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
                     Code: {editingCred.campusCode} · User: {editingCred.username}
                   </p>
                 </div>
@@ -1278,7 +1278,7 @@ Generated:              ${new Date(c.generatedAt).toLocaleDateString()}
               <button
                 type="button"
                 onClick={() => setEditingCred(null)}
-                className="text-slate-400 hover:text-slate-600 p-1"
+                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 p-1"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1286,14 +1286,14 @@ Generated:              ${new Date(c.generatedAt).toLocaleDateString()}
 
             <form onSubmit={handleSaveCustomPassword} className="space-y-4">
               {passError && (
-                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
-                  <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
                   <span>{passError}</span>
                 </div>
               )}
 
               <div>
-                <label className="text-[11px] font-bold text-slate-700 block mb-1">
+                <label className="text-[11px] font-bold text-slate-700 dark:text-slate-200 block mb-1">
                   New Custom Password
                 </label>
                 <div className="relative">
@@ -1302,13 +1302,13 @@ Generated:              ${new Date(c.generatedAt).toLocaleDateString()}
                     value={customPassword}
                     onChange={(e) => setCustomPassword(e.target.value)}
                     placeholder="Enter new password (min 5 chars)..."
-                    className="w-full text-xs font-mono font-bold bg-white border border-slate-300 rounded-lg px-3 py-2 pr-9 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                    className="w-full text-xs font-mono font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 pr-9 focus:outline-none focus:ring-1 focus:ring-indigo-500"
                     required
                   />
                   <button
                     type="button"
                     onClick={() => setShowCustomPassInput(!showCustomPassInput)}
-                    className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600"
+                    className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
                   >
                     {showCustomPassInput ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                   </button>
@@ -1316,7 +1316,7 @@ Generated:              ${new Date(c.generatedAt).toLocaleDateString()}
               </div>
 
               <div>
-                <label className="text-[11px] font-bold text-slate-700 block mb-1">
+                <label className="text-[11px] font-bold text-slate-700 dark:text-slate-200 block mb-1">
                   Confirm New Password
                 </label>
                 <input
@@ -1324,7 +1324,7 @@ Generated:              ${new Date(c.generatedAt).toLocaleDateString()}
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Re-enter new password..."
-                  className="w-full text-xs font-mono font-bold bg-white border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                  className="w-full text-xs font-mono font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-indigo-500"
                   required
                 />
               </div>
@@ -1333,7 +1333,7 @@ Generated:              ${new Date(c.generatedAt).toLocaleDateString()}
                 <button
                   type="button"
                   onClick={() => setEditingCred(null)}
-                  className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -1355,17 +1355,17 @@ Generated:              ${new Date(c.generatedAt).toLocaleDateString()}
       {/* In-App Printable Slips Modal (Zero window.open, strictly adheres to environment constraints) */}
       {isPrintModalOpen && (
         <div className="fixed inset-0 z-70 flex items-center justify-center p-4 bg-slate-900/35 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-2xl w-full p-6 space-y-4 max-h-[85vh] flex flex-col">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl max-w-2xl w-full p-6 space-y-4 max-h-[85vh] flex flex-col">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center">
+                <div className="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
                   <Printer className="w-4 h-4" />
                 </div>
                 <div>
-                  <h4 className="text-sm font-bold text-slate-900">
+                  <h4 className="text-sm font-bold text-slate-900 dark:text-white">
                     Authorized Campus Login Slips
                   </h4>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
                     Executive passwords for sub-campuses are protected & restricted to designated parent campuses.
                   </p>
                 </div>
@@ -1373,18 +1373,18 @@ Generated:              ${new Date(c.generatedAt).toLocaleDateString()}
               <button
                 type="button"
                 onClick={() => setIsPrintModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
+                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 p-1 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto bg-[#F8F9FC] p-4 rounded-xl border border-[#E8ECF4] text-slate-700 font-mono text-xs whitespace-pre select-all leading-relaxed">
+            <div className="flex-1 overflow-y-auto bg-[#F8F9FC] dark:bg-slate-950 p-4 rounded-xl border border-[#E8ECF4] dark:border-slate-800 text-slate-700 dark:text-slate-200 font-mono text-xs whitespace-pre select-all leading-relaxed">
               {printSlipsContent}
             </div>
 
             <div className="pt-2 flex items-center justify-between border-t border-slate-100">
-              <span className="text-[11px] text-slate-500">
+              <span className="text-[11px] text-slate-500 dark:text-slate-400">
                 Slips copied to clipboard automatically.
               </span>
               <div className="flex items-center gap-2">
@@ -1394,7 +1394,7 @@ Generated:              ${new Date(c.generatedAt).toLocaleDateString()}
                     navigator.clipboard?.writeText(printSlipsContent);
                     showToast('success', 'Copied to clipboard!');
                   }}
-                  className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition-colors cursor-pointer flex items-center gap-1.5"
+                  className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-bold transition-colors cursor-pointer flex items-center gap-1.5"
                 >
                   <Copy className="w-3.5 h-3.5" />
                   <span>Copy Again</span>

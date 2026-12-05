@@ -396,7 +396,7 @@ export const SmartCommandBar: React.FC<SmartCommandBarProps> = ({
           }}
           onKeyDown={handleInputKeyDown}
           placeholder={`Search ${activeScopeLabel} vouchers, ref #, or date...`}
-          className="w-full bg-[#F8FAFC] hover:bg-white focus:bg-white text-slate-800 placeholder:text-slate-400 text-xs font-medium pl-9 pr-20 py-1.5 rounded-xl border border-[#E8ECF4] focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/15 focus:outline-hidden transition-all"
+          className="w-full bg-[#F8FAFC] dark:bg-slate-950 hover:bg-white dark:hover:bg-slate-900 focus:bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 text-xs font-medium pl-9 pr-20 py-1.5 rounded-xl border border-[#E8ECF4] dark:border-slate-800 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/15 focus:outline-hidden transition-all"
         />
 
         <div className="absolute right-2 flex items-center gap-1">
@@ -407,14 +407,14 @@ export const SmartCommandBar: React.FC<SmartCommandBarProps> = ({
                 setQuery('');
                 inputRef.current?.focus();
               }}
-              className="p-1 text-slate-400 hover:text-slate-700 rounded-md cursor-pointer"
+              className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-md cursor-pointer"
               title="Clear search"
             >
               <X className="w-3 h-3" />
             </button>
           )}
 
-          <kbd className="hidden sm:inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-white border border-[#E2E8F0] font-mono text-[9px] text-slate-500 shadow-2xs">
+          <kbd className="hidden sm:inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 font-mono text-[9px] text-slate-500 dark:text-slate-400 shadow-2xs">
             <Command className="w-2.5 h-2.5" /> K
           </kbd>
         </div>
@@ -422,9 +422,9 @@ export const SmartCommandBar: React.FC<SmartCommandBarProps> = ({
 
       {/* Smart Command Dropdown Results Palette */}
       {isOpen && (
-        <div className="absolute left-0 right-0 top-full mt-1.5 bg-white border border-[#E8ECF4] rounded-2xl shadow-[0_20px_50px_-12px_rgba(15,23,42,0.16)] overflow-hidden z-50 text-xs max-h-96 flex flex-col animate-in fade-in duration-100">
-          <div className="p-2 border-b border-[#E8ECF4] flex items-center justify-between text-[10px] text-slate-500 bg-[#F8FAFC] px-3 font-mono">
-            <span className="flex items-center gap-1.5 text-indigo-700 font-bold truncate">
+        <div className="absolute left-0 right-0 top-full mt-1.5 bg-white dark:bg-slate-900 border border-[#E8ECF4] dark:border-slate-800 rounded-2xl shadow-[0_20px_50px_-12px_rgba(15,23,42,0.16)] overflow-hidden z-50 text-xs max-h-96 flex flex-col animate-in fade-in duration-100">
+          <div className="p-2 border-b border-[#E8ECF4] dark:border-slate-800 flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400 bg-[#F8FAFC] dark:bg-slate-950 px-3 font-mono">
+            <span className="flex items-center gap-1.5 text-indigo-700 dark:text-indigo-300 font-bold truncate">
               <Sparkles className="w-3 h-3 shrink-0" />
               <span className="truncate">Scope: {activeScopeLabel}</span>
             </span>
@@ -432,9 +432,9 @@ export const SmartCommandBar: React.FC<SmartCommandBarProps> = ({
           </div>
 
           {recentSearches.length > 0 && (
-            <div className="p-2.5 bg-[#F8FAFC]/70 border-b border-[#E8ECF4]">
-              <div className="flex items-center justify-between text-[11px] text-slate-500 font-semibold mb-1.5">
-                <span className="flex items-center gap-1.5 text-indigo-600 font-bold">
+            <div className="p-2.5 bg-[#F8FAFC]/70 dark:bg-slate-950/70 border-b border-[#E8ECF4] dark:border-slate-800">
+              <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 font-semibold mb-1.5">
+                <span className="flex items-center gap-1.5 text-indigo-600 dark:text-indigo-400 font-bold">
                   <History className="w-3.5 h-3.5 text-indigo-500" />
                   <span>Recent Searches</span>
                 </span>
@@ -443,7 +443,7 @@ export const SmartCommandBar: React.FC<SmartCommandBarProps> = ({
                   onClick={() => {
                     clearAllRecentVoucherSearches().then(() => setRecentSearches([]));
                   }}
-                  className="text-[10px] text-slate-400 hover:text-rose-600 font-mono transition-colors cursor-pointer"
+                  className="text-[10px] text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 font-mono transition-colors cursor-pointer"
                 >
                   Clear History
                 </button>
@@ -452,7 +452,7 @@ export const SmartCommandBar: React.FC<SmartCommandBarProps> = ({
                 {recentSearches.slice(0, 6).map((rec) => (
                   <div
                     key={rec.id}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-indigo-50 border border-[#E8ECF4] hover:border-indigo-200 text-slate-700 hover:text-indigo-700 text-[11px] font-medium transition-all group cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 border border-[#E8ECF4] dark:border-slate-800 hover:border-indigo-200 dark:hover:border-indigo-800 text-slate-700 dark:text-slate-200 hover:text-indigo-700 dark:hover:text-indigo-300 text-[11px] font-medium transition-all group cursor-pointer"
                     onClick={() => {
                       setQuery(rec.query);
                       inputRef.current?.focus();
@@ -476,9 +476,9 @@ export const SmartCommandBar: React.FC<SmartCommandBarProps> = ({
             </div>
           )}
 
-          <div className="overflow-y-auto divide-y divide-[#F1F5F9] p-1.5">
+          <div className="overflow-y-auto divide-y divide-[#F1F5F9] dark:divide-slate-800 p-1.5">
             {flatList.length === 0 ? (
-              <div className="p-4 text-center text-slate-500 text-xs space-y-1">
+              <div className="p-4 text-center text-slate-500 dark:text-slate-400 text-xs space-y-1">
                 <p>No matching vouchers or commands found in {activeScopeLabel} for &ldquo;{query}&rdquo;.</p>
                 <p className="text-[11px] text-slate-400">
                   Try searching by voucher number (e.g. &ldquo;CPV-001&rdquo;), narration, or &ldquo;today&rdquo;.
@@ -497,20 +497,20 @@ export const SmartCommandBar: React.FC<SmartCommandBarProps> = ({
                       type="button"
                       onClick={() => handleSelect(entry)}
                       className={`w-full text-left p-2.5 rounded-xl transition-all flex items-center justify-between gap-3 cursor-pointer ${
-                        isSelected ? 'aurora-sidebar-active text-white' : 'hover:bg-[#F8FAFF] text-slate-800'
+                        isSelected ? 'aurora-sidebar-active text-white' : 'hover:bg-[#F8FAFF] dark:hover:bg-slate-900 text-slate-800 dark:text-slate-100'
                       }`}
                     >
                       <div className="min-w-0 flex items-center gap-2.5">
                         <span
                           className={`px-2 py-0.5 rounded font-mono font-bold text-[10px] shrink-0 ${
-                            isSelected ? 'bg-white text-indigo-700' : 'bg-indigo-50 border border-indigo-200 text-indigo-700'
+                            isSelected ? 'bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-300' : 'bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300'
                           }`}
                         >
                           {tx.voucherNo}
                         </span>
                         <div className="truncate">
                           <div className="font-bold truncate text-xs">{tx.narration || `${tx.voucherType} Entry`}</div>
-                          <div className={`text-[10px] tabular-nums ${isSelected ? 'text-indigo-100' : 'text-slate-500'}`}>
+                          <div className={`text-[10px] tabular-nums ${isSelected ? 'text-indigo-100' : 'text-slate-500 dark:text-slate-400'}`}>
                             {tx.date} · {cObj?.name || tx.campusId} · {tx.voucherType}
                           </div>
                         </div>
@@ -520,7 +520,7 @@ export const SmartCommandBar: React.FC<SmartCommandBarProps> = ({
                         <span className="font-mono tabular-nums font-bold text-xs block">
                           PKR {Number(tx.totalDebit || 0).toLocaleString('en-PK')}
                         </span>
-                        <span className={`text-[9px] font-semibold ${isSelected ? 'text-white' : 'text-indigo-600'}`}>
+                        <span className={`text-[9px] font-semibold ${isSelected ? 'text-white' : 'text-indigo-600 dark:text-indigo-400'}`}>
                           Open &rarr;
                         </span>
                       </div>
@@ -536,16 +536,16 @@ export const SmartCommandBar: React.FC<SmartCommandBarProps> = ({
                       type="button"
                       onClick={() => handleSelect(entry)}
                       className={`w-full text-left p-2.5 rounded-xl transition-all flex items-center justify-between gap-3 cursor-pointer ${
-                        isSelected ? 'aurora-sidebar-active text-white font-bold' : 'hover:bg-[#F8FAFF] text-slate-800'
+                        isSelected ? 'aurora-sidebar-active text-white font-bold' : 'hover:bg-[#F8FAFF] dark:hover:bg-slate-900 text-slate-800 dark:text-slate-100'
                       }`}
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <div className={`p-1.5 rounded-lg ${isSelected ? 'bg-white/20 text-white' : 'bg-amber-50 text-amber-600'}`}>
+                        <div className={`p-1.5 rounded-lg ${isSelected ? 'bg-white dark:bg-slate-900/20 text-white' : 'bg-amber-50 dark:bg-amber-950/50 text-amber-600'}`}>
                           <Building2 className="w-3.5 h-3.5" />
                         </div>
                         <div>
                           <div className="font-bold text-xs">Switch to {c.name} ({c.code})</div>
-                          <div className={`text-[10px] ${isSelected ? 'text-indigo-100' : 'text-slate-500'}`}>
+                          <div className={`text-[10px] ${isSelected ? 'text-indigo-100' : 'text-slate-500 dark:text-slate-400'}`}>
                             Branch ledger · {c.city || 'Punjab'}
                           </div>
                         </div>
@@ -563,16 +563,16 @@ export const SmartCommandBar: React.FC<SmartCommandBarProps> = ({
                       type="button"
                       onClick={() => handleSelect(entry)}
                       className={`w-full text-left p-2.5 rounded-xl transition-all flex items-center justify-between gap-3 cursor-pointer ${
-                        isSelected ? 'aurora-sidebar-active text-white font-bold' : 'hover:bg-[#F8FAFF] text-slate-800'
+                        isSelected ? 'aurora-sidebar-active text-white font-bold' : 'hover:bg-[#F8FAFF] dark:hover:bg-slate-900 text-slate-800 dark:text-slate-100'
                       }`}
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <div className={`p-1.5 rounded-lg ${isSelected ? 'bg-white/20 text-white' : 'bg-emerald-50 text-emerald-600'}`}>
+                        <div className={`p-1.5 rounded-lg ${isSelected ? 'bg-white dark:bg-slate-900/20 text-white' : 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400'}`}>
                           <Calendar className="w-3.5 h-3.5" />
                         </div>
                         <div>
                           <div className="font-bold text-xs">{d.label}</div>
-                          <div className={`text-[10px] ${isSelected ? 'text-indigo-100' : 'text-slate-500'}`}>
+                          <div className={`text-[10px] ${isSelected ? 'text-indigo-100' : 'text-slate-500 dark:text-slate-400'}`}>
                             {d.description}
                           </div>
                         </div>
@@ -590,16 +590,16 @@ export const SmartCommandBar: React.FC<SmartCommandBarProps> = ({
                       type="button"
                       onClick={() => handleSelect(entry)}
                       className={`w-full text-left p-2.5 rounded-xl transition-all flex items-center justify-between gap-3 cursor-pointer ${
-                        isSelected ? 'aurora-sidebar-active text-white font-bold' : 'hover:bg-[#F8FAFF] text-slate-800'
+                        isSelected ? 'aurora-sidebar-active text-white font-bold' : 'hover:bg-[#F8FAFF] dark:hover:bg-slate-900 text-slate-800 dark:text-slate-100'
                       }`}
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <div className={`p-1.5 rounded-lg ${isSelected ? 'bg-white/20 text-white' : 'bg-violet-50 text-violet-600'}`}>
+                        <div className={`p-1.5 rounded-lg ${isSelected ? 'bg-white dark:bg-slate-900/20 text-white' : 'bg-violet-50 dark:bg-violet-950/50 text-violet-600 dark:text-violet-400'}`}>
                           <Zap className="w-3.5 h-3.5 fill-current" />
                         </div>
                         <div>
                           <div className="font-bold text-xs">{act.title}</div>
-                          <div className={`text-[10px] ${isSelected ? 'text-indigo-100' : 'text-slate-500'}`}>
+                          <div className={`text-[10px] ${isSelected ? 'text-indigo-100' : 'text-slate-500 dark:text-slate-400'}`}>
                             {act.description}
                           </div>
                         </div>

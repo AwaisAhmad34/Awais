@@ -26,8 +26,12 @@ import { BulkVoucherApprovalHub } from './components/BulkVoucherApprovalHub';
 import { FinancialHealthAndSuggestions } from './components/FinancialHealthAndSuggestions';
 import { DailyCashSummary } from './components/DailyCashSummary';
 import { MultiFormatReportsHub } from './components/MultiFormatReportsHub';
-import { DynamicReportSignatureBlock } from './components/ReportSignatureManager';
+import {
+  DynamicReportSignatureBlock,
+  ReportSignatureConfigPanel,
+} from './components/ReportSignatureManager';
 import { DynamicCampusLoginPortal } from './components/DynamicCampusLoginPortal';
+import { OwnerClientSetupPortal } from './components/OwnerClientSetupPortal';
 import { PermissionEngine } from './components/PermissionEngine';
 import { PlatformSiteAdminHub } from './components/PlatformSiteAdminHub';
 import { ClientOwnerManagementHub } from './components/ClientOwnerManagementHub';
@@ -35,9 +39,6 @@ import { CampusMonthlyBudgetExpenditureChart } from './components/CampusMonthlyB
 import { ChartOfAccountsManager } from './components/ChartOfAccountsManager';
 import {
   initFirebaseCloudSync,
-  subscribeCloudSync,
-  triggerInstantCloudSyncAndLoad,
-  type CloudSyncStats,
 } from './services/firebaseSync';
 import { purgeAllProductionData, getStoredSchoolClients, fetchSchoolClientsFromCloud, SchoolClientOrganization } from './services/platformSiteAdminService';
 import {
@@ -53,7 +54,13 @@ import {
 } from './services/globalUserSyncService';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { TenantAuthProvider } from './context/TenantAuthContext';
+import { ThemeProvider, ThemeToggleButton } from './context/ThemeContext';
 import { FloatingQuickActionMenu } from './components/FloatingQuickActionMenu';
+import {
+  installWindowRouteBridge,
+  isOwnerSetupLocation,
+  pushBrowserPath,
+} from './utils/appRoutes';
 
 import { filterCampusesForUser } from './services/multiTenantDataService';
 
@@ -136,7 +143,8 @@ if (typeof window !== 'undefined' && window.localStorage) {
 (window as any).__RESET_ALL_USERS_AND_OWNER__ = resetAllUsersAndOwner;
 purgeDuplicateUsersFromStorage();
 installGlobalVisibilityHook();
-window.__APLUS_CUSTOM_DOCS__ = AplusSystemManual;
+installWindowRouteBridge();
+(window as any).__APLUS_CUSTOM_DOCS__ = AplusSystemManual;
 window.__APLUS_AUDIT_TRAIL__ = SecureAuditTrail as any;
 window.__APLUS_VOUCHER_PRINT_LAYOUT__ = PrintableVoucherA4Layout;
 window.__APLUS_CASH_RECONCILIATION__ = PhysicalCashReconciliation;
@@ -150,6 +158,7 @@ window.__APLUS_DAILY_CASH_SUMMARY__ = DailyCashSummary;
 window.__APLUS_SITE_ADMIN_HUB__ = PlatformSiteAdminHub;
 window.__APLUS_MULTI_FORMAT_REPORTS__ = MultiFormatReportsHub;
 window.__APLUS_REPORT_SIGNATURES_BLOCK__ = DynamicReportSignatureBlock;
+(window as any).__APLUS_REPORT_SIGNATURES_MANAGER__ = ReportSignatureConfigPanel;
 window.__APLUS_PERMISSION_ENGINE__ = PermissionEngine;
 window.__APLUS_TOP_BAR__ = AplusTopBar;
 window.__APLUS_COA_MANAGER__ = ChartOfAccountsManager;
@@ -171,15 +180,24 @@ function InnerApp() {
   const [adminViewMode, setAdminViewMode] = useState<'platform_control_panel' | 'campus_operations'>('platform_control_panel');
   const [clientViewMode, setClientViewMode] = useState<'client_hub' | 'campus_operations'>('client_hub');
   const [clientsVersion, setClientsVersion] = useState(0);
-  const [syncStats, setSyncStats] = useState<CloudSyncStats | null>(null);
+  const [isOwnerSetupRoute, setIsOwnerSetupRoute] = useState<boolean>(() => isOwnerSetupLocation());
   const [isSessionVerified, setIsSessionVerified] = useState<boolean>(() => Boolean(getVerifiedProfile()));
   const [isAuthResolving, setIsAuthResolving] = useState<boolean>(() => !getAuthResolutionState().resolved);
+
+  useEffect(() => {
+    const syncRoute = () => setIsOwnerSetupRoute(isOwnerSetupLocation());
+    window.addEventListener('popstate', syncRoute);
+    window.addEventListener('hashchange', syncRoute);
+    return () => {
+      window.removeEventListener('popstate', syncRoute);
+      window.removeEventListener('hashchange', syncRoute);
+    };
+  }, []);
 
   useEffect(() => {
     if (!isSessionVerified || !currentUser) return;
     initFirebaseCloudSync();
     fetchSchoolClientsFromCloud().catch(() => {});
-    return subscribeCloudSync(setSyncStats);
   }, [isSessionVerified, currentUser]);
 
   const hadAuthenticatedUserRef = useRef(false);
@@ -379,13 +397,24 @@ function InnerApp() {
     return { id: 'client-aplus', name: 'Aplus School System', code: 'APLUS', logoUrl: undefined };
   }, [userClientId, clientsVersion]);
 
+  // Dedicated private URL for Owner & Client Setup (not linked or shown on public pages)
+  if (isOwnerSetupRoute) {
+    return (
+      <OwnerClientSetupPortal
+        onExitToLogin={() => {
+          setIsOwnerSetupRoute(false);
+        }}
+      />
+    );
+  }
+
   if (isAuthResolving && !hasVerifiedSession) {
     return (
-      <div className="min-h-screen aurora-page-bg text-slate-800 flex items-center justify-center p-6">
-        <div className="max-w-sm w-full bg-white border border-[#E8ECF4] rounded-2xl p-6 text-center space-y-3 shadow-[0_20px_50px_-15px_rgba(99,102,241,0.12)]">
+      <div className="min-h-screen aurora-page-bg text-slate-800 dark:text-slate-100 flex items-center justify-center p-6">
+        <div className="max-w-sm w-full bg-white dark:bg-slate-900 border border-[#E8ECF4] dark:border-slate-800 rounded-2xl p-6 text-center space-y-3 shadow-[0_20px_50px_-15px_rgba(99,102,241,0.12)]">
           <div className="w-8 h-8 mx-auto rounded-full border-2 border-indigo-600 border-t-transparent animate-spin" />
-          <div className="text-sm font-bold text-slate-900">Verifying Session &amp; Campus Permissions</div>
-          <p className="text-xs text-slate-500">
+          <div className="text-sm font-bold text-slate-900 dark:text-white">Verifying Session &amp; Campus Permissions</div>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
             Resolving institutional user profile and campus access mappings...
           </p>
         </div>
@@ -401,46 +430,23 @@ function InnerApp() {
   // Dedicated Platform-Level Control Panel (Level 1)
   if (isPlatformSiteAdmin && adminViewMode === 'platform_control_panel') {
     return (
-      <div className="h-screen overflow-hidden flex flex-col aurora-page-bg text-slate-800 p-2 sm:p-3 no-scrollbar">
+      <div className="h-screen overflow-hidden flex flex-col aurora-page-bg text-slate-800 dark:text-slate-100 p-2 sm:p-3 no-scrollbar">
         {/* Platform Creator Workspace Bar */}
-        <div className="w-full max-w-7xl mx-auto mb-2 shrink-0 flex flex-wrap items-center justify-between gap-2 px-4 py-2 bg-white border border-[#E8ECF4] rounded-2xl shadow-2xs">
+        <div className="w-full max-w-7xl mx-auto mb-2 shrink-0 flex flex-wrap items-center justify-between gap-2 px-4 py-2 bg-white dark:bg-slate-900 border border-[#E8ECF4] dark:border-slate-800 rounded-2xl shadow-2xs">
           <div className="flex items-center gap-2.5">
-            <span className="w-2 h-2 rounded-full bg-emerald-500" />
-            <span className="text-xs font-medium text-slate-600">
-              Accord Ledger Workspace · Signed in as <strong className="text-slate-900 font-bold">{currentUser.name || currentUser.username}</strong> (Site Owner)
+            <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+              Accord Ledger Workspace · Signed in as <strong className="text-slate-900 dark:text-white font-bold">{currentUser.name || currentUser.username}</strong> (Site Owner)
             </span>
           </div>
           <div className="flex items-center gap-2">
+            <ThemeToggleButton />
             <button
               type="button"
               onClick={() => {
-                void triggerInstantCloudSyncAndLoad();
+                setAdminViewMode('campus_operations');
+                pushBrowserPath('/dashboard');
               }}
-              className="px-3 py-1 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 font-semibold text-[11px] flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
-              title="Auto-Sync active (syncs changes <=1s, loads cloud delta every 2s). Click to run immediate sync & load."
-            >
-              <span className="w-2 h-2 rounded-full bg-emerald-500" />
-              <span>
-                {syncStats?.status === 'synchronizing'
-                  ? 'Syncing...'
-                  : syncStats?.status === 'offline'
-                  ? 'Offline Queue'
-                  : 'Auto-Synced (1s)'}
-              </span>
-              {(syncStats?.lastCloudLoadAt || syncStats?.lastSyncedAt) && (
-                <span className="font-mono tabular-nums text-[10px] text-emerald-600">
-                  {new Date(syncStats.lastCloudLoadAt || syncStats.lastSyncedAt || '').toLocaleTimeString([], {
-                    hour: '2-digit',
-                    minute: '2-digit',
-                    second: '2-digit',
-                  })}
-                </span>
-              )}
-            </button>
-            <button
-              type="button"
-              onClick={() => setAdminViewMode('campus_operations')}
-              className="px-3.5 py-1 rounded-xl aurora-sidebar-active text-white font-semibold text-xs flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap"
+              className="px-3.5 py-1.5 rounded-xl aurora-sidebar-active text-white font-semibold text-xs flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap"
               title="Inspect live Campus Operational Ledgers, Cash Books & Vouchers"
             >
               <span>Campus Operational Ledger View &rarr;</span>
@@ -450,7 +456,10 @@ function InnerApp() {
 
         <PlatformSiteAdminHub
           isStandalonePlatformView
-          onSwitchToCampusView={() => setAdminViewMode('campus_operations')}
+          onSwitchToCampusView={() => {
+            setAdminViewMode('campus_operations');
+            pushBrowserPath('/dashboard');
+          }}
         />
       </div>
     );
@@ -465,6 +474,7 @@ function InnerApp() {
             setCurrentCampusId(campusId);
           }
           setClientViewMode('campus_operations');
+          pushBrowserPath('/dashboard');
         }}
       />
     );
@@ -472,16 +482,19 @@ function InnerApp() {
 
   // Campus Operational View (Level 2 when inspecting branch, or Level 3/4 sub-campus users)
   return (
-    <div className="no-scrollbar aurora-page-bg min-h-screen">
+    <div className="no-scrollbar aurora-page-bg min-h-screen text-slate-800 dark:text-slate-100">
       {isPlatformSiteAdmin && (
-        <div className="bg-white/95 backdrop-blur-md border-b border-[#E8ECF4] px-4 py-1.5 text-xs flex items-center justify-between text-slate-600 print:hidden">
+        <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-[#E8ECF4] dark:border-slate-800 px-4 py-1.5 text-xs flex items-center justify-between text-slate-600 dark:text-slate-300 print:hidden">
           <div className="flex items-center gap-2 font-medium">
-            <span className="font-bold text-indigo-700">Accord Ledger Admin:</span>
+            <span className="font-bold text-indigo-700 dark:text-indigo-400">Accord Ledger Admin:</span>
             <span>Auditing Campus Operations</span>
           </div>
           <button
             type="button"
-            onClick={() => setAdminViewMode('platform_control_panel')}
+            onClick={() => {
+              setAdminViewMode('platform_control_panel');
+              pushBrowserPath('/platform-admin');
+            }}
             className="px-3 py-1 rounded-lg aurora-sidebar-active text-white font-semibold text-[11px] transition-all cursor-pointer whitespace-nowrap"
           >
             &larr; Return to Platform Site Admin Control Panel
@@ -490,14 +503,14 @@ function InnerApp() {
       )}
 
       {isClientOwnerMainAdmin && clientViewMode === 'campus_operations' && (
-        <div className="bg-white/95 backdrop-blur-md border-b border-[#E8ECF4] px-4 py-2.5 text-xs flex flex-wrap items-center justify-between gap-3 text-slate-700 print:hidden">
+        <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-[#E8ECF4] dark:border-slate-800 px-4 py-2.5 text-xs flex flex-wrap items-center justify-between gap-3 text-slate-700 dark:text-slate-200 print:hidden">
           {/* Organization Client Name Top Display */}
           <div className="flex items-center gap-3">
             {clientOrg?.logoUrl ? (
               <img
                 src={clientOrg.logoUrl}
                 alt={clientOrg.name}
-                className="w-9 h-9 rounded-xl object-contain bg-white p-1 border border-[#E8ECF4] shadow-2xs shrink-0"
+                className="w-9 h-9 rounded-xl object-contain bg-white dark:bg-slate-800 p-1 border border-[#E8ECF4] dark:border-slate-700 shadow-2xs shrink-0"
               />
             ) : (
               <div className="w-9 h-9 rounded-xl aurora-sidebar-active flex items-center justify-center text-white text-base shrink-0">
@@ -506,23 +519,23 @@ function InnerApp() {
             )}
             <div>
               <div className="flex items-center gap-2">
-                <span className="font-extrabold text-slate-900 text-sm sm:text-base tracking-tight uppercase">
+                <span className="font-extrabold text-slate-900 dark:text-white text-sm sm:text-base tracking-tight uppercase">
                   {clientOrg?.name || 'School Organization'}
                 </span>
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-violet-50 text-violet-700 border border-violet-200/80 uppercase">
+                <span className="px-2.5 py-0.5 rounded-md text-[10px] font-bold bg-violet-50 dark:bg-violet-950/60 text-violet-700 dark:text-violet-300 border border-violet-200/80 dark:border-violet-800 uppercase">
                   Level 2 Organization Owner
                 </span>
               </div>
-              <p className="text-[11px] text-slate-500">
-                Main Campus Admin • Managing strictly your own subordinate campuses ({mySubordinateCampuses.length} registered)
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                Main Campus Admin · Managing strictly your own subordinate campuses ({mySubordinateCampuses.length} registered)
               </p>
             </div>
           </div>
 
           {/* Subordinate Campus Switcher, Consolidated Report & Hub Navigation */}
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center gap-2 bg-[#F8FAFC] border border-[#E8ECF4] rounded-xl px-3 py-1.5">
-              <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wide whitespace-nowrap">
+            <div className="flex items-center gap-2 bg-[#F8FAFC] dark:bg-slate-800 border border-[#E8ECF4] dark:border-slate-700 rounded-xl px-3 py-1.5">
+              <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide whitespace-nowrap">
                 Campus Scope:
               </span>
               <select
@@ -532,7 +545,7 @@ function InnerApp() {
                     setCurrentCampusId(e.target.value);
                   }
                 }}
-                className="bg-white border border-[#E2E8F0] text-slate-800 font-semibold text-xs rounded-lg px-2.5 py-1 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 focus:outline-hidden cursor-pointer"
+                className="bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 text-slate-800 dark:text-slate-100 font-semibold text-xs rounded-lg px-2.5 py-1 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 focus:outline-hidden cursor-pointer"
                 title="Switch across your own campuses or Consolidated All Own Campuses view"
               >
                 <option value="all">
@@ -559,7 +572,7 @@ function InnerApp() {
               className={`px-3.5 py-1.5 rounded-xl font-semibold text-xs flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
                 currentCampusId === 'all'
                   ? 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm ring-2 ring-emerald-500/25'
-                  : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200'
+                  : 'bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
               }`}
               title="Open Consolidated Financial Reports across all your own campuses"
             >
@@ -568,7 +581,10 @@ function InnerApp() {
 
             <button
               type="button"
-              onClick={() => setClientViewMode('client_hub')}
+              onClick={() => {
+                setClientViewMode('client_hub');
+                pushBrowserPath('/organization-hub');
+              }}
               className="px-3.5 py-1.5 rounded-xl aurora-sidebar-active text-white font-semibold text-xs flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap"
               title="Return to Level 2 Organization Management Hub"
             >
@@ -584,11 +600,11 @@ function InnerApp() {
           <button
             type="button"
             onClick={toggleSidebarMinimized}
-            className="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 hover:text-indigo-700 border border-[#E8ECF4] shadow-[0_8px_24px_-8px_rgba(15,23,42,0.14)] flex items-center gap-2 text-xs font-semibold transition-all cursor-pointer focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
+            className="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 hover:text-indigo-700 dark:hover:text-indigo-400 border border-[#E8ECF4] dark:border-slate-700 shadow-[0_8px_24px_-8px_rgba(15,23,42,0.14)] flex items-center gap-2 text-xs font-semibold transition-all cursor-pointer focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
             title="Minimize side navigation bar"
             aria-label="Minimize side navigation bar"
           >
-            <PanelLeftClose className="w-4 h-4 text-indigo-500" />
+            <PanelLeftClose className="w-4 h-4 text-indigo-500 dark:text-indigo-400" />
             <span>Minimize Sidebar</span>
           </button>
         </div>
@@ -625,6 +641,7 @@ export default function App() {
     window.__APLUS_SITE_ADMIN_HUB__ = PlatformSiteAdminHub;
     window.__APLUS_MULTI_FORMAT_REPORTS__ = MultiFormatReportsHub;
     window.__APLUS_REPORT_SIGNATURES_BLOCK__ = DynamicReportSignatureBlock;
+    (window as any).__APLUS_REPORT_SIGNATURES_MANAGER__ = ReportSignatureConfigPanel;
     window.__APLUS_PERMISSION_ENGINE__ = PermissionEngine;
     window.__APLUS_TOP_BAR__ = AplusTopBar;
     window.__APLUS_COA_MANAGER__ = ChartOfAccountsManager;
@@ -695,13 +712,15 @@ export default function App() {
 
   return (
     <ErrorBoundary>
-      <AccountingProvider>
-        <TenantAuthProvider>
-          <ErrorBoundary>
-            <InnerApp />
-          </ErrorBoundary>
-        </TenantAuthProvider>
-      </AccountingProvider>
+      <ThemeProvider>
+        <AccountingProvider>
+          <TenantAuthProvider>
+            <ErrorBoundary>
+              <InnerApp />
+            </ErrorBoundary>
+          </TenantAuthProvider>
+        </AccountingProvider>
+      </ThemeProvider>
     </ErrorBoundary>
   );
 }

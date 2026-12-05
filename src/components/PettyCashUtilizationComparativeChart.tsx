@@ -170,9 +170,9 @@ export const PettyCashUtilizationComparativeChart: React.FC<
   }, [metrics, selectedCampusId]);
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+    <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
       {/* Header bar */}
-      <div className="bg-white text-slate-900 border-b border-[#E8ECF4] px-5 py-4 border-b border-[#E8ECF4]">
+      <div className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white border-b border-[#E8ECF4] dark:border-slate-800 px-5 py-4 border-b border-[#E8ECF4] dark:border-slate-800">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/30 flex items-center justify-center text-amber-300 shrink-0">
@@ -192,14 +192,14 @@ export const PettyCashUtilizationComparativeChart: React.FC<
 
           {/* View Mode & Controls */}
           <div className="flex flex-wrap items-center gap-2">
-            <div className="bg-slate-100 p-0.5 rounded-xl border border-[#E2E8F0] flex items-center text-xs font-bold">
+            <div className="bg-slate-100 dark:bg-slate-800 p-0.5 rounded-xl border border-[#E2E8F0] dark:border-slate-700 flex items-center text-xs font-bold">
               <button
                 type="button"
                 onClick={() => setViewMode('side_by_side_pkr')}
                 className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
                   viewMode === 'side_by_side_pkr'
-                    ? 'bg-amber-500 text-slate-950 font-black shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-amber-500 text-slate-950 dark:text-white font-black shadow-xs'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 Side-by-Side Amounts (PKR)
@@ -209,8 +209,8 @@ export const PettyCashUtilizationComparativeChart: React.FC<
                 onClick={() => setViewMode('utilization_percent')}
                 className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
                   viewMode === 'utilization_percent'
-                    ? 'bg-amber-500 text-slate-950 font-black shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-amber-500 text-slate-950 dark:text-white font-black shadow-xs'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 Utilization Rate (%)
@@ -220,7 +220,7 @@ export const PettyCashUtilizationComparativeChart: React.FC<
             <button
               type="button"
               onClick={() => onNavigate?.('pettycash')}
-              className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-[#E2E8F0] text-xs font-bold text-slate-700 flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-[#E2E8F0] dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <span>Petty Cash Module</span>
               <ExternalLink className="w-3.5 h-3.5" />
@@ -229,64 +229,64 @@ export const PettyCashUtilizationComparativeChart: React.FC<
         </div>
       </div>
 
-      <div className="p-5 space-y-5 bg-slate-50/50">
+      <div className="p-5 space-y-5 bg-slate-50/50 dark:bg-slate-800/70">
         {/* KPI Metric Summary Strip */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
-          <div className="bg-white rounded-xl border border-slate-200 p-3.5 shadow-2xs">
-            <span className="text-[11px] font-bold text-slate-500 uppercase block">
+          <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-3.5 shadow-2xs">
+            <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase block">
               Total Network Float Limit
             </span>
-            <div className="text-base font-black text-slate-900 mt-1 font-mono">
+            <div className="text-base font-black text-slate-900 dark:text-white mt-1 font-mono">
               {formatPKR(networkSummary.totalAllocated)}
             </div>
-            <span className="text-[10px] text-slate-500 mt-0.5 block">
+            <span className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 block">
               Combined imprest cap across {campuses.length} campuses
             </span>
           </div>
 
-          <div className="bg-white rounded-xl border border-slate-200 p-3.5 shadow-2xs">
+          <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-3.5 shadow-2xs">
             <span className="text-[11px] font-bold text-amber-600 uppercase block">
               Total Spent / Disbursed
             </span>
-            <div className="text-base font-black text-amber-700 mt-1 font-mono">
+            <div className="text-base font-black text-amber-700 dark:text-amber-300 mt-1 font-mono">
               {formatPKR(networkSummary.totalDisbursed)}
             </div>
-            <span className="text-[10px] text-slate-500 mt-0.5 block">
+            <span className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 block">
               Total petty disbursements to date
             </span>
           </div>
 
-          <div className="bg-white rounded-xl border border-slate-200 p-3.5 shadow-2xs">
-            <span className="text-[11px] font-bold text-emerald-600 uppercase block">
+          <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-3.5 shadow-2xs">
+            <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 uppercase block">
               Liquid Cash in Hand
             </span>
-            <div className="text-base font-black text-emerald-700 mt-1 font-mono">
+            <div className="text-base font-black text-emerald-700 dark:text-emerald-300 mt-1 font-mono">
               {formatPKR(networkSummary.totalInHand)}
             </div>
-            <span className="text-[10px] text-slate-500 mt-0.5 block">
+            <span className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 block">
               Safe cash balances certified across branches
             </span>
           </div>
 
-          <div className="bg-white rounded-xl border border-slate-200 p-3.5 shadow-2xs">
-            <span className="text-[11px] font-bold text-indigo-600 uppercase block">
+          <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-3.5 shadow-2xs">
+            <span className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 uppercase block">
               Average Network Absorption
             </span>
             <div className="flex items-baseline gap-2 mt-1">
-              <span className="text-base font-black text-indigo-900 font-mono">
+              <span className="text-base font-black text-indigo-900 dark:text-indigo-200 font-mono">
                 {networkSummary.avgUtilization}%
               </span>
               {networkSummary.criticalCount > 0 ? (
-                <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-800">
+                <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-800 dark:text-rose-200">
                   {networkSummary.criticalCount} Critical
                 </span>
               ) : (
-                <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">
+                <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:text-emerald-200">
                   Stable
                 </span>
               )}
             </div>
-            <span className="text-[10px] text-slate-500 mt-0.5 block truncate">
+            <span className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 block truncate">
               Peak: {networkSummary.highestUtilized?.name || 'N/A'} (
               {networkSummary.highestUtilized?.utilizationRate || 0}%)
             </span>
@@ -294,9 +294,9 @@ export const PettyCashUtilizationComparativeChart: React.FC<
         </div>
 
         {/* Filter and Sorting Toolbar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3 rounded-xl border border-slate-200 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900 p-3 rounded-xl border border-slate-200 dark:border-slate-800 text-xs">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-bold text-slate-500 flex items-center gap-1">
+            <span className="font-bold text-slate-500 dark:text-slate-400 flex items-center gap-1">
               <SlidersHorizontal className="w-3.5 h-3.5" />
               <span>Filter Status:</span>
             </span>
@@ -305,8 +305,8 @@ export const PettyCashUtilizationComparativeChart: React.FC<
               onClick={() => setFilterThreshold('all')}
               className={`px-2.5 py-1 rounded-lg font-bold cursor-pointer transition-colors ${
                 filterThreshold === 'all'
-                  ? 'bg-white text-slate-900 border-b border-[#E8ECF4]'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white border-b border-[#E8ECF4] dark:border-slate-800'
+                  : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
               }`}
             >
               All ({metrics.length})
@@ -317,7 +317,7 @@ export const PettyCashUtilizationComparativeChart: React.FC<
               className={`px-2.5 py-1 rounded-lg font-bold cursor-pointer transition-colors ${
                 filterThreshold === 'critical'
                   ? 'bg-rose-600 text-white'
-                  : 'bg-rose-50 text-rose-700 hover:bg-rose-100'
+                  : 'bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 hover:bg-rose-100'
               }`}
             >
               Critical / Alert (&ge;90%)
@@ -328,7 +328,7 @@ export const PettyCashUtilizationComparativeChart: React.FC<
               className={`px-2.5 py-1 rounded-lg font-bold cursor-pointer transition-colors ${
                 filterThreshold === 'warning'
                   ? 'bg-amber-600 text-white'
-                  : 'bg-amber-50 text-amber-700 hover:bg-amber-100'
+                  : 'bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 hover:bg-amber-100'
               }`}
             >
               Warning (70-89%)
@@ -339,7 +339,7 @@ export const PettyCashUtilizationComparativeChart: React.FC<
               className={`px-2.5 py-1 rounded-lg font-bold cursor-pointer transition-colors ${
                 filterThreshold === 'healthy'
                   ? 'bg-emerald-600 text-white'
-                  : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                  : 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100'
               }`}
             >
               Safe (&lt;70%)
@@ -347,14 +347,14 @@ export const PettyCashUtilizationComparativeChart: React.FC<
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="font-bold text-slate-500 flex items-center gap-1">
+            <span className="font-bold text-slate-500 dark:text-slate-400 flex items-center gap-1">
               <ArrowUpDown className="w-3.5 h-3.5" />
               <span>Sort:</span>
             </span>
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as any)}
-              className="px-2.5 py-1 rounded-lg border border-slate-300 font-bold text-slate-800 bg-white"
+              className="px-2.5 py-1 rounded-lg border border-slate-300 dark:border-slate-700 font-bold text-slate-800 dark:text-slate-100 bg-white dark:bg-slate-900"
             >
               <option value="utilization_desc">Highest Utilization % (Descending)</option>
               <option value="utilization_asc">Lowest Utilization % (Ascending)</option>
@@ -366,16 +366,16 @@ export const PettyCashUtilizationComparativeChart: React.FC<
         </div>
 
         {/* SIDE-BY-SIDE BAR CHART VISUALIZATION */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
+        <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xs">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div>
-              <h4 className="text-sm font-black text-slate-900 flex items-center gap-2">
+              <h4 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
                 <span>Side-by-Side Campus Utilization Comparison</span>
-                <span className="text-xs font-normal text-slate-500">
+                <span className="text-xs font-normal text-slate-500 dark:text-slate-400">
                   ({chartData.length} Campuses Rendered)
                 </span>
               </h4>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 {viewMode === 'side_by_side_pkr'
                   ? 'Comparative side-by-side columns: Allocated Float Limit (Blue) vs Total Disbursed (Amber) vs Liquid Cash in Hand (Emerald)'
                   : 'Percentage Absorption Rate relative to 100% Imprest Float limit with 70% Warning and 90% Critical Threshold lines'}
@@ -387,30 +387,30 @@ export const PettyCashUtilizationComparativeChart: React.FC<
               <div className="flex items-center gap-3 text-[11px] font-bold">
                 <div className="flex items-center gap-1.5">
                   <span className="w-3 h-3 rounded-xs bg-blue-600 inline-block" />
-                  <span className="text-slate-700">Allocated Float (PKR)</span>
+                  <span className="text-slate-700 dark:text-slate-200">Allocated Float (PKR)</span>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <span className="w-3 h-3 rounded-xs bg-amber-500 inline-block" />
-                  <span className="text-slate-700">Total Disbursed (PKR)</span>
+                  <span className="text-slate-700 dark:text-slate-200">Total Disbursed (PKR)</span>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <span className="w-3 h-3 rounded-xs bg-emerald-500 inline-block" />
-                  <span className="text-slate-700">Safe Cash in Hand (PKR)</span>
+                  <span className="text-slate-700 dark:text-slate-200">Safe Cash in Hand (PKR)</span>
                 </div>
               </div>
             ) : (
               <div className="flex items-center gap-3 text-[11px] font-bold">
                 <div className="flex items-center gap-1.5">
                   <span className="w-3 h-3 rounded-xs bg-emerald-500 inline-block" />
-                  <span className="text-slate-700">Safe (&lt;70%)</span>
+                  <span className="text-slate-700 dark:text-slate-200">Safe (&lt;70%)</span>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <span className="w-3 h-3 rounded-xs bg-amber-500 inline-block" />
-                  <span className="text-slate-700">Warning (70-89%)</span>
+                  <span className="text-slate-700 dark:text-slate-200">Warning (70-89%)</span>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <span className="w-3 h-3 rounded-xs bg-rose-500 inline-block" />
-                  <span className="text-slate-700">Critical (&ge;90%)</span>
+                  <span className="text-slate-700 dark:text-slate-200">Critical (&ge;90%)</span>
                 </div>
               </div>
             )}
@@ -445,30 +445,30 @@ export const PettyCashUtilizationComparativeChart: React.FC<
                       if (!active || !payload || !payload.length) return null;
                       const data = payload[0].payload as CampusUtilizationMetric;
                       return (
-                        <div className="bg-white text-slate-900 border-b border-[#E8ECF4] p-3 rounded-xl shadow-xl border border-[#E8ECF4] text-xs space-y-1.5 min-w-[220px]">
-                          <div className="font-bold border-b border-[#E8ECF4] pb-1 flex justify-between">
+                        <div className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white border-b border-[#E8ECF4] dark:border-slate-800 p-3 rounded-xl shadow-xl border border-[#E8ECF4] dark:border-slate-800 text-xs space-y-1.5 min-w-[220px]">
+                          <div className="font-bold border-b border-[#E8ECF4] dark:border-slate-800 pb-1 flex justify-between">
                             <span>{data.name}</span>
                             <span className="font-mono text-amber-400">({data.code})</span>
                           </div>
-                          <div className="flex justify-between text-slate-600">
+                          <div className="flex justify-between text-slate-600 dark:text-slate-300">
                             <span>Allocated Float:</span>
                             <span className="font-mono font-bold text-blue-400">
                               {formatPKR(data.allocatedFloat)}
                             </span>
                           </div>
-                          <div className="flex justify-between text-slate-600">
+                          <div className="flex justify-between text-slate-600 dark:text-slate-300">
                             <span>Total Disbursed:</span>
                             <span className="font-mono font-bold text-amber-400">
                               {formatPKR(data.totalDisbursed)}
                             </span>
                           </div>
-                          <div className="flex justify-between text-slate-600">
+                          <div className="flex justify-between text-slate-600 dark:text-slate-300">
                             <span>Cash in Safe:</span>
                             <span className="font-mono font-bold text-emerald-400">
                               {formatPKR(data.currentCashInHand)}
                             </span>
                           </div>
-                          <div className="flex justify-between border-t border-[#E8ECF4] pt-1 font-bold">
+                          <div className="flex justify-between border-t border-[#E8ECF4] dark:border-slate-800 pt-1 font-bold">
                             <span>Utilization Rate:</span>
                             <span
                               className={`font-mono ${
@@ -540,8 +540,8 @@ export const PettyCashUtilizationComparativeChart: React.FC<
                       if (!active || !payload || !payload.length) return null;
                       const data = payload[0].payload as CampusUtilizationMetric;
                       return (
-                        <div className="bg-white text-slate-900 border-b border-[#E8ECF4] p-3 rounded-xl shadow-xl border border-[#E8ECF4] text-xs space-y-1.5 min-w-[220px]">
-                          <div className="font-bold border-b border-[#E8ECF4] pb-1 flex justify-between">
+                        <div className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white border-b border-[#E8ECF4] dark:border-slate-800 p-3 rounded-xl shadow-xl border border-[#E8ECF4] dark:border-slate-800 text-xs space-y-1.5 min-w-[220px]">
+                          <div className="font-bold border-b border-[#E8ECF4] dark:border-slate-800 pb-1 flex justify-between">
                             <span>{data.name}</span>
                             <span className="font-mono text-amber-400">({data.code})</span>
                           </div>
@@ -551,19 +551,19 @@ export const PettyCashUtilizationComparativeChart: React.FC<
                               {data.utilizationRate}%
                             </span>
                           </div>
-                          <div className="flex justify-between text-slate-600">
+                          <div className="flex justify-between text-slate-600 dark:text-slate-300">
                             <span>Spent / Float:</span>
                             <span className="font-mono">
                               {formatPKR(data.totalDisbursed)} / {formatPKR(data.allocatedFloat)}
                             </span>
                           </div>
-                          <div className="flex justify-between text-slate-600">
+                          <div className="flex justify-between text-slate-600 dark:text-slate-300">
                             <span>Cash in Hand:</span>
                             <span className="font-mono text-emerald-400">
                               {formatPKR(data.currentCashInHand)}
                             </span>
                           </div>
-                          <div className="text-[10px] text-slate-400 italic border-t border-[#E8ECF4] pt-1">
+                          <div className="text-[10px] text-slate-400 italic border-t border-[#E8ECF4] dark:border-slate-800 pt-1">
                             Status: {data.status.toUpperCase()} · ~{data.projectedRunwayDays} days runway
                           </div>
                         </div>
@@ -613,16 +613,16 @@ export const PettyCashUtilizationComparativeChart: React.FC<
 
         {/* Selected Campus Detail Callout (if active) */}
         {selectedCampusMetric && (
-          <div className="bg-amber-50/70 border-2 border-amber-300 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="bg-amber-50/70 dark:bg-amber-950/50 border-2 border-amber-300 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-lg bg-amber-200 text-amber-800 flex items-center justify-center font-bold">
+              <div className="w-9 h-9 rounded-lg bg-amber-200 text-amber-800 dark:text-amber-300 flex items-center justify-center font-bold">
                 {selectedCampusMetric.code}
               </div>
               <div>
-                <h5 className="font-black text-slate-900 text-sm">
+                <h5 className="font-black text-slate-900 dark:text-white text-sm">
                   {selectedCampusMetric.name} · Campus Imprest Focus
                 </h5>
-                <p className="text-slate-600 text-xs">
+                <p className="text-slate-600 dark:text-slate-300 text-xs">
                   Accountant: {selectedCampusMetric.accountantName || 'Assigned Accountant'} · City:{' '}
                   {selectedCampusMetric.city || 'Gujranwala'} · {selectedCampusMetric.slipCount} Vouchers
                 </p>
@@ -631,16 +631,16 @@ export const PettyCashUtilizationComparativeChart: React.FC<
 
             <div className="flex flex-wrap items-center gap-4">
               <div className="text-right">
-                <span className="text-[10px] text-slate-500 uppercase font-bold block">
+                <span className="text-[10px] text-slate-500 dark:text-slate-400 uppercase font-bold block">
                   Absorption Rate
                 </span>
                 <span
                   className={`font-mono font-black text-sm ${
                     selectedCampusMetric.status === 'critical'
-                      ? 'text-rose-700'
+                      ? 'text-rose-700 dark:text-rose-300'
                       : selectedCampusMetric.status === 'warning'
-                      ? 'text-amber-700'
-                      : 'text-emerald-700'
+                      ? 'text-amber-700 dark:text-amber-300'
+                      : 'text-emerald-700 dark:text-emerald-300'
                   }`}
                 >
                   {selectedCampusMetric.utilizationRate}%
@@ -648,10 +648,10 @@ export const PettyCashUtilizationComparativeChart: React.FC<
               </div>
 
               <div className="text-right">
-                <span className="text-[10px] text-slate-500 uppercase font-bold block">
+                <span className="text-[10px] text-slate-500 dark:text-slate-400 uppercase font-bold block">
                   Safe Cash in Hand
                 </span>
-                <span className="font-mono font-bold text-slate-900 text-sm">
+                <span className="font-mono font-bold text-slate-900 dark:text-white text-sm">
                   {formatPKR(selectedCampusMetric.currentCashInHand)}
                 </span>
               </div>
@@ -669,12 +669,12 @@ export const PettyCashUtilizationComparativeChart: React.FC<
         )}
 
         {/* COMPARATIVE RANKING TABLE */}
-        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
-          <div className="px-4 py-3 bg-slate-100 border-b border-slate-200 flex items-center justify-between">
-            <span className="text-xs font-black text-slate-900 uppercase tracking-wide">
+        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-2xs">
+          <div className="px-4 py-3 bg-slate-100 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+            <span className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wide">
               Multi-Campus Imprest Ranking & Utilization Schedule
             </span>
-            <span className="text-[11px] font-mono text-slate-500">
+            <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
               Showing {chartData.length} Campuses
             </span>
           </div>
@@ -682,7 +682,7 @@ export const PettyCashUtilizationComparativeChart: React.FC<
           <div className="overflow-x-auto">
             <table className="w-full text-xs border-collapse">
               <thead>
-                <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold">
+                <tr className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 font-bold">
                   <th className="p-2.5 text-left w-16">Code</th>
                   <th className="p-2.5 text-left">Campus Branch</th>
                   <th className="p-2.5 text-right w-28">Allocated Float</th>
@@ -693,34 +693,34 @@ export const PettyCashUtilizationComparativeChart: React.FC<
                   <th className="p-2.5 text-right w-28">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {chartData.map((row) => (
                   <tr
                     key={row.id}
-                    className={`hover:bg-slate-50/80 transition-colors ${
-                      selectedCampusId === row.id ? 'bg-amber-50/40' : ''
+                    className={`hover:bg-slate-50 dark:hover:bg-slate-800/80 transition-colors ${
+                      selectedCampusId === row.id ? 'bg-amber-50/40 dark:bg-amber-950/50' : ''
                     }`}
                     onClick={() => setSelectedCampusId(row.id)}
                   >
-                    <td className="p-2.5 font-mono font-bold text-slate-900">{row.code}</td>
-                    <td className="p-2.5 font-semibold text-slate-900">
+                    <td className="p-2.5 font-mono font-bold text-slate-900 dark:text-white">{row.code}</td>
+                    <td className="p-2.5 font-semibold text-slate-900 dark:text-white">
                       <div>{row.name}</div>
-                      <div className="text-[10px] text-slate-500 font-normal">
+                      <div className="text-[10px] text-slate-500 dark:text-slate-400 font-normal">
                         {row.accountantName} · {row.city || 'Punjab'}
                       </div>
                     </td>
-                    <td className="p-2.5 text-right font-mono font-bold text-blue-700">
+                    <td className="p-2.5 text-right font-mono font-bold text-blue-700 dark:text-blue-300">
                       {formatPKR(row.allocatedFloat)}
                     </td>
-                    <td className="p-2.5 text-right font-mono font-bold text-amber-700">
+                    <td className="p-2.5 text-right font-mono font-bold text-amber-700 dark:text-amber-300">
                       {formatPKR(row.totalDisbursed)}
                     </td>
-                    <td className="p-2.5 text-right font-mono font-bold text-emerald-700">
+                    <td className="p-2.5 text-right font-mono font-bold text-emerald-700 dark:text-emerald-300">
                       {formatPKR(row.currentCashInHand)}
                     </td>
                     <td className="p-2.5 text-right font-mono font-black">
                       <div className="flex items-center justify-end gap-1.5">
-                        <div className="w-12 bg-slate-100 rounded-full h-1.5 overflow-hidden">
+                        <div className="w-12 bg-slate-100 dark:bg-slate-800 rounded-full h-1.5 overflow-hidden">
                           <div
                             className={`h-full rounded-full ${
                               row.status === 'critical'
@@ -739,10 +739,10 @@ export const PettyCashUtilizationComparativeChart: React.FC<
                       <span
                         className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                           row.status === 'critical'
-                            ? 'bg-rose-100 text-rose-800'
+                            ? 'bg-rose-100 text-rose-800 dark:text-rose-200'
                             : row.status === 'warning'
-                            ? 'bg-amber-100 text-amber-800'
-                            : 'bg-emerald-100 text-emerald-800'
+                            ? 'bg-amber-100 text-amber-800 dark:text-amber-300'
+                            : 'bg-emerald-100 text-emerald-800 dark:text-emerald-200'
                         }`}
                       >
                         {row.status === 'critical'

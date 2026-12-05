@@ -128,8 +128,25 @@
         };
       })();
     </script>
+    <script>
+      (function() {
+        try {
+          var savedTheme = localStorage.getItem('aplus_theme_mode');
+          var root = document.documentElement;
+          if (savedTheme === 'dark') {
+            root.classList.add('dark');
+            root.setAttribute('data-theme', 'dark');
+            var meta = document.querySelector('meta[name="theme-color"]');
+            if (meta) meta.setAttribute('content', '#090d16');
+          } else {
+            root.classList.remove('dark');
+            root.setAttribute('data-theme', 'light');
+          }
+        } catch (e) {}
+      })();
+    </script>
   </head>
-  <body class="bg-[#F8F9FC] text-slate-800 antialiased font-['Plus_Jakarta_Sans','Public_Sans',sans-serif] no-scrollbar">
+  <body class="bg-[#F8F9FC] dark:bg-slate-950 text-slate-800 dark:text-slate-100 antialiased font-['Plus_Jakarta_Sans','Public_Sans',sans-serif] transition-colors duration-200 no-scrollbar">
     <div id="root" class="no-scrollbar"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

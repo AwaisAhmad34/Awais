@@ -70,6 +70,17 @@ import {
   sortTemplateItemsParentsFirst,
   summarizeTemplateAccounts,
 } from '../src/utils/coaTemplates';
+import {
+  OWNER_SETUP_PATHS,
+  MODULE_TAB_TO_PATH,
+  getPathForModuleTab,
+  resolveModuleTabFromPath,
+  isOwnerSetupLocation,
+} from '../src/utils/appRoutes';
+import {
+  THEME_STORAGE_KEY,
+  readStoredThemeMode,
+} from '../src/context/ThemeContext';
 
 const ROOT = process.cwd();
 const readSource = (relPath: string) =>
@@ -377,7 +388,7 @@ test('Update 11: PlatformSiteAdminHub matches screen height and enables scrollab
   assert.equal(hub.includes('min-h-[820px]'), false);
   assert.equal(hub.includes('max-h-[700px]'), false);
   assert.ok(hub.includes('flex-1 min-h-0 flex flex-col md:flex-row overflow-hidden'));
-  assert.ok(hub.includes('<main className="flex-1 min-h-0 p-5 sm:p-6 overflow-y-auto no-scrollbar bg-[#F8F9FC]">'));
+  assert.ok(hub.includes('<main className="flex-1 min-h-0 p-5 sm:p-6 overflow-y-auto no-scrollbar bg-[#F8F9FC] dark:bg-slate-950/60">'));
 });
 
 test('Update 12: .no-scrollbar class, Accord Ledger platform branding, and Platform Owner Setup option in login page', () => {
@@ -401,10 +412,11 @@ test('Update 12: .no-scrollbar class, Accord Ledger platform branding, and Platf
   assert.ok(adminSvc.includes("platformName: 'Accord Ledger'"));
   assert.ok(login.includes('Accord Ledger'));
 
-  // 3. Platform Owner Setup option clearly available in header & login card
-  assert.ok(login.includes('Platform Owner Setup'));
-  assert.ok(login.includes('Accord Ledger — Platform Owner Setup'));
-  assert.ok(login.includes('setIsOwnerSetupOpen(true)'));
+  // 3. Platform Owner Setup lives on private hidden setup portal routes, not exposed on public login portal
+  const ownerSetupPortal = readSource('src/components/OwnerClientSetupPortal.tsx');
+  assert.ok(ownerSetupPortal.includes('Accord Ledger — Platform Owner Setup'));
+  assert.equal(login.includes('Platform Owner Setup'), false);
+  assert.equal(login.includes('setIsOwnerSetupOpen'), false);
 });
 
 test('Update 13: A4 and fallback voucher tables enforce colgroup column widths and executive sans-serif typography', () => {
@@ -2060,6 +2072,103 @@ test('Update 27: All controlled input/select/textarea elements guard against und
   const dailyCashSrc = readSource('src/components/DailyCashSummary.tsx');
   assert.ok(dailyCashSrc.includes("quickEntryModal.campusId ?? ''"));
 });
+
+test('Update 28: global dark mode toggle, hidden owner/client setup URL, per-module URLs, cloud/settings cleanup & report contrast fixes', () => {
+  // 1. Global dark mode infrastructure (ThemeContext + index.html pre-render + Tailwind v4 @custom-variant dark)
+  assert.equal(THEME_STORAGE_KEY, 'aplus_theme_mode');
+  assert.equal(readStoredThemeMode(), 'light');
+
+  const css = readSource('src/index.css');
+  assert.ok(css.includes('@custom-variant dark (&:where(.dark, .dark *));'));
+  assert.ok(css.includes('.dark .aurora-page-bg'));
+  assert.ok(css.includes('.aurora-theme-icon'));
+
+  const html = readSource('index.html');
+  assert.ok(html.includes('aplus_theme_mode'));
+  assert.ok(html.includes("root.classList.add('dark')"));
+
+  const themeCtxSrc = readSource('src/context/ThemeContext.tsx');
+  assert.ok(themeCtxSrc.includes('ThemeToggleButton'));
+  assert.ok(themeCtxSrc.includes('data-testid="global-theme-toggle"'));
+
+  // 2. Hidden owner/client setup URL detection & separation from public login screen
+  assert.ok((OWNER_SETUP_PATHS as readonly string[]).includes('/owner-setup'));
+  assert.ok((OWNER_SETUP_PATHS as readonly string[]).includes('/owner-client-setup'));
+  assert.equal(isOwnerSetupLocation({ pathname: '/owner-setup' }), true);
+  assert.equal(isOwnerSetupLocation({ pathname: '/setup/owner-client/' }), true);
+  assert.equal(isOwnerSetupLocation({ hash: '#/owner-setup' }), true);
+  assert.equal(isOwnerSetupLocation({ search: '?setup=owner-client' }), true);
+  assert.equal(isOwnerSetupLocation({ pathname: '/login' }), false);
+
+  const loginSrc = readSource('src/components/DynamicCampusLoginPortal.tsx');
+  assert.equal(loginSrc.includes('/owner-setup'), false);
+  assert.equal(loginSrc.includes('Clean Slate Setup Mode'), false);
+  assert.equal(loginSrc.includes('Cloud Synchronization Active'), false);
+  assert.ok(loginSrc.includes('ThemeToggleButton'));
+
+  const ownerPortalSrc = readSource('src/components/OwnerClientSetupPortal.tsx');
+  assert.ok(ownerPortalSrc.includes('Platform Super Admin'));
+  assert.ok(ownerPortalSrc.includes('level_2_client_super_admin'));
+
+  const appSrc = readSource('src/App.tsx');
+  assert.ok(appSrc.includes('ThemeProvider'));
+  assert.ok(appSrc.includes('OwnerClientSetupPortal'));
+  assert.ok(appSrc.includes('isOwnerSetupLocation'));
+
+  // 3. Dedicated module URLs & browser history sync (including standalone /signatures route)
+  assert.equal(getPathForModuleTab('dashboard'), '/dashboard');
+  assert.equal(getPathForModuleTab('transaction'), '/voucher-entry');
+  assert.equal(getPathForModuleTab('pettycash'), '/petty-cash');
+  assert.equal(getPathForModuleTab('reports'), '/reports');
+  assert.equal(getPathForModuleTab('signatures'), '/signatures');
+  assert.equal(getPathForModuleTab('accounts'), '/chart-of-accounts');
+  assert.equal(resolveModuleTabFromPath('/signatures'), 'signatures');
+  assert.equal(resolveModuleTabFromPath('/voucher-entry/'), 'transaction');
+  assert.ok(Object.keys(MODULE_TAB_TO_PATH).length >= 20);
+
+  // 4. Legacy Settings removal & standalone Report Signatures module in aplusEngine
+  const engineSrc = readSource('src/core/aplusEngine.js');
+  assert.doesNotThrow(() => parseAst(engineSrc));
+  assert.ok(engineSrc.includes("id:`signatures`,label:`Report Signatures`"));
+  assert.ok(engineSrc.includes('__APLUS_REPORT_SIGNATURES_MANAGER__'));
+  assert.ok(appSrc.includes('ReportSignatureConfigPanel'));
+  assert.ok(engineSrc.includes('popstate'));
+  assert.equal(engineSrc.includes('Cloud SQL (PG)'), false);
+  assert.equal(engineSrc.includes('Cloud SQL Linked'), false);
+  assert.equal(engineSrc.includes('IFRS Ready'), false);
+  assert.equal(engineSrc.includes('Automatic Cloud Sync Active'), false);
+
+  // 5. Cloud status clutter removed across headers & modals
+  const topBarSrc = readSource('src/components/AplusTopBar.tsx');
+  assert.ok(topBarSrc.includes('ThemeToggleButton'));
+  assert.equal(topBarSrc.includes('Auto-Synced'), false);
+  assert.equal(topBarSrc.includes('Pending Sync'), false);
+
+  const approvalHubSrc = readSource('src/components/BulkVoucherApprovalHub.tsx');
+  assert.equal(approvalHubSrc.includes('Cloud Synced'), false);
+
+  const clientPermsSrc = readSource('src/components/ClientFinancialReportsPermissionsManager.tsx');
+  assert.equal(clientPermsSrc.includes('Live Cloud Synced'), false);
+  assert.ok(clientPermsSrc.includes('dark:text-slate-100'));
+
+  const importModalSrc = readSource('src/components/VoucherPettyCashImportExportModal.tsx');
+  assert.equal(importModalSrc.includes('queued cloud sync'), false);
+  assert.equal(importModalSrc.includes('Firestore cloud sync'), false);
+
+  // 6. Report Signatures & Multi-Format Reports contrast and dark mode polish
+  const sigMgrSrc = readSource('src/components/ReportSignatureManager.tsx');
+  assert.ok(sigMgrSrc.includes('initialOpen = false'));
+  assert.ok(sigMgrSrc.includes('dark:bg-slate-900'));
+
+  const multiRptSrc = readSource('src/components/MultiFormatReportsHub.tsx');
+  assert.ok(multiRptSrc.includes('dark:bg-slate-900'));
+  assert.ok(multiRptSrc.includes("isSelected ? 'text-indigo-100 font-medium'"));
+
+  const dailyCashSrc = readSource('src/components/DailyCashSummary.tsx');
+  assert.ok(dailyCashSrc.includes('aurora-header-wash'));
+  assert.ok(dailyCashSrc.includes('dark:from-emerald-950/50'));
+});
+
 
 
 

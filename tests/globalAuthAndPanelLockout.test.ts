@@ -87,8 +87,10 @@ test('no unregistered bypass, no seeded auto-creation, and compulsory registered
   assert.equal(appSource.includes("currentUser.username?.toLowerCase() === 'admin'"), false);
 
   const loginPortal = readSource('src/components/DynamicCampusLoginPortal.tsx');
-  assert.ok(loginPortal.includes('Compulsory Registered Login — All Levels (1 to 5)'));
-  assert.ok(loginPortal.includes('{!isOwnerAlreadyRegistered && ('));
+  const ownerPortal = readSource('src/components/OwnerClientSetupPortal.tsx');
+  assert.ok(loginPortal.includes('Credential-Based Institutional Terminal Sign-In'));
+  assert.ok(loginPortal.includes('handleLoginSubmit'));
+  assert.ok(ownerPortal.includes('{!isOwnerAlreadyRegistered ? ('));
 });
 
 test('Site Owner panel exposes Relevant Campus & Consolidated Campus switcher and Voucher Entry Deletion', () => {

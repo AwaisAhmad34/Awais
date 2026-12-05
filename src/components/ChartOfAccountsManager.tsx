@@ -59,18 +59,18 @@ export interface ChartOfAccountsManagerProps {
 
 const CATEGORY_TEXT_STYLES: Record<string, string> = {
   Asset: 'text-sky-700',
-  Equity: 'text-violet-700',
-  Liability: 'text-amber-700',
-  Revenue: 'text-emerald-700',
-  Expense: 'text-rose-700',
+  Equity: 'text-violet-700 dark:text-violet-300',
+  Liability: 'text-amber-700 dark:text-amber-300',
+  Revenue: 'text-emerald-700 dark:text-emerald-300',
+  Expense: 'text-rose-700 dark:text-rose-300',
 };
 
 const CATEGORY_SURFACE_STYLES: Record<string, string> = {
-  Asset: 'bg-sky-50 text-sky-900 border-sky-200',
-  Equity: 'bg-violet-50 text-violet-900 border-violet-200',
-  Liability: 'bg-amber-50 text-amber-900 border-amber-200',
-  Revenue: 'bg-emerald-50 text-emerald-900 border-emerald-200',
-  Expense: 'bg-rose-50 text-rose-900 border-rose-200',
+  Asset: 'bg-sky-50 dark:bg-sky-950/50 text-sky-900 dark:text-sky-200 border-sky-200',
+  Equity: 'bg-violet-50 dark:bg-violet-950/50 text-violet-900 dark:text-violet-200 border-violet-200 dark:border-violet-800',
+  Liability: 'bg-amber-50 dark:bg-amber-950/50 text-amber-900 dark:text-amber-200 border-amber-200 dark:border-amber-800',
+  Revenue: 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-200 border-emerald-200 dark:border-emerald-800',
+  Expense: 'bg-rose-50 dark:bg-rose-950/50 text-rose-900 dark:text-rose-200 border-rose-200 dark:border-rose-800',
 };
 
 const CATEGORY_BORDER_ACCENTS: Record<string, string> = {
@@ -92,7 +92,7 @@ const HighlightText: React.FC<{ text: string; query: string }> = ({ text, query 
         seg.match ? (
           <mark
             key={i}
-            className="bg-amber-200/80 text-slate-950 rounded-xs px-0.5 font-semibold"
+            className="bg-amber-200/80 text-slate-950 dark:text-white rounded-xs px-0.5 font-semibold"
           >
             {seg.text}
           </mark>
@@ -876,10 +876,10 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
         <tr
           className={`border-b border-slate-100 transition-colors group ${
             isHighlightedMatch
-              ? 'bg-amber-50/45 hover:bg-amber-50/80'
+              ? 'bg-amber-50 dark:bg-amber-950/45 hover:bg-amber-50/80 dark:hover:bg-amber-950/50'
               : hasChildren
-              ? 'bg-white hover:bg-slate-50/90'
-              : 'bg-white hover:bg-slate-50/80'
+              ? 'bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/90'
+              : 'bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/80'
           }`}
         >
           <td className="py-2 pl-6 pr-3">
@@ -889,7 +889,7 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
                 aria-hidden="true"
                 className="w-5 shrink-0 relative self-stretch"
               >
-                <span className="absolute left-2 top-0 bottom-0 w-px bg-slate-200" />
+                <span className="absolute left-2 top-0 bottom-0 w-px bg-slate-200 dark:bg-slate-700" />
               </span>
 
               {/* Ancestor depth pass-through guide rails */}
@@ -925,7 +925,7 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
                     type="button"
                     onClick={() => toggleParentExpanded(account.id)}
                     aria-expanded={expanded}
-                    className="w-6 h-6 rounded-md flex items-center justify-center text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/80 transition-colors shrink-0 cursor-pointer"
+                    className="w-6 h-6 rounded-md flex items-center justify-center text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 border border-indigo-200/80 dark:border-indigo-800 transition-colors shrink-0 cursor-pointer"
                     title={expanded ? 'Collapse child sub-accounts' : 'Expand child sub-accounts'}
                   >
                     {expanded ? (
@@ -939,7 +939,7 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
                     {depth > 0 ? (
                       <GitBranch className="w-3.5 h-3.5 text-slate-400" />
                     ) : (
-                      <span className="w-2 h-2 rounded-xs border border-slate-300 bg-slate-100 block" />
+                      <span className="w-2 h-2 rounded-xs border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 block" />
                     )}
                   </span>
                 )}
@@ -949,19 +949,19 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
                     <button
                       type="button"
                       onClick={() => setDetailsTarget(account)}
-                      className={`text-left text-[13px] hover:text-indigo-700 transition-colors cursor-pointer truncate ${
+                      className={`text-left text-[13px] hover:text-indigo-700 dark:hover:text-indigo-300 transition-colors cursor-pointer truncate ${
                         hasChildren
-                          ? 'font-bold text-slate-900'
+                          ? 'font-bold text-slate-900 dark:text-white'
                           : depth === 0
-                          ? 'font-semibold text-slate-900'
-                          : 'font-medium text-slate-800'
+                          ? 'font-semibold text-slate-900 dark:text-white'
+                          : 'font-medium text-slate-800 dark:text-slate-100'
                       }`}
                     >
                       <HighlightText text={account.name} query={trimmedSearch} />
                     </button>
 
                     {hasChildren && (
-                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm bg-indigo-50 border border-indigo-200/70 text-[10px] font-semibold text-indigo-700 tabular-nums whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200/70 dark:border-indigo-800 text-[10px] font-semibold text-indigo-700 dark:text-indigo-300 tabular-nums whitespace-nowrap">
                         {expanded ? (
                           <FolderOpen className="w-3 h-3" />
                         ) : (
@@ -980,14 +980,14 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
                     )}
 
                     {account.isCustom && (
-                      <span className="text-[11px] font-medium text-emerald-700 whitespace-nowrap">
+                      <span className="text-[11px] font-medium text-emerald-700 dark:text-emerald-300 whitespace-nowrap">
                         · Custom
                       </span>
                     )}
                   </div>
 
                   {account.description && (
-                    <p className="text-[11px] text-slate-500 truncate max-w-md mt-0.5">
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate max-w-md mt-0.5">
                       <HighlightText text={account.description} query={trimmedSearch} />
                     </p>
                   )}
@@ -998,22 +998,22 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
 
           <td className="py-2.5 px-3 whitespace-nowrap">
             <div className="inline-flex items-center gap-1.5">
-              <span className="font-mono tabular-nums text-xs font-semibold text-slate-900">
+              <span className="font-mono tabular-nums text-xs font-semibold text-slate-900 dark:text-white">
                 <HighlightText text={account.code} query={trimmedSearch} />
               </span>
               {account.accountId && account.accountId !== account.code && (
-                <span className="font-mono tabular-nums text-[11px] text-slate-500">
+                <span className="font-mono tabular-nums text-[11px] text-slate-500 dark:text-slate-400">
                   / <HighlightText text={account.accountId} query={trimmedSearch} />
                 </span>
               )}
               <button
                 type="button"
                 onClick={() => handleCopyCode(account.code)}
-                className="p-1 text-slate-400 hover:text-indigo-700 opacity-0 group-hover:opacity-100 transition-opacity print:hidden cursor-pointer"
+                className="p-1 text-slate-400 hover:text-indigo-700 dark:hover:text-indigo-300 opacity-0 group-hover:opacity-100 transition-opacity print:hidden cursor-pointer"
                 title="Copy ledger code"
               >
                 {copiedCode === account.code ? (
-                  <Check className="w-3.5 h-3.5 text-emerald-600" />
+                  <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                 ) : (
                   <Copy className="w-3.5 h-3.5" />
                 )}
@@ -1021,7 +1021,7 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
             </div>
           </td>
 
-          <td className="py-2.5 px-3 text-xs text-slate-600 whitespace-nowrap">
+          <td className="py-2.5 px-3 text-xs text-slate-600 dark:text-slate-300 whitespace-nowrap">
             <HighlightText
               text={account.accountType || resolveAccountGroupName(account)}
               query={trimmedSearch}
@@ -1029,19 +1029,19 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
           </td>
 
           <td className="py-2.5 px-3 text-right whitespace-nowrap font-mono tabular-nums">
-            <div className={`text-xs ${hasChildren ? 'font-bold text-slate-900' : 'font-semibold text-slate-900'}`}>
+            <div className={`text-xs ${hasChildren ? 'font-bold text-slate-900 dark:text-white' : 'font-semibold text-slate-900 dark:text-white'}`}>
               {formatAccountingNumber(hasChildren ? rollupBalance : ownBalance)}
             </div>
             {hasChildren && (
-              <div className="text-[10px] text-slate-500">
+              <div className="text-[10px] text-slate-500 dark:text-slate-400">
                 Own: {formatAccountingNumber(ownBalance)} · Subtree Total
               </div>
             )}
           </td>
 
-          <td className="py-2.5 px-3 text-center whitespace-nowrap font-mono tabular-nums text-xs text-slate-600 print:hidden">
+          <td className="py-2.5 px-3 text-center whitespace-nowrap font-mono tabular-nums text-xs text-slate-600 dark:text-slate-300 print:hidden">
             {rollupVoucherCount > 0 ? (
-              <span className="font-semibold text-indigo-700">{rollupVoucherCount}</span>
+              <span className="font-semibold text-indigo-700 dark:text-indigo-300">{rollupVoucherCount}</span>
             ) : (
               <span className="text-slate-400">0</span>
             )}
@@ -1053,7 +1053,7 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
                 <button
                   type="button"
                   onClick={() => openCreateModal({ parentAccount: account })}
-                  className="px-2 py-1 rounded text-[11px] font-medium text-indigo-700 hover:bg-indigo-50 transition-colors cursor-pointer whitespace-nowrap"
+                  className="px-2 py-1 rounded text-[11px] font-medium text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 transition-colors cursor-pointer whitespace-nowrap"
                   title={`Create child sub-account under ${account.code}`}
                 >
                   + Child
@@ -1062,7 +1062,7 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
               <button
                 type="button"
                 onClick={() => setDetailsTarget(account)}
-                className="p-1.5 rounded text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
+                className="p-1.5 rounded text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                 title={`Inspect ${account.code}`}
               >
                 <Eye className="w-3.5 h-3.5" />
@@ -1071,7 +1071,7 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
                 <button
                   type="button"
                   onClick={() => openEditModal(account)}
-                  className="p-1.5 rounded text-slate-500 hover:text-indigo-700 hover:bg-indigo-50 transition-colors cursor-pointer"
+                  className="p-1.5 rounded text-slate-500 dark:text-slate-400 hover:text-indigo-700 dark:hover:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 transition-colors cursor-pointer"
                   title={`Edit ${account.code}`}
                 >
                   <Edit3 className="w-3.5 h-3.5" />
@@ -1081,7 +1081,7 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
                 <button
                   type="button"
                   onClick={() => setDeleteTarget(account)}
-                  className="p-1.5 rounded text-slate-400 hover:text-rose-700 hover:bg-rose-50 transition-colors cursor-pointer"
+                  className="p-1.5 rounded text-slate-400 hover:text-rose-700 dark:hover:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/60 transition-colors cursor-pointer"
                   title={`Delete ${account.code}`}
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -1124,14 +1124,14 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
   const childLinkedCount = accountHeads.filter((a) => a.parentAccountId || a.parentAccountCode).length;
 
   return (
-    <div className="space-y-5 text-slate-900 animate-fade-in">
+    <div className="space-y-5 text-slate-900 dark:text-white animate-fade-in">
       {/* Feedback Toast */}
       {toast && (
         <div
           className={`flex items-center justify-between gap-3 px-4 py-3 rounded-lg border text-xs font-medium ${
             toast.type === 'success'
-              ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
-              : 'bg-rose-50 border-rose-200 text-rose-900'
+              ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200'
+              : 'bg-rose-50 dark:bg-rose-950/50 border-rose-200 dark:border-rose-800 text-rose-900 dark:text-rose-200'
           }`}
         >
           <span>{toast.message}</span>
@@ -1146,21 +1146,21 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
       )}
 
       {/* Workspace Header Bar */}
-      <div className="bg-white rounded-xl border border-slate-200 p-5">
+      <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="min-w-0">
-            <div className="flex items-center gap-2 text-xs text-slate-500">
+            <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
               <span>{brand.name}</span>
               <span aria-hidden="true">·</span>
               <span>General Ledger</span>
               <span aria-hidden="true">·</span>
-              <span className="font-medium text-slate-700">{scopeLabel}</span>
+              <span className="font-medium text-slate-700 dark:text-slate-200">{scopeLabel}</span>
             </div>
-            <h1 className="text-xl font-bold text-slate-900 tracking-tight mt-1 flex items-center gap-2.5">
-              <FolderTree className="w-5 h-5 text-indigo-600 shrink-0" />
+            <h1 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight mt-1 flex items-center gap-2.5">
+              <FolderTree className="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0" />
               <span>Chart of Accounts Manager</span>
             </h1>
-            <p className="text-xs text-slate-500 mt-1 tabular-nums">
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 tabular-nums">
               {officialPdfCount} ledger accounts · {availableSubGroups.length} sub-groups ·{' '}
               {childLinkedCount} nested child account{childLinkedCount === 1 ? '' : 's'} ·{' '}
               {customAccountsCount} custom head{customAccountsCount === 1 ? '' : 's'}
@@ -1178,7 +1178,7 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
                 <span>Create Account Head</span>
               </button>
             ) : (
-              <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-600 text-xs font-medium whitespace-nowrap">
+              <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/70 text-slate-600 dark:text-slate-300 text-xs font-medium whitespace-nowrap">
                 <Lock className="w-3.5 h-3.5" />
                 <span>Read-Only ({coaAccess.roleLabel})</span>
               </span>
@@ -1188,10 +1188,10 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
               <button
                 type="button"
                 onClick={() => setShowTemplateImportModal(true)}
-                className="px-3.5 py-2 rounded-lg border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100/80 text-indigo-800 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                className="px-3.5 py-2 rounded-lg border border-indigo-200 dark:border-indigo-800 bg-indigo-50/70 dark:bg-indigo-950/50 hover:bg-indigo-100/80 text-indigo-800 dark:text-indigo-200 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                 title="Bulk import standardized Chart of Accounts templates or custom CSV/JSON packs for any campus"
               >
-                <Layers className="w-3.5 h-3.5 text-indigo-600" />
+                <Layers className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
                 <span>Bulk Campus Templates</span>
               </button>
             )}
@@ -1200,10 +1200,10 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
               <button
                 type="button"
                 onClick={handleSyncOfficialHeads}
-                className="px-3 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/70 text-slate-700 dark:text-slate-200 text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                 title="Synchronize all 157 institutional PDF account heads without overwriting balances or custom accounts"
               >
-                <RefreshCw className="w-3.5 h-3.5 text-emerald-600" />
+                <RefreshCw className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                 <span>Sync PDF Heads (157)</span>
               </button>
             )}
@@ -1212,9 +1212,9 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
               <button
                 type="button"
                 onClick={() => setShowOfficialPdf(true)}
-                className="px-3 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/70 text-slate-700 dark:text-slate-200 text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
               >
-                <BookOpen className="w-3.5 h-3.5 text-slate-600" />
+                <BookOpen className="w-3.5 h-3.5 text-slate-600 dark:text-slate-300" />
                 <span>Official PDF View</span>
               </button>
             )}
@@ -1222,18 +1222,18 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
             <button
               type="button"
               onClick={handleExportCsv}
-              className="px-3 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/70 text-slate-700 dark:text-slate-200 text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
-              <Download className="w-3.5 h-3.5 text-slate-600" />
+              <Download className="w-3.5 h-3.5 text-slate-600 dark:text-slate-300" />
               <span>Export CSV</span>
             </button>
 
             <button
               type="button"
               onClick={handlePrintRegister}
-              className="px-3 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/70 text-slate-700 dark:text-slate-200 text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
-              <Printer className="w-3.5 h-3.5 text-slate-600" />
+              <Printer className="w-3.5 h-3.5 text-slate-600 dark:text-slate-300" />
               <span>Print</span>
             </button>
 
@@ -1241,9 +1241,9 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
               <button
                 type="button"
                 onClick={() => window.__OPEN_SUPER_ADMIN_IMPORT__?.('coa')}
-                className="px-3 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/70 text-slate-700 dark:text-slate-200 text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
               >
-                <Layers className="w-3.5 h-3.5 text-indigo-600" />
+                <Layers className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
                 <span>Import COA CSV/JSON</span>
               </button>
             )}
@@ -1252,9 +1252,9 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
 
         {/* Read-Only Advisory Notice for Restricted Branch Roles */}
         {!(coaAccess.canCreate || coaAccess.canEdit) && (
-          <div className="mt-4 pt-3 border-t border-slate-200 flex items-center justify-between gap-3 text-xs text-amber-900">
+          <div className="mt-4 pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 text-xs text-amber-900 dark:text-amber-200">
             <div className="flex items-center gap-2">
-              <Lock className="w-4 h-4 text-amber-700 shrink-0" />
+              <Lock className="w-4 h-4 text-amber-700 dark:text-amber-300 shrink-0" />
               <span>
                 Signed in as <strong>{currentUser?.name || 'Branch User'}</strong> ({coaAccess.roleLabel}). You can inspect hierarchy balances and export reports; account creation and structural edits require Organization Owner or Super Admin clearance.
               </span>
@@ -1263,7 +1263,7 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
         )}
 
         {/* 5-Category Financial Summary Strip */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mt-5 pt-4 border-t border-slate-200">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mt-5 pt-4 border-t border-slate-200 dark:border-slate-800">
           {categorySummary.map(({ def, count, total }) => {
             const active = categoryFilter === def.category;
             return (
@@ -1276,18 +1276,18 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
                 className={`text-left p-3 rounded-lg border transition-colors cursor-pointer ${
                   active
                     ? 'border-slate-900 bg-slate-900 text-white'
-                    : 'border-slate-200 bg-slate-50/70 hover:bg-slate-100/80 text-slate-900'
+                    : 'border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/70 hover:bg-slate-100 dark:hover:bg-slate-700/80/80 text-slate-900 dark:text-white'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2 text-xs">
                   <span className={`font-semibold ${active ? 'text-white' : CATEGORY_TEXT_STYLES[def.category]}`}>
                     {def.mainCode} · {def.shortLabel}
                   </span>
-                  <span className={`font-mono tabular-nums text-[11px] ${active ? 'text-slate-300' : 'text-slate-500'}`}>
+                  <span className={`font-mono tabular-nums text-[11px] ${active ? 'text-slate-300' : 'text-slate-500 dark:text-slate-400'}`}>
                     {count}
                   </span>
                 </div>
-                <div className={`mt-1.5 text-sm font-bold font-mono tabular-nums ${active ? 'text-white' : 'text-slate-900'}`}>
+                <div className={`mt-1.5 text-sm font-bold font-mono tabular-nums ${active ? 'text-white' : 'text-slate-900 dark:text-white'}`}>
                   PKR {formatAccountingNumber(total)}
                 </div>
               </button>
@@ -1297,7 +1297,7 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
       </div>
 
       {/* Filter, Scope & View Control Toolbar */}
-      <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
+      <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-[260px]">
             <div className="relative flex-1 min-w-[240px] max-w-md">
@@ -1314,7 +1314,7 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
                   }
                 }}
                 placeholder="Search tree by code, title, parent, or group (press /)"
-                className="w-full pl-9 pr-16 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-slate-900 focus:outline-none"
+                className="w-full pl-9 pr-16 py-2 text-xs bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg focus:bg-white dark:bg-slate-900 focus:border-slate-900 focus:outline-none"
               />
               {searchQuery ? (
                 <button
@@ -1323,13 +1323,13 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
                     setSearchQuery('');
                     searchInputRef.current?.focus();
                   }}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded text-slate-400 hover:text-slate-800 hover:bg-slate-200/70 cursor-pointer"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 hover:bg-slate-200 dark:hover:bg-slate-700/70 cursor-pointer"
                   title="Clear search (Esc)"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
               ) : (
-                <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-mono text-slate-400 border border-slate-200 bg-white px-1.5 py-0.5 rounded pointer-events-none">
+                <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-mono text-slate-400 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-1.5 py-0.5 rounded pointer-events-none">
                   /
                 </span>
               )}
@@ -1338,7 +1338,7 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
             <select
               value={groupFilter}
               onChange={(e) => setGroupFilter(e.target.value)}
-              className="px-3 py-2 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none cursor-pointer"
+              className="px-3 py-2 text-xs font-medium bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg focus:bg-white dark:bg-slate-900 focus:outline-none cursor-pointer"
             >
               <option value="ALL">All Sub-Groups ({availableSubGroups.length})</option>
               {availableSubGroups
@@ -1356,7 +1356,7 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
               <select
                 value={scopeCampusId}
                 onChange={(e) => setScopeCampusId(e.target.value)}
-                className="px-3 py-2 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none cursor-pointer"
+                className="px-3 py-2 text-xs font-medium bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg focus:bg-white dark:bg-slate-900 focus:outline-none cursor-pointer"
                 title="Switch campus ledger balance scope"
               >
                 <option value="all">All Campuses (Consolidated)</option>
@@ -1367,8 +1367,8 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
                 ))}
               </select>
             ) : (
-              <div className="px-3 py-2 text-xs font-medium text-slate-600 bg-slate-50 border border-slate-200 rounded-lg flex items-center gap-1.5 whitespace-nowrap">
-                <Building2 className="w-3.5 h-3.5 text-slate-500" />
+              <div className="px-3 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg flex items-center gap-1.5 whitespace-nowrap">
+                <Building2 className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
                 <span>{scopeLabel}</span>
               </div>
             )}
@@ -1382,7 +1382,7 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
                   setGroupFilter('ALL');
                   setTreeModeFilter('all');
                 }}
-                className="px-2.5 py-2 text-xs font-medium text-slate-600 hover:text-slate-900 cursor-pointer whitespace-nowrap"
+                className="px-2.5 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white cursor-pointer whitespace-nowrap"
               >
                 Reset Filters
               </button>
@@ -1396,14 +1396,14 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
                 <button
                   type="button"
                   onClick={expandAll}
-                  className="px-2.5 py-1.5 rounded-lg border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50 cursor-pointer whitespace-nowrap"
+                  className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800/70 cursor-pointer whitespace-nowrap"
                 >
                   Expand All
                 </button>
                 <button
                   type="button"
                   onClick={expandGroupsOnly}
-                  className="px-2.5 py-1.5 rounded-lg border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50 cursor-pointer whitespace-nowrap"
+                  className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800/70 cursor-pointer whitespace-nowrap"
                   title="Show categories & sub-groups collapsed to summary level"
                 >
                   Groups Only
@@ -1411,7 +1411,7 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
                 <button
                   type="button"
                   onClick={collapseAll}
-                  className="px-2.5 py-1.5 rounded-lg border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50 cursor-pointer whitespace-nowrap"
+                  className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800/70 cursor-pointer whitespace-nowrap"
                 >
                   Collapse All
                 </button>
@@ -1420,7 +1420,7 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
               <select
                 value={sortOrder}
                 onChange={(e) => setSortOrder(e.target.value as any)}
-                className="px-2.5 py-1.5 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg cursor-pointer"
+                className="px-2.5 py-1.5 text-xs font-medium bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg cursor-pointer"
               >
                 <option value="code-asc">Sort: Code (Ascending)</option>
                 <option value="code-desc">Sort: Code (Descending)</option>
@@ -1429,14 +1429,14 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
               </select>
             )}
 
-            <div className="flex items-center p-1 bg-slate-100 rounded-lg border border-slate-200">
+            <div className="flex items-center p-1 bg-slate-100 dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-800">
               <button
                 type="button"
                 onClick={() => setViewMode('tree')}
                 className={`px-3 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
                   viewMode === 'tree'
-                    ? 'bg-white text-slate-900 shadow-2xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 <FolderTree className="w-3.5 h-3.5" />
@@ -1447,8 +1447,8 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
                 onClick={() => setViewMode('table')}
                 className={`px-3 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
                   viewMode === 'table'
-                    ? 'bg-white text-slate-900 shadow-2xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 <List className="w-3.5 h-3.5" />
@@ -1462,7 +1462,7 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
         {viewMode === 'tree' && (
           <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[11px] font-medium text-slate-500 mr-1">
+              <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mr-1">
                 Tree Focus:
               </span>
               {(
@@ -1482,7 +1482,7 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
                     className={`px-2.5 py-1 rounded-md text-[11px] font-medium border transition-colors cursor-pointer whitespace-nowrap ${
                       active
                         ? 'bg-slate-900 text-white border-slate-900'
-                        : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100 hover:text-slate-900'
+                        : 'bg-slate-50 dark:bg-slate-800/70 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
                     {tab.label}
@@ -1491,9 +1491,9 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
               })}
             </div>
 
-            <div className="text-[11px] font-mono tabular-nums text-slate-500 flex items-center gap-2">
+            <div className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400 flex items-center gap-2">
               {searchQuery.trim() ? (
-                <span className="text-indigo-700 font-semibold">
+                <span className="text-indigo-700 dark:text-indigo-300 font-semibold">
                   {treeStats.directMatchCount} match{treeStats.directMatchCount === 1 ? '' : 'es'} in {treeStats.totalNodes} visible tree node{treeStats.totalNodes === 1 ? '' : 's'}
                 </span>
               ) : (
@@ -1510,11 +1510,11 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
       <div
         ref={printableRef}
         id="accounts-heads-printable-report"
-        className="bg-white rounded-xl border border-slate-200 overflow-hidden"
+        className="bg-white dark:bg-slate-900 print:bg-white print:text-black rounded-xl border border-slate-200 dark:border-slate-800 print:border-slate-300 overflow-hidden"
       >
-        <div className="px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70">
-          <div className="flex items-center gap-2 text-xs text-slate-600">
-            <span className="font-semibold text-slate-900">{brand.name}</span>
+        <div className="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70 dark:bg-slate-800/70">
+          <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+            <span className="font-semibold text-slate-900 dark:text-white">{brand.name}</span>
             <span aria-hidden="true">·</span>
             <span>
               {viewMode === 'tree'
@@ -1522,7 +1522,7 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
                 : 'Standard Ledger Accounts Directory'}
             </span>
           </div>
-          <div className="text-xs font-mono tabular-nums text-slate-500">
+          <div className="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400">
             Showing {viewMode === 'tree' ? treeStats.totalNodes : filteredFlatAccounts.length} of {accountHeads.length} accounts · Scope: {scopeLabel}
           </div>
         </div>
@@ -1531,8 +1531,8 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
           treeCategories.length === 0 ? (
             <div className="py-16 px-6 text-center">
               <FolderOpen className="w-10 h-10 text-slate-300 mx-auto mb-3" />
-              <p className="text-sm font-semibold text-slate-800">No matching accounts found</p>
-              <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">
+              <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">No matching accounts found</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-md mx-auto">
                 Adjust your search query or hierarchy focus filter, or define a new ledger account head in the Chart of Accounts.
               </p>
               <div className="mt-4 flex items-center justify-center gap-2">
@@ -1544,7 +1544,7 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
                     setGroupFilter('ALL');
                     setTreeModeFilter('all');
                   }}
-                  className="px-3.5 py-2 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+                  className="px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-800 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 cursor-pointer"
                 >
                   Reset Filters
                 </button>
@@ -1563,7 +1563,7 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-left">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                  <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/70 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                     <th className="py-2.5 pl-5 pr-3">Account Hierarchy (Category › Sub-Group › Parent / Child)</th>
                     <th className="py-2.5 px-3 w-36">Ledger Code</th>
                     <th className="py-2.5 px-3 w-48">Type / Classification</th>
@@ -1581,7 +1581,7 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
                       <React.Fragment key={catNode.def.mainCode}>
                         {/* Level 1: Category Row */}
                         <tr
-                          className={`bg-slate-100/80 border-b border-slate-200 ${
+                          className={`bg-slate-100/80 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-800 ${
                             CATEGORY_BORDER_ACCENTS[catNode.def.category] || ''
                           }`}
                         >
@@ -1594,9 +1594,9 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
                                 className="flex items-center gap-2 text-left cursor-pointer"
                               >
                                 {isCatExpanded ? (
-                                  <ChevronDown className="w-4 h-4 text-slate-600 shrink-0" />
+                                  <ChevronDown className="w-4 h-4 text-slate-600 dark:text-slate-300 shrink-0" />
                                 ) : (
-                                  <ChevronRight className="w-4 h-4 text-slate-600 shrink-0" />
+                                  <ChevronRight className="w-4 h-4 text-slate-600 dark:text-slate-300 shrink-0" />
                                 )}
                                 <span
                                   className={`text-xs font-bold ${
@@ -1605,16 +1605,16 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
                                 >
                                   {catNode.def.label}
                                 </span>
-                                <span className="text-xs text-slate-500 font-normal">
+                                <span className="text-xs text-slate-500 dark:text-slate-400 font-normal">
                                   · {catNode.groups.length} group{catNode.groups.length === 1 ? '' : 's'} · {catNode.accountCount} account{catNode.accountCount === 1 ? '' : 's'} · {catNode.def.normalSide} normal
                                 </span>
                               </button>
                             </div>
                           </td>
-                          <td className="py-2.5 px-3 text-right font-mono tabular-nums text-xs font-bold text-slate-900 whitespace-nowrap">
+                          <td className="py-2.5 px-3 text-right font-mono tabular-nums text-xs font-bold text-slate-900 dark:text-white whitespace-nowrap">
                             {formatAccountingNumber(catNode.rollupBalance)}
                           </td>
-                          <td className="py-2.5 px-3 text-center font-mono tabular-nums text-xs font-semibold text-slate-600 print:hidden">
+                          <td className="py-2.5 px-3 text-center font-mono tabular-nums text-xs font-semibold text-slate-600 dark:text-slate-300 print:hidden">
                             {catNode.rollupVoucherCount}
                           </td>
                           <td className="py-2.5 px-3 text-right print:hidden">
@@ -1624,7 +1624,7 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
                                 onClick={() =>
                                   openCreateModal({ mainCode: catNode.def.mainCode })
                                 }
-                                className="text-[11px] font-semibold text-slate-700 hover:text-slate-900 cursor-pointer whitespace-nowrap"
+                                className="text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white cursor-pointer whitespace-nowrap"
                               >
                                 + Add {catNode.def.shortLabel}
                               </button>
@@ -1639,7 +1639,7 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
                             const trimmedSearch = searchQuery.trim();
                             return (
                               <React.Fragment key={grpNode.groupCode}>
-                                <tr className="bg-slate-50/75 border-b border-slate-100 hover:bg-slate-100/60 transition-colors">
+                                <tr className="bg-slate-50 dark:bg-slate-800/75 border-b border-slate-100 hover:bg-slate-100 dark:hover:bg-slate-700/80/60 transition-colors">
                                   <td className="py-2 pl-6 pr-3" colSpan={3}>
                                     <button
                                       type="button"
@@ -1648,30 +1648,30 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
                                       className="flex items-center gap-2 text-left cursor-pointer"
                                     >
                                       {isGrpExpanded ? (
-                                        <ChevronDown className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                                        <ChevronDown className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
                                       ) : (
-                                        <ChevronRight className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                                        <ChevronRight className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
                                       )}
                                       {isGrpExpanded ? (
-                                        <FolderOpen className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                                        <FolderOpen className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
                                       ) : (
                                         <Folder className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                                       )}
-                                      <span className="font-mono tabular-nums text-xs font-semibold text-slate-700">
+                                      <span className="font-mono tabular-nums text-xs font-semibold text-slate-700 dark:text-slate-200">
                                         <HighlightText text={grpNode.groupCode} query={trimmedSearch} />
                                       </span>
-                                      <span className="text-xs font-semibold text-slate-800">
+                                      <span className="text-xs font-semibold text-slate-800 dark:text-slate-100">
                                         <HighlightText text={grpNode.groupName} query={trimmedSearch} />
                                       </span>
-                                      <span className="text-[11px] text-slate-500 font-normal">
+                                      <span className="text-[11px] text-slate-500 dark:text-slate-400 font-normal">
                                         · {grpNode.accountCount} account{grpNode.accountCount === 1 ? '' : 's'}
                                       </span>
                                     </button>
                                   </td>
-                                  <td className="py-2 px-3 text-right font-mono tabular-nums text-xs font-semibold text-slate-800 whitespace-nowrap">
+                                  <td className="py-2 px-3 text-right font-mono tabular-nums text-xs font-semibold text-slate-800 dark:text-slate-100 whitespace-nowrap">
                                     {formatAccountingNumber(grpNode.rollupBalance)}
                                   </td>
-                                  <td className="py-2 px-3 text-center font-mono tabular-nums text-xs text-slate-500 print:hidden">
+                                  <td className="py-2 px-3 text-center font-mono tabular-nums text-xs text-slate-500 dark:text-slate-400 print:hidden">
                                     {grpNode.rollupVoucherCount}
                                   </td>
                                   <td className="py-2 px-3 text-right print:hidden">
@@ -1684,7 +1684,7 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
                                             groupCode: grpNode.groupCode,
                                           })
                                         }
-                                        className="text-[11px] font-medium text-indigo-700 hover:text-indigo-900 cursor-pointer whitespace-nowrap"
+                                        className="text-[11px] font-medium text-indigo-700 dark:text-indigo-300 hover:text-indigo-900 dark:hover:text-indigo-200 cursor-pointer whitespace-nowrap"
                                       >
                                         + New in Group
                                       </button>
@@ -1715,7 +1715,7 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/70 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   <th className="py-2.5 px-3 w-12 text-center">#</th>
                   <th className="py-2.5 px-3 w-36">Ledger Code</th>
                   <th className="py-2.5 px-3">Account Title & Parent Path</th>
@@ -1728,10 +1728,10 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {filteredFlatAccounts.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="py-14 text-center text-xs text-slate-500">
+                    <td colSpan={8} className="py-14 text-center text-xs text-slate-500 dark:text-slate-400">
                       No accounts match the active filters.
                     </td>
                   </tr>
@@ -1748,23 +1748,23 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
                       coaAccess.canDelete || (coaAccess.canDeleteCustom && Boolean(acc.isCustom));
 
                     return (
-                      <tr key={acc.id} className="hover:bg-slate-50 transition-colors">
+                      <tr key={acc.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors">
                         <td className="py-2.5 px-3 text-center font-mono tabular-nums text-[11px] text-slate-400">
                           {idx + 1}
                         </td>
-                        <td className="py-2.5 px-3 font-mono tabular-nums text-xs font-semibold text-slate-900 whitespace-nowrap">
+                        <td className="py-2.5 px-3 font-mono tabular-nums text-xs font-semibold text-slate-900 dark:text-white whitespace-nowrap">
                           {acc.code}
                         </td>
                         <td className="py-2.5 px-3">
                           <button
                             type="button"
                             onClick={() => setDetailsTarget(acc)}
-                            className="text-xs font-semibold text-slate-900 hover:text-indigo-700 text-left cursor-pointer"
+                            className="text-xs font-semibold text-slate-900 dark:text-white hover:text-indigo-700 dark:hover:text-indigo-300 text-left cursor-pointer"
                           >
                             {acc.name}
                           </button>
                           {parent && (
-                            <div className="text-[11px] text-slate-500 mt-0.5 flex items-center gap-1">
+                            <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 flex items-center gap-1">
                               <GitBranch className="w-3 h-3 text-slate-400" />
                               <span>
                                 Child of {parent.code} · {parent.name}
@@ -1772,21 +1772,21 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
                             </div>
                           )}
                         </td>
-                        <td className="py-2.5 px-3 text-xs text-slate-600">
-                          <span className="font-mono tabular-nums text-[11px] text-slate-500">
+                        <td className="py-2.5 px-3 text-xs text-slate-600 dark:text-slate-300">
+                          <span className="font-mono tabular-nums text-[11px] text-slate-500 dark:text-slate-400">
                             {resolveAccountGroupCode(acc)}
                           </span>{' '}
                           · {resolveAccountGroupName(acc)}
                         </td>
                         <td className="py-2.5 px-3 text-xs">
-                          <span className={`font-semibold ${CATEGORY_TEXT_STYLES[acc.category] || 'text-slate-700'}`}>
+                          <span className={`font-semibold ${CATEGORY_TEXT_STYLES[acc.category] || 'text-slate-700 dark:text-slate-200'}`}>
                             {acc.category}
                           </span>
                         </td>
-                        <td className="py-2.5 px-3 text-right font-mono tabular-nums text-xs font-semibold text-slate-900 whitespace-nowrap">
+                        <td className="py-2.5 px-3 text-right font-mono tabular-nums text-xs font-semibold text-slate-900 dark:text-white whitespace-nowrap">
                           {formatAccountingNumber(bal)}
                         </td>
-                        <td className="py-2.5 px-3 text-center font-mono tabular-nums text-xs text-slate-600 print:hidden">
+                        <td className="py-2.5 px-3 text-center font-mono tabular-nums text-xs text-slate-600 dark:text-slate-300 print:hidden">
                           {vCount}
                         </td>
                         <td className="py-2.5 px-3 text-right whitespace-nowrap print:hidden">
@@ -1795,7 +1795,7 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
                               <button
                                 type="button"
                                 onClick={() => openCreateModal({ parentAccount: acc })}
-                                className="px-2 py-1 rounded text-[11px] font-medium text-indigo-700 hover:bg-indigo-50 cursor-pointer"
+                                className="px-2 py-1 rounded text-[11px] font-medium text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 cursor-pointer"
                                 title="Create Child Account"
                               >
                                 + Child
@@ -1805,7 +1805,7 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
                               <button
                                 type="button"
                                 onClick={() => openEditModal(acc)}
-                                className="p-1.5 rounded text-slate-500 hover:text-indigo-700 hover:bg-indigo-50 cursor-pointer"
+                                className="p-1.5 rounded text-slate-500 dark:text-slate-400 hover:text-indigo-700 dark:hover:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 cursor-pointer"
                                 title="Edit Account"
                               >
                                 <Edit3 className="w-3.5 h-3.5" />
@@ -1815,7 +1815,7 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
                               <button
                                 type="button"
                                 onClick={() => setDeleteTarget(acc)}
-                                className="p-1.5 rounded text-slate-400 hover:text-rose-700 hover:bg-rose-50 cursor-pointer"
+                                className="p-1.5 rounded text-slate-400 hover:text-rose-700 dark:hover:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/60 cursor-pointer"
                                 title="Delete Account"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
@@ -1836,7 +1836,7 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
       {/* Create / Edit Account Modal (with Hierarchical Parent/Child Assignment) */}
       {formModal && (
         <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl border border-slate-200 shadow-2xl w-full max-w-2xl overflow-hidden">
+          <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-2xl w-full max-w-2xl overflow-hidden">
             <div className="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
               <div>
                 <h2 className="text-sm font-bold">
@@ -1856,12 +1856,12 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
             </div>
 
             {/* Live Hierarchy Breadcrumb */}
-            <div className="px-6 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center gap-1.5 flex-wrap text-xs text-slate-600">
-              <span className="font-semibold text-slate-900">
+            <div className="px-6 py-2.5 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 flex items-center gap-1.5 flex-wrap text-xs text-slate-600 dark:text-slate-300">
+              <span className="font-semibold text-slate-900 dark:text-white">
                 {COA_MAIN_CATEGORIES.find((c) => c.mainCode === formModal.mainCode)?.label}
               </span>
               <span aria-hidden="true">›</span>
-              <span className="font-mono text-slate-700">
+              <span className="font-mono text-slate-700 dark:text-slate-200">
                 {formModal.isCustomGroup
                   ? `${formModal.customGroupCode || 'Custom'} ${formModal.customGroupName || ''}`
                   : `${formModal.groupCode} ${
@@ -1872,14 +1872,14 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
               {formModal.parentAccountId && byId.get(formModal.parentAccountId) && (
                 <>
                   <span aria-hidden="true">›</span>
-                  <span className="font-medium text-indigo-700">
+                  <span className="font-medium text-indigo-700 dark:text-indigo-300">
                     Parent: {byId.get(formModal.parentAccountId)?.code}{' '}
                     {byId.get(formModal.parentAccountId)?.name}
                   </span>
                 </>
               )}
               <span aria-hidden="true">›</span>
-              <span className="font-mono font-bold text-slate-900">
+              <span className="font-mono font-bold text-slate-900 dark:text-white">
                 {formModal.code || 'Code'} · {formModal.name || 'Account Title'}
               </span>
             </div>
@@ -1887,8 +1887,8 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
             <form onSubmit={handleFormSubmit} className="p-6 space-y-4 text-xs">
               {/* 1. Primary Accounting Category */}
               <div>
-                <label className="block font-semibold text-slate-800 mb-2">
-                  Primary Financial Category <span className="text-rose-600">*</span>
+                <label className="block font-semibold text-slate-800 dark:text-slate-100 mb-2">
+                  Primary Financial Category <span className="text-rose-600 dark:text-rose-400">*</span>
                 </label>
                 <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
                   {COA_MAIN_CATEGORIES.map((cat) => {
@@ -1928,7 +1928,7 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
                         className={`p-2.5 rounded-lg border text-left transition-colors cursor-pointer ${
                           selected
                             ? 'bg-slate-900 text-white border-slate-900'
-                            : 'bg-slate-50 hover:bg-slate-100 text-slate-800 border-slate-200'
+                            : 'bg-slate-50 dark:bg-slate-800/70 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 border-slate-200 dark:border-slate-800'
                         }`}
                       >
                         <div className="font-mono tabular-nums font-bold">{cat.mainCode}</div>
@@ -1942,8 +1942,8 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
               {/* 2. Level 2 Group / Sub-Account + Level 3 Parent Account (Parent/Child Nesting) */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-slate-800 mb-1">
-                    Sub-Group / Section <span className="text-rose-600">*</span>
+                  <label className="block font-semibold text-slate-800 dark:text-slate-100 mb-1">
+                    Sub-Group / Section <span className="text-rose-600 dark:text-rose-400">*</span>
                   </label>
                   <select
                     value={formModal.isCustomGroup ? '__custom__' : (formModal.groupCode ?? '')}
@@ -1989,7 +1989,7 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
                           : prev
                       );
                     }}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg font-medium focus:bg-white cursor-pointer"
+                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg font-medium focus:bg-white dark:bg-slate-900 cursor-pointer"
                   >
                     {availableSubGroups
                       .filter((g) => g.mainCode === formModal.mainCode)
@@ -2003,7 +2003,7 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-800 mb-1">
+                  <label className="block font-semibold text-slate-800 dark:text-slate-100 mb-1">
                     Parent Account (Optional Child Nesting)
                   </label>
                   <select
@@ -2033,7 +2033,7 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
                           : prev
                       );
                     }}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg font-medium focus:bg-white cursor-pointer"
+                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg font-medium focus:bg-white dark:bg-slate-900 cursor-pointer"
                   >
                     <option value="">None (Top-Level Under Sub-Group)</option>
                     {eligibleParentAccounts.map((acc) => (
@@ -2046,10 +2046,10 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
               </div>
 
               {formModal.isCustomGroup && (
-                <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 grid grid-cols-2 gap-3">
+                <div className="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block font-semibold text-amber-900 mb-1">
-                      Custom Group Code <span className="text-rose-600">*</span>
+                    <label className="block font-semibold text-amber-900 dark:text-amber-200 mb-1">
+                      Custom Group Code <span className="text-rose-600 dark:text-rose-400">*</span>
                     </label>
                     <input
                       type="text"
@@ -2071,12 +2071,12 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
                         );
                       }}
                       placeholder={`e.g. ${formModal.mainCode}-10`}
-                      className="w-full px-3 py-1.5 bg-white border border-amber-300 rounded font-mono font-bold"
+                      className="w-full px-3 py-1.5 bg-white dark:bg-slate-900 border border-amber-300 rounded font-mono font-bold"
                     />
                   </div>
                   <div>
-                    <label className="block font-semibold text-amber-900 mb-1">
-                      Custom Group Name <span className="text-rose-600">*</span>
+                    <label className="block font-semibold text-amber-900 dark:text-amber-200 mb-1">
+                      Custom Group Name <span className="text-rose-600 dark:text-rose-400">*</span>
                     </label>
                     <input
                       type="text"
@@ -2088,7 +2088,7 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
                         )
                       }
                       placeholder="e.g. Digital Equipment"
-                      className="w-full px-3 py-1.5 bg-white border border-amber-300 rounded font-medium"
+                      className="w-full px-3 py-1.5 bg-white dark:bg-slate-900 border border-amber-300 rounded font-medium"
                     />
                   </div>
                 </div>
@@ -2097,8 +2097,8 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
               {/* 3. Ledger Code, Short ID & Title */}
               <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                 <div>
-                  <label className="block font-semibold text-slate-800 mb-1">
-                    Ledger Code <span className="text-rose-600">*</span>
+                  <label className="block font-semibold text-slate-800 dark:text-slate-100 mb-1">
+                    Ledger Code <span className="text-rose-600 dark:text-rose-400">*</span>
                   </label>
                   <input
                     type="text"
@@ -2114,18 +2114,18 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
                         prev ? { ...prev, code: e.target.value } : prev
                       )
                     }
-                    className={`w-full px-3 py-2 border border-slate-200 rounded-lg font-mono font-bold ${
+                    className={`w-full px-3 py-2 border border-slate-200 dark:border-slate-800 rounded-lg font-mono font-bold ${
                       formModal.mode === 'edit' &&
                       !isSuperAdmin &&
                       !formModal.editingAccount?.isCustom
-                        ? 'bg-slate-100 text-slate-500 cursor-not-allowed'
-                        : 'bg-slate-50 focus:bg-white'
+                        ? 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 cursor-not-allowed'
+                        : 'bg-slate-50 dark:bg-slate-800/70 focus:bg-white dark:bg-slate-900'
                     }`}
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-800 mb-1">
+                  <label className="block font-semibold text-slate-800 dark:text-slate-100 mb-1">
                     Short ID
                   </label>
                   <input
@@ -2137,13 +2137,13 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
                       )
                     }
                     placeholder="Optional"
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg font-mono focus:bg-white"
+                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg font-mono focus:bg-white dark:bg-slate-900"
                   />
                 </div>
 
                 <div className="sm:col-span-2">
-                  <label className="block font-semibold text-slate-800 mb-1">
-                    Account Title / Name <span className="text-rose-600">*</span>
+                  <label className="block font-semibold text-slate-800 dark:text-slate-100 mb-1">
+                    Account Title / Name <span className="text-rose-600 dark:text-rose-400">*</span>
                   </label>
                   <input
                     type="text"
@@ -2155,7 +2155,7 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
                       )
                     }
                     placeholder="e.g. Science Lab Equipment"
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg font-semibold focus:bg-white"
+                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg font-semibold focus:bg-white dark:bg-slate-900"
                   />
                 </div>
               </div>
@@ -2163,7 +2163,7 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
               {/* 4. Sub-Type, Opening Balance & Campus */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block font-semibold text-slate-800 mb-1">
+                  <label className="block font-semibold text-slate-800 dark:text-slate-100 mb-1">
                     Sub-Type / Classification
                   </label>
                   <input
@@ -2175,7 +2175,7 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
                         prev ? { ...prev, accountType: e.target.value } : prev
                       )
                     }
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white"
+                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg focus:bg-white dark:bg-slate-900"
                   />
                   <datalist id="coa-mgr-subtype-list">
                     {subTypeSuggestions.map((st) => (
@@ -2185,7 +2185,7 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-800 mb-1">
+                  <label className="block font-semibold text-slate-800 dark:text-slate-100 mb-1">
                     Opening Balance (PKR)
                   </label>
                   <input
@@ -2200,13 +2200,13 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
                       )
                     }
                     placeholder="0.00"
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg font-mono tabular-nums focus:bg-white"
+                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg font-mono tabular-nums focus:bg-white dark:bg-slate-900"
                   />
                 </div>
 
                 {authorizedCampuses.length > 0 && (
                   <div>
-                    <label className="block font-semibold text-slate-800 mb-1">
+                    <label className="block font-semibold text-slate-800 dark:text-slate-100 mb-1">
                       Opening Balance Campus
                     </label>
                     <select
@@ -2226,7 +2226,7 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
                           };
                         });
                       }}
-                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg font-medium focus:bg-white cursor-pointer"
+                      className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg font-medium focus:bg-white dark:bg-slate-900 cursor-pointer"
                     >
                       {authorizedCampuses.map((c) => (
                         <option key={c.id} value={c.id}>
@@ -2239,7 +2239,7 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-800 mb-1">
+                <label className="block font-semibold text-slate-800 dark:text-slate-100 mb-1">
                   Description / Usage Notes
                 </label>
                 <textarea
@@ -2251,15 +2251,15 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
                     )
                   }
                   placeholder="Posting rules, audit remarks, or scope notes..."
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white"
+                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg focus:bg-white dark:bg-slate-900"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
                 <button
                   type="button"
                   onClick={() => setFormModal(null)}
-                  className="px-4 py-2 rounded-lg border border-slate-200 text-slate-700 font-medium hover:bg-slate-50 cursor-pointer"
+                  className="px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 font-medium hover:bg-slate-50 dark:hover:bg-slate-800/70 cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -2278,7 +2278,7 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
       {/* Account Details & Parent/Child + Campus Breakdown Modal */}
       {detailsTarget && (
         <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl border border-slate-200 shadow-2xl w-full max-w-xl overflow-hidden">
+          <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-2xl w-full max-w-xl overflow-hidden">
             <div className="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
               <div>
                 <h2 className="text-sm font-bold">{detailsTarget.name}</h2>
@@ -2298,19 +2298,19 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
 
             <div className="p-6 space-y-4 text-xs">
               <div className="grid grid-cols-3 gap-3">
-                <div className="p-3 rounded-lg border border-slate-200 bg-slate-50">
-                  <div className="text-[11px] text-slate-500">Opening ({scopeLabel})</div>
-                  <div className="font-mono tabular-nums font-bold text-slate-900 mt-1">
+                <div className="p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/70">
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400">Opening ({scopeLabel})</div>
+                  <div className="font-mono tabular-nums font-bold text-slate-900 dark:text-white mt-1">
                     PKR {formatAccountingNumber(resolveOpening(detailsTarget))}
                   </div>
                 </div>
-                <div className="p-3 rounded-lg border border-slate-200 bg-slate-50">
-                  <div className="text-[11px] text-slate-500">Net Activity</div>
-                  <div className="font-mono tabular-nums font-bold text-slate-900 mt-1">
+                <div className="p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/70">
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400">Net Activity</div>
+                  <div className="font-mono tabular-nums font-bold text-slate-900 dark:text-white mt-1">
                     PKR {formatAccountingNumber(resolveStats(detailsTarget).net)}
                   </div>
                 </div>
-                <div className={`p-3 rounded-lg border ${CATEGORY_SURFACE_STYLES[detailsTarget.category] || 'bg-slate-50 border-slate-200'}`}>
+                <div className={`p-3 rounded-lg border ${CATEGORY_SURFACE_STYLES[detailsTarget.category] || 'bg-slate-50 dark:bg-slate-800/70 border-slate-200 dark:border-slate-800'}`}>
                   <div className="text-[11px] font-medium">Current Balance</div>
                   <div className="font-mono tabular-nums font-bold mt-1">
                     PKR {formatAccountingNumber(resolveBalance(detailsTarget))}
@@ -2334,15 +2334,15 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
                 );
                 if (!parent && directChildren.length === 0) return null;
                 return (
-                  <div className="p-3.5 rounded-lg border border-slate-200 bg-slate-50 space-y-2">
-                    <div className="font-semibold text-slate-800">Hierarchical Links</div>
+                  <div className="p-3.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/70 space-y-2">
+                    <div className="font-semibold text-slate-800 dark:text-slate-100">Hierarchical Links</div>
                     {parent && (
-                      <div className="flex items-center gap-2 text-slate-700">
-                        <span className="text-slate-500">Parent Account:</span>
+                      <div className="flex items-center gap-2 text-slate-700 dark:text-slate-200">
+                        <span className="text-slate-500 dark:text-slate-400">Parent Account:</span>
                         <button
                           type="button"
                           onClick={() => setDetailsTarget(parent)}
-                          className="font-mono font-semibold text-indigo-700 hover:underline cursor-pointer"
+                          className="font-mono font-semibold text-indigo-700 dark:text-indigo-300 hover:underline cursor-pointer"
                         >
                           {parent.code} · {parent.name}
                         </button>
@@ -2350,23 +2350,23 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
                     )}
                     {directChildren.length > 0 && (
                       <div>
-                        <div className="text-slate-500 mb-1">
+                        <div className="text-slate-500 dark:text-slate-400 mb-1">
                           Child Sub-Accounts ({directChildren.length}):
                         </div>
                         <div className="space-y-1">
                           {directChildren.map((ch) => (
                             <div
                               key={ch.id}
-                              className="flex items-center justify-between py-1 border-b border-slate-200/70 last:border-b-0"
+                              className="flex items-center justify-between py-1 border-b border-slate-200/70 dark:border-slate-800 last:border-b-0"
                             >
                               <button
                                 type="button"
                                 onClick={() => setDetailsTarget(ch)}
-                                className="font-medium text-slate-800 hover:text-indigo-700 cursor-pointer"
+                                className="font-medium text-slate-800 dark:text-slate-100 hover:text-indigo-700 dark:hover:text-indigo-300 cursor-pointer"
                               >
                                 <span className="font-mono">{ch.code}</span> · {ch.name}
                               </button>
-                              <span className="font-mono tabular-nums font-semibold text-slate-900">
+                              <span className="font-mono tabular-nums font-semibold text-slate-900 dark:text-white">
                                 PKR {formatAccountingNumber(resolveBalance(ch))}
                               </span>
                             </div>
@@ -2380,32 +2380,32 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
 
               {/* Campus-Specific Distribution Table for Owners / Platform Admins */}
               {canSwitchCampusValues && authorizedCampuses.length > 0 && (
-                <div className="border border-slate-200 rounded-lg overflow-hidden">
-                  <div className="px-3.5 py-2 bg-slate-50 border-b border-slate-200 font-semibold text-slate-800">
+                <div className="border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden">
+                  <div className="px-3.5 py-2 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 font-semibold text-slate-800 dark:text-slate-100">
                     Campus Ledger Breakdown
                   </div>
                   <table className="w-full text-[11px] border-collapse">
                     <thead>
-                      <tr className="bg-slate-50 text-slate-500 border-b border-slate-200">
+                      <tr className="bg-slate-50 dark:bg-slate-800/70 text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
                         <th className="py-1.5 px-3 text-left font-medium">Campus</th>
                         <th className="py-1.5 px-3 text-right font-medium">Opening</th>
                         <th className="py-1.5 px-3 text-center font-medium">Vouchers</th>
                         <th className="py-1.5 px-3 text-right font-medium">Current</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100 font-mono tabular-nums">
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-mono tabular-nums">
                       {authorizedCampuses.map((c) => (
                         <tr key={c.id}>
-                          <td className="py-1.5 px-3 font-sans text-slate-800">
+                          <td className="py-1.5 px-3 font-sans text-slate-800 dark:text-slate-100">
                             {c.code} · {c.name}
                           </td>
-                          <td className="py-1.5 px-3 text-right text-slate-600">
+                          <td className="py-1.5 px-3 text-right text-slate-600 dark:text-slate-300">
                             {formatAccountingNumber(resolveOpening(detailsTarget, c.id))}
                           </td>
-                          <td className="py-1.5 px-3 text-center text-slate-600">
+                          <td className="py-1.5 px-3 text-center text-slate-600 dark:text-slate-300">
                             {resolveStats(detailsTarget, c.id).voucherCount}
                           </td>
-                          <td className="py-1.5 px-3 text-right font-semibold text-slate-900">
+                          <td className="py-1.5 px-3 text-right font-semibold text-slate-900 dark:text-white">
                             {formatAccountingNumber(resolveBalance(detailsTarget, c.id))}
                           </td>
                         </tr>
@@ -2416,15 +2416,15 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
               )}
 
               {detailsTarget.description && (
-                <div className="p-3 rounded-lg border border-slate-200 bg-slate-50">
-                  <div className="text-[11px] text-slate-500 mb-1">Notes & Particulars</div>
-                  <p className="text-slate-700 leading-relaxed whitespace-pre-wrap">
+                <div className="p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/70">
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400 mb-1">Notes & Particulars</div>
+                  <p className="text-slate-700 dark:text-slate-200 leading-relaxed whitespace-pre-wrap">
                     {detailsTarget.description}
                   </p>
                 </div>
               )}
 
-              <div className="flex items-center justify-between pt-3 border-t border-slate-200">
+              <div className="flex items-center justify-between pt-3 border-t border-slate-200 dark:border-slate-800">
                 <div className="flex items-center gap-2">
                   {coaAccess.canCreate && (
                     <button
@@ -2434,7 +2434,7 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
                         setDetailsTarget(null);
                         openCreateModal({ parentAccount: parent });
                       }}
-                      className="px-3 py-1.5 rounded-lg border border-slate-200 text-indigo-700 hover:bg-indigo-50 font-semibold cursor-pointer"
+                      className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 font-semibold cursor-pointer"
                     >
                       + Add Child Account
                     </button>
@@ -2447,7 +2447,7 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
                         setDetailsTarget(null);
                         openEditModal(acc);
                       }}
-                      className="px-3 py-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold cursor-pointer"
+                      className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 font-semibold cursor-pointer"
                     >
                       Edit Account
                     </button>
@@ -2469,7 +2469,7 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
       {/* Safe Delete Confirmation Modal */}
       {deleteTarget && (
         <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden">
+          <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-2xl w-full max-w-md overflow-hidden">
             <div className="bg-rose-700 text-white px-5 py-3.5 flex items-center justify-between">
               <h3 className="text-sm font-bold">Delete Account Head</h3>
               <button
@@ -2481,14 +2481,14 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
               </button>
             </div>
             <div className="p-5 space-y-4 text-xs">
-              <p className="text-slate-700">
+              <p className="text-slate-700 dark:text-slate-200">
                 Confirm moving <strong>{deleteTarget.code} · {deleteTarget.name}</strong> to the Chart of Accounts Recovery Trash Bin?
               </p>
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
                 <button
                   type="button"
                   onClick={() => setDeleteTarget(null)}
-                  className="px-4 py-2 rounded-lg border border-slate-200 text-slate-700 font-medium hover:bg-slate-50 cursor-pointer"
+                  className="px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 font-medium hover:bg-slate-50 dark:hover:bg-slate-800/70 cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -2508,7 +2508,7 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
       {/* Official 4-Page PDF View Modal */}
       {showOfficialPdf && OfficialPdfView && (
         <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/85 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl border border-slate-200 shadow-2xl w-full max-w-6xl max-h-[95vh] overflow-y-auto relative">
+          <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-2xl w-full max-w-6xl max-h-[95vh] overflow-y-auto relative">
             <div className="sticky top-0 z-30 bg-slate-900 text-white px-5 py-3 flex items-center justify-between border-b border-slate-700">
               <div className="flex items-center gap-2">
                 <FileText className="w-4 h-4 text-emerald-400" />
@@ -2524,7 +2524,7 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <div className="p-4 sm:p-6 bg-slate-100/70">
+            <div className="p-4 sm:p-6 bg-slate-100/70 dark:bg-slate-800">
               <OfficialPdfView
                 accountHeads={accountHeads}
                 onClose={() => setShowOfficialPdf(false)}

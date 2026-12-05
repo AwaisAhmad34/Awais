@@ -414,7 +414,7 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
           return {
             label: 'Role Assigned',
             code: 'ROLE_ASSIGNED',
-            badgeClass: 'bg-purple-100 text-purple-900 border-purple-300',
+            badgeClass: 'bg-purple-100 text-purple-900 dark:text-purple-200 border-purple-300',
             dotClass: 'bg-purple-600',
             icon: UserCheck,
           };
@@ -422,7 +422,7 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
           return {
             label: 'Role Revoked / Suspended',
             code: 'ROLE_REVOKED',
-            badgeClass: 'bg-rose-100 text-rose-900 border-rose-300',
+            badgeClass: 'bg-rose-100 text-rose-900 dark:text-rose-200 border-rose-300',
             dotClass: 'bg-rose-600',
             icon: AlertTriangle,
           };
@@ -430,7 +430,7 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
           return {
             label: 'Campus Scope Assigned',
             code: 'USER_CAMPUS_ASSIGNED',
-            badgeClass: 'bg-blue-100 text-blue-900 border-blue-300',
+            badgeClass: 'bg-blue-100 text-blue-900 dark:text-blue-200 border-blue-300',
             dotClass: 'bg-blue-600',
             icon: Building2,
           };
@@ -438,7 +438,7 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
           return {
             label: 'Permission Matrix Override',
             code: 'PERMISSION_MATRIX_OVERRIDE',
-            badgeClass: 'bg-indigo-100 text-indigo-900 border-indigo-300',
+            badgeClass: 'bg-indigo-100 text-indigo-900 dark:text-indigo-200 border-indigo-300',
             dotClass: 'bg-indigo-600',
             icon: Sliders,
           };
@@ -454,7 +454,7 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
           return {
             label: 'Action Permission Changed',
             code: 'ACCOUNT_HEAD_ACTION_PERMISSION_CHANGED',
-            badgeClass: 'bg-teal-100 text-teal-900 border-teal-300',
+            badgeClass: 'bg-teal-100 text-teal-900 dark:text-teal-200 border-teal-300',
             dotClass: 'bg-teal-600',
             icon: Sliders,
           };
@@ -462,7 +462,7 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
           return {
             label: 'Sensitive Head Restriction',
             code: 'SENSITIVE_ACCOUNT_RESTRICTION_TOGGLED',
-            badgeClass: 'bg-amber-100 text-amber-900 border-amber-300',
+            badgeClass: 'bg-amber-100 text-amber-900 dark:text-amber-200 border-amber-300',
             dotClass: 'bg-amber-600',
             icon: Lock,
           };
@@ -470,7 +470,7 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
           return {
             label: 'Campus Policy Copied',
             code: 'POLICY_CONFIG_COPIED',
-            badgeClass: 'bg-sky-100 text-sky-900 border-sky-300',
+            badgeClass: 'bg-sky-100 text-sky-900 dark:text-sky-200 border-sky-300',
             dotClass: 'bg-sky-600',
             icon: Copy,
           };
@@ -478,7 +478,7 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
           return {
             label: 'RBAC Level Switched',
             code: 'LEVEL_SWITCHED',
-            badgeClass: 'bg-violet-100 text-violet-900 border-violet-300',
+            badgeClass: 'bg-violet-100 text-violet-900 dark:text-violet-200 border-violet-300',
             dotClass: 'bg-violet-600',
             icon: Layers,
           };
@@ -486,7 +486,7 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
           return {
             label: 'Delegated Access Updated',
             code: 'DELEGATED_ACCESS_UPDATED',
-            badgeClass: 'bg-emerald-100 text-emerald-900 border-emerald-300',
+            badgeClass: 'bg-emerald-100 text-emerald-900 dark:text-emerald-200 border-emerald-300',
             dotClass: 'bg-emerald-600',
             icon: CheckCircle2,
           };
@@ -494,7 +494,7 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
           return {
             label: action.replace(/_/g, ' '),
             code: action,
-            badgeClass: 'bg-purple-100 text-purple-900 border-purple-300',
+            badgeClass: 'bg-purple-100 text-purple-900 dark:text-purple-200 border-purple-300',
             dotClass: 'bg-purple-600',
             icon: ShieldCheck,
           };
@@ -506,7 +506,7 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
         return {
           label: 'Voucher Created',
           code: 'CREATE_VOUCHER',
-          badgeClass: 'bg-blue-50 text-blue-800 border-blue-200',
+          badgeClass: 'bg-blue-50 dark:bg-blue-950/50 text-blue-800 dark:text-blue-200 border-blue-200',
           dotClass: 'bg-blue-600',
           icon: FilePlus2,
         };
@@ -514,7 +514,7 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
         return {
           label: 'Voucher Edited',
           code: 'UPDATE_VOUCHER',
-          badgeClass: 'bg-amber-50 text-amber-800 border-amber-200',
+          badgeClass: 'bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800',
           dotClass: 'bg-amber-500',
           icon: FileEdit,
         };
@@ -522,7 +522,7 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
         return {
           label: 'Voucher Deleted',
           code: 'DELETE_VOUCHER',
-          badgeClass: 'bg-rose-50 text-rose-800 border-rose-200',
+          badgeClass: 'bg-rose-50 dark:bg-rose-950/50 text-rose-800 dark:text-rose-200 border-rose-200 dark:border-rose-800',
           dotClass: 'bg-rose-600',
           icon: Trash2,
         };
@@ -530,7 +530,7 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
         return {
           label: 'Status / Approval',
           code: 'STATUS_CHANGE',
-          badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+          badgeClass: 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-200 border-emerald-200 dark:border-emerald-800',
           dotClass: 'bg-emerald-600',
           icon: CheckCircle2,
         };
@@ -538,7 +538,7 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
         return {
           label: action.replace(/_/g, ' '),
           code: action,
-          badgeClass: 'bg-slate-100 text-slate-800 border-slate-300',
+          badgeClass: 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 border-slate-300 dark:border-slate-700',
           dotClass: 'bg-slate-500',
           icon: History,
         };
@@ -623,7 +623,7 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
   if (viewMode === 'classic') {
     return (
       <div className="space-y-4">
-        <div className="flex items-center justify-between bg-white text-slate-900 border-b border-[#E8ECF4] p-4 rounded-2xl">
+        <div className="flex items-center justify-between bg-white dark:bg-slate-900 text-slate-900 dark:text-white border-b border-[#E8ECF4] dark:border-slate-800 p-4 rounded-2xl">
           <div className="flex items-center gap-2">
             <History className="w-5 h-5 text-amber-400" />
             <h3 className="font-black text-sm">Classic Activity Stream Mode</h3>
@@ -643,7 +643,7 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
   return (
     <div className="space-y-6">
       {/* Top Banner & Security Header */}
-      <div className="bg-gradient-to-r from-violet-50 via-white to-sky-50 text-slate-900 text-slate-900 p-6 rounded-3xl border border-[#E8ECF4] shadow-xl space-y-4">
+      <div className="bg-gradient-to-r from-violet-50 via-white to-sky-50 dark:from-slate-900 dark:via-slate-900 dark:to-indigo-950/40 text-slate-900 dark:text-white p-6 rounded-3xl border border-[#E8ECF4] dark:border-slate-800 shadow-xl space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">
             <div className="w-12 h-12 rounded-2xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-400 shadow-inner">
@@ -671,14 +671,14 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
               className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-2 shadow-xs transition-colors cursor-pointer"
               title="Verify cryptographic integrity of all audit entries"
             >
-              <Fingerprint className="w-4 h-4 text-emerald-700" />
+              <Fingerprint className="w-4 h-4 text-emerald-700 dark:text-emerald-300" />
               <span>Verify Cryptographic Integrity</span>
             </button>
 
             <button
               onClick={syncFromCloud}
               disabled={syncingCloud}
-              className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-[#E2E8F0] text-slate-700 font-bold text-xs flex items-center gap-2 transition-colors cursor-pointer"
+              className="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-[#E2E8F0] dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs flex items-center gap-2 transition-colors cursor-pointer"
             >
               <RefreshCw className={`w-4 h-4 ${syncingCloud ? 'animate-spin' : ''}`} />
               <span>Pull Cloud Logs</span>
@@ -686,7 +686,7 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
 
             <button
               onClick={handleExportCsv}
-              className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-[#E2E8F0] text-slate-700 font-bold text-xs flex items-center gap-2 transition-colors cursor-pointer"
+              className="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-[#E2E8F0] dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs flex items-center gap-2 transition-colors cursor-pointer"
             >
               <Download className="w-4 h-4 text-blue-400" />
               <span>Export CSV</span>
@@ -694,7 +694,7 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
 
             <button
               onClick={handlePrintAuditReport}
-              className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-[#E2E8F0] text-slate-700 font-bold text-xs flex items-center gap-2 transition-colors cursor-pointer"
+              className="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-[#E2E8F0] dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs flex items-center gap-2 transition-colors cursor-pointer"
             >
               <Printer className="w-4 h-4 text-amber-400" />
               <span>Print Audit Register</span>
@@ -704,7 +704,7 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
 
         {/* Cryptographic Verification Banner */}
         {verificationBanner && (
-          <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-500/50 flex flex-wrap items-center justify-between gap-3 text-xs text-emerald-100 animate-in fade-in duration-200">
+          <div className="p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-500/50 flex flex-wrap items-center justify-between gap-3 text-xs text-emerald-100 animate-in fade-in duration-200">
             <div className="flex items-center gap-2.5">
               <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
               <span>
@@ -715,7 +715,7 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
                 audit trail entries match their original SHA-256 integrity signatures and UTC timestamps.
               </span>
             </div>
-            <span className="font-mono text-[11px] text-emerald-600">
+            <span className="font-mono text-[11px] text-emerald-600 dark:text-emerald-400">
               Verified at {new Date(verificationBanner.timestamp).toLocaleTimeString()}
             </span>
           </div>
@@ -728,8 +728,8 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
           onClick={() => setActionFilter('ALL')}
           className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
             actionFilter === 'ALL'
-              ? 'bg-white border-slate-900 text-slate-800 shadow-xs'
-              : 'bg-white border-slate-200 hover:border-slate-300 text-slate-800'
+              ? 'bg-white dark:bg-slate-900 border-slate-900 text-slate-800 dark:text-slate-100 shadow-xs'
+              : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 text-slate-800 dark:text-slate-100'
           }`}
         >
           <div className="text-[10px] font-bold uppercase tracking-wider opacity-75">
@@ -747,14 +747,14 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
           className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
             actionFilter === 'RBAC_PERMISSION'
               ? 'bg-purple-700 border-purple-700 text-white shadow-xs'
-              : 'bg-purple-50/60 border-purple-200 hover:border-purple-300 text-purple-950'
+              : 'bg-purple-50/60 dark:bg-purple-950/50 border-purple-200 hover:border-purple-300 text-purple-950 dark:text-purple-200'
           }`}
         >
           <div className="text-[10px] font-bold uppercase tracking-wider opacity-85 flex items-center gap-1">
             <ShieldCheck className="w-3 h-3 text-purple-600" />
             <span>RBAC & Permissions</span>
           </div>
-          <div className="text-xl font-black font-mono mt-1 text-purple-900">
+          <div className="text-xl font-black font-mono mt-1 text-purple-900 dark:text-purple-200">
             {stats.rbacChanges}
           </div>
           <div className="text-[10px] opacity-80 mt-0.5 font-mono">ROLE_CHANGES</div>
@@ -765,7 +765,7 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
           className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
             actionFilter === 'CREATE_VOUCHER'
               ? 'bg-blue-600 border-blue-600 text-white shadow-xs'
-              : 'bg-white border-slate-200 hover:border-blue-300 text-slate-800'
+              : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-blue-300 text-slate-800 dark:text-slate-100'
           }`}
         >
           <div className="text-[10px] font-bold uppercase tracking-wider opacity-80">
@@ -780,7 +780,7 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
           className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
             actionFilter === 'UPDATE_VOUCHER'
               ? 'bg-amber-600 border-amber-600 text-white shadow-xs'
-              : 'bg-white border-slate-200 hover:border-amber-300 text-slate-800'
+              : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-amber-300 text-slate-800 dark:text-slate-100'
           }`}
         >
           <div className="text-[10px] font-bold uppercase tracking-wider opacity-80">
@@ -795,7 +795,7 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
           className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
             actionFilter === 'DELETE_VOUCHER'
               ? 'bg-rose-600 border-rose-600 text-white shadow-xs'
-              : 'bg-white border-slate-200 hover:border-rose-300 text-slate-800'
+              : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-rose-300 text-slate-800 dark:text-slate-100'
           }`}
         >
           <div className="text-[10px] font-bold uppercase tracking-wider opacity-80">
@@ -810,7 +810,7 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
           className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
             actionFilter === 'STATUS_CHANGE'
               ? 'bg-emerald-600 border-emerald-600 text-white shadow-xs'
-              : 'bg-white border-slate-200 hover:border-emerald-300 text-slate-800'
+              : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-emerald-300 text-slate-800 dark:text-slate-100'
           }`}
         >
           <div className="text-[10px] font-bold uppercase tracking-wider opacity-80">
@@ -826,8 +826,8 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
           onClick={() => setActionFilter('OTHER')}
           className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
             actionFilter === 'OTHER'
-              ? 'bg-slate-100 border-[#E8ECF4] text-slate-800 shadow-xs'
-              : 'bg-white border-slate-200 hover:border-slate-300 text-slate-800'
+              ? 'bg-slate-100 dark:bg-slate-800 border-[#E8ECF4] dark:border-slate-800 text-slate-800 dark:text-slate-100 shadow-xs'
+              : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 text-slate-800 dark:text-slate-100'
           }`}
         >
           <div className="text-[10px] font-bold uppercase tracking-wider opacity-80">
@@ -839,10 +839,10 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
       </div>
 
       {/* Filter Bar (Search, User Filter, Campus Filter, Date Range) */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-3">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-2xs space-y-3">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
           <div className="lg:col-span-4">
-            <label className="block text-[11px] font-bold text-slate-700 mb-1">
+            <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-200 mb-1">
               Search by Voucher No, Actor User, Affected Scope, or Hash
             </label>
             <div className="relative">
@@ -852,12 +852,12 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="e.g. BPV-001, Professor Tariq, Khiali Main, SHA256..."
-                className="w-full pl-9 pr-8 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-medium focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-600"
+                className="w-full pl-9 pr-8 py-2 bg-slate-50 dark:bg-slate-800/70 border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-medium focus:bg-white dark:bg-slate-900 focus:outline-hidden focus:ring-2 focus:ring-blue-600"
               />
               {searchQuery && (
                 <button
                   onClick={() => setSearchQuery('')}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -866,13 +866,13 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
           </div>
 
           <div className="lg:col-span-3">
-            <label className="block text-[11px] font-bold text-slate-700 mb-1">
+            <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-200 mb-1">
               Filter by Authenticated Actor
             </label>
             <select
               value={selectedUserId}
               onChange={(e) => setSelectedUserId(e.target.value)}
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-800 cursor-pointer"
+              className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800/70 border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-800 dark:text-slate-100 cursor-pointer"
             >
               <option value="ALL">All Authenticated Actors</option>
               {userOptions.map((u) => (
@@ -884,14 +884,14 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
           </div>
 
           <div className="lg:col-span-2">
-            <label className="block text-[11px] font-bold text-slate-700 mb-1">
+            <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-200 mb-1">
               Campus Jurisdiction Scope
             </label>
             <select
               value={selectedCampus}
               onChange={(e) => setSelectedCampus(e.target.value)}
               disabled={!isSuperAdmin}
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-800 cursor-pointer disabled:opacity-60"
+              className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800/70 border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-800 dark:text-slate-100 cursor-pointer disabled:opacity-60"
             >
               <option value="ALL">All Campuses</option>
               {campuses.map((c) => (
@@ -904,25 +904,25 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
 
           <div className="lg:col-span-3 grid grid-cols-2 gap-2">
             <div>
-              <label className="block text-[11px] font-bold text-slate-700 mb-1">
+              <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-200 mb-1">
                 From Date
               </label>
               <input
                 type="date"
                 value={dateFrom}
                 onChange={(e) => setDateFrom(e.target.value)}
-                className="w-full px-2.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono"
+                className="w-full px-2.5 py-2 bg-slate-50 dark:bg-slate-800/70 border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-mono"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-bold text-slate-700 mb-1">
+              <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-200 mb-1">
                 To Date
               </label>
               <input
                 type="date"
                 value={dateTo}
                 onChange={(e) => setDateTo(e.target.value)}
-                className="w-full px-2.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono"
+                className="w-full px-2.5 py-2 bg-slate-50 dark:bg-slate-800/70 border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-mono"
               />
             </div>
           </div>
@@ -932,18 +932,18 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
       {/* Main Audit Trail Table */}
       <div
         id="secure-audit-printable-area"
-        className="bg-white rounded-2xl border border-slate-300 shadow-xs overflow-hidden"
+        className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-300 dark:border-slate-700 shadow-xs overflow-hidden"
       >
-        <div className="px-5 py-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+        <div className="px-5 py-4 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-sm font-black text-slate-900">
+            <h2 className="text-sm font-black text-slate-900 dark:text-white">
               {orgSettings.schoolName || 'A+ School System'} — Forensic Audit Trail Log
             </h2>
-            <p className="text-[11px] text-slate-500">
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
               Chronological register of role assignments, permission matrix changes, voucher operations, and account head security bound to Actors and UTC timestamps.
             </p>
           </div>
-          <div className="text-xs font-mono font-bold text-slate-700">
+          <div className="text-xs font-mono font-bold text-slate-700 dark:text-slate-200">
             Showing {filteredLogs.length} of {unifiedLogs.length} Audit Records
           </div>
         </div>
@@ -951,7 +951,7 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="bg-slate-100 text-slate-700 font-bold border-b border-slate-300 divide-x divide-slate-200 text-[11px]">
+              <tr className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold border-b border-slate-300 dark:border-slate-700 divide-x divide-slate-200 dark:divide-slate-800 text-[11px]">
                 <th className="py-3 px-3 w-40">Timestamp (UTC / Local)</th>
                 <th className="py-3 px-3 w-44">Actor / Officer</th>
                 <th className="py-3 px-3 w-36">Action Event</th>
@@ -962,10 +962,10 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
                 <th className="py-3 px-2.5 w-16 text-center print:hidden">Inspect</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200">
+            <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
               {filteredLogs.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-slate-500">
+                  <td colSpan={8} className="py-12 text-center text-slate-500 dark:text-slate-400">
                     No audit records match the selected filters.
                   </td>
                 </tr>
@@ -990,17 +990,17 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
                     <tr
                       key={log.id}
                       onClick={() => setInspectedLog(log)}
-                      className={`hover:bg-slate-50/90 divide-x divide-slate-100 transition-colors cursor-pointer ${
-                        isRbac ? 'bg-purple-50/20' : ''
+                      className={`hover:bg-slate-50 dark:hover:bg-slate-800/90 divide-x divide-slate-100 dark:divide-slate-800 transition-colors cursor-pointer ${
+                        isRbac ? 'bg-purple-50 dark:bg-purple-950/20' : ''
                       }`}
                     >
                       {/* Timestamp */}
                       <td className="p-3 font-mono align-top">
-                        <div className="font-bold text-slate-900 text-xs flex items-center gap-1.5">
+                        <div className="font-bold text-slate-900 dark:text-white text-xs flex items-center gap-1.5">
                           <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                           <span>{ts.date}</span>
                         </div>
-                        <div className="text-[11px] text-slate-600 pl-5">{ts.time}</div>
+                        <div className="text-[11px] text-slate-600 dark:text-slate-300 pl-5">{ts.time}</div>
                         <div
                           className="text-[10px] text-slate-400 pl-5 truncate max-w-[150px]"
                           title={ts.utc}
@@ -1011,26 +1011,26 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
 
                       {/* Actor Identity */}
                       <td className="p-3 align-top">
-                        <div className="font-bold text-slate-900 flex items-center gap-1.5">
-                          <UserCheck className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+                        <div className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                          <UserCheck className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" />
                           <span className="truncate">{log.userName}</span>
                         </div>
-                        <div className="text-[11px] font-mono font-bold text-indigo-700 mt-0.5">
+                        <div className="text-[11px] font-mono font-bold text-indigo-700 dark:text-indigo-300 mt-0.5">
                           ID: {log.userId}
                         </div>
-                        <div className="text-[10px] text-slate-500 truncate">
+                        <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
                           {log.userRole} · {log.campusName}
                         </div>
                       </td>
 
                       {/* Action Event Badge */}
                       <td className="p-3 align-top">
-                        <div className="flex items-center gap-1.5 font-bold text-slate-900">
+                        <div className="flex items-center gap-1.5 font-bold text-slate-900 dark:text-white">
                           <span className={`w-2 h-2 rounded-full ${meta.dotClass}`} />
-                          <Icon className="w-3.5 h-3.5 text-slate-700 shrink-0" />
+                          <Icon className="w-3.5 h-3.5 text-slate-700 dark:text-slate-200 shrink-0" />
                           <span>{meta.label}</span>
                         </div>
-                        <div className="text-[10px] font-mono text-slate-500 mt-0.5">
+                        <div className="text-[10px] font-mono text-slate-500 dark:text-slate-400 mt-0.5">
                           {meta.code}
                         </div>
                       </td>
@@ -1039,32 +1039,32 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
                       <td className="p-3 align-top">
                         {isRbac && affectedScope ? (
                           <div className="space-y-1">
-                            <span className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-slate-100 text-slate-800 border border-slate-200">
+                            <span className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-800">
                               {affectedScope.scopeType || 'Scope'}
                             </span>
                             {affectedScope.campusName && (
-                              <div className="text-[11px] font-bold text-slate-900 flex items-center gap-1">
+                              <div className="text-[11px] font-bold text-slate-900 dark:text-white flex items-center gap-1">
                                 <Building2 className="w-3 h-3 text-slate-400" />
                                 <span className="truncate">{affectedScope.campusName}</span>
                               </div>
                             )}
                             {affectedScope.targetUserName && (
-                              <div className="text-[10px] font-semibold text-purple-900">
+                              <div className="text-[10px] font-semibold text-purple-900 dark:text-purple-200">
                                 User: {affectedScope.targetUserName}
                               </div>
                             )}
                             {affectedScope.accountCode && (
-                              <div className="text-[10px] font-mono font-bold text-blue-900">
+                              <div className="text-[10px] font-mono font-bold text-blue-900 dark:text-blue-200">
                                 Head: {affectedScope.accountCode}
                               </div>
                             )}
                           </div>
                         ) : (
                           <div>
-                            <div className="font-mono font-black text-slate-900 text-xs">
+                            <div className="font-mono font-black text-slate-900 dark:text-white text-xs">
                               {log.entityId}
                             </div>
-                            <div className="text-[10px] text-slate-500">
+                            <div className="text-[10px] text-slate-500 dark:text-slate-400">
                               {log.entityType}
                               {log.metadata?.voucherType
                                 ? ` · ${log.metadata.voucherType}`
@@ -1076,24 +1076,24 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
 
                       {/* Nature of Change / Details */}
                       <td className="p-3 align-top">
-                        <p className="text-slate-800 font-medium leading-relaxed">
+                        <p className="text-slate-800 dark:text-slate-100 font-medium leading-relaxed">
                           {log.metadata?.natureOfChange || log.details}
                         </p>
                         {log.metadata?.ruleEnforced && (
-                          <div className="mt-1 text-[10px] font-bold text-indigo-700 flex items-center gap-1">
+                          <div className="mt-1 text-[10px] font-bold text-indigo-700 dark:text-indigo-300 flex items-center gap-1">
                             <Scale className="w-3 h-3" />
                             <span>Rule: {log.metadata.ruleEnforced}</span>
                           </div>
                         )}
                         {(log.metadata?.beforeSnapshot || log.metadata?.beforeState) && (
-                          <div className="mt-1 text-[10px] font-semibold text-amber-700">
+                          <div className="mt-1 text-[10px] font-semibold text-amber-700 dark:text-amber-300">
                             Contains before/after diff snapshot — click Inspect to examine
                           </div>
                         )}
                       </td>
 
                       {/* Financial Impact */}
-                      <td className="p-3 text-right font-mono font-bold text-slate-900 align-top">
+                      <td className="p-3 text-right font-mono font-bold text-slate-900 dark:text-white align-top">
                         {log.amount !== undefined && log.amount > 0
                           ? `PKR ${Number(log.amount).toLocaleString()}`
                           : '—'}
@@ -1102,7 +1102,7 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
                       {/* Integrity Signature */}
                       <td className="p-3 font-mono align-top">
                         <div
-                          className="text-[10px] font-bold text-emerald-800 truncate max-w-[140px]"
+                          className="text-[10px] font-bold text-emerald-800 dark:text-emerald-200 truncate max-w-[140px]"
                           title={hash}
                         >
                           {hash}
@@ -1120,7 +1120,7 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
                             e.stopPropagation();
                             setInspectedLog(log);
                           }}
-                          className="p-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-700 transition-colors cursor-pointer"
+                          className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-950/50 text-slate-700 dark:text-slate-200 hover:text-blue-700 dark:hover:text-blue-300 transition-colors cursor-pointer"
                           title="Inspect Full Forensic Record & Diff"
                         >
                           <Eye className="w-4 h-4" />
@@ -1138,8 +1138,8 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
       {/* Forensic Audit & Diff Inspector Modal */}
       {inspectedLog && (
         <div className="fixed inset-0 z-50 bg-slate-900/35 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-3xl w-full border border-slate-300 shadow-2xl overflow-hidden my-8 text-xs">
-            <div className="bg-white text-slate-900 border-b border-[#E8ECF4] px-6 py-4 flex items-center justify-between">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-3xl w-full border border-slate-300 dark:border-slate-700 shadow-2xl overflow-hidden my-8 text-xs">
+            <div className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white border-b border-[#E8ECF4] dark:border-slate-800 px-6 py-4 flex items-center justify-between">
               <div className="space-y-0.5">
                 <div className="text-[10px] font-mono text-emerald-400 uppercase tracking-wider">
                   Forensic Audit Record Inspector • Verified Signature
@@ -1150,7 +1150,7 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
               </div>
               <button
                 onClick={() => setInspectedLog(null)}
-                className="text-slate-400 hover:text-slate-900 p-1 cursor-pointer"
+                className="text-slate-400 hover:text-slate-900 dark:hover:text-white p-1 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1159,52 +1159,52 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
             <div className="p-6 space-y-5 max-h-[80vh] overflow-y-auto">
               {/* Identity & Temporal Proof Grid */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 space-y-1.5">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                     Authenticated Actor Identity
                   </div>
-                  <div className="text-sm font-black text-slate-900">
+                  <div className="text-sm font-black text-slate-900 dark:text-white">
                     {inspectedLog.userName}
                   </div>
-                  <div className="font-mono text-xs font-bold text-blue-700">
+                  <div className="font-mono text-xs font-bold text-blue-700 dark:text-blue-300">
                     User ID: {inspectedLog.userId}
                   </div>
-                  <div className="text-slate-600">
+                  <div className="text-slate-600 dark:text-slate-300">
                     Role: <strong>{inspectedLog.userRole}</strong>
                   </div>
                   {inspectedLog.userEmail && (
-                    <div className="text-slate-500 font-mono text-[11px]">
+                    <div className="text-slate-500 dark:text-slate-400 font-mono text-[11px]">
                       Email: {inspectedLog.userEmail}
                     </div>
                   )}
-                  <div className="text-slate-600">
+                  <div className="text-slate-600 dark:text-slate-300">
                     Campus Scope: <strong>{inspectedLog.campusName}</strong> (
                     <span className="font-mono">{inspectedLog.campusId}</span>)
                   </div>
                 </div>
 
-                <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 space-y-1.5">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                     Temporal & Cryptographic Binding
                   </div>
-                  <div className="font-mono font-bold text-slate-900">
+                  <div className="font-mono font-bold text-slate-900 dark:text-white">
                     UTC ISO: {inspectedLog.timestamp}
                   </div>
-                  <div className="text-slate-700">
+                  <div className="text-slate-700 dark:text-slate-200">
                     Local Time:{' '}
                     <strong>
                       {formatExactTimestamp(inspectedLog.timestamp).date} at{' '}
                       {formatExactTimestamp(inspectedLog.timestamp).time}
                     </strong>
                   </div>
-                  <div className="font-mono text-[11px] text-slate-500">
+                  <div className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
                     Record ID: {inspectedLog.id}
                   </div>
                   <div className="pt-1">
-                    <div className="text-[10px] font-bold text-emerald-700 uppercase">
+                    <div className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300 uppercase">
                       Tamper-Evident Checksum:
                     </div>
-                    <div className="font-mono text-[11px] font-bold text-emerald-900 bg-emerald-50 border border-emerald-200 px-2 py-1 rounded mt-0.5 break-all">
+                    <div className="font-mono text-[11px] font-bold text-emerald-900 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 px-2 py-1 rounded mt-0.5 break-all">
                       {inspectedLog.integrityHash || computeAuditHash(inspectedLog)}
                     </div>
                   </div>
@@ -1212,15 +1212,15 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
               </div>
 
               {/* Event Summary / Nature of Change */}
-              <div className="p-4 rounded-xl bg-blue-50/60 border border-blue-200 space-y-1">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-blue-700">
+              <div className="p-4 rounded-xl bg-blue-50/60 dark:bg-blue-950/50 border border-blue-200 space-y-1">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-blue-700 dark:text-blue-300">
                   {inspectedLog.metadata?.isRbacChange ? 'Nature of Role-Based Permission Change' : 'Logged Action Description'}
                 </div>
-                <p className="text-slate-900 font-semibold leading-relaxed">
+                <p className="text-slate-900 dark:text-white font-semibold leading-relaxed">
                   {inspectedLog.metadata?.natureOfChange || inspectedLog.details}
                 </p>
                 {inspectedLog.metadata?.ruleEnforced && (
-                  <div className="font-mono text-[11px] text-indigo-900 font-bold pt-1">
+                  <div className="font-mono text-[11px] text-indigo-900 dark:text-indigo-200 font-bold pt-1">
                     Security Invariant: {inspectedLog.metadata.ruleEnforced}
                   </div>
                 )}
@@ -1228,28 +1228,28 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
 
               {/* SPECIALIZED RBAC SCOPE INSPECTION CARD */}
               {inspectedLog.metadata?.affectedScope && (
-                <div className="p-4 rounded-xl bg-purple-50/60 border border-purple-200 space-y-2">
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-purple-800 flex items-center gap-1.5">
+                <div className="p-4 rounded-xl bg-purple-50/60 dark:bg-purple-950/50 border border-purple-200 space-y-2">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-purple-800 dark:text-purple-200 flex items-center gap-1.5">
                     <ShieldCheck className="w-3.5 h-3.5" />
                     <span>Affected Scope & Target Entity</span>
                   </div>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-slate-800">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-slate-800 dark:text-slate-100">
                     <div>
-                      <span className="text-[10px] text-slate-500 block">Scope Type:</span>
+                      <span className="text-[10px] text-slate-500 dark:text-slate-400 block">Scope Type:</span>
                       <strong className="uppercase font-mono">
                         {inspectedLog.metadata.affectedScope.scopeType}
                       </strong>
                     </div>
                     <div>
-                      <span className="text-[10px] text-slate-500 block">Campus:</span>
+                      <span className="text-[10px] text-slate-500 dark:text-slate-400 block">Campus:</span>
                       <strong>{inspectedLog.metadata.affectedScope.campusName || 'N/A'}</strong>
                     </div>
                     <div>
-                      <span className="text-[10px] text-slate-500 block">Target User:</span>
+                      <span className="text-[10px] text-slate-500 dark:text-slate-400 block">Target User:</span>
                       <strong>{inspectedLog.metadata.affectedScope.targetUserName || 'N/A'}</strong>
                     </div>
                     <div>
-                      <span className="text-[10px] text-slate-500 block">Account Head:</span>
+                      <span className="text-[10px] text-slate-500 dark:text-slate-400 block">Account Head:</span>
                       <strong className="font-mono">
                         {inspectedLog.metadata.affectedScope.accountCode || 'N/A'}
                       </strong>
@@ -1261,24 +1261,24 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
               {/* Before vs After Diff for RBAC State Changes */}
               {(inspectedLog.metadata?.beforeState || inspectedLog.metadata?.afterState) && (
                 <div className="space-y-2">
-                  <h4 className="font-black text-slate-900 uppercase tracking-wider text-[11px]">
+                  <h4 className="font-black text-slate-900 dark:text-white uppercase tracking-wider text-[11px]">
                     Before vs. After Role & Permission State Diff
                   </h4>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    <div className="p-3.5 rounded-xl bg-amber-50/60 border border-amber-200 space-y-1">
-                      <div className="font-bold text-amber-900 text-[11px] uppercase">
+                    <div className="p-3.5 rounded-xl bg-amber-50/60 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 space-y-1">
+                      <div className="font-bold text-amber-900 dark:text-amber-200 text-[11px] uppercase">
                         Previous State (Before Change)
                       </div>
-                      <pre className="text-[10px] font-mono bg-white p-2 rounded border border-amber-200 overflow-x-auto text-amber-950">
+                      <pre className="text-[10px] font-mono bg-white dark:bg-slate-900 p-2 rounded border border-amber-200 dark:border-amber-800 overflow-x-auto text-amber-950 dark:text-amber-200">
                         {JSON.stringify(inspectedLog.metadata.beforeState || { status: 'None' }, null, 2)}
                       </pre>
                     </div>
 
-                    <div className="p-3.5 rounded-xl bg-emerald-50/60 border border-emerald-200 space-y-1">
-                      <div className="font-bold text-emerald-900 text-[11px] uppercase">
+                    <div className="p-3.5 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 space-y-1">
+                      <div className="font-bold text-emerald-900 dark:text-emerald-200 text-[11px] uppercase">
                         Updated State (After Change)
                       </div>
-                      <pre className="text-[10px] font-mono bg-white p-2 rounded border border-emerald-200 overflow-x-auto text-emerald-950">
+                      <pre className="text-[10px] font-mono bg-white dark:bg-slate-900 p-2 rounded border border-emerald-200 dark:border-emerald-800 overflow-x-auto text-emerald-950 dark:text-emerald-200">
                         {JSON.stringify(inspectedLog.metadata.afterState || { status: 'Applied' }, null, 2)}
                       </pre>
                     </div>
@@ -1290,12 +1290,12 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
               {inspectedLog.metadata?.beforeSnapshot &&
                 inspectedLog.metadata?.afterSnapshot && (
                   <div className="space-y-2">
-                    <h4 className="font-black text-slate-900 uppercase tracking-wider text-[11px]">
+                    <h4 className="font-black text-slate-900 dark:text-white uppercase tracking-wider text-[11px]">
                       Before vs. After Modification Diff ({inspectedLog.entityId})
                     </h4>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                      <div className="p-3.5 rounded-xl bg-amber-50/60 border border-amber-200 space-y-1">
-                        <div className="font-bold text-amber-900 text-[11px] uppercase">
+                      <div className="p-3.5 rounded-xl bg-amber-50/60 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 space-y-1">
+                        <div className="font-bold text-amber-900 dark:text-amber-200 text-[11px] uppercase">
                           Previous State (Before Edit)
                         </div>
                         <div>
@@ -1319,14 +1319,14 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
                         </div>
                         <div>
                           Narration:{' '}
-                          <span className="text-slate-700">
+                          <span className="text-slate-700 dark:text-slate-200">
                             {inspectedLog.metadata.beforeSnapshot.narration}
                           </span>
                         </div>
                       </div>
 
-                      <div className="p-3.5 rounded-xl bg-emerald-50/60 border border-emerald-200 space-y-1">
-                        <div className="font-bold text-emerald-900 text-[11px] uppercase">
+                      <div className="p-3.5 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 space-y-1">
+                        <div className="font-bold text-emerald-900 dark:text-emerald-200 text-[11px] uppercase">
                           Updated State (After Edit)
                         </div>
                         <div>
@@ -1350,7 +1350,7 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
                         </div>
                         <div>
                           Narration:{' '}
-                          <span className="text-slate-700">
+                          <span className="text-slate-700 dark:text-slate-200">
                             {inspectedLog.metadata.afterSnapshot.narration}
                           </span>
                         </div>
@@ -1361,11 +1361,11 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
 
               {/* Deleted Voucher Snapshot */}
               {inspectedLog.metadata?.deletedSnapshot && (
-                <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 space-y-2">
-                  <div className="font-black text-rose-900 uppercase tracking-wider text-[11px]">
+                <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 space-y-2">
+                  <div className="font-black text-rose-900 dark:text-rose-200 uppercase tracking-wider text-[11px]">
                     Forensic Snapshot of Deleted Voucher ({inspectedLog.entityId})
                   </div>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-rose-950">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-rose-950 dark:text-rose-200">
                     <div>
                       Date:{' '}
                       <strong className="font-mono">
@@ -1392,7 +1392,7 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
                       </strong>
                     </div>
                   </div>
-                  <div className="text-rose-900">
+                  <div className="text-rose-900 dark:text-rose-200">
                     Narration: {inspectedLog.metadata.deletedSnapshot.narration}
                   </div>
                 </div>
@@ -1400,33 +1400,33 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
 
               {/* Chronological Audit History for this Entity */}
               <div className="space-y-2">
-                <h4 className="font-black text-slate-900 uppercase tracking-wider text-[11px]">
+                <h4 className="font-black text-slate-900 dark:text-white uppercase tracking-wider text-[11px]">
                   Complete Audit Timeline for {inspectedLog.entityId} (
                   {inspectedVoucherHistory.length} Event
                   {inspectedVoucherHistory.length === 1 ? '' : 's'})
                 </h4>
-                <div className="border border-slate-200 rounded-xl divide-y divide-slate-200">
+                <div className="border border-slate-200 dark:border-slate-800 rounded-xl divide-y divide-slate-200 dark:divide-slate-800">
                   {inspectedVoucherHistory.map((ev) => {
                     const t = formatExactTimestamp(ev.timestamp);
                     return (
                       <div
                         key={ev.id}
-                        className="p-3 flex flex-wrap items-center justify-between gap-2 hover:bg-slate-50"
+                        className="p-3 flex flex-wrap items-center justify-between gap-2 hover:bg-slate-50 dark:hover:bg-slate-800/70"
                       >
                         <div>
-                          <div className="font-bold text-slate-900">
+                          <div className="font-bold text-slate-900 dark:text-white">
                             {ev.action} — {ev.userName}{' '}
-                            <span className="font-mono text-blue-700">
+                            <span className="font-mono text-blue-700 dark:text-blue-300">
                               ({ev.userId})
                             </span>
                           </div>
-                          <div className="text-slate-600 mt-0.5">{ev.details}</div>
+                          <div className="text-slate-600 dark:text-slate-300 mt-0.5">{ev.details}</div>
                         </div>
-                        <div className="text-right font-mono text-[11px] text-slate-500">
+                        <div className="text-right font-mono text-[11px] text-slate-500 dark:text-slate-400">
                           <div>
                             {t.date} · {t.time}
                           </div>
-                          <div className="text-[10px] text-emerald-700">
+                          <div className="text-[10px] text-emerald-700 dark:text-emerald-300">
                             {ev.integrityHash || computeAuditHash(ev)}
                           </div>
                         </div>
@@ -1439,13 +1439,13 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
               {/* Live Voucher Line Items (if voucher exists) */}
               {inspectedLiveVoucher && inspectedLiveVoucher.entries?.length > 0 && (
                 <div className="space-y-2">
-                  <h4 className="font-black text-slate-900 uppercase tracking-wider text-[11px]">
+                  <h4 className="font-black text-slate-900 dark:text-white uppercase tracking-wider text-[11px]">
                     Current Ledger Line Items ({inspectedLiveVoucher.voucherNo})
                   </h4>
-                  <div className="border border-slate-200 rounded-xl overflow-hidden">
+                  <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
                     <table className="w-full text-left border-collapse text-[11px]">
                       <thead>
-                        <tr className="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
+                        <tr className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold border-b border-slate-200 dark:border-slate-800">
                           <th className="py-2 px-3">Account Code</th>
                           <th className="py-2 px-3">Account Head</th>
                           <th className="py-2 px-3">Particulars</th>
@@ -1453,7 +1453,7 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
                           <th className="py-2 px-3 text-right">Credit (PKR)</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100">
+                      <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                         {inspectedLiveVoucher.entries.map((ent) => (
                           <tr key={ent.id}>
                             <td className="py-1.5 px-3 font-mono font-bold">
@@ -1462,7 +1462,7 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
                             <td className="py-1.5 px-3 font-semibold">
                               {ent.accountName}
                             </td>
-                            <td className="py-1.5 px-3 text-slate-600">
+                            <td className="py-1.5 px-3 text-slate-600 dark:text-slate-300">
                               {ent.description}
                             </td>
                             <td className="py-1.5 px-3 text-right font-mono">
@@ -1479,7 +1479,7 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
                 </div>
               )}
 
-              <div className="flex justify-end pt-3 border-t border-slate-200">
+              <div className="flex justify-end pt-3 border-t border-slate-200 dark:border-slate-800">
                 <button
                   onClick={() => setInspectedLog(null)}
                   className="px-4 py-2 aurora-btn-primary hover:brightness-105 text-white rounded-xl font-bold cursor-pointer"

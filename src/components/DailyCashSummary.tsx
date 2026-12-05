@@ -648,38 +648,38 @@ export const DailyCashSummary: React.FC<{
   const isToday = selectedDate === todayStr;
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden mb-6 transition-all duration-300">
+    <div className="aurora-card bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-sm overflow-hidden mb-6 transition-all duration-300">
       {/* Top Banner & Control Header */}
-      <div className="bg-gradient-to-r from-emerald-50/90 via-white to-sky-50/80 text-slate-900 p-4 sm:p-5">
+      <div className="aurora-header-wash bg-gradient-to-r from-emerald-50/90 via-white to-sky-50/80 dark:from-slate-900 dark:via-slate-900 dark:to-emerald-950/40 text-slate-900 dark:text-slate-100 p-4 sm:p-5 border-b border-slate-200/70 dark:border-slate-800">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           {/* Title & Badge */}
           <div className="flex items-start sm:items-center gap-3.5">
-            <div className="w-11 h-11 rounded-xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-300 shrink-0 shadow-inner">
+            <div className="w-11 h-11 rounded-xl bg-emerald-500/15 dark:bg-emerald-500/20 border border-emerald-300/70 dark:border-emerald-500/30 flex items-center justify-center text-emerald-700 dark:text-emerald-400 shrink-0 shadow-inner">
               <Banknote className="w-6 h-6" />
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[11px] font-black uppercase tracking-wider text-emerald-400 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                <span className="text-[11px] font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded border border-emerald-200 dark:border-emerald-800">
                   Treasury Desk
                 </span>
-                <span className="text-xs text-slate-600 flex items-center gap-1.5 font-mono">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
-                  <span>Live {currentTimeStr}</span>
+                <span className="text-xs text-slate-600 dark:text-slate-300 flex items-center gap-1.5 font-mono tabular-nums">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+                  <span>{currentTimeStr}</span>
                 </span>
                 {isToday ? (
-                  <span className="text-[11px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
+                  <span className="text-[11px] font-bold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 px-2 py-0.5 rounded border border-amber-200 dark:border-amber-800">
                     Current Date: Today
                   </span>
                 ) : (
-                  <span className="text-[11px] font-bold text-sky-700 bg-sky-50 px-2 py-0.5 rounded border border-sky-800">
+                  <span className="text-[11px] font-bold text-sky-700 dark:text-sky-300 bg-sky-50 dark:bg-sky-950/60 px-2 py-0.5 rounded border border-sky-200 dark:border-sky-800">
                     Inspecting: {selectedDate}
                   </span>
                 )}
               </div>
-              <h2 className="text-base sm:text-lg font-black tracking-tight text-white mt-0.5 flex items-center gap-2">
+              <h2 className="text-base sm:text-lg font-black tracking-tight text-slate-900 dark:text-white mt-0.5 flex items-center gap-2">
                 <span>Daily Cash Summary</span>
-                <span className="text-xs font-normal text-slate-400 hidden sm:inline">
-                  — Real-Time Inflows & Outflows Per Campus
+                <span className="text-xs font-normal text-slate-500 dark:text-slate-400 hidden sm:inline">
+                  — Real-Time Inflows &amp; Outflows Per Campus
                 </span>
               </h2>
             </div>
@@ -688,14 +688,14 @@ export const DailyCashSummary: React.FC<{
           {/* Date Selector & Action Controls */}
           <div className="flex flex-wrap items-center gap-2">
             {/* Quick Date Switchers */}
-            <div className="flex items-center bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-0.5 text-xs">
+            <div className="flex items-center bg-[#F8FAFC] dark:bg-slate-800 border border-[#E2E8F0] dark:border-slate-700 rounded-xl p-0.5 text-xs">
               <button
                 type="button"
                 onClick={() => setSelectedDate(todayStr)}
                 className={`px-3 py-1.5 rounded-lg font-bold transition-all cursor-pointer ${
                   selectedDate === todayStr
-                    ? 'bg-emerald-500 text-slate-950 shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-emerald-600 text-white shadow-sm'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 Today
@@ -705,19 +705,19 @@ export const DailyCashSummary: React.FC<{
                 onClick={() => setSelectedDate(yesterdayStr)}
                 className={`px-3 py-1.5 rounded-lg font-bold transition-all cursor-pointer ${
                   selectedDate === yesterdayStr
-                    ? 'bg-emerald-500 text-slate-950 shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-emerald-600 text-white shadow-sm'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 Yesterday
               </button>
-              <div className="flex items-center pl-1.5 pr-2 gap-1.5 text-slate-400">
-                <Calendar className="w-3.5 h-3.5 text-emerald-400" />
+              <div className="flex items-center pl-1.5 pr-2 gap-1.5 text-slate-500 dark:text-slate-400">
+                <Calendar className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                 <input
                   type="date"
                   value={selectedDate}
                   onChange={(e) => e.target.value && setSelectedDate(e.target.value)}
-                  className="bg-transparent text-white font-mono text-xs border-none outline-none cursor-pointer focus:ring-0"
+                  className="bg-transparent text-slate-900 dark:text-slate-100 font-mono text-xs border-none outline-none cursor-pointer focus:ring-0"
                   title="Choose specific date to inspect"
                 />
               </div>
@@ -731,10 +731,10 @@ export const DailyCashSummary: React.FC<{
                 <button
                   type="button"
                   onClick={() => setSelectedDate(latestActivityDate)}
-                  className="px-2.5 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-200 hover:bg-amber-500/30 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="px-2.5 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-900/60 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
                   title={`View latest active date with transactions (${latestActivityDate})`}
                 >
-                  <Sparkles className="w-3.5 h-3.5 text-amber-700" />
+                  <Sparkles className="w-3.5 h-3.5 text-amber-700 dark:text-amber-300" />
                   <span>View Latest Activity ({latestActivityDate})</span>
                 </button>
               )}
@@ -753,11 +753,11 @@ export const DailyCashSummary: React.FC<{
                   accountHeadId: '',
                 })
               }
-              className="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs flex items-center gap-1.5 transition-colors cursor-pointer shadow-sm"
+              className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs flex items-center gap-1.5 transition-colors cursor-pointer shadow-sm"
               title="Quick record a Cash Receipt (CRV) for today"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>+ Record Inflow</span>
+              <span>Record Inflow</span>
             </button>
 
             <button
@@ -773,18 +773,18 @@ export const DailyCashSummary: React.FC<{
                   accountHeadId: '',
                 })
               }
-              className="px-3 py-1.5 rounded-xl bg-rose-500/90 hover:bg-rose-500 text-white font-black text-xs flex items-center gap-1.5 transition-colors cursor-pointer shadow-sm"
+              className="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs flex items-center gap-1.5 transition-colors cursor-pointer shadow-sm"
               title="Quick record a Cash Payment (CPV) for today"
             >
               <TrendingDown className="w-3.5 h-3.5" />
-              <span>- Record Outflow</span>
+              <span>Record Outflow</span>
             </button>
 
             {/* Print & CSV buttons */}
             <button
               type="button"
               onClick={handleExportCSV}
-              className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors cursor-pointer"
+              className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
               title="Download Daily Cash CSV Report"
             >
               <Download className="w-4 h-4" />
@@ -793,7 +793,7 @@ export const DailyCashSummary: React.FC<{
             <button
               type="button"
               onClick={handlePrintDailySheet}
-              className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors cursor-pointer"
+              className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
               title="Print Daily Cash Summary Sheet"
             >
               <Printer className="w-4 h-4" />
@@ -803,7 +803,7 @@ export const DailyCashSummary: React.FC<{
             <button
               type="button"
               onClick={() => setIsExpanded(!isExpanded)}
-              className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors cursor-pointer"
+              className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
               title={isExpanded ? 'Collapse Summary' : 'Expand Summary'}
             >
               {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
@@ -813,15 +813,15 @@ export const DailyCashSummary: React.FC<{
 
         {/* Feedback notice toast */}
         {feedbackNotice && (
-          <div className="mt-3 py-2 px-3.5 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-xs font-semibold flex items-center justify-between gap-2 animate-in fade-in duration-200">
+          <div className="aurora-success-pop mt-3 py-2 px-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 text-xs font-semibold flex items-center justify-between gap-2">
             <span className="flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
               <span>{feedbackNotice}</span>
             </span>
             <button
               type="button"
               onClick={() => setFeedbackNotice(null)}
-              className="text-emerald-600 hover:text-slate-900"
+              className="text-emerald-700 dark:text-emerald-300 hover:text-slate-900 dark:hover:text-white cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -834,19 +834,19 @@ export const DailyCashSummary: React.FC<{
           {/* Quick Glace Top KPI Metrics Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {/* KPI 1: Total Cash Inflow */}
-            <div className="bg-gradient-to-br from-emerald-50/90 to-emerald-100/40 border border-emerald-200/80 rounded-2xl p-4 sm:p-5 relative overflow-hidden shadow-xs hover:border-emerald-300 transition-all">
+            <div className="bg-gradient-to-br from-emerald-50/90 to-emerald-100/40 dark:from-emerald-950/50 dark:to-slate-900 border border-emerald-200/80 dark:border-emerald-800 rounded-2xl p-4 sm:p-5 relative overflow-hidden shadow-xs hover:border-emerald-300 transition-all">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-bold text-emerald-800 uppercase tracking-wider">
+                <span className="text-xs font-bold text-emerald-800 dark:text-emerald-200 uppercase tracking-wider">
                   Total Cash Inflows
                 </span>
-                <span className="w-8 h-8 rounded-xl bg-emerald-500/15 text-emerald-700 flex items-center justify-center">
+                <span className="w-8 h-8 rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 flex items-center justify-center">
                   <ArrowDownLeft className="w-4 h-4" />
                 </span>
               </div>
-              <div className="text-2xl font-black text-emerald-950 font-mono tracking-tight">
+              <div className="text-2xl font-black text-emerald-950 dark:text-emerald-200 font-mono tracking-tight">
                 {formatPKR(consolidatedTotals.totalInflow)}
               </div>
-              <div className="mt-2 text-[11px] text-emerald-700 font-medium flex flex-wrap items-center justify-between gap-1 border-t border-emerald-200/60 pt-2">
+              <div className="mt-2 text-[11px] text-emerald-700 dark:text-emerald-300 font-medium flex flex-wrap items-center justify-between gap-1 border-t border-emerald-200/60 dark:border-emerald-800 pt-2">
                 <span>
                   CRV: {formatPKR(consolidatedTotals.totalCRV)}
                 </span>
@@ -854,25 +854,25 @@ export const DailyCashSummary: React.FC<{
                   Replenish: {formatPKR(consolidatedTotals.totalPettyReplenish)}
                 </span>
               </div>
-              <div className="mt-1 text-[10px] text-emerald-600/80 font-mono">
+              <div className="mt-1 text-[10px] text-emerald-600 dark:text-emerald-400/80 font-mono">
                 {consolidatedTotals.totalInflowCount} receipt transaction(s) recorded
               </div>
             </div>
 
             {/* KPI 2: Total Cash Outflow */}
-            <div className="bg-gradient-to-br from-rose-50/90 to-rose-100/40 border border-rose-200/80 rounded-2xl p-4 sm:p-5 relative overflow-hidden shadow-xs hover:border-rose-300 transition-all">
+            <div className="bg-gradient-to-br from-rose-50/90 to-rose-100/40 dark:from-rose-950/50 dark:to-slate-900 border border-rose-200/80 dark:border-rose-800 rounded-2xl p-4 sm:p-5 relative overflow-hidden shadow-xs hover:border-rose-300 transition-all">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-bold text-rose-800 uppercase tracking-wider">
+                <span className="text-xs font-bold text-rose-800 dark:text-rose-200 uppercase tracking-wider">
                   Total Cash Outflows
                 </span>
-                <span className="w-8 h-8 rounded-xl bg-rose-500/15 text-rose-700 flex items-center justify-center">
+                <span className="w-8 h-8 rounded-xl bg-rose-500/15 text-rose-700 dark:text-rose-300 flex items-center justify-center">
                   <ArrowUpRight className="w-4 h-4" />
                 </span>
               </div>
-              <div className="text-2xl font-black text-rose-950 font-mono tracking-tight">
+              <div className="text-2xl font-black text-rose-950 dark:text-rose-200 font-mono tracking-tight">
                 {formatPKR(consolidatedTotals.totalOutflow)}
               </div>
-              <div className="mt-2 text-[11px] text-rose-700 font-medium flex flex-wrap items-center justify-between gap-1 border-t border-rose-200/60 pt-2">
+              <div className="mt-2 text-[11px] text-rose-700 dark:text-rose-300 font-medium flex flex-wrap items-center justify-between gap-1 border-t border-rose-200/60 dark:border-rose-800 pt-2">
                 <span>
                   CPV: {formatPKR(consolidatedTotals.totalCPV)}
                 </span>
@@ -880,7 +880,7 @@ export const DailyCashSummary: React.FC<{
                   Disbursed: {formatPKR(consolidatedTotals.totalPettyDisburse)}
                 </span>
               </div>
-              <div className="mt-1 text-[10px] text-rose-600/80 font-mono">
+              <div className="mt-1 text-[10px] text-rose-600 dark:text-rose-400/80 font-mono">
                 {consolidatedTotals.totalOutflowCount} payment transaction(s) recorded
               </div>
             </div>
@@ -889,14 +889,14 @@ export const DailyCashSummary: React.FC<{
             <div
               className={`rounded-2xl p-4 sm:p-5 relative overflow-hidden shadow-xs border transition-all ${
                 consolidatedTotals.netTotal >= 0
-                  ? 'bg-gradient-to-br from-teal-50/90 to-teal-100/40 border-teal-200/80'
-                  : 'bg-gradient-to-br from-amber-50/90 to-amber-100/40 border-amber-200/80'
+                  ? 'bg-gradient-to-br from-teal-50/90 to-teal-100/40 dark:from-teal-950/50 dark:to-slate-900 border-teal-200/80 dark:border-teal-800'
+                  : 'bg-gradient-to-br from-amber-50/90 to-amber-100/40 dark:from-amber-950/50 dark:to-slate-900 border-amber-200/80 dark:border-amber-800'
               }`}
             >
               <div className="flex items-center justify-between mb-2">
                 <span
                   className={`text-xs font-bold uppercase tracking-wider ${
-                    consolidatedTotals.netTotal >= 0 ? 'text-teal-800' : 'text-amber-800'
+                    consolidatedTotals.netTotal >= 0 ? 'text-teal-800 dark:text-teal-200' : 'text-amber-800 dark:text-amber-300'
                   }`}
                 >
                   Net Daily Movement
@@ -905,7 +905,7 @@ export const DailyCashSummary: React.FC<{
                   className={`w-8 h-8 rounded-xl flex items-center justify-center ${
                     consolidatedTotals.netTotal >= 0
                       ? 'bg-teal-500/15 text-teal-700'
-                      : 'bg-amber-500/15 text-amber-700'
+                      : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
                   }`}
                 >
                   {consolidatedTotals.netTotal >= 0 ? (
@@ -917,7 +917,7 @@ export const DailyCashSummary: React.FC<{
               </div>
               <div
                 className={`text-2xl font-black font-mono tracking-tight ${
-                  consolidatedTotals.netTotal >= 0 ? 'text-teal-950' : 'text-amber-950'
+                  consolidatedTotals.netTotal >= 0 ? 'text-teal-950 dark:text-teal-200' : 'text-amber-950 dark:text-amber-200'
                 }`}
               >
                 {consolidatedTotals.netTotal >= 0 ? '+' : ''}
@@ -927,7 +927,7 @@ export const DailyCashSummary: React.FC<{
                 className={`mt-2 text-[11px] font-semibold flex items-center justify-between border-t pt-2 ${
                   consolidatedTotals.netTotal >= 0
                     ? 'border-teal-200/60 text-teal-700'
-                    : 'border-amber-200/60 text-amber-700'
+                    : 'border-amber-200/60 dark:border-amber-800 text-amber-700 dark:text-amber-300'
                 }`}
               >
                 <span>
@@ -945,30 +945,30 @@ export const DailyCashSummary: React.FC<{
                     : 'No inflow'}
                 </span>
               </div>
-              <div className="mt-1 text-[10px] text-slate-500 font-mono">
+              <div className="mt-1 text-[10px] text-slate-500 dark:text-slate-400 font-mono">
                 {selectedDate} Net Treasury Shift
               </div>
             </div>
 
             {/* KPI 4: Active Campus Desks & Petty Vault */}
-            <div className="bg-gradient-to-br from-slate-50 to-slate-100/70 border border-slate-200/90 rounded-2xl p-4 sm:p-5 relative overflow-hidden shadow-xs hover:border-slate-300 transition-all">
+            <div className="bg-gradient-to-br from-slate-50 to-slate-100/70 dark:from-slate-800/80 dark:to-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-4 sm:p-5 relative overflow-hidden shadow-xs hover:border-slate-300 dark:hover:border-slate-700 transition-all">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-bold text-slate-700 uppercase tracking-wider">
+                <span className="text-xs font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider">
                   Campus Desks & Vault
                 </span>
                 <span className="w-8 h-8 rounded-xl bg-purple-500/15 text-purple-700 flex items-center justify-center">
                   <Building2 className="w-4 h-4" />
                 </span>
               </div>
-              <div className="text-2xl font-black text-slate-900 font-mono tracking-tight">
+              <div className="text-2xl font-black text-slate-900 dark:text-white font-mono tracking-tight">
                 {consolidatedTotals.totalActiveCampuses}{' '}
-                <span className="text-sm font-normal text-slate-500">
+                <span className="text-sm font-normal text-slate-500 dark:text-slate-400">
                   / {campuses.length} Active Today
                 </span>
               </div>
-              <div className="mt-2 text-[11px] text-slate-600 font-medium flex items-center justify-between border-t border-slate-200/80 pt-2">
+              <div className="mt-2 text-[11px] text-slate-600 dark:text-slate-300 font-medium flex items-center justify-between border-t border-slate-200/80 dark:border-slate-800 pt-2">
                 <span>Imprest Vault Balance:</span>
-                <span className="font-bold font-mono text-purple-900">
+                <span className="font-bold font-mono text-purple-900 dark:text-purple-200">
                   {formatPKR(consolidatedTotals.totalCashVault)}
                 </span>
               </div>
@@ -980,16 +980,16 @@ export const DailyCashSummary: React.FC<{
 
           {/* Empty state notice */}
           {consolidatedTotals.totalInflow === 0 && consolidatedTotals.totalOutflow === 0 && (
-            <div className="p-4 sm:p-5 rounded-2xl bg-amber-50/70 border border-amber-200/80 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="p-4 sm:p-5 rounded-2xl bg-amber-50/70 dark:bg-amber-950/50 border border-amber-200/80 dark:border-amber-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div className="flex items-start gap-3">
-                <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0 mt-0.5">
+                <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0 mt-0.5">
                   <AlertCircle className="w-5 h-5" />
                 </div>
                 <div>
-                  <h4 className="text-sm font-bold text-amber-950">
+                  <h4 className="text-sm font-bold text-amber-950 dark:text-amber-200">
                     No cash transactions recorded for {selectedDate} yet
                   </h4>
-                  <p className="text-xs text-amber-800 mt-0.5">
+                  <p className="text-xs text-amber-800 dark:text-amber-300 mt-0.5">
                     Campus cashier registers are currently at 0. Record a live Cash Receipt (CRV) or Cash Payment (CPV) above to begin posting daily cash flow.
                   </p>
                 </div>
@@ -999,7 +999,7 @@ export const DailyCashSummary: React.FC<{
                   <button
                     type="button"
                     onClick={() => setSelectedDate(latestActivityDate)}
-                    className="px-3 py-2 rounded-xl bg-white hover:bg-amber-100/50 border border-amber-300 text-amber-900 font-bold text-xs transition-colors cursor-pointer"
+                    className="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 hover:bg-amber-100/50 border border-amber-300 text-amber-900 dark:text-amber-200 font-bold text-xs transition-colors cursor-pointer"
                   >
                     Switch to {latestActivityDate}
                   </button>
@@ -1009,10 +1009,10 @@ export const DailyCashSummary: React.FC<{
           )}
 
           {/* Section Controls: View Switcher (Cards / Table / Chart) + Campus Filter */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
             <div className="flex items-center gap-2">
-              <h3 className="text-sm font-black text-slate-900 tracking-tight flex items-center gap-2">
-                <Building2 className="w-4 h-4 text-emerald-600" />
+              <h3 className="text-sm font-black text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
+                <Building2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                 <span>Per-Campus Breakdown for {selectedDate}</span>
               </h3>
               <span className="text-xs text-slate-400 font-mono">
@@ -1022,13 +1022,13 @@ export const DailyCashSummary: React.FC<{
 
             <div className="flex flex-wrap items-center gap-2">
               {/* Campus Filter Dropdown */}
-              <div className="flex items-center gap-1.5 text-xs text-slate-600 bg-slate-100 px-2.5 py-1.5 rounded-xl border border-slate-200">
+              <div className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800">
                 <Filter className="w-3.5 h-3.5 text-slate-400" />
-                <span className="text-slate-500 font-medium">Campus:</span>
+                <span className="text-slate-500 dark:text-slate-400 font-medium">Campus:</span>
                 <select
                   value={activeCampusFilter}
                   onChange={(e) => setActiveCampusFilter(e.target.value)}
-                  className="bg-transparent font-bold text-slate-800 outline-none cursor-pointer"
+                  className="bg-transparent font-bold text-slate-800 dark:text-slate-100 outline-none cursor-pointer"
                 >
                   <option value="all">All Campuses (Consolidated)</option>
                   {campuses.map((c) => (
@@ -1040,14 +1040,14 @@ export const DailyCashSummary: React.FC<{
               </div>
 
               {/* View Mode Toggle */}
-              <div className="flex items-center bg-slate-100 p-0.5 rounded-xl border border-slate-200 text-xs">
+              <div className="flex items-center bg-slate-100 dark:bg-slate-800 p-0.5 rounded-xl border border-slate-200 dark:border-slate-800 text-xs">
                 <button
                   type="button"
                   onClick={() => setViewMode('cards')}
                   className={`px-3 py-1 rounded-lg font-bold transition-all cursor-pointer ${
                     viewMode === 'cards'
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
                   Card Grid
@@ -1057,8 +1057,8 @@ export const DailyCashSummary: React.FC<{
                   onClick={() => setViewMode('table')}
                   className={`px-3 py-1 rounded-lg font-bold transition-all cursor-pointer ${
                     viewMode === 'table'
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
                   Table Matrix
@@ -1068,8 +1068,8 @@ export const DailyCashSummary: React.FC<{
                   onClick={() => setViewMode('chart')}
                   className={`px-3 py-1 rounded-lg font-bold transition-all cursor-pointer ${
                     viewMode === 'chart'
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
                   Bar Chart
@@ -1092,24 +1092,24 @@ export const DailyCashSummary: React.FC<{
                 return (
                   <div
                     key={campusSummary.campusId}
-                    className="bg-white border border-slate-200 hover:border-slate-300 rounded-2xl p-4 sm:p-5 shadow-xs transition-all flex flex-col justify-between"
+                    className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 rounded-2xl p-4 sm:p-5 shadow-xs transition-all flex flex-col justify-between"
                   >
                     <div>
                       {/* Campus Header */}
                       <div className="flex items-start justify-between gap-2 mb-3">
                         <div>
                           <div className="flex items-center gap-1.5">
-                            <span className="font-mono text-[10px] font-black px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
+                            <span className="font-mono text-[10px] font-black px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-800">
                               {campusSummary.campusCode}
                             </span>
                             <span className="text-xs text-slate-400 font-medium">
                               {campusSummary.city || 'Branch'}
                             </span>
                           </div>
-                          <h4 className="text-sm font-bold text-slate-900 mt-1 line-clamp-1">
+                          <h4 className="text-sm font-bold text-slate-900 dark:text-white mt-1 line-clamp-1">
                             {campusSummary.campusName}
                           </h4>
-                          <p className="text-[11px] text-slate-500">
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400">
                             Cashier: {campusSummary.accountantName || 'Assigned Accountant'}
                           </p>
                         </div>
@@ -1117,12 +1117,12 @@ export const DailyCashSummary: React.FC<{
                         {/* Status Badge */}
                         <div className="shrink-0 text-right">
                           {campusSummary.inflowTotal > 0 || campusSummary.outflowTotal > 0 ? (
-                            <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                            <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800">
                               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                               <span>Active</span>
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 text-[10px] font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full border border-slate-200">
+                            <span className="inline-flex items-center gap-1 text-[10px] font-medium text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-full border border-slate-200 dark:border-slate-800">
                               <span>Idle Today</span>
                             </span>
                           )}
@@ -1130,31 +1130,31 @@ export const DailyCashSummary: React.FC<{
                       </div>
 
                       {/* Inflows & Outflows 2-Column Block */}
-                      <div className="grid grid-cols-2 gap-2.5 p-3 rounded-xl bg-slate-50/70 border border-slate-100 mb-3">
+                      <div className="grid grid-cols-2 gap-2.5 p-3 rounded-xl bg-slate-50/70 dark:bg-slate-800/70 border border-slate-100 mb-3">
                         {/* Inflow */}
                         <div className="space-y-0.5">
-                          <span className="text-[10px] font-bold text-emerald-800 uppercase flex items-center gap-1">
-                            <ArrowDownLeft className="w-3 h-3 text-emerald-600" />
+                          <span className="text-[10px] font-bold text-emerald-800 dark:text-emerald-200 uppercase flex items-center gap-1">
+                            <ArrowDownLeft className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
                             <span>Inflow</span>
                           </span>
-                          <div className="text-base font-black text-emerald-950 font-mono">
+                          <div className="text-base font-black text-emerald-950 dark:text-emerald-200 font-mono">
                             {formatPKR(campusSummary.inflowTotal)}
                           </div>
-                          <div className="text-[10px] text-slate-500">
+                          <div className="text-[10px] text-slate-500 dark:text-slate-400">
                             {campusSummary.inflowCount} tx ({formatPKR(campusSummary.crvAmount)} CRV)
                           </div>
                         </div>
 
                         {/* Outflow */}
                         <div className="space-y-0.5 text-right">
-                          <span className="text-[10px] font-bold text-rose-800 uppercase flex items-center justify-end gap-1">
+                          <span className="text-[10px] font-bold text-rose-800 dark:text-rose-200 uppercase flex items-center justify-end gap-1">
                             <span>Outflow</span>
-                            <ArrowUpRight className="w-3 h-3 text-rose-600" />
+                            <ArrowUpRight className="w-3 h-3 text-rose-600 dark:text-rose-400" />
                           </span>
-                          <div className="text-base font-black text-rose-950 font-mono">
+                          <div className="text-base font-black text-rose-950 dark:text-rose-200 font-mono">
                             {formatPKR(campusSummary.outflowTotal)}
                           </div>
-                          <div className="text-[10px] text-slate-500">
+                          <div className="text-[10px] text-slate-500 dark:text-slate-400">
                             {campusSummary.outflowCount} tx ({formatPKR(campusSummary.cpvAmount)} CPV)
                           </div>
                         </div>
@@ -1162,15 +1162,15 @@ export const DailyCashSummary: React.FC<{
 
                       {/* Inflow vs Outflow Visual Ratio Bar */}
                       <div className="space-y-1 mb-3">
-                        <div className="flex items-center justify-between text-[10px] font-mono text-slate-500">
-                          <span className="text-emerald-700 font-bold">
+                        <div className="flex items-center justify-between text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                          <span className="text-emerald-700 dark:text-emerald-300 font-bold">
                             Inflow: {inflowPercent}%
                           </span>
-                          <span className="text-rose-700 font-bold">
+                          <span className="text-rose-700 dark:text-rose-300 font-bold">
                             Outflow: {100 - inflowPercent}%
                           </span>
                         </div>
-                        <div className="w-full h-2 rounded-full bg-slate-200 overflow-hidden flex">
+                        <div className="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden flex">
                           <div
                             className="bg-emerald-500 transition-all duration-300"
                             style={{ width: `${inflowPercent}%` }}
@@ -1186,10 +1186,10 @@ export const DailyCashSummary: React.FC<{
 
                       {/* Net Flow & Vault */}
                       <div className="flex items-center justify-between text-xs py-2 border-t border-slate-100">
-                        <span className="text-slate-600 font-medium">Net Daily Flow:</span>
+                        <span className="text-slate-600 dark:text-slate-300 font-medium">Net Daily Flow:</span>
                         <span
                           className={`font-black font-mono ${
-                            campusSummary.netFlow >= 0 ? 'text-emerald-700' : 'text-rose-700'
+                            campusSummary.netFlow >= 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'
                           }`}
                         >
                           {campusSummary.netFlow >= 0 ? '+' : ''}
@@ -1197,9 +1197,9 @@ export const DailyCashSummary: React.FC<{
                         </span>
                       </div>
 
-                      <div className="flex items-center justify-between text-xs text-slate-500 pt-1">
+                      <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 pt-1">
                         <span>Petty Cash Box Float:</span>
-                        <span className="font-mono text-slate-700 font-bold">
+                        <span className="font-mono text-slate-700 dark:text-slate-200 font-bold">
                           {formatPKR(campusSummary.currentPettyCash)}
                         </span>
                       </div>
@@ -1220,7 +1220,7 @@ export const DailyCashSummary: React.FC<{
                             accountHeadId: '',
                           });
                         }}
-                        className="text-[11px] font-bold text-emerald-700 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100/70 px-2.5 py-1 rounded-lg transition-colors cursor-pointer flex items-center gap-1"
+                        className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300 hover:text-emerald-800 dark:hover:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100/70 px-2.5 py-1 rounded-lg transition-colors cursor-pointer flex items-center gap-1"
                       >
                         <Plus className="w-3 h-3" />
                         <span>+ Inflow</span>
@@ -1239,7 +1239,7 @@ export const DailyCashSummary: React.FC<{
                             accountHeadId: '',
                           });
                         }}
-                        className="text-[11px] font-bold text-rose-700 hover:text-rose-800 bg-rose-50 hover:bg-rose-100/70 px-2.5 py-1 rounded-lg transition-colors cursor-pointer flex items-center gap-1"
+                        className="text-[11px] font-bold text-rose-700 dark:text-rose-300 hover:text-rose-800 dark:hover:text-rose-200 bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100/70 px-2.5 py-1 rounded-lg transition-colors cursor-pointer flex items-center gap-1"
                       >
                         <TrendingDown className="w-3 h-3" />
                         <span>- Outflow</span>
@@ -1253,7 +1253,7 @@ export const DailyCashSummary: React.FC<{
                             onNavigate('transaction');
                           }
                         }}
-                        className="text-[11px] font-bold text-blue-600 hover:text-blue-700 hover:underline cursor-pointer ml-auto flex items-center gap-0.5"
+                        className="text-[11px] font-bold text-blue-600 hover:text-blue-700 dark:hover:text-blue-300 hover:underline cursor-pointer ml-auto flex items-center gap-0.5"
                       >
                         <span>Open Vouchers</span>
                         <ArrowRight className="w-3 h-3" />
@@ -1267,11 +1267,11 @@ export const DailyCashSummary: React.FC<{
 
           {/* MODE 2: TABLE MATRIX VIEW */}
           {viewMode === 'table' && (
-            <div className="border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
+            <div className="border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-xs">
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
-                    <tr className="bg-slate-50 border-b border-slate-200 text-slate-700 font-bold uppercase tracking-wider text-[10px]">
+                    <tr className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 font-bold uppercase tracking-wider text-[10px]">
                       <th className="py-3 px-4">Campus Branch</th>
                       <th className="py-3 px-4 text-right">Cash Inflows (PKR)</th>
                       <th className="py-3 px-4 text-right">Cash Outflows (PKR)</th>
@@ -1282,7 +1282,7 @@ export const DailyCashSummary: React.FC<{
                       <th className="py-3 px-4 text-center">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                     {displayedCampuses.map((c) => {
                       const totalActivity = c.inflowTotal + c.outflowTotal;
                       const inflowPercent =
@@ -1293,26 +1293,26 @@ export const DailyCashSummary: React.FC<{
                       return (
                         <tr
                           key={c.campusId}
-                          className="hover:bg-slate-50/70 transition-colors"
+                          className="hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors"
                         >
                           <td className="py-3 px-4">
                             <div className="flex items-center gap-2">
-                              <span className="font-mono text-[10px] font-black px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
+                              <span className="font-mono text-[10px] font-black px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-800">
                                 {c.campusCode}
                               </span>
                               <div>
-                                <div className="font-bold text-slate-900">{c.campusName}</div>
+                                <div className="font-bold text-slate-900 dark:text-white">{c.campusName}</div>
                                 <div className="text-[10px] text-slate-400">{c.city || 'Campus Branch'}</div>
                               </div>
                             </div>
                           </td>
-                          <td className="py-3 px-4 text-right font-mono font-bold text-emerald-700">
+                          <td className="py-3 px-4 text-right font-mono font-bold text-emerald-700 dark:text-emerald-300">
                             <div>{formatPKR(c.inflowTotal)}</div>
                             <div className="text-[10px] text-slate-400 font-normal">
                               {c.inflowCount} tx ({formatPKR(c.crvAmount)} CRV)
                             </div>
                           </td>
-                          <td className="py-3 px-4 text-right font-mono font-bold text-rose-700">
+                          <td className="py-3 px-4 text-right font-mono font-bold text-rose-700 dark:text-rose-300">
                             <div>{formatPKR(c.outflowTotal)}</div>
                             <div className="text-[10px] text-slate-400 font-normal">
                               {c.outflowCount} tx ({formatPKR(c.cpvAmount)} CPV)
@@ -1320,7 +1320,7 @@ export const DailyCashSummary: React.FC<{
                           </td>
                           <td
                             className={`py-3 px-4 text-right font-mono font-black ${
-                              c.netFlow >= 0 ? 'text-teal-700' : 'text-rose-700'
+                              c.netFlow >= 0 ? 'text-teal-700' : 'text-rose-700 dark:text-rose-300'
                             }`}
                           >
                             {c.netFlow >= 0 ? '+' : ''}
@@ -1328,7 +1328,7 @@ export const DailyCashSummary: React.FC<{
                           </td>
                           <td className="py-3 px-4">
                             <div className="w-24 mx-auto space-y-1">
-                              <div className="h-1.5 rounded-full bg-slate-200 overflow-hidden flex">
+                              <div className="h-1.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden flex">
                                 <div
                                   className="bg-emerald-500"
                                   style={{ width: `${inflowPercent}%` }}
@@ -1344,10 +1344,10 @@ export const DailyCashSummary: React.FC<{
                               </div>
                             </div>
                           </td>
-                          <td className="py-3 px-4 text-right font-mono font-medium text-slate-700">
+                          <td className="py-3 px-4 text-right font-mono font-medium text-slate-700 dark:text-slate-200">
                             {formatPKR(c.currentPettyCash)}
                           </td>
-                          <td className="py-3 px-4 text-slate-600 font-medium">
+                          <td className="py-3 px-4 text-slate-600 dark:text-slate-300 font-medium">
                             {c.accountantName || 'Accountant'}
                           </td>
                           <td className="py-3 px-4 text-center">
@@ -1365,7 +1365,7 @@ export const DailyCashSummary: React.FC<{
                                     accountHeadId: '',
                                   });
                                 }}
-                                className="px-2 py-1 rounded bg-emerald-50 text-emerald-700 hover:bg-emerald-100 font-bold text-[10px] transition-colors cursor-pointer"
+                                className="px-2 py-1 rounded bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 font-bold text-[10px] transition-colors cursor-pointer"
                                 title="Quick Record Inflow (CRV)"
                               >
                                 + In
@@ -1383,7 +1383,7 @@ export const DailyCashSummary: React.FC<{
                                     accountHeadId: '',
                                   });
                                 }}
-                                className="px-2 py-1 rounded bg-rose-50 text-rose-700 hover:bg-rose-100 font-bold text-[10px] transition-colors cursor-pointer"
+                                className="px-2 py-1 rounded bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 hover:bg-rose-100 font-bold text-[10px] transition-colors cursor-pointer"
                                 title="Quick Record Outflow (CPV)"
                               >
                                 - Out
@@ -1395,29 +1395,29 @@ export const DailyCashSummary: React.FC<{
                     })}
                   </tbody>
                   <tfoot>
-                    <tr className="bg-slate-100 font-bold text-slate-900 border-t-2 border-slate-300">
+                    <tr className="bg-slate-100 dark:bg-slate-800 font-bold text-slate-900 dark:text-white border-t-2 border-slate-300 dark:border-slate-700">
                       <td className="py-3 px-4">
                         Consolidated Total ({displayedCampuses.length} Campuses)
                       </td>
-                      <td className="py-3 px-4 text-right font-mono text-emerald-800">
+                      <td className="py-3 px-4 text-right font-mono text-emerald-800 dark:text-emerald-200">
                         {formatPKR(
                           displayedCampuses.reduce((acc, c) => acc + c.inflowTotal, 0)
                         )}
                       </td>
-                      <td className="py-3 px-4 text-right font-mono text-rose-800">
+                      <td className="py-3 px-4 text-right font-mono text-rose-800 dark:text-rose-200">
                         {formatPKR(
                           displayedCampuses.reduce((acc, c) => acc + c.outflowTotal, 0)
                         )}
                       </td>
-                      <td className="py-3 px-4 text-right font-mono text-teal-800">
+                      <td className="py-3 px-4 text-right font-mono text-teal-800 dark:text-teal-200">
                         {formatPKR(
                           displayedCampuses.reduce((acc, c) => acc + c.netFlow, 0)
                         )}
                       </td>
-                      <td className="py-3 px-4 text-center font-mono text-slate-500">
+                      <td className="py-3 px-4 text-center font-mono text-slate-500 dark:text-slate-400">
                         Total {consolidatedTotals.totalInflowCount + consolidatedTotals.totalOutflowCount} tx
                       </td>
-                      <td className="py-3 px-4 text-right font-mono text-slate-900">
+                      <td className="py-3 px-4 text-right font-mono text-slate-900 dark:text-white">
                         {formatPKR(
                           displayedCampuses.reduce((acc, c) => acc + c.currentPettyCash, 0)
                         )}
@@ -1432,22 +1432,22 @@ export const DailyCashSummary: React.FC<{
 
           {/* MODE 3: RECHARTS BAR CHART VIEW */}
           {viewMode === 'chart' && (
-            <div className="bg-slate-50/70 border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-xs">
+            <div className="bg-slate-50/70 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-6 shadow-xs">
               <div className="flex items-center justify-between mb-4">
                 <div>
-                  <h4 className="text-sm font-bold text-slate-900">
+                  <h4 className="text-sm font-bold text-slate-900 dark:text-white">
                     Comparative Cash Flow by Campus ({selectedDate})
                   </h4>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
                     Side-by-side comparison of cash inflows (green) vs cash outflows (red) per campus branch
                   </p>
                 </div>
                 <div className="flex items-center gap-3 text-xs font-mono">
-                  <span className="flex items-center gap-1.5 text-emerald-700">
+                  <span className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-300">
                     <span className="w-3 h-3 rounded bg-emerald-500 inline-block"></span>
                     <span>Inflow</span>
                   </span>
-                  <span className="flex items-center gap-1.5 text-rose-700">
+                  <span className="flex items-center gap-1.5 text-rose-700 dark:text-rose-300">
                     <span className="w-3 h-3 rounded bg-rose-500 inline-block"></span>
                     <span>Outflow</span>
                   </span>
@@ -1504,11 +1504,11 @@ export const DailyCashSummary: React.FC<{
           )}
 
           {/* DETAILED TRANSACTION AUDIT LOG FOR SELECTED DATE */}
-          <div className="border border-slate-200 rounded-2xl overflow-hidden bg-slate-50/50">
-            <div className="bg-slate-100/90 border-b border-slate-200 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden bg-slate-50/50 dark:bg-slate-800/70">
+            <div className="bg-slate-100/90 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-800 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-2">
-                <FileText className="w-4 h-4 text-slate-700" />
-                <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wide">
+                <FileText className="w-4 h-4 text-slate-700 dark:text-slate-200" />
+                <h4 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wide">
                   Itemized Cash Transactions for {selectedDate} ({filteredRecordsList.length} Entries)
                 </h4>
               </div>
@@ -1522,19 +1522,19 @@ export const DailyCashSummary: React.FC<{
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search payee, narration, voucher #..."
-                    className="pl-8 pr-3 py-1 bg-white border border-slate-200 rounded-lg text-xs text-slate-800 placeholder-slate-400 outline-none w-48 sm:w-60 focus:border-emerald-500"
+                    className="pl-8 pr-3 py-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg text-xs text-slate-800 dark:text-slate-100 placeholder-slate-400 outline-none w-48 sm:w-60 focus:border-emerald-500"
                   />
                 </div>
 
                 {/* Filter category */}
-                <div className="flex items-center bg-white border border-slate-200 rounded-lg p-0.5 text-xs">
+                <div className="flex items-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-0.5 text-xs">
                   <button
                     type="button"
                     onClick={() => setRecordFilter('all')}
                     className={`px-2 py-0.5 rounded font-medium cursor-pointer ${
                       recordFilter === 'all'
-                        ? 'bg-white text-slate-900 border-b border-[#E8ECF4] font-bold'
-                        : 'text-slate-600'
+                        ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white border-b border-[#E8ECF4] dark:border-slate-800 font-bold'
+                        : 'text-slate-600 dark:text-slate-300'
                     }`}
                   >
                     All
@@ -1545,7 +1545,7 @@ export const DailyCashSummary: React.FC<{
                     className={`px-2 py-0.5 rounded font-medium cursor-pointer ${
                       recordFilter === 'inflow'
                         ? 'bg-emerald-600 text-white font-bold'
-                        : 'text-emerald-700'
+                        : 'text-emerald-700 dark:text-emerald-300'
                     }`}
                   >
                     Inflows
@@ -1556,7 +1556,7 @@ export const DailyCashSummary: React.FC<{
                     className={`px-2 py-0.5 rounded font-medium cursor-pointer ${
                       recordFilter === 'outflow'
                         ? 'bg-rose-600 text-white font-bold'
-                        : 'text-rose-700'
+                        : 'text-rose-700 dark:text-rose-300'
                     }`}
                   >
                     Outflows
@@ -1570,20 +1570,20 @@ export const DailyCashSummary: React.FC<{
                 No matching cash transaction items found for {selectedDate}.
               </div>
             ) : (
-              <div className="divide-y divide-slate-200/70 max-h-80 overflow-y-auto">
+              <div className="divide-y divide-slate-200 dark:divide-slate-800/70 max-h-80 overflow-y-auto">
                 {filteredRecordsList.map((rec) => {
                   const isInflow = rec.category === 'inflow';
                   return (
                     <div
                       key={rec.id}
-                      className="px-4 py-2.5 hover:bg-white transition-colors flex items-center justify-between gap-3 text-xs"
+                      className="px-4 py-2.5 hover:bg-white dark:hover:bg-slate-900 transition-colors flex items-center justify-between gap-3 text-xs"
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <span
                           className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
                             isInflow
-                              ? 'bg-emerald-100 text-emerald-700'
-                              : 'bg-rose-100 text-rose-700'
+                              ? 'bg-emerald-100 text-emerald-700 dark:text-emerald-300'
+                              : 'bg-rose-100 text-rose-700 dark:text-rose-300'
                           }`}
                         >
                           {isInflow ? (
@@ -1595,23 +1595,23 @@ export const DailyCashSummary: React.FC<{
 
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
-                            <span className="font-mono font-bold text-slate-900">
+                            <span className="font-mono font-bold text-slate-900 dark:text-white">
                               {rec.voucherNo}
                             </span>
-                            <span className="text-[10px] px-1.5 py-0.2 rounded bg-slate-200/70 text-slate-700 font-medium">
+                            <span className="text-[10px] px-1.5 py-0.2 rounded bg-slate-200/70 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-medium">
                               {rec.campusName}
                             </span>
                             <span
                               className={`text-[10px] px-1.5 py-0.2 rounded font-semibold ${
                                 isInflow
-                                  ? 'bg-emerald-50 text-emerald-800'
-                                  : 'bg-rose-50 text-rose-800'
+                                  ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-200'
+                                  : 'bg-rose-50 dark:bg-rose-950/50 text-rose-800 dark:text-rose-200'
                               }`}
                             >
                               {rec.voucherType}
                             </span>
                           </div>
-                          <div className="text-[11px] text-slate-600 truncate mt-0.5">
+                          <div className="text-[11px] text-slate-600 dark:text-slate-300 truncate mt-0.5">
                             {rec.narration}
                             {rec.payeeOrReceivedFrom && (
                               <span className="text-slate-400 font-medium">
@@ -1626,7 +1626,7 @@ export const DailyCashSummary: React.FC<{
                       <div className="text-right shrink-0">
                         <div
                           className={`font-mono font-black ${
-                            isInflow ? 'text-emerald-700' : 'text-rose-700'
+                            isInflow ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'
                           }`}
                         >
                           {isInflow ? '+' : '-'} {formatPKR(rec.amount)}
@@ -1647,14 +1647,14 @@ export const DailyCashSummary: React.FC<{
       {/* QUICK CASH RECORD MODAL */}
       {quickEntryModal.isOpen && (
         <div className="fixed inset-0 z-50 bg-slate-900/35 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-200">
-          <div className="bg-white rounded-2xl max-w-md w-full border border-slate-300 shadow-2xl overflow-hidden space-y-4 p-5 sm:p-6">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-200">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full border border-slate-300 dark:border-slate-700 shadow-2xl overflow-hidden space-y-4 p-5 sm:p-6">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
               <div className="flex items-center gap-2">
                 <span
                   className={`w-8 h-8 rounded-xl flex items-center justify-center ${
                     quickEntryModal.type === 'inflow'
-                      ? 'bg-emerald-100 text-emerald-700'
-                      : 'bg-rose-100 text-rose-700'
+                      ? 'bg-emerald-100 text-emerald-700 dark:text-emerald-300'
+                      : 'bg-rose-100 text-rose-700 dark:text-rose-300'
                   }`}
                 >
                   {quickEntryModal.type === 'inflow' ? (
@@ -1664,12 +1664,12 @@ export const DailyCashSummary: React.FC<{
                   )}
                 </span>
                 <div>
-                  <h3 className="text-base font-black text-slate-900">
+                  <h3 className="text-base font-black text-slate-900 dark:text-white">
                     {quickEntryModal.type === 'inflow'
                       ? 'Record Cash Receipt (CRV)'
                       : 'Record Cash Payment (CPV)'}
                   </h3>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
                     Direct entry for {selectedDate}
                   </p>
                 </div>
@@ -1679,7 +1679,7 @@ export const DailyCashSummary: React.FC<{
                 onClick={() =>
                   setQuickEntryModal({ ...quickEntryModal, isOpen: false })
                 }
-                className="text-slate-400 hover:text-slate-600 cursor-pointer"
+                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1688,7 +1688,7 @@ export const DailyCashSummary: React.FC<{
             <form onSubmit={handleQuickEntrySubmit} className="space-y-3.5 text-xs">
               {/* Campus Selector */}
               <div>
-                <label className="block font-bold text-slate-700 mb-1">
+                <label className="block font-bold text-slate-700 dark:text-slate-200 mb-1">
                   Target Campus Branch
                 </label>
                 <select
@@ -1699,7 +1699,7 @@ export const DailyCashSummary: React.FC<{
                       campusId: e.target.value,
                     })
                   }
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-slate-900 font-semibold focus:border-emerald-500 outline-none"
+                  className="w-full bg-slate-50 dark:bg-slate-800/70 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white font-semibold focus:border-emerald-500 outline-none"
                   required
                 >
                   {campuses.map((c) => (
@@ -1712,7 +1712,7 @@ export const DailyCashSummary: React.FC<{
 
               {/* Amount */}
               <div>
-                <label className="block font-bold text-slate-700 mb-1">
+                <label className="block font-bold text-slate-700 dark:text-slate-200 mb-1">
                   Cash Amount (PKR)
                 </label>
                 <input
@@ -1727,14 +1727,14 @@ export const DailyCashSummary: React.FC<{
                     })
                   }
                   placeholder="e.g. 25000"
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-slate-900 font-mono font-bold text-sm focus:border-emerald-500 outline-none"
+                  className="w-full bg-slate-50 dark:bg-slate-800/70 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white font-mono font-bold text-sm focus:border-emerald-500 outline-none"
                   required
                 />
               </div>
 
               {/* Payee / Received From */}
               <div>
-                <label className="block font-bold text-slate-700 mb-1">
+                <label className="block font-bold text-slate-700 dark:text-slate-200 mb-1">
                   {quickEntryModal.type === 'inflow'
                     ? 'Received From (Student / Parent / Head)'
                     : 'Paid To (Vendor / Employee / Utility)'}
@@ -1753,14 +1753,14 @@ export const DailyCashSummary: React.FC<{
                       ? 'e.g. Grade 10 Tuition Fee'
                       : 'e.g. Janitorial Maintenance Supply'
                   }
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-slate-900 focus:border-emerald-500 outline-none"
+                  className="w-full bg-slate-50 dark:bg-slate-800/70 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:border-emerald-500 outline-none"
                   required
                 />
               </div>
 
               {/* Narration */}
               <div>
-                <label className="block font-bold text-slate-700 mb-1">
+                <label className="block font-bold text-slate-700 dark:text-slate-200 mb-1">
                   Official Narration / Description
                 </label>
                 <textarea
@@ -1773,14 +1773,14 @@ export const DailyCashSummary: React.FC<{
                     })
                   }
                   placeholder="State the official purpose for cash entry log..."
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-slate-900 focus:border-emerald-500 outline-none resize-none"
+                  className="w-full bg-slate-50 dark:bg-slate-800/70 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:border-emerald-500 outline-none resize-none"
                   required
                 />
               </div>
 
               {/* Account Head select */}
               <div>
-                <label className="block font-bold text-slate-700 mb-1">
+                <label className="block font-bold text-slate-700 dark:text-slate-200 mb-1">
                   Chart of Account Classification
                 </label>
                 <select
@@ -1791,7 +1791,7 @@ export const DailyCashSummary: React.FC<{
                       accountHeadId: e.target.value,
                     })
                   }
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-slate-900 outline-none focus:border-emerald-500"
+                  className="w-full bg-slate-50 dark:bg-slate-800/70 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white outline-none focus:border-emerald-500"
                 >
                   <option value="">-- Auto-Assign Standard Account --</option>
                   {accountHeads.map((a) => (
@@ -1802,13 +1802,13 @@ export const DailyCashSummary: React.FC<{
                 </select>
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
                 <button
                   type="button"
                   onClick={() =>
                     setQuickEntryModal({ ...quickEntryModal, isOpen: false })
                   }
-                  className="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-100 font-bold transition-colors cursor-pointer"
+                  className="px-4 py-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 font-bold transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>

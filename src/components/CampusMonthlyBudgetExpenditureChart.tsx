@@ -396,33 +396,33 @@ export const CampusMonthlyBudgetExpenditureChart: React.FC<CampusMonthlyBudgetEx
 
   return (
     <div
-      className={`bg-white border border-[#E8ECF4] rounded-3xl shadow-xl overflow-hidden ${className}`}
+      className={`bg-white dark:bg-slate-900 border border-[#E8ECF4] dark:border-slate-800 rounded-3xl shadow-xl overflow-hidden ${className}`}
     >
       {/* ==================================================================== */}
       {/* HEADER & EXECUTIVE TOOLBAR                                           */}
       {/* ==================================================================== */}
-      <div className="p-5 sm:p-6 bg-gradient-to-r from-violet-50/75 via-white to-sky-50/75 border-b border-[#E8ECF4]">
+      <div className="p-5 sm:p-6 bg-gradient-to-r from-violet-50/75 via-white to-sky-50/75 dark:from-slate-900 dark:via-slate-900 dark:to-indigo-950/40 border-b border-[#E8ECF4] dark:border-slate-800">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="flex items-start gap-3.5">
-            <div className="w-12 h-12 rounded-2xl bg-indigo-50 border border-indigo-200 flex items-center justify-center text-indigo-600 shrink-0 shadow-2xs">
-              <BarChart className="w-6 h-6 text-indigo-600" />
+            <div className="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800 flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0 shadow-2xs">
+              <BarChart className="w-6 h-6 text-indigo-600 dark:text-indigo-400" />
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="text-lg font-black text-slate-900 tracking-tight">
+                <h3 className="text-lg font-black text-slate-900 dark:text-white tracking-tight">
                   Comparative Monthly Expenditures vs Budget Limits
                 </h3>
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
                   Recharts Analytics Hub
                 </span>
                 {summaryKPIs.overBudgetCount > 0 && (
-                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 flex items-center gap-1">
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 flex items-center gap-1">
                     <AlertTriangle className="w-3 h-3" />
                     <span>{summaryKPIs.overBudgetCount} Campus Over Budget</span>
                   </span>
                 )}
               </div>
-              <p className="text-xs text-slate-500 mt-1">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
                 Real-time comparative analysis of posted general ledger expenditures against approved monthly budget thresholds across all campuses.
               </p>
             </div>
@@ -431,19 +431,19 @@ export const CampusMonthlyBudgetExpenditureChart: React.FC<CampusMonthlyBudgetEx
           {/* Quick Toolbar Actions */}
           <div className="flex flex-wrap items-center gap-2">
             {/* Month Selector */}
-            <div className="flex items-center gap-1.5 bg-[#F8F9FC] px-3 py-1.5 rounded-xl border border-[#E8ECF4] text-xs">
-              <Calendar className="w-3.5 h-3.5 text-slate-500" />
-              <label htmlFor="comp-month-select" className="text-slate-500 text-[11px] font-medium">Month:</label>
+            <div className="flex items-center gap-1.5 bg-[#F8F9FC] dark:bg-slate-950 px-3 py-1.5 rounded-xl border border-[#E8ECF4] dark:border-slate-800 text-xs">
+              <Calendar className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
+              <label htmlFor="comp-month-select" className="text-slate-500 dark:text-slate-400 text-[11px] font-medium">Month:</label>
               <select
                 id="comp-month-select"
                 aria-label="Select Billing & Reporting Month"
                 value={selectedMonth}
                 onChange={(e) => setSelectedMonth(e.target.value)}
-                className="bg-transparent text-slate-900 font-bold outline-none cursor-pointer text-xs"
+                className="bg-transparent text-slate-900 dark:text-white font-bold outline-none cursor-pointer text-xs"
               >
-                <option value="all" className="bg-white text-slate-900">All Recorded Months</option>
+                <option value="all" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">All Recorded Months</option>
                 {availableMonths.map((m) => (
-                  <option key={m} value={m} className="bg-white text-slate-900 border-b border-[#E8ECF4]">
+                  <option key={m} value={m} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white border-b border-[#E8ECF4] dark:border-slate-800">
                     {new Date(m + '-01').toLocaleDateString('en-US', {
                       month: 'long',
                       year: 'numeric',
@@ -460,7 +460,7 @@ export const CampusMonthlyBudgetExpenditureChart: React.FC<CampusMonthlyBudgetEx
                 setTempBudgets({ ...budgetLimits });
                 setIsEditingBudgets(true);
               }}
-              className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 font-bold text-xs flex items-center gap-1.5 border border-[#E2E8F0] transition-colors cursor-pointer"
+              className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white font-bold text-xs flex items-center gap-1.5 border border-[#E2E8F0] dark:border-slate-700 transition-colors cursor-pointer"
               title="Configure and save monthly budget caps per campus"
             >
               <SlidersHorizontal className="w-3.5 h-3.5 text-indigo-400" />
@@ -471,7 +471,7 @@ export const CampusMonthlyBudgetExpenditureChart: React.FC<CampusMonthlyBudgetEx
             <button
               type="button"
               onClick={handleExportCSV}
-              className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 font-bold text-xs flex items-center gap-1.5 border border-[#E2E8F0] transition-colors cursor-pointer"
+              className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white font-bold text-xs flex items-center gap-1.5 border border-[#E2E8F0] dark:border-slate-700 transition-colors cursor-pointer"
               title="Download CSV report of monthly expenditures vs budgets"
             >
               <Download className="w-3.5 h-3.5 text-emerald-400" />
@@ -485,20 +485,20 @@ export const CampusMonthlyBudgetExpenditureChart: React.FC<CampusMonthlyBudgetEx
         {/* ================================================================== */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mt-5">
           {/* Card 1: Total Multi-Campus Budget */}
-          <div className="p-3.5 rounded-2xl bg-[#F8FAFC] border border-[#E8ECF4]">
+          <div className="p-3.5 rounded-2xl bg-[#F8FAFC] dark:bg-slate-950 border border-[#E8ECF4] dark:border-slate-800">
             <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
               Total Budget Limit
             </span>
-            <span className="text-base sm:text-lg font-black text-indigo-600 block mt-1">
+            <span className="text-base sm:text-lg font-black text-indigo-600 dark:text-indigo-400 block mt-1">
               {formatCompactPKR(summaryKPIs.totalBudget)}
             </span>
-            <span className="text-[11px] text-slate-500 block mt-0.5">
+            <span className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">
               Across {summaryKPIs.totalCampuses} campuses
             </span>
           </div>
 
           {/* Card 2: Total Actual Expenditure */}
-          <div className="p-3.5 rounded-2xl bg-[#F8FAFC] border border-[#E8ECF4]">
+          <div className="p-3.5 rounded-2xl bg-[#F8FAFC] dark:bg-slate-950 border border-[#E8ECF4] dark:border-slate-800">
             <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
               Actual Expenditure
             </span>
@@ -514,7 +514,7 @@ export const CampusMonthlyBudgetExpenditureChart: React.FC<CampusMonthlyBudgetEx
           <div
             className={`p-3.5 rounded-2xl border ${
               summaryKPIs.netVariance >= 0
-                ? 'bg-emerald-50 border-emerald-200'
+                ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800'
                 : 'bg-rose-950/20 border-rose-900/40'
             }`}
           >
@@ -535,7 +535,7 @@ export const CampusMonthlyBudgetExpenditureChart: React.FC<CampusMonthlyBudgetEx
           </div>
 
           {/* Card 4: Overall Burn Rate */}
-          <div className="p-3.5 rounded-2xl bg-[#F8FAFC] border border-[#E8ECF4]">
+          <div className="p-3.5 rounded-2xl bg-[#F8FAFC] dark:bg-slate-950 border border-[#E8ECF4] dark:border-slate-800">
             <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
               Network Burn Rate
             </span>
@@ -550,7 +550,7 @@ export const CampusMonthlyBudgetExpenditureChart: React.FC<CampusMonthlyBudgetEx
             >
               {summaryKPIs.avgUtilization}%
             </span>
-            <div className="w-full h-1.5 bg-slate-100 rounded-full mt-1.5 overflow-hidden">
+            <div className="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full mt-1.5 overflow-hidden">
               <div
                 className={`h-full rounded-full transition-all ${
                   summaryKPIs.avgUtilization > 100
@@ -565,11 +565,11 @@ export const CampusMonthlyBudgetExpenditureChart: React.FC<CampusMonthlyBudgetEx
           </div>
 
           {/* Card 5: Highest Spender */}
-          <div className="p-3.5 rounded-2xl bg-[#F8FAFC] border border-[#E8ECF4]">
+          <div className="p-3.5 rounded-2xl bg-[#F8FAFC] dark:bg-slate-950 border border-[#E8ECF4] dark:border-slate-800">
             <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
               Highest Spending Campus
             </span>
-            <span className="text-xs sm:text-sm font-bold text-slate-700 block mt-1 truncate">
+            <span className="text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-200 block mt-1 truncate">
               {summaryKPIs.highestSpender?.shortName || summaryKPIs.highestSpender?.campusName || 'N/A'}
             </span>
             <span className="text-[11px] font-mono text-slate-400 block mt-0.5">
@@ -582,7 +582,7 @@ export const CampusMonthlyBudgetExpenditureChart: React.FC<CampusMonthlyBudgetEx
             className={`p-3.5 rounded-2xl border ${
               summaryKPIs.overBudgetCount > 0
                 ? 'bg-rose-950/30 border-rose-900/50'
-                : 'bg-emerald-50 border-emerald-200'
+                : 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800'
             }`}
           >
             <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
@@ -599,13 +599,13 @@ export const CampusMonthlyBudgetExpenditureChart: React.FC<CampusMonthlyBudgetEx
               ) : (
                 <>
                   <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                  <span className="text-xs font-black text-emerald-600">
+                  <span className="text-xs font-black text-emerald-600 dark:text-emerald-400">
                     All Within Cap
                   </span>
                 </>
               )}
             </div>
-            <span className="text-[11px] text-slate-500 block mt-0.5">
+            <span className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">
               {summaryKPIs.nearLimitCount} near 85% limit
             </span>
           </div>
@@ -615,11 +615,11 @@ export const CampusMonthlyBudgetExpenditureChart: React.FC<CampusMonthlyBudgetEx
       {/* ==================================================================== */}
       {/* FILTER & CHART CONTROLS BAR                                          */}
       {/* ==================================================================== */}
-      <div className="p-4 bg-[#F8FAFC] border-b border-[#E8ECF4] flex flex-wrap items-center justify-between gap-3 text-xs">
+      <div className="p-4 bg-[#F8FAFC] dark:bg-slate-950 border-b border-[#E8ECF4] dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs">
         <div className="flex flex-wrap items-center gap-2">
           {/* Client filter if multi-client platform admin */}
           {(!currentUser?.clientId || currentUser?.role === 'level_1_platform_super_admin' || currentUser?.role === 'admin') && (
-            <div className="flex items-center gap-1.5 bg-white px-2.5 py-1.5 rounded-xl border border-[#E8ECF4]">
+            <div className="flex items-center gap-1.5 bg-white dark:bg-slate-900 px-2.5 py-1.5 rounded-xl border border-[#E8ECF4] dark:border-slate-800">
               <Building2 className="w-3.5 h-3.5 text-slate-400" />
               <label htmlFor="comp-client-select" className="text-slate-400 text-[11px]">Client:</label>
               <select
@@ -629,15 +629,15 @@ export const CampusMonthlyBudgetExpenditureChart: React.FC<CampusMonthlyBudgetEx
                 onChange={(e) => setSelectedClientFilter(e.target.value)}
                 className="bg-transparent text-white font-bold outline-none cursor-pointer"
               >
-                <option value="all" className="bg-white text-slate-900 border-b border-[#E8ECF4]">All Client Networks</option>
-                <option value="client-aplus" className="bg-white text-slate-900 border-b border-[#E8ECF4]">Aplus School System</option>
-                <option value="client-apex" className="bg-white text-slate-900 border-b border-[#E8ECF4]">Apex School System</option>
+                <option value="all" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white border-b border-[#E8ECF4] dark:border-slate-800">All Client Networks</option>
+                <option value="client-aplus" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white border-b border-[#E8ECF4] dark:border-slate-800">Aplus School System</option>
+                <option value="client-apex" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white border-b border-[#E8ECF4] dark:border-slate-800">Apex School System</option>
               </select>
             </div>
           )}
 
           {/* Status Filter */}
-          <div className="flex items-center gap-1.5 bg-white px-2.5 py-1.5 rounded-xl border border-[#E8ECF4]">
+          <div className="flex items-center gap-1.5 bg-white dark:bg-slate-900 px-2.5 py-1.5 rounded-xl border border-[#E8ECF4] dark:border-slate-800">
             <Filter className="w-3.5 h-3.5 text-slate-400" />
             <label htmlFor="comp-status-select" className="text-slate-400 text-[11px]">Status:</label>
             <select
@@ -647,15 +647,15 @@ export const CampusMonthlyBudgetExpenditureChart: React.FC<CampusMonthlyBudgetEx
               onChange={(e) => setStatusFilter(e.target.value as any)}
               className="bg-transparent text-white font-bold outline-none cursor-pointer"
             >
-              <option value="all" className="bg-white text-slate-900 border-b border-[#E8ECF4]">All Campuses</option>
-              <option value="over_budget" className="bg-white text-rose-400">Over Budget (&gt;100%)</option>
-              <option value="near_limit" className="bg-white text-amber-400">Near Limit (&ge;85%)</option>
-              <option value="within_budget" className="bg-white text-emerald-400">Within Budget (&lt;85%)</option>
+              <option value="all" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white border-b border-[#E8ECF4] dark:border-slate-800">All Campuses</option>
+              <option value="over_budget" className="bg-white dark:bg-slate-900 text-rose-400">Over Budget (&gt;100%)</option>
+              <option value="near_limit" className="bg-white dark:bg-slate-900 text-amber-400">Near Limit (&ge;85%)</option>
+              <option value="within_budget" className="bg-white dark:bg-slate-900 text-emerald-400">Within Budget (&lt;85%)</option>
             </select>
           </div>
 
           {/* Sort By */}
-          <div className="flex items-center gap-1.5 bg-white px-2.5 py-1.5 rounded-xl border border-[#E8ECF4]">
+          <div className="flex items-center gap-1.5 bg-white dark:bg-slate-900 px-2.5 py-1.5 rounded-xl border border-[#E8ECF4] dark:border-slate-800">
             <ArrowUpDown className="w-3.5 h-3.5 text-slate-400" />
             <label htmlFor="comp-sort-select" className="text-slate-400 text-[11px]">Sort:</label>
             <select
@@ -665,18 +665,18 @@ export const CampusMonthlyBudgetExpenditureChart: React.FC<CampusMonthlyBudgetEx
               onChange={(e) => setSortBy(e.target.value as any)}
               className="bg-transparent text-white font-bold outline-none cursor-pointer"
             >
-              <option value="expenditure_desc" className="bg-white text-slate-900 border-b border-[#E8ECF4]">Highest Expenditure</option>
-              <option value="budget_desc" className="bg-white text-slate-900 border-b border-[#E8ECF4]">Highest Budget Limit</option>
-              <option value="utilization_desc" className="bg-white text-slate-900 border-b border-[#E8ECF4]">Highest Utilization %</option>
-              <option value="variance_asc" className="bg-white text-slate-900 border-b border-[#E8ECF4]">Deficit / Over-budget first</option>
-              <option value="name" className="bg-white text-slate-900 border-b border-[#E8ECF4]">Campus Name (A-Z)</option>
+              <option value="expenditure_desc" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white border-b border-[#E8ECF4] dark:border-slate-800">Highest Expenditure</option>
+              <option value="budget_desc" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white border-b border-[#E8ECF4] dark:border-slate-800">Highest Budget Limit</option>
+              <option value="utilization_desc" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white border-b border-[#E8ECF4] dark:border-slate-800">Highest Utilization %</option>
+              <option value="variance_asc" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white border-b border-[#E8ECF4] dark:border-slate-800">Deficit / Over-budget first</option>
+              <option value="name" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white border-b border-[#E8ECF4] dark:border-slate-800">Campus Name (A-Z)</option>
             </select>
           </div>
         </div>
 
         <div className="flex items-center gap-3">
           {/* Include Petty Cash Toggle */}
-          <label className="flex items-center gap-1.5 text-slate-600 cursor-pointer select-none">
+          <label className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300 cursor-pointer select-none">
             <input
               type="checkbox"
               checked={includePettyCash}
@@ -687,14 +687,14 @@ export const CampusMonthlyBudgetExpenditureChart: React.FC<CampusMonthlyBudgetEx
           </label>
 
           {/* Chart Display Mode Tabs */}
-          <div className="flex items-center bg-white p-1 rounded-xl border border-[#E8ECF4]">
+          <div className="flex items-center bg-white dark:bg-slate-900 p-1 rounded-xl border border-[#E8ECF4] dark:border-slate-800">
             <button
               type="button"
               onClick={() => setViewMode('comparison')}
               className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                 viewMode === 'comparison'
                   ? 'bg-indigo-600 text-white shadow-xs'
-                  : 'text-slate-400 hover:text-slate-900'
+                  : 'text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               Side-by-Side (PKR)
@@ -705,7 +705,7 @@ export const CampusMonthlyBudgetExpenditureChart: React.FC<CampusMonthlyBudgetEx
               className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                 viewMode === 'utilization'
                   ? 'bg-indigo-600 text-white shadow-xs'
-                  : 'text-slate-400 hover:text-slate-900'
+                  : 'text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               Burn Rate (%)
@@ -716,7 +716,7 @@ export const CampusMonthlyBudgetExpenditureChart: React.FC<CampusMonthlyBudgetEx
               className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                 viewMode === 'variance'
                   ? 'bg-indigo-600 text-white shadow-xs'
-                  : 'text-slate-400 hover:text-slate-900'
+                  : 'text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               Surplus / Deficit
@@ -728,10 +728,10 @@ export const CampusMonthlyBudgetExpenditureChart: React.FC<CampusMonthlyBudgetEx
       {/* ==================================================================== */}
       {/* RECHARTS COMPARATIVE BAR CHART CONTAINER                              */}
       {/* ==================================================================== */}
-      <div className="p-5 sm:p-6 bg-[#F8FAFC]">
+      <div className="p-5 sm:p-6 bg-[#F8FAFC] dark:bg-slate-950">
         {chartData.length === 0 ? (
-          <div className="h-72 flex flex-col items-center justify-center text-slate-500 gap-2 border border-dashed border-[#E8ECF4] rounded-2xl">
-            <AlertTriangle className="w-8 h-8 text-slate-600" />
+          <div className="h-72 flex flex-col items-center justify-center text-slate-500 dark:text-slate-400 gap-2 border border-dashed border-[#E8ECF4] dark:border-slate-800 rounded-2xl">
+            <AlertTriangle className="w-8 h-8 text-slate-600 dark:text-slate-300" />
             <p className="text-sm font-semibold">No campuses match the selected criteria.</p>
             <button
               type="button"
@@ -781,13 +781,13 @@ export const CampusMonthlyBudgetExpenditureChart: React.FC<CampusMonthlyBudgetEx
                           const isOver = data.status === 'over_budget';
                           const isNear = data.status === 'near_limit';
                           return (
-                            <div className="bg-white border border-[#E2E8F0] rounded-2xl p-4 shadow-2xl text-xs space-y-2 min-w-56 text-slate-800">
-                              <div className="flex items-center justify-between border-b border-[#E8ECF4] pb-2">
-                                <span className="font-black text-sm text-indigo-600">
+                            <div className="bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 rounded-2xl p-4 shadow-2xl text-xs space-y-2 min-w-56 text-slate-800 dark:text-slate-100">
+                              <div className="flex items-center justify-between border-b border-[#E8ECF4] dark:border-slate-800 pb-2">
+                                <span className="font-black text-sm text-indigo-600 dark:text-indigo-400">
                                   {data.campusName}
                                 </span>
                                 {data.isMainCampus && (
-                                  <span className="px-2 py-0.5 rounded-full text-[9px] bg-purple-500/20 text-violet-600 font-bold border border-purple-500/30">
+                                  <span className="px-2 py-0.5 rounded-full text-[9px] bg-purple-500/20 text-violet-600 dark:text-violet-400 font-bold border border-purple-500/30">
                                     Main Campus
                                   </span>
                                 )}
@@ -831,7 +831,7 @@ export const CampusMonthlyBudgetExpenditureChart: React.FC<CampusMonthlyBudgetEx
                                   </span>
                                 </div>
                               </div>
-                              <div className="pt-2 border-t border-[#E8ECF4] flex items-center justify-between text-[11px] text-slate-400">
+                              <div className="pt-2 border-t border-[#E8ECF4] dark:border-slate-800 flex items-center justify-between text-[11px] text-slate-400">
                                 <span>{data.voucherCount} Vouchers Recorded</span>
                                 <span
                                   className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase ${
@@ -854,7 +854,7 @@ export const CampusMonthlyBudgetExpenditureChart: React.FC<CampusMonthlyBudgetEx
                     <Legend
                       wrapperStyle={{ paddingTop: 10, fontSize: 12, fontWeight: 600 }}
                       formatter={(val) => (
-                        <span className="text-slate-600 font-semibold">{val}</span>
+                        <span className="text-slate-600 dark:text-slate-300 font-semibold">{val}</span>
                       )}
                     />
                     <Bar
@@ -997,7 +997,7 @@ export const CampusMonthlyBudgetExpenditureChart: React.FC<CampusMonthlyBudgetEx
             </div>
 
             {/* Chart Legend Guide */}
-            <div className="mt-4 pt-3 border-t border-[#E8ECF4] flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
+            <div className="mt-4 pt-3 border-t border-[#E8ECF4] dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
               <div className="flex items-center gap-4">
                 <span className="flex items-center gap-1.5">
                   <span className="w-3 h-3 rounded-full bg-indigo-500 inline-block" />
@@ -1016,7 +1016,7 @@ export const CampusMonthlyBudgetExpenditureChart: React.FC<CampusMonthlyBudgetEx
                   <span>Over Budget Ceiling (&gt;100%)</span>
                 </span>
               </div>
-              <span className="text-[11px] text-slate-500 italic">
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 italic">
                 Tip: Click any bar or table row to inspect campus expense distribution
               </span>
             </div>
@@ -1027,7 +1027,7 @@ export const CampusMonthlyBudgetExpenditureChart: React.FC<CampusMonthlyBudgetEx
       {/* ==================================================================== */}
       {/* DETAILED COMPARATIVE BREAKDOWN TABLE                                 */}
       {/* ==================================================================== */}
-      <div className="p-5 sm:p-6 border-t border-[#E8ECF4] bg-white">
+      <div className="p-5 sm:p-6 border-t border-[#E8ECF4] dark:border-slate-800 bg-white dark:bg-slate-900">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
           <div>
             <h4 className="text-sm font-black text-white tracking-tight flex items-center gap-2">
@@ -1038,14 +1038,14 @@ export const CampusMonthlyBudgetExpenditureChart: React.FC<CampusMonthlyBudgetEx
               Breakdown by campus showing approved limits, actual disbursement totals, variance, and status.
             </p>
           </div>
-          <span className="text-xs font-mono font-bold text-slate-400 bg-[#F8F9FC] px-3 py-1 rounded-xl border border-[#E8ECF4]">
-            Reporting Month: <span className="text-indigo-600">{selectedMonth}</span>
+          <span className="text-xs font-mono font-bold text-slate-400 bg-[#F8F9FC] dark:bg-slate-950 px-3 py-1 rounded-xl border border-[#E8ECF4] dark:border-slate-800">
+            Reporting Month: <span className="text-indigo-600 dark:text-indigo-400">{selectedMonth}</span>
           </span>
         </div>
 
-        <div className="overflow-x-auto rounded-2xl border border-[#E8ECF4]">
+        <div className="overflow-x-auto rounded-2xl border border-[#E8ECF4] dark:border-slate-800">
           <table className="w-full text-left text-xs">
-            <thead className="bg-[#F8FAFC] text-slate-400 font-bold border-b border-[#E8ECF4]">
+            <thead className="bg-[#F8FAFC] dark:bg-slate-950 text-slate-400 font-bold border-b border-[#E8ECF4] dark:border-slate-800">
               <tr>
                 <th className="py-3 px-4">Campus Name & Code</th>
                 <th className="py-3 px-4">Monthly Budget Limit</th>
@@ -1056,7 +1056,7 @@ export const CampusMonthlyBudgetExpenditureChart: React.FC<CampusMonthlyBudgetEx
                 <th className="py-3 px-4 text-right">Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#F1F5F9]/60 text-slate-700">
+            <tbody className="divide-y divide-[#F1F5F9] dark:divide-slate-800/60 text-slate-700 dark:text-slate-200">
               {chartData.map((campus) => {
                 const isSelected = selectedCampusId === campus.campusId;
                 return (
@@ -1067,8 +1067,8 @@ export const CampusMonthlyBudgetExpenditureChart: React.FC<CampusMonthlyBudgetEx
                       setSelectedCampusId(newId);
                       if (onCampusSelect && newId) onCampusSelect(newId);
                     }}
-                    className={`hover:bg-[#F8FAFC] cursor-pointer transition-colors ${
-                      isSelected ? 'bg-indigo-50 border border-indigo-500' : ''
+                    className={`hover:bg-[#F8FAFC] dark:hover:bg-slate-950 cursor-pointer transition-colors ${
+                      isSelected ? 'bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-500' : ''
                     }`}
                   >
                     {/* Campus info */}
@@ -1076,18 +1076,18 @@ export const CampusMonthlyBudgetExpenditureChart: React.FC<CampusMonthlyBudgetEx
                       <div className="flex items-center gap-2">
                         <span className="font-bold text-white">{campus.campusName}</span>
                         {campus.isMainCampus && (
-                          <span className="px-2 py-0.5 rounded-full text-[9px] bg-purple-500/20 text-violet-600 font-bold border border-purple-500/30">
+                          <span className="px-2 py-0.5 rounded-full text-[9px] bg-purple-500/20 text-violet-600 dark:text-violet-400 font-bold border border-purple-500/30">
                             Main Branch
                           </span>
                         )}
                       </div>
-                      <span className="text-[11px] font-mono text-slate-500">
+                      <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
                         Code: {campus.campusCode} • {campus.voucherCount} transactions
                       </span>
                     </td>
 
                     {/* Monthly Budget */}
-                    <td className="py-3 px-4 font-mono font-bold text-indigo-600">
+                    <td className="py-3 px-4 font-mono font-bold text-indigo-600 dark:text-indigo-400">
                       {formatPKR(campus.monthlyBudget)}
                     </td>
 
@@ -1122,7 +1122,7 @@ export const CampusMonthlyBudgetExpenditureChart: React.FC<CampusMonthlyBudgetEx
                         >
                           {campus.utilizationRate}%
                         </span>
-                        <div className="w-16 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                        <div className="w-16 h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
                           <div
                             className={`h-full rounded-full ${
                               campus.utilizationRate > 100
@@ -1170,19 +1170,19 @@ export const CampusMonthlyBudgetExpenditureChart: React.FC<CampusMonthlyBudgetEx
       {/* CAMPUS DRILLDOWN DRAWER (if a campus is clicked)                     */}
       {/* ==================================================================== */}
       {activeDrilldown && (
-        <div className="p-5 sm:p-6 bg-[#F8F9FC] border-t border-indigo-200">
+        <div className="p-5 sm:p-6 bg-[#F8F9FC] dark:bg-slate-950 border-t border-indigo-200 dark:border-indigo-800">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div className="flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-indigo-400" />
               <h4 className="text-sm font-black text-white">
-                Detailed Spend Drilldown: <span className="text-indigo-600">{activeDrilldown.campusName}</span> ({activeDrilldown.campusCode})
+                Detailed Spend Drilldown: <span className="text-indigo-600 dark:text-indigo-400">{activeDrilldown.campusName}</span> ({activeDrilldown.campusCode})
               </h4>
             </div>
             <button
               type="button"
               onClick={() => setSelectedCampusId(null)}
               aria-label="Close drilldown"
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs text-slate-600 hover:text-slate-900 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
             >
               <span>Close Drilldown</span>
               <X className="w-3.5 h-3.5" />
@@ -1190,22 +1190,22 @@ export const CampusMonthlyBudgetExpenditureChart: React.FC<CampusMonthlyBudgetEx
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
-            <div className="p-4 rounded-xl bg-white border border-[#E8ECF4] space-y-1">
+            <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-[#E8ECF4] dark:border-slate-800 space-y-1">
               <span className="text-[10px] font-bold text-slate-400 uppercase">Monthly Budget Allocation</span>
               <p className="text-base font-black text-indigo-400 font-mono">{formatPKR(activeDrilldown.monthlyBudget)}</p>
-              <p className="text-[11px] text-slate-500">Configured operational threshold</p>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">Configured operational threshold</p>
             </div>
 
-            <div className="p-4 rounded-xl bg-white border border-[#E8ECF4] space-y-1">
+            <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-[#E8ECF4] dark:border-slate-800 space-y-1">
               <span className="text-[10px] font-bold text-slate-400 uppercase">Month Total Expenditure</span>
               <p className="text-base font-black text-white font-mono">{formatPKR(activeDrilldown.actualExpenditure)}</p>
-              <p className="text-[11px] text-slate-500">From {activeDrilldown.voucherCount} posted vouchers</p>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">From {activeDrilldown.voucherCount} posted vouchers</p>
             </div>
 
             <div
               className={`p-4 rounded-xl border space-y-1 ${
                 activeDrilldown.varianceAmount >= 0
-                  ? 'bg-emerald-50 border-emerald-200'
+                  ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800'
                   : 'bg-rose-950/20 border-rose-900/50'
               }`}
             >
@@ -1233,8 +1233,8 @@ export const CampusMonthlyBudgetExpenditureChart: React.FC<CampusMonthlyBudgetEx
       {/* ==================================================================== */}
       {isEditingBudgets && (
         <div className="fixed inset-0 z-50 bg-slate-900/35 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white border border-[#E8ECF4] rounded-3xl max-w-xl w-full p-6 shadow-2xl space-y-5">
-            <div className="flex items-center justify-between border-b border-[#E8ECF4] pb-4">
+          <div className="bg-white dark:bg-slate-900 border border-[#E8ECF4] dark:border-slate-800 rounded-3xl max-w-xl w-full p-6 shadow-2xl space-y-5">
+            <div className="flex items-center justify-between border-b border-[#E8ECF4] dark:border-slate-800 pb-4">
               <div className="flex items-center gap-2.5">
                 <SlidersHorizontal className="w-5 h-5 text-indigo-400" />
                 <h3 className="text-base font-black text-white tracking-tight">
@@ -1245,7 +1245,7 @@ export const CampusMonthlyBudgetExpenditureChart: React.FC<CampusMonthlyBudgetEx
                 type="button"
                 onClick={() => setIsEditingBudgets(false)}
                 aria-label="Close modal"
-                className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 flex items-center justify-center transition-colors cursor-pointer"
+                className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white flex items-center justify-center transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1265,13 +1265,13 @@ export const CampusMonthlyBudgetExpenditureChart: React.FC<CampusMonthlyBudgetEx
                 return (
                   <div
                     key={campus.id}
-                    className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-[#F8FAFC] border border-[#E8ECF4]"
+                    className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-[#F8FAFC] dark:bg-slate-950 border border-[#E8ECF4] dark:border-slate-800"
                   >
                     <div>
                       <span className="font-bold text-xs text-white block">
                         {campus.name}
                       </span>
-                      <span className="text-[11px] text-slate-500 font-mono">
+                      <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
                         Code: {campus.code} {campus.isMainCampus ? '• Main Campus' : ''}
                       </span>
                     </div>
@@ -1290,7 +1290,7 @@ export const CampusMonthlyBudgetExpenditureChart: React.FC<CampusMonthlyBudgetEx
                             [campus.id]: val,
                           }));
                         }}
-                        className="w-36 px-3 py-1.5 bg-white border border-[#E2E8F0] rounded-xl font-mono text-xs text-slate-800 text-right outline-none focus:border-indigo-500"
+                        className="w-36 px-3 py-1.5 bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 rounded-xl font-mono text-xs text-slate-800 dark:text-slate-100 text-right outline-none focus:border-indigo-500"
                       />
                     </div>
                   </div>
@@ -1298,13 +1298,13 @@ export const CampusMonthlyBudgetExpenditureChart: React.FC<CampusMonthlyBudgetEx
               })}
             </div>
 
-            <div className="flex items-center justify-between pt-3 border-t border-[#E8ECF4]">
+            <div className="flex items-center justify-between pt-3 border-t border-[#E8ECF4] dark:border-slate-800">
               <button
                 type="button"
                 onClick={() => {
                   setTempBudgets({ ...DEFAULT_CAMPUS_MONTHLY_BUDGETS });
                 }}
-                className="text-xs text-slate-400 hover:text-slate-700 cursor-pointer"
+                className="text-xs text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
               >
                 Reset to Defaults
               </button>
@@ -1313,7 +1313,7 @@ export const CampusMonthlyBudgetExpenditureChart: React.FC<CampusMonthlyBudgetEx
                 <button
                   type="button"
                   onClick={() => setIsEditingBudgets(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-xs cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold text-xs cursor-pointer"
                 >
                   Cancel
                 </button>

@@ -308,7 +308,7 @@ export const ExpenseCategorySuggesterWidget: React.FC<ExpenseCategorySuggesterWi
 
   return (
     <div
-      className={`bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden ${
+      className={`bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden ${
         embedded ? 'mb-4' : 'max-w-7xl mx-auto px-4 sm:px-6 mb-6'
       }`}
     >
@@ -336,13 +336,13 @@ export const ExpenseCategorySuggesterWidget: React.FC<ExpenseCategorySuggesterWi
       )}
 
       {/* Header Bar */}
-      <div className="bg-gradient-to-r from-indigo-900 via-slate-900 to-indigo-950 text-white px-5 py-4 flex flex-wrap items-center justify-between gap-4 border-b border-indigo-200">
+      <div className="bg-gradient-to-r from-indigo-900 via-slate-900 to-indigo-950 text-white px-5 py-4 flex flex-wrap items-center justify-between gap-4 border-b border-indigo-200 dark:border-indigo-800">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center text-indigo-600 shrink-0">
-            <Sparkles className="w-5 h-5 text-indigo-600" />
+          <div className="w-10 h-10 rounded-xl bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0">
+            <Sparkles className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
           </div>
           <div>
-            <div className="flex items-center gap-2 text-[11px] font-semibold text-indigo-600 uppercase tracking-wider">
+            <div className="flex items-center gap-2 text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider">
               <span>Smart Accounting AI</span>
               <span>·</span>
               <span>Historical Pattern Recognition</span>
@@ -357,14 +357,14 @@ export const ExpenseCategorySuggesterWidget: React.FC<ExpenseCategorySuggesterWi
         </div>
 
         {/* Tab Controls */}
-        <div className="flex items-center bg-[#F8FAFC] p-1 rounded-xl border border-[#E2E8F0]">
+        <div className="flex items-center bg-[#F8FAFC] dark:bg-slate-950 p-1 rounded-xl border border-[#E2E8F0] dark:border-slate-700">
           <button
             type="button"
             onClick={() => setActiveTab('interactive')}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
               activeTab === 'interactive'
                 ? 'bg-indigo-600 text-white shadow-2xs'
-                : 'text-slate-600 hover:text-slate-900'
+                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
             <Brain className="w-3.5 h-3.5" />
@@ -377,7 +377,7 @@ export const ExpenseCategorySuggesterWidget: React.FC<ExpenseCategorySuggesterWi
             className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
               activeTab === 'batch'
                 ? 'bg-indigo-600 text-white shadow-2xs'
-                : 'text-slate-600 hover:text-slate-900'
+                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
             <Layers className="w-3.5 h-3.5" />
@@ -390,7 +390,7 @@ export const ExpenseCategorySuggesterWidget: React.FC<ExpenseCategorySuggesterWi
             className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
               activeTab === 'patterns'
                 ? 'bg-indigo-600 text-white shadow-2xs'
-                : 'text-slate-600 hover:text-slate-900'
+                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
             <History className="w-3.5 h-3.5" />
@@ -406,13 +406,13 @@ export const ExpenseCategorySuggesterWidget: React.FC<ExpenseCategorySuggesterWi
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* Left Column: Input Form */}
             <div className="lg:col-span-6 space-y-4">
-              <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+              <div className="bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-3">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
-                    <FileText className="w-3.5 h-3.5 text-indigo-600" />
+                  <label className="text-xs font-bold text-slate-800 dark:text-slate-100 uppercase tracking-wider flex items-center gap-1.5">
+                    <FileText className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
                     <span>Transaction Description / Narration</span>
                   </label>
-                  <span className="text-[11px] text-slate-500">Live Real-Time Prediction</span>
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400">Live Real-Time Prediction</span>
                 </div>
 
                 <textarea
@@ -420,12 +420,12 @@ export const ExpenseCategorySuggesterWidget: React.FC<ExpenseCategorySuggesterWi
                   onChange={(e) => setInputNarration(e.target.value)}
                   rows={3}
                   placeholder="e.g. Paid Rs. 14,000 for 5 reams A4 paper and whiteboard markers for exam department"
-                  className="w-full text-xs font-medium text-slate-900 bg-white border border-slate-300 rounded-lg p-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all"
+                  className="w-full text-xs font-medium text-slate-900 dark:text-white bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all"
                 />
 
                 {/* Quick Preset Samples */}
                 <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                  <span className="text-[11px] font-semibold text-slate-500">Try Sample:</span>
+                  <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Try Sample:</span>
                   {[
                     { label: 'Diesel Fuel', text: '50 liters generator diesel fuel and filter change' },
                     { label: 'Paper & Stationery', text: '10 reams A4 paper and printing cartridges for exam cell' },
@@ -444,7 +444,7 @@ export const ExpenseCategorySuggesterWidget: React.FC<ExpenseCategorySuggesterWi
                         else if (s.label === 'Electric Bill') setInputAmount('94500');
                         else setInputAmount('6500');
                       }}
-                      className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 transition-colors cursor-pointer"
+                      className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 text-indigo-800 dark:text-indigo-200 border border-indigo-200 dark:border-indigo-800 transition-colors cursor-pointer"
                     >
                       {s.label}
                     </button>
@@ -453,7 +453,7 @@ export const ExpenseCategorySuggesterWidget: React.FC<ExpenseCategorySuggesterWi
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
                   <div>
-                    <label className="text-[11px] font-semibold text-slate-600 block mb-1">
+                    <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block mb-1">
                       Payee / Vendor
                     </label>
                     <input
@@ -461,12 +461,12 @@ export const ExpenseCategorySuggesterWidget: React.FC<ExpenseCategorySuggesterWi
                       value={inputPayee}
                       onChange={(e) => setInputPayee(e.target.value)}
                       placeholder="e.g. Al-Madina Stationers"
-                      className="w-full text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                      className="w-full text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-indigo-500"
                     />
                   </div>
 
                   <div>
-                    <label className="text-[11px] font-semibold text-slate-600 block mb-1">
+                    <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block mb-1">
                       Amount (PKR)
                     </label>
                     <input
@@ -474,18 +474,18 @@ export const ExpenseCategorySuggesterWidget: React.FC<ExpenseCategorySuggesterWi
                       value={inputAmount}
                       onChange={(e) => setInputAmount(e.target.value)}
                       placeholder="e.g. 15000"
-                      className="w-full text-xs font-mono font-bold bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                      className="w-full text-xs font-mono font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-indigo-500"
                     />
                   </div>
 
                   <div>
-                    <label className="text-[11px] font-semibold text-slate-600 block mb-1">
+                    <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block mb-1">
                       Campus Branch
                     </label>
                     <select
                       value={selectedCampus}
                       onChange={(e) => setSelectedCampus(e.target.value)}
-                      className="w-full text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-indigo-500 cursor-pointer"
+                      className="w-full text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-indigo-500 cursor-pointer"
                     >
                       {campuses.map((c) => (
                         <option key={c.id} value={c.id}>
@@ -500,11 +500,11 @@ export const ExpenseCategorySuggesterWidget: React.FC<ExpenseCategorySuggesterWi
 
             {/* Right Column: Real-Time Suggestion Output Card */}
             <div className="lg:col-span-6">
-              <div className="bg-gradient-to-br from-indigo-50/70 via-white to-slate-50 border-2 border-indigo-300/80 rounded-2xl p-5 shadow-sm space-y-4">
+              <div className="bg-gradient-to-br from-indigo-50/70 via-white to-slate-50 dark:from-slate-900 dark:via-slate-900 dark:to-indigo-950/40 border-2 border-indigo-300/80 dark:border-indigo-800 rounded-2xl p-5 shadow-sm space-y-4">
                 <div className="flex items-center justify-between pb-3 border-b border-indigo-100">
                   <div className="flex items-center gap-2">
                     <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
-                    <span className="text-xs font-black uppercase tracking-wider text-indigo-950">
+                    <span className="text-xs font-black uppercase tracking-wider text-indigo-950 dark:text-indigo-200">
                       Recommended Expense Category
                     </span>
                   </div>
@@ -513,10 +513,10 @@ export const ExpenseCategorySuggesterWidget: React.FC<ExpenseCategorySuggesterWi
                   <div
                     className={`px-3 py-1 rounded-full text-xs font-black flex items-center gap-1.5 ${
                       currentSuggestion.confidenceTier === 'high'
-                        ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                        ? 'bg-emerald-100 text-emerald-800 dark:text-emerald-200 border border-emerald-300'
                         : currentSuggestion.confidenceTier === 'medium'
-                        ? 'bg-amber-100 text-amber-800 border border-amber-300'
-                        : 'bg-slate-100 text-slate-700 border border-slate-300'
+                        ? 'bg-amber-100 text-amber-800 dark:text-amber-300 border border-amber-300'
+                        : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700'
                     }`}
                   >
                     <Sparkles className="w-3.5 h-3.5" />
@@ -525,28 +525,28 @@ export const ExpenseCategorySuggesterWidget: React.FC<ExpenseCategorySuggesterWi
                 </div>
 
                 {/* Primary Suggested Head */}
-                <div className="bg-white border border-indigo-200/80 rounded-xl p-4 shadow-xs">
+                <div className="bg-white dark:bg-slate-900 border border-indigo-200/80 dark:border-indigo-800 rounded-xl p-4 shadow-xs">
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <div className="text-[11px] font-bold text-indigo-600 uppercase tracking-wider">
+                      <div className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider">
                         {currentSuggestion.categoryGroup}
                       </div>
-                      <h3 className="text-lg font-black text-slate-900 tracking-tight">
+                      <h3 className="text-lg font-black text-slate-900 dark:text-white tracking-tight">
                         {currentSuggestion.accountName}
                       </h3>
                       <div className="flex items-center gap-2 mt-1">
-                        <span className="text-xs font-mono font-bold bg-indigo-100 text-indigo-900 px-2 py-0.5 rounded">
+                        <span className="text-xs font-mono font-bold bg-indigo-100 text-indigo-900 dark:text-indigo-200 px-2 py-0.5 rounded">
                           COA Code: {currentSuggestion.accountCode}
                         </span>
-                        <span className="text-xs text-slate-500">
+                        <span className="text-xs text-slate-500 dark:text-slate-400">
                           Classification: 500-Series Expense
                         </span>
                       </div>
                     </div>
 
                     <div className="text-right shrink-0">
-                      <div className="text-[11px] text-slate-500 font-semibold">Suggested Voucher</div>
-                      <span className="inline-block px-2.5 py-1 rounded-lg text-xs font-mono font-black bg-white text-slate-900 border-b border-[#E8ECF4]">
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400 font-semibold">Suggested Voucher</div>
+                      <span className="inline-block px-2.5 py-1 rounded-lg text-xs font-mono font-black bg-white dark:bg-slate-900 text-slate-900 dark:text-white border-b border-[#E8ECF4] dark:border-slate-800">
                         {currentSuggestion.suggestedVoucherType}
                       </span>
                     </div>
@@ -554,18 +554,18 @@ export const ExpenseCategorySuggesterWidget: React.FC<ExpenseCategorySuggesterWi
 
                   {/* Reasoning & Keyword Pills */}
                   <div className="mt-3 pt-3 border-t border-slate-100 space-y-2">
-                    <p className="text-xs text-slate-600 font-medium flex items-center gap-1.5">
-                      <Info className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+                    <p className="text-xs text-slate-600 dark:text-slate-300 font-medium flex items-center gap-1.5">
+                      <Info className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" />
                       <span>{currentSuggestion.reason}</span>
                     </p>
 
                     {currentSuggestion.matchedKeywords.length > 0 && (
                       <div className="flex flex-wrap items-center gap-1">
-                        <span className="text-[11px] text-slate-500 font-semibold">Keywords:</span>
+                        <span className="text-[11px] text-slate-500 dark:text-slate-400 font-semibold">Keywords:</span>
                         {currentSuggestion.matchedKeywords.map((kw) => (
                           <span
                             key={kw}
-                            className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800"
+                            className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 dark:text-indigo-200"
                           >
                             {kw}
                           </span>
@@ -573,12 +573,12 @@ export const ExpenseCategorySuggesterWidget: React.FC<ExpenseCategorySuggesterWi
                       </div>
                     )}
 
-                    <div className="flex items-center gap-2 text-[11px] text-slate-600 bg-slate-50 p-2 rounded-lg font-mono">
+                    <div className="flex items-center gap-2 text-[11px] text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/70 p-2 rounded-lg font-mono">
                       <span>Debit Dr:</span>
-                      <strong className="text-slate-900">{currentSuggestion.accountName}</strong>
+                      <strong className="text-slate-900 dark:text-white">{currentSuggestion.accountName}</strong>
                       <span className="mx-1">·</span>
                       <span>Credit Cr:</span>
-                      <strong className="text-slate-900">
+                      <strong className="text-slate-900 dark:text-white">
                         {currentSuggestion.suggestedCreditAccountName}
                       </strong>
                     </div>
@@ -588,7 +588,7 @@ export const ExpenseCategorySuggesterWidget: React.FC<ExpenseCategorySuggesterWi
                 {/* Alternative Suggestions */}
                 {currentSuggestion.alternatives.length > 0 && (
                   <div className="space-y-1.5">
-                    <div className="text-[11px] font-bold text-slate-600 uppercase tracking-wider">
+                    <div className="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider">
                       Alternative Categorization Options:
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -602,12 +602,12 @@ export const ExpenseCategorySuggesterWidget: React.FC<ExpenseCategorySuggesterWi
                               setInputNarration((prev) => `${prev} (${alt.accountName})`);
                             }
                           }}
-                          className="text-left bg-white hover:bg-indigo-50 border border-slate-200 hover:border-indigo-300 rounded-lg p-2.5 transition-all cursor-pointer group"
+                          className="text-left bg-white dark:bg-slate-900 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 border border-slate-200 dark:border-slate-800 hover:border-indigo-300 rounded-lg p-2.5 transition-all cursor-pointer group"
                         >
-                          <div className="text-[11px] font-bold text-slate-900 group-hover:text-indigo-900 truncate">
+                          <div className="text-[11px] font-bold text-slate-900 dark:text-white group-hover:text-indigo-900 dark:hover:text-indigo-200 truncate">
                             {alt.accountName}
                           </div>
-                          <div className="text-[10px] font-mono text-slate-500">
+                          <div className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
                             {alt.accountCode} · {alt.confidence}%
                           </div>
                         </button>
@@ -644,12 +644,12 @@ export const ExpenseCategorySuggesterWidget: React.FC<ExpenseCategorySuggesterWi
         {/* TAB 2: BATCH CATEGORIZER FOR PENDING VOUCHERS */}
         {activeTab === 'batch' && (
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-50 border border-slate-200 rounded-xl p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5">
               <div>
-                <h3 className="text-sm font-black text-slate-900">
+                <h3 className="text-sm font-black text-slate-900 dark:text-white">
                   Batch Categorization Queue for Pending Vouchers
                 </h3>
-                <p className="text-xs text-slate-600">
+                <p className="text-xs text-slate-600 dark:text-slate-300">
                   Scans unclassified or draft vouchers and infers the optimal General Ledger account head based on transaction narration
                 </p>
               </div>
@@ -668,17 +668,17 @@ export const ExpenseCategorySuggesterWidget: React.FC<ExpenseCategorySuggesterWi
             </div>
 
             {batchAnalysisResults.length === 0 ? (
-              <div className="p-8 text-center text-slate-500 bg-slate-50/50 rounded-xl border border-dashed border-slate-300">
+              <div className="p-8 text-center text-slate-500 dark:text-slate-400 bg-slate-50/50 dark:bg-slate-800/70 rounded-xl border border-dashed border-slate-300 dark:border-slate-700">
                 <CheckCircle2 className="w-8 h-8 text-emerald-500 mx-auto mb-2" />
-                <div className="font-bold text-sm text-slate-800">All Vouchers Categorized</div>
-                <p className="text-xs text-slate-500 mt-1">
+                <div className="font-bold text-sm text-slate-800 dark:text-slate-100">All Vouchers Categorized</div>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
                   No pending vouchers requiring category assignment in the selected campus.
                 </p>
               </div>
             ) : (
-              <div className="overflow-x-auto rounded-xl border border-slate-200">
+              <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-white text-slate-900 border-b border-[#E8ECF4] font-bold uppercase tracking-wider text-[11px]">
+                  <thead className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white border-b border-[#E8ECF4] dark:border-slate-800 font-bold uppercase tracking-wider text-[11px]">
                     <tr>
                       <th className="p-3">Voucher No</th>
                       <th className="p-3">Transaction Narration</th>
@@ -688,24 +688,24 @@ export const ExpenseCategorySuggesterWidget: React.FC<ExpenseCategorySuggesterWi
                       <th className="p-3 text-right">Action</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-200 font-medium text-slate-700">
+                  <tbody className="divide-y divide-slate-200 dark:divide-slate-800 font-medium text-slate-700 dark:text-slate-200">
                     {batchAnalysisResults.map((item) => (
-                      <tr key={item.voucherId} className="hover:bg-slate-50 transition-colors">
-                        <td className="p-3 font-mono font-bold text-slate-900">{item.voucherNo}</td>
-                        <td className="p-3 max-w-xs truncate text-slate-800 font-medium">
+                      <tr key={item.voucherId} className="hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors">
+                        <td className="p-3 font-mono font-bold text-slate-900 dark:text-white">{item.voucherNo}</td>
+                        <td className="p-3 max-w-xs truncate text-slate-800 dark:text-slate-100 font-medium">
                           {item.narration}
                         </td>
                         <td className="p-3">
-                          <span className="text-slate-600 font-mono text-[11px]">
+                          <span className="text-slate-600 dark:text-slate-300 font-mono text-[11px]">
                             {item.currentExpenseHeadName || 'Unassigned'}
                           </span>
                         </td>
                         <td className="p-3">
                           <div className="flex items-center gap-1.5">
-                            <span className="font-bold text-indigo-900">
+                            <span className="font-bold text-indigo-900 dark:text-indigo-200">
                               {item.suggestion.accountName}
                             </span>
-                            <span className="font-mono text-[10px] text-indigo-600 bg-indigo-50 px-1.5 py-0.5 rounded">
+                            <span className="font-mono text-[10px] text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/50 px-1.5 py-0.5 rounded">
                               {item.suggestion.accountCode}
                             </span>
                           </div>
@@ -714,8 +714,8 @@ export const ExpenseCategorySuggesterWidget: React.FC<ExpenseCategorySuggesterWi
                           <span
                             className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
                               item.suggestion.confidence >= 75
-                                ? 'bg-emerald-100 text-emerald-800'
-                                : 'bg-amber-100 text-amber-800'
+                                ? 'bg-emerald-100 text-emerald-800 dark:text-emerald-200'
+                                : 'bg-amber-100 text-amber-800 dark:text-amber-300'
                             }`}
                           >
                             {item.suggestion.confidence}%
@@ -743,38 +743,38 @@ export const ExpenseCategorySuggesterWidget: React.FC<ExpenseCategorySuggesterWi
         {activeTab === 'patterns' && (
           <div className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="bg-slate-50 border border-slate-200 rounded-xl p-4">
-                <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+              <div className="bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-xl p-4">
+                <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                   Analyzed Historical Ledger Records
                 </div>
-                <div className="text-2xl font-black text-slate-900 mt-1">
+                <div className="text-2xl font-black text-slate-900 dark:text-white mt-1">
                   {patternSummary.totalAnalyzedTransactions.toLocaleString()}
                 </div>
-                <p className="text-[11px] text-slate-500 mt-1">
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
                   Vouchers & Petty Cash slips indexed for continuous pattern learning
                 </p>
               </div>
 
-              <div className="bg-slate-50 border border-slate-200 rounded-xl p-4">
-                <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+              <div className="bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-xl p-4">
+                <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                   Recognized Expense Vocabulary
                 </div>
-                <div className="text-2xl font-black text-indigo-600 mt-1">
+                <div className="text-2xl font-black text-indigo-600 dark:text-indigo-400 mt-1">
                   {patternSummary.uniqueVocabularyCount.toLocaleString()} keywords
                 </div>
-                <p className="text-[11px] text-slate-500 mt-1">
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
                   N-grams & semantic token associations extracted from school operations
                 </p>
               </div>
 
-              <div className="bg-slate-50 border border-slate-200 rounded-xl p-4">
-                <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+              <div className="bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-xl p-4">
+                <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                   Top Active Category
                 </div>
-                <div className="text-lg font-black text-slate-900 mt-1 truncate">
+                <div className="text-lg font-black text-slate-900 dark:text-white mt-1 truncate">
                   {patternSummary.topCategories[0]?.category || 'General Expenses'}
                 </div>
-                <p className="text-[11px] text-slate-500 mt-1">
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
                   {patternSummary.topCategories[0]?.count || 0} transactions (
                   {patternSummary.topCategories[0]?.percentage || 0}% of all entries)
                 </p>
@@ -782,9 +782,9 @@ export const ExpenseCategorySuggesterWidget: React.FC<ExpenseCategorySuggesterWi
             </div>
 
             {/* Custom Rule Creator */}
-            <div className="bg-indigo-50/50 border border-indigo-200 rounded-2xl p-4">
-              <h4 className="text-xs font-bold text-indigo-950 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                <Plus className="w-3.5 h-3.5 text-indigo-600" />
+            <div className="bg-indigo-50/50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800 rounded-2xl p-4">
+              <h4 className="text-xs font-bold text-indigo-950 dark:text-indigo-200 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                <Plus className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
                 <span>Add Persistent Category Mapping Rule (Synced to Cloud Database)</span>
               </h4>
               <form onSubmit={handleAddCustomPattern} className="flex flex-wrap items-center gap-3">
@@ -794,7 +794,7 @@ export const ExpenseCategorySuggesterWidget: React.FC<ExpenseCategorySuggesterWi
                     value={customKeyword}
                     onChange={(e) => setCustomKeyword(e.target.value)}
                     placeholder="Trigger keyword (e.g. 'canteen milk', 'sports trophy', 'ac gas')"
-                    className="w-full text-xs bg-white border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                    className="w-full text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-indigo-500"
                   />
                 </div>
 
@@ -802,7 +802,7 @@ export const ExpenseCategorySuggesterWidget: React.FC<ExpenseCategorySuggesterWi
                   <select
                     value={customAccountCode}
                     onChange={(e) => setCustomAccountCode(e.target.value)}
-                    className="w-full text-xs bg-white border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-indigo-500 cursor-pointer"
+                    className="w-full text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-indigo-500 cursor-pointer"
                   >
                     <option value="">Select Target Expense Head...</option>
                     {accountHeads
@@ -827,23 +827,23 @@ export const ExpenseCategorySuggesterWidget: React.FC<ExpenseCategorySuggesterWi
 
             {/* Top Learned Recurring Patterns */}
             <div className="space-y-3">
-              <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
+              <h4 className="text-xs font-bold text-slate-800 dark:text-slate-100 uppercase tracking-wider">
                 Top Recurring Expense Patterns Identified in Ledger
               </h4>
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
                 {patternSummary.topRecurringExpenses.map((p, idx) => (
                   <div
                     key={p.pattern || idx}
-                    className="bg-white border border-slate-200 rounded-xl p-3 shadow-2xs hover:border-indigo-300 transition-colors"
+                    className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 shadow-2xs hover:border-indigo-300 transition-colors"
                   >
-                    <div className="flex items-center justify-between text-xs font-bold text-slate-900">
-                      <span className="capitalize font-mono text-indigo-700">{p.pattern}</span>
-                      <span className="text-[11px] bg-slate-100 px-2 py-0.5 rounded-full text-slate-600">
+                    <div className="flex items-center justify-between text-xs font-bold text-slate-900 dark:text-white">
+                      <span className="capitalize font-mono text-indigo-700 dark:text-indigo-300">{p.pattern}</span>
+                      <span className="text-[11px] bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-full text-slate-600 dark:text-slate-300">
                         {p.count} entries
                       </span>
                     </div>
-                    <div className="text-[11px] text-slate-500 mt-1">
-                      Avg Amount: <strong className="text-slate-800">Rs. {p.avgAmount.toLocaleString()}</strong>
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                      Avg Amount: <strong className="text-slate-800 dark:text-slate-100">Rs. {p.avgAmount.toLocaleString()}</strong>
                     </div>
                   </div>
                 ))}

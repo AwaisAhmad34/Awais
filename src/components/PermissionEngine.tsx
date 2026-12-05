@@ -587,10 +587,10 @@ export const PermissionEngine: React.FC<PermissionEngineProps> = ({
 
   if (!currentUser || !getVerifiedProfile()) {
     return (
-      <div className="bg-white border border-rose-200 rounded-2xl p-6 text-center text-slate-800 max-w-2xl mx-auto my-6">
-        <Lock className="w-7 h-7 text-rose-600 mx-auto mb-2" />
-        <h3 className="text-sm font-black text-slate-900">Authentication Required</h3>
-        <p className="text-xs text-slate-500 mt-1">
+      <div className="bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-800 rounded-2xl p-6 text-center text-slate-800 dark:text-slate-100 max-w-2xl mx-auto my-6">
+        <Lock className="w-7 h-7 text-rose-600 dark:text-rose-400 mx-auto mb-2" />
+        <h3 className="text-sm font-black text-slate-900 dark:text-white">Authentication Required</h3>
+        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
           Sign in with an authorized account to access the Hierarchical Permission Engine.
         </p>
       </div>
@@ -599,7 +599,7 @@ export const PermissionEngine: React.FC<PermissionEngineProps> = ({
 
   return (
     <div
-      className={`bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden ${
+      className={`bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden ${
         embedded ? 'mb-4' : 'max-w-7xl mx-auto px-4 sm:px-6 mb-6'
       }`}
     >
@@ -629,20 +629,20 @@ export const PermissionEngine: React.FC<PermissionEngineProps> = ({
       )}
 
       {/* Main Top Header */}
-      <div className="bg-gradient-to-r from-violet-50/90 via-white to-sky-50/80 text-slate-900 px-5 py-4 flex flex-wrap items-center justify-between gap-4 border-b border-[#E8ECF4]">
+      <div className="bg-gradient-to-r from-violet-50/90 via-white to-sky-50/80 dark:from-slate-900 dark:via-slate-900 dark:to-indigo-950/40 text-slate-900 dark:text-white px-5 py-4 flex flex-wrap items-center justify-between gap-4 border-b border-[#E8ECF4] dark:border-slate-800">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-indigo-50 border border-indigo-400/30 flex items-center justify-center text-indigo-700 shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-400/30 flex items-center justify-center text-indigo-700 dark:text-indigo-300 shrink-0">
             <ShieldCheck className="w-5 h-5" />
           </div>
           <div>
-            <div className="flex items-center gap-2 text-[11px] font-semibold text-indigo-700 uppercase tracking-wider">
+            <div className="flex items-center gap-2 text-[11px] font-semibold text-indigo-700 dark:text-indigo-300 uppercase tracking-wider">
               <span>Centralized RBAC Engine</span>
               <span>·</span>
               <span>Levels 1 - 5 Access Architecture</span>
             </div>
-            <h2 className="text-base sm:text-lg font-black tracking-tight text-slate-900 flex items-center gap-2">
+            <h2 className="text-base sm:text-lg font-black tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
               <span>Hierarchical Permission Engine</span>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-400/30">
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-400/30">
                 Live Enforcer
               </span>
             </h2>
@@ -655,7 +655,7 @@ export const PermissionEngine: React.FC<PermissionEngineProps> = ({
             <button
               type="button"
               onClick={onNavigateToAuditTrail}
-              className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-[#E2E8F0] font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 border border-[#E2E8F0] dark:border-slate-700 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
               title="Jump to Forensic Secure Audit Trail to inspect permission changes"
             >
               <Clock className="w-3.5 h-3.5 text-amber-600" />
@@ -677,7 +677,7 @@ export const PermissionEngine: React.FC<PermissionEngineProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 flex items-center justify-center transition-colors cursor-pointer"
+              className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white flex items-center justify-center transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -686,17 +686,17 @@ export const PermissionEngine: React.FC<PermissionEngineProps> = ({
       </div>
 
       {/* Navigation Sub-Tabs */}
-      <div className="bg-white px-5 pt-1 border-b border-[#E8ECF4] flex flex-wrap items-center gap-2 text-xs">
+      <div className="bg-white dark:bg-slate-900 px-5 pt-1 border-b border-[#E8ECF4] dark:border-slate-800 flex flex-wrap items-center gap-2 text-xs">
         <button
           type="button"
           onClick={() => setActiveTab('user_roles')}
           className={`px-4 py-2.5 font-bold border-b-2 flex items-center gap-2 transition-all cursor-pointer ${
             activeTab === 'user_roles'
-              ? 'border-indigo-400 text-slate-900'
-              : 'border-transparent text-slate-500 hover:text-slate-800'
+              ? 'border-indigo-400 text-slate-900 dark:text-white'
+              : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100'
           }`}
         >
-          <Users className="w-4 h-4 text-indigo-600" />
+          <Users className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
           <span>Campus Administrators & User Role Assignments ({combinedUserRoster.length})</span>
         </button>
 
@@ -705,11 +705,11 @@ export const PermissionEngine: React.FC<PermissionEngineProps> = ({
           onClick={() => setActiveTab('action_matrix')}
           className={`px-4 py-2.5 font-bold border-b-2 flex items-center gap-2 transition-all cursor-pointer ${
             activeTab === 'action_matrix'
-              ? 'border-indigo-400 text-slate-900'
-              : 'border-transparent text-slate-500 hover:text-slate-800'
+              ? 'border-indigo-400 text-slate-900 dark:text-white'
+              : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100'
           }`}
         >
-          <Sliders className="w-4 h-4 text-emerald-600" />
+          <Sliders className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
           <span>Permission Action Matrix (Enforcement & Overrides)</span>
         </button>
 
@@ -718,8 +718,8 @@ export const PermissionEngine: React.FC<PermissionEngineProps> = ({
           onClick={() => setActiveTab('permission_simulator')}
           className={`px-4 py-2.5 font-bold border-b-2 flex items-center gap-2 transition-all cursor-pointer ${
             activeTab === 'permission_simulator'
-              ? 'border-indigo-400 text-slate-900'
-              : 'border-transparent text-slate-500 hover:text-slate-800'
+              ? 'border-indigo-400 text-slate-900 dark:text-white'
+              : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100'
           }`}
         >
           <Scale className="w-4 h-4 text-amber-600" />
@@ -731,8 +731,8 @@ export const PermissionEngine: React.FC<PermissionEngineProps> = ({
           onClick={() => setActiveTab('rules_overview')}
           className={`px-4 py-2.5 font-bold border-b-2 flex items-center gap-2 transition-all cursor-pointer ${
             activeTab === 'rules_overview'
-              ? 'border-indigo-400 text-slate-900'
-              : 'border-transparent text-slate-500 hover:text-slate-800'
+              ? 'border-indigo-400 text-slate-900 dark:text-white'
+              : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100'
           }`}
         >
           <Layers className="w-4 h-4 text-purple-600" />
@@ -746,16 +746,16 @@ export const PermissionEngine: React.FC<PermissionEngineProps> = ({
       {activeTab === 'user_roles' && (
         <div className="p-5 space-y-4">
           {/* Controls Bar: Search, Filters & Add User Button */}
-          <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-wrap items-center justify-between gap-4">
+          <div className="bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-xl p-4 flex flex-wrap items-center justify-between gap-4">
             <div className="flex flex-wrap items-center gap-3">
               <div className="relative">
-                <Search className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                <Search className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={userSearchQuery}
                   onChange={(e) => setUserSearchQuery(e.target.value)}
                   placeholder="Search user name, ID, or campus..."
-                  className="text-xs bg-white border border-slate-300 rounded-lg pl-8 pr-3 py-1.5 focus:outline-hidden focus:ring-1 focus:ring-indigo-500 min-w-[220px]"
+                  className="text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg pl-8 pr-3 py-1.5 focus:outline-hidden focus:ring-1 focus:ring-indigo-500 min-w-[220px]"
                 />
               </div>
 
@@ -763,7 +763,7 @@ export const PermissionEngine: React.FC<PermissionEngineProps> = ({
                 <select
                   value={roleFilter}
                   onChange={(e) => setRoleFilter(e.target.value)}
-                  className="text-xs font-bold text-slate-800 bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 focus:outline-hidden cursor-pointer"
+                  className="text-xs font-bold text-slate-800 dark:text-slate-100 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 focus:outline-hidden cursor-pointer"
                 >
                   <option value="ALL">All Permission Levels</option>
                   <option value="level_1_platform_super_admin">Level 1: Platform Super Admin</option>
@@ -778,7 +778,7 @@ export const PermissionEngine: React.FC<PermissionEngineProps> = ({
                 <select
                   value={campusFilter}
                   onChange={(e) => setCampusFilter(e.target.value)}
-                  className="text-xs font-bold text-slate-800 bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 focus:outline-hidden cursor-pointer"
+                  className="text-xs font-bold text-slate-800 dark:text-slate-100 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 focus:outline-hidden cursor-pointer"
                 >
                   <option value="ALL">All Campus Scopes</option>
                   <option value="all">Consolidated / All Campuses</option>
@@ -802,9 +802,9 @@ export const PermissionEngine: React.FC<PermissionEngineProps> = ({
           </div>
 
           {/* User Role Assignment Roster Table */}
-          <div className="overflow-x-auto rounded-xl border border-slate-300 shadow-2xs">
-            <table className="w-full text-left text-xs divide-y divide-slate-200">
-              <thead className="bg-[#F8FAFC] text-slate-700 border-b border-[#E8ECF4] font-bold text-[11px] uppercase tracking-wider">
+          <div className="overflow-x-auto rounded-xl border border-slate-300 dark:border-slate-700 shadow-2xs">
+            <table className="w-full text-left text-xs divide-y divide-slate-200 dark:divide-slate-800">
+              <thead className="bg-[#F8FAFC] dark:bg-slate-950 text-slate-700 dark:text-slate-200 border-b border-[#E8ECF4] dark:border-slate-800 font-bold text-[11px] uppercase tracking-wider">
                 <tr>
                   <th className="p-3">User & Officer Details</th>
                   <th className="p-3">Assigned Permission Level</th>
@@ -815,10 +815,10 @@ export const PermissionEngine: React.FC<PermissionEngineProps> = ({
                   <th className="p-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200 bg-white font-medium text-slate-800">
+              <tbody className="divide-y divide-slate-200 dark:divide-slate-800 bg-white dark:bg-slate-900 font-medium text-slate-800 dark:text-slate-100">
                 {combinedUserRoster.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="p-8 text-center text-slate-500">
+                    <td colSpan={7} className="p-8 text-center text-slate-500 dark:text-slate-400">
                       No users match the search filter. Click 'Assign Role to Administrator' to create an assignment.
                     </td>
                   </tr>
@@ -827,14 +827,14 @@ export const PermissionEngine: React.FC<PermissionEngineProps> = ({
                     const isSuspended = item.status === 'suspended';
 
                     return (
-                      <tr key={item.userId} className={`hover:bg-slate-50 ${isSuspended ? 'opacity-60 bg-slate-50' : ''}`}>
+                      <tr key={item.userId} className={`hover:bg-slate-50 dark:hover:bg-slate-800/70 ${isSuspended ? 'opacity-60 bg-slate-50 dark:bg-slate-800/70' : ''}`}>
                         {/* User Details */}
                         <td className="p-3">
-                          <div className="font-bold text-slate-900 flex items-center gap-1.5">
-                            <UserCheck className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+                          <div className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                            <UserCheck className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" />
                             <span>{item.userName}</span>
                           </div>
-                          <div className="text-[10px] font-mono text-slate-500 mt-0.5">
+                          <div className="text-[10px] font-mono text-slate-500 dark:text-slate-400 mt-0.5">
                             ID: {item.userId} · {item.userEmail}
                           </div>
                         </td>
@@ -844,20 +844,20 @@ export const PermissionEngine: React.FC<PermissionEngineProps> = ({
                           <span
                             className={`px-2 py-0.5 rounded-full font-bold text-[10px] ${
                               item.permissionLevel === 'level_1_platform_super_admin'
-                                ? 'bg-blue-100 text-blue-900 border border-blue-300'
+                                ? 'bg-blue-100 text-blue-900 dark:text-blue-200 border border-blue-300'
                                 : item.permissionLevel === 'level_2_client_super_admin'
-                                ? 'bg-indigo-100 text-indigo-900 border border-indigo-300'
+                                ? 'bg-indigo-100 text-indigo-900 dark:text-indigo-200 border border-indigo-300'
                                 : item.permissionLevel === 'level_3_main_campus_admin'
-                                ? 'bg-emerald-100 text-emerald-900 border border-emerald-300'
+                                ? 'bg-emerald-100 text-emerald-900 dark:text-emerald-200 border border-emerald-300'
                                 : item.permissionLevel === 'level_4_sub_campus_admin'
-                                ? 'bg-amber-100 text-amber-900 border border-amber-300'
-                                : 'bg-purple-100 text-purple-900 border border-purple-300'
+                                ? 'bg-amber-100 text-amber-900 dark:text-amber-200 border border-amber-300'
+                                : 'bg-purple-100 text-purple-900 dark:text-purple-200 border border-purple-300'
                             }`}
                           >
                             {item.permissionLevel.replace(/level_[0-9]_/, '').replace(/_/g, ' ').toUpperCase()}
                           </span>
                           {item.departmentalRole && (
-                            <span className="block text-[10px] font-mono text-slate-500 mt-1 capitalize">
+                            <span className="block text-[10px] font-mono text-slate-500 dark:text-slate-400 mt-1 capitalize">
                               Role: {item.departmentalRole.replace(/_/g, ' ')}
                             </span>
                           )}
@@ -865,12 +865,12 @@ export const PermissionEngine: React.FC<PermissionEngineProps> = ({
 
                         {/* Campus Jurisdiction Scope */}
                         <td className="p-3">
-                          <div className="font-bold text-slate-900 flex items-center gap-1.5">
-                            <Building2 className="w-3.5 h-3.5 text-slate-500" />
+                          <div className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                            <Building2 className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
                             <span>{item.assignedCampusName}</span>
                           </div>
                           {item.delegatedSubCampusIds && item.delegatedSubCampusIds.length > 0 && (
-                            <div className="text-[10px] text-blue-700 font-semibold mt-0.5">
+                            <div className="text-[10px] text-blue-700 dark:text-blue-300 font-semibold mt-0.5">
                               + Manages {item.delegatedSubCampusIds.length} Authorized Sub-Campuses
                             </div>
                           )}
@@ -880,26 +880,26 @@ export const PermissionEngine: React.FC<PermissionEngineProps> = ({
                         <td className="p-3 text-[10px]">
                           {item.permissionLevel === 'level_3_main_campus_admin' ? (
                             <div className="space-y-0.5">
-                              <div className="flex items-center gap-1 text-emerald-800">
-                                <Check className="w-3 h-3 text-emerald-600" />
+                              <div className="flex items-center gap-1 text-emerald-800 dark:text-emerald-200">
+                                <Check className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
                                 <span>Sub-campus users management</span>
                               </div>
-                              <div className="flex items-center gap-1 text-emerald-800">
-                                <Check className="w-3 h-3 text-emerald-600" />
+                              <div className="flex items-center gap-1 text-emerald-800 dark:text-emerald-200">
+                                <Check className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
                                 <span>Sub-campus transaction approvals</span>
                               </div>
                             </div>
                           ) : item.permissionLevel === 'level_1_platform_super_admin' ? (
-                            <span className="text-blue-800 font-bold">Full Unrestricted Platform Control</span>
+                            <span className="text-blue-800 dark:text-blue-200 font-bold">Full Unrestricted Platform Control</span>
                           ) : (
-                            <span className="text-slate-500">Standard Tier Policies Apply</span>
+                            <span className="text-slate-500 dark:text-slate-400">Standard Tier Policies Apply</span>
                           )}
                         </td>
 
                         {/* Assignment Audit */}
                         <td className="p-3 text-[10px]">
-                          <div className="font-medium text-slate-700">By: {item.assignedBy}</div>
-                          <div className="font-mono text-slate-500 mt-0.5">
+                          <div className="font-medium text-slate-700 dark:text-slate-200">By: {item.assignedBy}</div>
+                          <div className="font-mono text-slate-500 dark:text-slate-400 mt-0.5">
                             {new Date(item.assignedAt).toLocaleDateString()}
                           </div>
                         </td>
@@ -908,7 +908,7 @@ export const PermissionEngine: React.FC<PermissionEngineProps> = ({
                         <td className="p-3 text-center">
                           <span
                             className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                              isSuspended ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800'
+                              isSuspended ? 'bg-rose-100 text-rose-800 dark:text-rose-200' : 'bg-emerald-100 text-emerald-800 dark:text-emerald-200'
                             }`}
                           >
                             {item.status.toUpperCase()}
@@ -921,7 +921,7 @@ export const PermissionEngine: React.FC<PermissionEngineProps> = ({
                             <button
                               type="button"
                               onClick={() => handleOpenAssignModal(item)}
-                              className="px-2.5 py-1 rounded bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 font-bold text-[11px] transition-colors cursor-pointer"
+                              className="px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 text-slate-700 dark:text-slate-200 hover:text-indigo-700 dark:hover:text-indigo-300 font-bold text-[11px] transition-colors cursor-pointer"
                             >
                               Edit Role
                             </button>
@@ -930,8 +930,8 @@ export const PermissionEngine: React.FC<PermissionEngineProps> = ({
                               onClick={() => handleToggleUserStatus(item)}
                               className={`px-2 py-1 rounded font-bold text-[11px] transition-colors cursor-pointer ${
                                 isSuspended
-                                  ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
-                                  : 'bg-rose-50 text-rose-700 hover:bg-rose-100'
+                                  ? 'bg-emerald-100 text-emerald-800 dark:text-emerald-200 hover:bg-emerald-200'
+                                  : 'bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 hover:bg-rose-100'
                               }`}
                               title={isSuspended ? 'Activate User' : 'Suspend Role Access'}
                             >
@@ -955,15 +955,15 @@ export const PermissionEngine: React.FC<PermissionEngineProps> = ({
       {activeTab === 'action_matrix' && (
         <div className="p-5 space-y-4">
           {/* Level Switcher & Reset Button */}
-          <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-wrap items-center justify-between gap-4">
+          <div className="bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-xl p-4 flex flex-wrap items-center justify-between gap-4">
             <div className="flex flex-wrap items-center gap-3">
-              <span className="text-xs font-bold text-slate-700 uppercase tracking-wider">
+              <span className="text-xs font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider">
                 Select Permission Level to Inspect & Enforce:
               </span>
               <select
                 value={activeMatrixLevel}
                 onChange={(e) => setActiveMatrixLevel(e.target.value as PermissionLevel)}
-                className="text-xs font-bold text-indigo-900 bg-white border border-slate-300 rounded-lg px-3 py-1.5 focus:outline-hidden cursor-pointer"
+                className="text-xs font-bold text-indigo-900 dark:text-indigo-200 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-1.5 focus:outline-hidden cursor-pointer"
               >
                 <option value="level_1_platform_super_admin">Level 1: Platform Super Admin</option>
                 <option value="level_2_client_super_admin">Level 2: Client / School Super Admin</option>
@@ -976,16 +976,16 @@ export const PermissionEngine: React.FC<PermissionEngineProps> = ({
             <button
               type="button"
               onClick={handleResetLevelOverrides}
-              className="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-bold text-xs transition-colors cursor-pointer"
+              className="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-xs transition-colors cursor-pointer"
             >
               Reset Overrides to Policy Defaults
             </button>
           </div>
 
           {/* Action Matrix Table */}
-          <div className="overflow-x-auto rounded-xl border border-slate-300 shadow-2xs">
-            <table className="w-full text-left text-xs divide-y divide-slate-200">
-              <thead className="bg-[#F8FAFC] text-slate-700 border-b border-[#E8ECF4] font-bold text-[11px] uppercase tracking-wider">
+          <div className="overflow-x-auto rounded-xl border border-slate-300 dark:border-slate-700 shadow-2xs">
+            <table className="w-full text-left text-xs divide-y divide-slate-200 dark:divide-slate-800">
+              <thead className="bg-[#F8FAFC] dark:bg-slate-950 text-slate-700 dark:text-slate-200 border-b border-[#E8ECF4] dark:border-slate-800 font-bold text-[11px] uppercase tracking-wider">
                 <tr>
                   <th className="p-3 w-56">Feature</th>
                   <th className="p-3 text-center w-20">View</th>
@@ -998,7 +998,7 @@ export const PermissionEngine: React.FC<PermissionEngineProps> = ({
                   <th className="p-3">Governance Rule & Boundary</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200 bg-white font-medium text-slate-800">
+              <tbody className="divide-y divide-slate-200 dark:divide-slate-800 bg-white dark:bg-slate-900 font-medium text-slate-800 dark:text-slate-100">
                 {(
                   [
                     'manage_all_clients',
@@ -1042,14 +1042,14 @@ export const PermissionEngine: React.FC<PermissionEngineProps> = ({
                   return (
                     <tr
                       key={featureKey}
-                      className={`hover:bg-slate-50 ${
-                        isPermanentCodeLocked ? 'bg-amber-50/50' : ''
+                      className={`hover:bg-slate-50 dark:hover:bg-slate-800/70 ${
+                        isPermanentCodeLocked ? 'bg-amber-50/50 dark:bg-amber-950/50' : ''
                       }`}
                     >
-                      <td className="p-3 font-bold text-slate-900">
+                      <td className="p-3 font-bold text-slate-900 dark:text-white">
                         {featureKey.replace(/_/g, ' ').toUpperCase()}
                         {isPermanentCodeLocked && (
-                          <span className="block text-[10px] font-bold text-amber-800 mt-0.5">
+                          <span className="block text-[10px] font-bold text-amber-800 dark:text-amber-300 mt-0.5">
                             (Rule 5: Permanent Code Rule — Immutable)
                           </span>
                         )}
@@ -1065,7 +1065,7 @@ export const PermissionEngine: React.FC<PermissionEngineProps> = ({
                         if (isPermanentCodeLocked && (actionKey === 'create' || actionKey === 'edit' || actionKey === 'delete')) {
                           return (
                             <td key={actionKey} className="p-3 text-center">
-                              <span className="px-2 py-0.5 rounded font-mono text-[10px] font-black bg-rose-100 text-rose-800 border border-rose-300">
+                              <span className="px-2 py-0.5 rounded font-mono text-[10px] font-black bg-rose-100 text-rose-800 dark:text-rose-200 border border-rose-300">
                                 LOCKED
                               </span>
                             </td>
@@ -1080,7 +1080,7 @@ export const PermissionEngine: React.FC<PermissionEngineProps> = ({
                               className={`w-7 h-7 rounded-lg font-bold text-[11px] transition-all cursor-pointer inline-flex items-center justify-center ${
                                 effective
                                   ? 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-2xs'
-                                  : 'bg-slate-100 hover:bg-slate-200 text-slate-500'
+                                  : 'bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400'
                               } ${isOverridden ? 'ring-2 ring-indigo-500 ring-offset-1' : ''}`}
                               title={`${featureKey} [${actionKey}]: ${
                                 effective ? 'Allowed' : 'Denied'
@@ -1092,7 +1092,7 @@ export const PermissionEngine: React.FC<PermissionEngineProps> = ({
                         );
                       })}
 
-                      <td className="p-3 text-[11px] text-slate-600">
+                      <td className="p-3 text-[11px] text-slate-600 dark:text-slate-300">
                         {featureKey === 'change_account_codes'
                           ? 'Never after creation. Immutable COA standard (IAS 1).'
                           : featureKey === 'manage_all_clients'
@@ -1117,18 +1117,18 @@ export const PermissionEngine: React.FC<PermissionEngineProps> = ({
       {/* ============================================================== */}
       {activeTab === 'permission_simulator' && (
         <div className="p-6 space-y-6">
-          <div className="max-w-4xl mx-auto bg-slate-50 border border-slate-200 rounded-2xl p-6 shadow-xs space-y-6">
-            <div className="border-b border-slate-200 pb-3 flex items-center justify-between">
+          <div className="max-w-4xl mx-auto bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-6">
+            <div className="border-b border-slate-200 dark:border-slate-800 pb-3 flex items-center justify-between">
               <div>
-                <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider flex items-center gap-2">
-                  <Scale className="w-4 h-4 text-indigo-600" />
+                <h3 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
+                  <Scale className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
                   <span>Real-Time Permission Probe & Simulation</span>
                 </h3>
-                <p className="text-xs text-slate-500 mt-1">
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
                   Test whether an action on a specific account head is permitted for a campus role under current RBAC rules before executing transactions.
                 </p>
               </div>
-              <span className="text-[11px] font-mono font-bold px-2.5 py-1 rounded bg-indigo-100 text-indigo-800">
+              <span className="text-[11px] font-mono font-bold px-2.5 py-1 rounded bg-indigo-100 text-indigo-800 dark:text-indigo-200">
                 Sandbox Inspector
               </span>
             </div>
@@ -1136,13 +1136,13 @@ export const PermissionEngine: React.FC<PermissionEngineProps> = ({
             {/* Probe Inputs */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
               <div>
-                <label className="font-bold text-slate-700 uppercase tracking-wider block mb-1">
+                <label className="font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider block mb-1">
                   Target Role Level
                 </label>
                 <select
                   value={simTargetLevel}
                   onChange={(e) => setSimTargetLevel(e.target.value as PermissionLevel)}
-                  className="w-full bg-white border border-slate-300 rounded-lg p-2 font-bold text-slate-900 focus:outline-hidden cursor-pointer"
+                  className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2 font-bold text-slate-900 dark:text-white focus:outline-hidden cursor-pointer"
                 >
                   <option value="level_1_platform_super_admin">Level 1: Platform Super Admin</option>
                   <option value="level_2_client_super_admin">Level 2: Client Super Admin</option>
@@ -1153,13 +1153,13 @@ export const PermissionEngine: React.FC<PermissionEngineProps> = ({
               </div>
 
               <div>
-                <label className="font-bold text-slate-700 uppercase tracking-wider block mb-1">
+                <label className="font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider block mb-1">
                   Campus Jurisdiction
                 </label>
                 <select
                   value={simCampusId}
                   onChange={(e) => setSimCampusId(e.target.value)}
-                  className="w-full bg-white border border-slate-300 rounded-lg p-2 font-bold text-slate-900 focus:outline-hidden cursor-pointer"
+                  className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2 font-bold text-slate-900 dark:text-white focus:outline-hidden cursor-pointer"
                 >
                   {campuses.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -1170,13 +1170,13 @@ export const PermissionEngine: React.FC<PermissionEngineProps> = ({
               </div>
 
               <div>
-                <label className="font-bold text-slate-700 uppercase tracking-wider block mb-1">
+                <label className="font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider block mb-1">
                   Target Account Head
                 </label>
                 <select
                   value={simAccountCode}
                   onChange={(e) => setSimAccountCode(e.target.value)}
-                  className="w-full bg-white border border-slate-300 rounded-lg p-2 font-bold text-slate-900 focus:outline-hidden cursor-pointer"
+                  className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2 font-bold text-slate-900 dark:text-white focus:outline-hidden cursor-pointer"
                 >
                   {accountHeads.map((h) => (
                     <option key={h.code} value={h.code}>
@@ -1187,13 +1187,13 @@ export const PermissionEngine: React.FC<PermissionEngineProps> = ({
               </div>
 
               <div>
-                <label className="font-bold text-slate-700 uppercase tracking-wider block mb-1">
+                <label className="font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider block mb-1">
                   Requested Action
                 </label>
                 <select
                   value={simAction}
                   onChange={(e) => setSimAction(e.target.value as any)}
-                  className="w-full bg-white border border-slate-300 rounded-lg p-2 font-bold text-slate-900 focus:outline-hidden cursor-pointer"
+                  className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2 font-bold text-slate-900 dark:text-white focus:outline-hidden cursor-pointer"
                 >
                   <option value="view">VIEW (Inspect Ledger)</option>
                   <option value="post">POST (Record Voucher)</option>
@@ -1210,7 +1210,7 @@ export const PermissionEngine: React.FC<PermissionEngineProps> = ({
                 onClick={handleRunSimulation}
                 className="px-5 py-2.5 rounded-xl aurora-sidebar-active hover:brightness-105 text-white font-black text-xs flex items-center gap-2 transition-all cursor-pointer shadow-xs"
               >
-                <Sparkles className="w-4 h-4 text-indigo-800" />
+                <Sparkles className="w-4 h-4 text-indigo-800 dark:text-indigo-200" />
                 <span>Evaluate & Probe Permission Engine</span>
               </button>
             </div>
@@ -1220,14 +1220,14 @@ export const PermissionEngine: React.FC<PermissionEngineProps> = ({
               <div
                 className={`p-5 rounded-2xl border transition-all ${
                   simResult.allowed
-                    ? 'bg-emerald-50/80 border-emerald-300 text-emerald-950'
-                    : 'bg-rose-50/80 border-rose-300 text-rose-950'
+                    ? 'bg-emerald-50/80 dark:bg-emerald-950/50 border-emerald-300 text-emerald-950 dark:text-emerald-200'
+                    : 'bg-rose-50/80 dark:bg-rose-950/50 border-rose-300 text-rose-950 dark:text-rose-200'
                 }`}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3">
                     <div
-                      className={`w-10 h-10 rounded-xl flex items-center justify-center text-slate-900 shrink-0 font-black text-sm ${
+                      className={`w-10 h-10 rounded-xl flex items-center justify-center text-slate-900 dark:text-white shrink-0 font-black text-sm ${
                         simResult.allowed ? 'bg-emerald-600' : 'bg-rose-600'
                       }`}
                     >
@@ -1241,12 +1241,12 @@ export const PermissionEngine: React.FC<PermissionEngineProps> = ({
                     </div>
                   </div>
 
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-white/80 border border-slate-200 text-slate-700">
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-white/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200">
                     {simResult.tierBoundary}
                   </span>
                 </div>
 
-                <div className="mt-3 pt-3 border-t border-slate-200/60 text-xs leading-relaxed font-medium">
+                <div className="mt-3 pt-3 border-t border-slate-200/60 dark:border-slate-800 text-xs leading-relaxed font-medium">
                   <strong>Evaluator Reasoning:</strong> {simResult.reason}
                 </div>
               </div>
@@ -1260,82 +1260,82 @@ export const PermissionEngine: React.FC<PermissionEngineProps> = ({
       {/* ============================================================== */}
       {activeTab === 'rules_overview' && (
         <div className="p-6 space-y-4">
-          <div className="border-b border-slate-200 pb-3">
-            <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider">
+          <div className="border-b border-slate-200 dark:border-slate-800 pb-3">
+            <h3 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider">
               Recommended Permission Inheritance Rules (System Constitution)
             </h3>
-            <p className="text-xs text-slate-500 mt-1">
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
               Immutable security boundary rules enforced by the PermissionEngine kernel across all database operations, exports, and direct routes.
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 text-xs">
-            <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-1.5">
-              <div className="font-black text-slate-900 flex items-center gap-2">
-                <span className="w-6 h-6 rounded-full bg-blue-100 text-blue-800 flex items-center justify-center font-bold">1</span>
+            <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/70 space-y-1.5">
+              <div className="font-black text-slate-900 dark:text-white flex items-center gap-2">
+                <span className="w-6 h-6 rounded-full bg-blue-100 text-blue-800 dark:text-blue-200 flex items-center justify-center font-bold">1</span>
                 <span>Platform boundary</span>
               </div>
-              <p className="text-slate-600 pl-8 leading-relaxed">
+              <p className="text-slate-600 dark:text-slate-300 pl-8 leading-relaxed">
                 A client cannot access another client's information. Multi-tenant isolation is enforced at the database query level.
               </p>
             </div>
 
-            <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-1.5">
-              <div className="font-black text-slate-900 flex items-center gap-2">
-                <span className="w-6 h-6 rounded-full bg-blue-100 text-blue-800 flex items-center justify-center font-bold">2</span>
+            <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/70 space-y-1.5">
+              <div className="font-black text-slate-900 dark:text-white flex items-center gap-2">
+                <span className="w-6 h-6 rounded-full bg-blue-100 text-blue-800 dark:text-blue-200 flex items-center justify-center font-bold">2</span>
                 <span>Campus boundary</span>
               </div>
-              <p className="text-slate-600 pl-8 leading-relaxed">
+              <p className="text-slate-600 dark:text-slate-300 pl-8 leading-relaxed">
                 A campus user can access only the campus records explicitly assigned or delegated to them. Cross-campus data leakage is strictly prohibited.
               </p>
             </div>
 
-            <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-1.5">
-              <div className="font-black text-slate-900 flex items-center gap-2">
-                <span className="w-6 h-6 rounded-full bg-blue-100 text-blue-800 flex items-center justify-center font-bold">3</span>
+            <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/70 space-y-1.5">
+              <div className="font-black text-slate-900 dark:text-white flex items-center gap-2">
+                <span className="w-6 h-6 rounded-full bg-blue-100 text-blue-800 dark:text-blue-200 flex items-center justify-center font-bold">3</span>
                 <span>Account boundary</span>
               </div>
-              <p className="text-slate-600 pl-8 leading-relaxed">
+              <p className="text-slate-600 dark:text-slate-300 pl-8 leading-relaxed">
                 A user can work only with account heads authorized for their campus and role. Sensitive heads (payroll, drawings) require higher-tier authorization.
               </p>
             </div>
 
-            <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-1.5">
-              <div className="font-black text-slate-900 flex items-center gap-2">
-                <span className="w-6 h-6 rounded-full bg-blue-100 text-blue-800 flex items-center justify-center font-bold">4</span>
+            <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/70 space-y-1.5">
+              <div className="font-black text-slate-900 dark:text-white flex items-center gap-2">
+                <span className="w-6 h-6 rounded-full bg-blue-100 text-blue-800 dark:text-blue-200 flex items-center justify-center font-bold">4</span>
                 <span>Action boundary</span>
               </div>
-              <p className="text-slate-600 pl-8 leading-relaxed">
+              <p className="text-slate-600 dark:text-slate-300 pl-8 leading-relaxed">
                 Seeing a report does not automatically grant permission to edit or approve its records. Discrete flags are required for each verb.
               </p>
             </div>
 
-            <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-1.5">
-              <div className="font-black text-slate-900 flex items-center gap-2">
-                <span className="w-6 h-6 rounded-full bg-rose-100 text-rose-800 flex items-center justify-center font-bold">5</span>
+            <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/70 space-y-1.5">
+              <div className="font-black text-slate-900 dark:text-white flex items-center gap-2">
+                <span className="w-6 h-6 rounded-full bg-rose-100 text-rose-800 dark:text-rose-200 flex items-center justify-center font-bold">5</span>
                 <span>Permanent code rule</span>
               </div>
-              <p className="text-slate-600 pl-8 leading-relaxed">
+              <p className="text-slate-600 dark:text-slate-300 pl-8 leading-relaxed">
                 Account codes are generated once and cannot be changed or reused, even when account access is revoked. Preserves IAS 1 compliance.
               </p>
             </div>
 
-            <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-1.5">
-              <div className="font-black text-slate-900 flex items-center gap-2">
-                <span className="w-6 h-6 rounded-full bg-blue-100 text-blue-800 flex items-center justify-center font-bold">6</span>
+            <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/70 space-y-1.5">
+              <div className="font-black text-slate-900 dark:text-white flex items-center gap-2">
+                <span className="w-6 h-6 rounded-full bg-blue-100 text-blue-800 dark:text-blue-200 flex items-center justify-center font-bold">6</span>
                 <span>Delegation rule</span>
               </div>
-              <p className="text-slate-600 pl-8 leading-relaxed">
+              <p className="text-slate-600 dark:text-slate-300 pl-8 leading-relaxed">
                 Administrators may grant permissions only within their own authority. No lower-level user can expand their own privileges.
               </p>
             </div>
 
-            <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-1.5 md:col-span-2">
-              <div className="font-black text-slate-900 flex items-center gap-2">
-                <span className="w-6 h-6 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold">7</span>
+            <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/70 space-y-1.5 md:col-span-2">
+              <div className="font-black text-slate-900 dark:text-white flex items-center gap-2">
+                <span className="w-6 h-6 rounded-full bg-emerald-100 text-emerald-800 dark:text-emerald-200 flex items-center justify-center font-bold">7</span>
                 <span>Audit rule</span>
               </div>
-              <p className="text-slate-600 pl-8 leading-relaxed">
+              <p className="text-slate-600 dark:text-slate-300 pl-8 leading-relaxed">
                 Every permission change records the administrator, timestamp, affected campus/account head scope, and nature of the change into the forensic SecureAuditTrail with SHA256 integrity signatures.
               </p>
             </div>
@@ -1348,10 +1348,10 @@ export const PermissionEngine: React.FC<PermissionEngineProps> = ({
       {/* ============================================================== */}
       {isAssignModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/35 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl p-6 max-w-lg w-full space-y-4 max-h-[92vh] overflow-y-auto text-xs">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl p-6 max-w-lg w-full space-y-4 max-h-[92vh] overflow-y-auto text-xs">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <h3 className="text-sm font-black text-slate-900 flex items-center gap-2">
-                <UserCheck className="w-4 h-4 text-indigo-600" />
+              <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
+                <UserCheck className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
                 <span>
                   {selectedUserForEdit ? 'Edit Campus Administrator Role' : 'Assign New Administrator Role'}
                 </span>
@@ -1359,7 +1359,7 @@ export const PermissionEngine: React.FC<PermissionEngineProps> = ({
               <button
                 type="button"
                 onClick={() => setIsAssignModalOpen(false)}
-                className="text-slate-500 hover:text-slate-600 cursor-pointer"
+                className="text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1367,7 +1367,7 @@ export const PermissionEngine: React.FC<PermissionEngineProps> = ({
 
             <form onSubmit={handleSaveUserAssignment} className="space-y-4">
               <div>
-                <label className="font-bold text-slate-700 uppercase tracking-wider block mb-1">
+                <label className="font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider block mb-1">
                   User Full Name
                 </label>
                 <input
@@ -1376,13 +1376,13 @@ export const PermissionEngine: React.FC<PermissionEngineProps> = ({
                   value={formUserName}
                   onChange={(e) => setFormUserName(e.target.value)}
                   placeholder="e.g. Professor Tariq Mehmood"
-                  className="w-full bg-white border border-slate-300 rounded-lg p-2.5 font-bold text-slate-900 focus:outline-hidden focus:ring-1 focus:ring-indigo-500"
+                  className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2.5 font-bold text-slate-900 dark:text-white focus:outline-hidden focus:ring-1 focus:ring-indigo-500"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="font-bold text-slate-700 uppercase tracking-wider block mb-1">
+                  <label className="font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider block mb-1">
                     User ID
                   </label>
                   <input
@@ -1391,12 +1391,12 @@ export const PermissionEngine: React.FC<PermissionEngineProps> = ({
                     value={formUserId}
                     onChange={(e) => setFormUserId(e.target.value)}
                     disabled={!!selectedUserForEdit}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 font-mono font-bold text-slate-700 disabled:opacity-75"
+                    className="w-full bg-slate-50 dark:bg-slate-800/70 border border-slate-300 dark:border-slate-700 rounded-lg p-2 font-mono font-bold text-slate-700 dark:text-slate-200 disabled:opacity-75"
                   />
                 </div>
 
                 <div>
-                  <label className="font-bold text-slate-700 uppercase tracking-wider block mb-1">
+                  <label className="font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider block mb-1">
                     Email Address
                   </label>
                   <input
@@ -1404,19 +1404,19 @@ export const PermissionEngine: React.FC<PermissionEngineProps> = ({
                     value={formUserEmail}
                     onChange={(e) => setFormUserEmail(e.target.value)}
                     placeholder="officer@aplus.edu.pk"
-                    className="w-full bg-white border border-slate-300 rounded-lg p-2 text-slate-800"
+                    className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2 text-slate-800 dark:text-slate-100"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="font-bold text-slate-700 uppercase tracking-wider block mb-1">
+                <label className="font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider block mb-1">
                   Permission Level
                 </label>
                 <select
                   value={formLevel}
                   onChange={(e) => setFormLevel(e.target.value as PermissionLevel)}
-                  className="w-full bg-white border border-slate-300 rounded-lg p-2.5 font-bold text-slate-900 focus:outline-hidden cursor-pointer"
+                  className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2.5 font-bold text-slate-900 dark:text-white focus:outline-hidden cursor-pointer"
                 >
                   <option value="level_1_platform_super_admin">Level 1: Platform Super Admin (Full Control)</option>
                   <option value="level_2_client_super_admin">Level 2: Client / School Super Admin</option>
@@ -1428,13 +1428,13 @@ export const PermissionEngine: React.FC<PermissionEngineProps> = ({
 
               {formLevel === 'level_5_departmental_staff' && (
                 <div>
-                  <label className="font-bold text-slate-700 uppercase tracking-wider block mb-1">
+                  <label className="font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider block mb-1">
                     Departmental Staff Role
                   </label>
                   <select
                     value={formStaffRole}
                     onChange={(e) => setFormStaffRole(e.target.value as DepartmentalStaffRole)}
-                    className="w-full bg-white border border-slate-300 rounded-lg p-2 font-bold text-slate-900 cursor-pointer"
+                    className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2 font-bold text-slate-900 dark:text-white cursor-pointer"
                   >
                     <option value="accountant">Accountant (Permitted Vouchers & Ledgers)</option>
                     <option value="fee_manager">Fee Manager (Student Fee Collection & Challans)</option>
@@ -1446,13 +1446,13 @@ export const PermissionEngine: React.FC<PermissionEngineProps> = ({
               )}
 
               <div>
-                <label className="font-bold text-slate-700 uppercase tracking-wider block mb-1">
+                <label className="font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider block mb-1">
                   Assigned Campus Jurisdiction Scope
                 </label>
                 <select
                   value={formCampusId}
                   onChange={(e) => setFormCampusId(e.target.value)}
-                  className="w-full bg-white border border-slate-300 rounded-lg p-2.5 font-bold text-slate-900 cursor-pointer"
+                  className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2.5 font-bold text-slate-900 dark:text-white cursor-pointer"
                 >
                   {(formLevel === 'level_1_platform_super_admin' || formLevel === 'level_2_client_super_admin') && (
                     <option value="all">Consolidated (All Campuses)</option>
@@ -1467,11 +1467,11 @@ export const PermissionEngine: React.FC<PermissionEngineProps> = ({
 
               {/* Delegated Controls for Level 3 Main Campus Admin */}
               {formLevel === 'level_3_main_campus_admin' && (
-                <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
-                  <span className="font-black text-slate-800 uppercase tracking-wider block">
+                <div className="bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-xl p-3 space-y-2">
+                  <span className="font-black text-slate-800 dark:text-slate-100 uppercase tracking-wider block">
                     Main Campus Delegation Privileges:
                   </span>
-                  <label className="flex items-center gap-2 cursor-pointer font-medium text-slate-700">
+                  <label className="flex items-center gap-2 cursor-pointer font-medium text-slate-700 dark:text-slate-200">
                     <input
                       type="checkbox"
                       checked={formCanManageSubUsers}
@@ -1480,7 +1480,7 @@ export const PermissionEngine: React.FC<PermissionEngineProps> = ({
                     />
                     <span>Can manage sub-campus users and permissions</span>
                   </label>
-                  <label className="flex items-center gap-2 cursor-pointer font-medium text-slate-700">
+                  <label className="flex items-center gap-2 cursor-pointer font-medium text-slate-700 dark:text-slate-200">
                     <input
                       type="checkbox"
                       checked={formCanApproveSubTx}
@@ -1489,7 +1489,7 @@ export const PermissionEngine: React.FC<PermissionEngineProps> = ({
                     />
                     <span>Can approve sub-campus transactions</span>
                   </label>
-                  <label className="flex items-center gap-2 cursor-pointer font-medium text-slate-700">
+                  <label className="flex items-center gap-2 cursor-pointer font-medium text-slate-700 dark:text-slate-200">
                     <input
                       type="checkbox"
                       checked={formCanViewConsolidated}
@@ -1502,7 +1502,7 @@ export const PermissionEngine: React.FC<PermissionEngineProps> = ({
               )}
 
               <div>
-                <label className="font-bold text-slate-700 uppercase tracking-wider block mb-1">
+                <label className="font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider block mb-1">
                   Change Rationale / Audit Memo
                 </label>
                 <input
@@ -1510,7 +1510,7 @@ export const PermissionEngine: React.FC<PermissionEngineProps> = ({
                   value={formChangeReason}
                   onChange={(e) => setFormChangeReason(e.target.value)}
                   placeholder="e.g. Authorized by Principal under Annual Governance Directive"
-                  className="w-full bg-white border border-slate-300 rounded-lg p-2 text-slate-800"
+                  className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2 text-slate-800 dark:text-slate-100"
                 />
               </div>
 
@@ -1518,7 +1518,7 @@ export const PermissionEngine: React.FC<PermissionEngineProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsAssignModalOpen(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold cursor-pointer"
                 >
                   Cancel
                 </button>

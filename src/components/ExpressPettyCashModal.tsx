@@ -362,31 +362,31 @@ export const ExpressPettyCashModal: React.FC<ExpressPettyCashModalProps> = ({
       }}
       className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-900/50 backdrop-blur-xs"
     >
-      <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden text-slate-800 aurora-modal-enter">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden text-slate-800 dark:text-slate-100 aurora-modal-enter">
         {/* Header — Matched to Edit Voucher Style */}
-        <div className="aurora-header-wash px-5 py-4 bg-white border-b border-[#E8ECF4] flex items-center justify-between gap-3 shrink-0">
+        <div className="aurora-header-wash px-5 py-4 bg-white dark:bg-slate-900 border-b border-[#E8ECF4] dark:border-slate-800 flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-violet-100 text-violet-700 border border-violet-200 flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-violet-100 text-violet-700 dark:text-violet-300 border border-violet-200 dark:border-violet-800 flex items-center justify-center shrink-0">
               <Wallet className="w-4 h-4" />
             </div>
             <div className="min-w-0">
               <h2
                 id="express-petty-cash-title"
-                className="text-sm sm:text-base font-black text-slate-900 flex flex-wrap items-center gap-2"
+                className="text-sm sm:text-base font-black text-slate-900 dark:text-white flex flex-wrap items-center gap-2"
               >
                 <span>
                   {type === 'Replenishment'
                     ? `Refill Petty Cash Float #${voucherNo || 'AUTO'}`
                     : `Record Petty Cash #${voucherNo || 'AUTO'}`}
                 </span>
-                <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-slate-100 text-slate-700 border border-slate-200 font-mono">
+                <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-800 font-mono">
                   {type === 'Replenishment' ? 'REFILL' : 'IMPREST'}
                 </span>
-                <span className="text-[10px] px-2 py-0.5 rounded-full font-bold border bg-emerald-50 text-emerald-700 border-emerald-200">
+                <span className="text-[10px] px-2 py-0.5 rounded-full font-bold border bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800">
                   Safe: PKR {formatAccountingNumber(currentBalance)}
                 </span>
               </h2>
-              <p className="text-[11px] text-slate-500 truncate">
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
                 Modify slip header details, expense categories, and imprest cash amounts ·{' '}
                 {campus?.name || 'Assigned Campus'}
               </p>
@@ -396,7 +396,7 @@ export const ExpressPettyCashModal: React.FC<ExpressPettyCashModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-700 transition-colors cursor-pointer"
+            className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/60 text-slate-500 dark:text-slate-400 hover:text-rose-700 dark:hover:text-rose-300 transition-colors cursor-pointer"
             aria-label="Close"
           >
             <X className="w-4 h-4" />
@@ -406,51 +406,51 @@ export const ExpressPettyCashModal: React.FC<ExpressPettyCashModalProps> = ({
         {/* Success View */}
         {recordedItems && recordedItems.length > 0 ? (
           <div className="p-6 text-center space-y-4 my-auto overflow-y-auto aurora-success-pop">
-            <div className="w-14 h-14 rounded-2xl aurora-kpi-emerald border border-emerald-200 text-emerald-600 flex items-center justify-center mx-auto">
+            <div className="w-14 h-14 rounded-2xl aurora-kpi-emerald border border-emerald-200 dark:border-emerald-800 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto">
               <CheckCircle2 className="w-7 h-7" />
             </div>
 
             <div>
-              <h3 className="text-base font-extrabold text-slate-900">
+              <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
                 Petty Cash Entry Saved
               </h3>
-              <p className="text-xs text-slate-600 mt-1 max-w-sm mx-auto">
-                Slip <strong className="font-mono text-violet-700">#{voucherNo}</strong> (
+              <p className="text-xs text-slate-600 dark:text-slate-300 mt-1 max-w-sm mx-auto">
+                Slip <strong className="font-mono text-violet-700 dark:text-violet-300">#{voucherNo}</strong> (
                 {recordedItems.length} {recordedItems.length === 1 ? 'item' : 'items'}) recorded
-                for <span className="font-semibold text-slate-900">{recordedItems[0].payee}</span>.
+                for <span className="font-semibold text-slate-900 dark:text-white">{recordedItems[0].payee}</span>.
               </p>
             </div>
 
             <div className="aurora-kpi-card aurora-kpi-emerald p-3.5 max-w-md mx-auto text-xs grid grid-cols-2 gap-3 text-left">
               <div>
-                <span className="text-slate-500 text-[10px] uppercase font-bold tracking-wider">
+                <span className="text-slate-500 dark:text-slate-400 text-[10px] uppercase font-bold tracking-wider">
                   Total Amount
                 </span>
-                <p className="font-mono tabular-nums font-bold text-emerald-700 mt-0.5">
+                <p className="font-mono tabular-nums font-bold text-emerald-700 dark:text-emerald-300 mt-0.5">
                   PKR {formatAccountingNumber(totalAmount)}
                 </p>
               </div>
               <div>
-                <span className="text-slate-500 text-[10px] uppercase font-bold tracking-wider">
+                <span className="text-slate-500 dark:text-slate-400 text-[10px] uppercase font-bold tracking-wider">
                   Primary Category
                 </span>
-                <p className="font-semibold text-slate-800 truncate mt-0.5">
+                <p className="font-semibold text-slate-800 dark:text-slate-100 truncate mt-0.5">
                   {recordedItems[0].category}
                 </p>
               </div>
               <div>
-                <span className="text-slate-500 text-[10px] uppercase font-bold tracking-wider">
+                <span className="text-slate-500 dark:text-slate-400 text-[10px] uppercase font-bold tracking-wider">
                   Campus
                 </span>
-                <p className="font-semibold text-slate-800 truncate mt-0.5">
+                <p className="font-semibold text-slate-800 dark:text-slate-100 truncate mt-0.5">
                   {campus?.name || recordedItems[0].campusId}
                 </p>
               </div>
               <div>
-                <span className="text-slate-500 text-[10px] uppercase font-bold tracking-wider">
+                <span className="text-slate-500 dark:text-slate-400 text-[10px] uppercase font-bold tracking-wider">
                   Date
                 </span>
-                <p className="font-mono tabular-nums text-slate-800 mt-0.5">
+                <p className="font-mono tabular-nums text-slate-800 dark:text-slate-100 mt-0.5">
                   {recordedItems[0].date}
                 </p>
               </div>
@@ -469,7 +469,7 @@ export const ExpressPettyCashModal: React.FC<ExpressPettyCashModalProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-xs transition-colors cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 text-slate-800 dark:text-slate-100 font-bold text-xs transition-colors cursor-pointer"
               >
                 Done
               </button>
@@ -480,16 +480,16 @@ export const ExpressPettyCashModal: React.FC<ExpressPettyCashModalProps> = ({
           <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0 aurora-panel-enter">
             <div className="p-5 space-y-4 overflow-y-auto flex-1">
               {errorNotice && (
-                <div className="rounded-xl bg-rose-50 border border-rose-300 px-3.5 py-2.5 text-xs text-rose-800 font-semibold flex items-center gap-2 aurora-success-pop">
-                  <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                <div className="rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-300 px-3.5 py-2.5 text-xs text-rose-800 dark:text-rose-200 font-semibold flex items-center gap-2 aurora-success-pop">
+                  <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
                   <span>{errorNotice}</span>
                 </div>
               )}
 
               {/* Header Metadata Grid */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-slate-50/80 p-3.5 rounded-xl border border-slate-200">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-slate-50/80 dark:bg-slate-800/70 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800">
                 <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
                     Transaction Type
                   </label>
                   <select
@@ -497,7 +497,7 @@ export const ExpressPettyCashModal: React.FC<ExpressPettyCashModalProps> = ({
                     onChange={(e) =>
                       handleTypeSwitch(e.target.value as 'Disbursement' | 'Replenishment')
                     }
-                    className="w-full px-2.5 py-2 rounded-lg bg-white border border-slate-300 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-violet-500/30 cursor-pointer"
+                    className="w-full px-2.5 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500/30 cursor-pointer"
                   >
                     <option value="Disbursement">Expense — Imprest Disbursement</option>
                     <option value="Replenishment">Refill — Float Replenishment</option>
@@ -505,7 +505,7 @@ export const ExpressPettyCashModal: React.FC<ExpressPettyCashModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
                     Slip / Voucher #
                   </label>
                   <input
@@ -515,14 +515,14 @@ export const ExpressPettyCashModal: React.FC<ExpressPettyCashModalProps> = ({
                       setVoucherNo(e.target.value);
                       setErrorNotice(null);
                     }}
-                    className="w-full px-2.5 py-2 rounded-lg bg-white border border-slate-300 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-violet-500/30"
+                    className="w-full px-2.5 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-mono font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500/30"
                     placeholder="e.g. PC-001"
                     required
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
                     Transaction Date
                   </label>
                   <input
@@ -532,22 +532,22 @@ export const ExpressPettyCashModal: React.FC<ExpressPettyCashModalProps> = ({
                       setDate(e.target.value);
                       setErrorNotice(null);
                     }}
-                    className="w-full px-2.5 py-2 rounded-lg bg-white border border-slate-300 text-xs font-mono font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-violet-500/30"
+                    className="w-full px-2.5 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-mono font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500/30"
                     required
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
                     Campus {canSelectCampus ? '' : '(Assigned)'}
                   </label>
                   {canSelectCampus ? (
-                    <div className="relative flex items-center bg-white border border-slate-300 rounded-lg px-2.5 focus-within:ring-2 focus-within:ring-violet-500/30">
-                      <Building2 className="w-3.5 h-3.5 text-violet-600 mr-1.5 shrink-0" />
+                    <div className="relative flex items-center bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 focus-within:ring-2 focus-within:ring-violet-500/30">
+                      <Building2 className="w-3.5 h-3.5 text-violet-600 dark:text-violet-400 mr-1.5 shrink-0" />
                       <select
                         value={selectedCampusId ?? ''}
                         onChange={(e) => setSelectedCampusId(e.target.value)}
-                        className="w-full py-2 bg-transparent text-xs font-semibold text-slate-900 focus:outline-none cursor-pointer"
+                        className="w-full py-2 bg-transparent text-xs font-semibold text-slate-900 dark:text-white focus:outline-none cursor-pointer"
                       >
                         {authorizedCampuses.map((c) => (
                           <option key={c.id} value={c.id}>
@@ -558,10 +558,10 @@ export const ExpressPettyCashModal: React.FC<ExpressPettyCashModalProps> = ({
                     </div>
                   ) : (
                     <div
-                      className="w-full px-2.5 py-2 rounded-lg bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-700 flex items-center gap-1.5 truncate"
+                      className="w-full px-2.5 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5 truncate"
                       title="Campus is strictly bound to your signed-in branch account"
                     >
-                      <Lock className="w-3 h-3 text-emerald-600 shrink-0" />
+                      <Lock className="w-3 h-3 text-emerald-600 dark:text-emerald-400 shrink-0" />
                       <span className="truncate">
                         {campus ? `${campus.code} — ${campus.name}` : effectiveCampusId}
                       </span>
@@ -570,7 +570,7 @@ export const ExpressPettyCashModal: React.FC<ExpressPettyCashModalProps> = ({
                 </div>
 
                 <div className="sm:col-span-2">
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
                     {type === 'Replenishment'
                       ? 'Custodian / Bank Source *'
                       : 'Payee / Recipient *'}
@@ -581,7 +581,7 @@ export const ExpressPettyCashModal: React.FC<ExpressPettyCashModalProps> = ({
                     required
                     value={payee ?? ''}
                     onChange={(e) => setPayee(e.target.value)}
-                    className="w-full px-2.5 py-2 rounded-lg bg-white border border-slate-300 text-xs font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-violet-500/30"
+                    className="w-full px-2.5 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-medium text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500/30"
                     placeholder={
                       type === 'Replenishment'
                         ? 'e.g. Campus Safe Replenishment'
@@ -591,44 +591,44 @@ export const ExpressPettyCashModal: React.FC<ExpressPettyCashModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
                     Receipt / Bill #
                   </label>
                   <input
                     type="text"
                     value={receiptNo ?? ''}
                     onChange={(e) => setReceiptNo(e.target.value)}
-                    className="w-full px-2.5 py-2 rounded-lg bg-white border border-slate-300 text-xs font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-violet-500/30"
+                    className="w-full px-2.5 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500/30"
                     placeholder="e.g. SLIP-104"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
                     General Memo
                   </label>
                   <input
                     type="text"
                     value={narration ?? ''}
                     onChange={(e) => setNarration(e.target.value)}
-                    className="w-full px-2.5 py-2 rounded-lg bg-white border border-slate-300 text-xs font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-violet-500/30"
+                    className="w-full px-2.5 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-medium text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500/30"
                     placeholder="Overall slip memo..."
                   />
                 </div>
               </div>
 
               {/* Imprest Float Balance Strip */}
-              <div className="aurora-kpi-card aurora-kpi-emerald border border-emerald-200 rounded-xl px-4 py-2.5 text-xs flex flex-wrap items-center justify-between gap-3">
+              <div className="aurora-kpi-card aurora-kpi-emerald border border-emerald-200 dark:border-emerald-800 rounded-xl px-4 py-2.5 text-xs flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <Coins className="w-4 h-4 text-emerald-700 shrink-0" />
+                  <Coins className="w-4 h-4 text-emerald-700 dark:text-emerald-300 shrink-0" />
                   <div>
-                    <span className="text-[10px] text-emerald-800 font-bold uppercase tracking-wider mr-2">
+                    <span className="text-[10px] text-emerald-800 dark:text-emerald-200 font-bold uppercase tracking-wider mr-2">
                       Available Safe Float:
                     </span>
-                    <span className="font-mono tabular-nums font-extrabold text-emerald-950">
+                    <span className="font-mono tabular-nums font-extrabold text-emerald-950 dark:text-emerald-200">
                       PKR {formatAccountingNumber(currentBalance)}
                     </span>
-                    <span className="text-[11px] font-mono tabular-nums text-slate-500 ml-1.5">
+                    <span className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400 ml-1.5">
                       / Limit {formatAccountingNumber(currentFloat)}
                     </span>
                   </div>
@@ -636,12 +636,12 @@ export const ExpressPettyCashModal: React.FC<ExpressPettyCashModalProps> = ({
 
                 {totalAmount > 0 && (
                   <div className="flex items-center gap-2 aurora-success-pop">
-                    <span className="text-[10px] text-slate-600 font-bold uppercase tracking-wider">
+                    <span className="text-[10px] text-slate-600 dark:text-slate-300 font-bold uppercase tracking-wider">
                       Projected After {type === 'Disbursement' ? 'Expense' : 'Refill'}:
                     </span>
                     <span
                       className={`font-mono tabular-nums font-extrabold ${
-                        projectedBalance < 0 ? 'text-rose-600' : 'text-emerald-900'
+                        projectedBalance < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-900 dark:text-emerald-200'
                       }`}
                     >
                       PKR {formatAccountingNumber(projectedBalance)}
@@ -651,13 +651,13 @@ export const ExpressPettyCashModal: React.FC<ExpressPettyCashModalProps> = ({
               </div>
 
               {/* Petty Cash Line Entries Table */}
-              <div className="border border-slate-200 rounded-xl overflow-visible bg-white shadow-2xs">
-                <div className="px-3.5 py-2.5 bg-slate-100/90 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+              <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-visible bg-white dark:bg-slate-900 shadow-2xs">
+                <div className="px-3.5 py-2.5 bg-slate-100/90 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-slate-800">
+                    <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
                       Petty Cash Line Entries
                     </span>
-                    <span className="text-[11px] font-mono text-slate-500">
+                    <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
                       ({lines.length} {lines.length === 1 ? 'row' : 'rows'})
                     </span>
                   </div>
@@ -675,7 +675,7 @@ export const ExpressPettyCashModal: React.FC<ExpressPettyCashModalProps> = ({
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs text-left border-collapse">
                     <thead>
-                      <tr className="bg-slate-50 text-slate-700 font-bold border-b border-slate-200 text-[11px]">
+                      <tr className="bg-slate-50 dark:bg-slate-800/70 text-slate-700 dark:text-slate-200 font-bold border-b border-slate-200 dark:border-slate-800 text-[11px]">
                         <th className="py-2 px-2 w-8 text-center">#</th>
                         <th className="py-2 px-2.5 min-w-[230px]">
                           Expense Category / Account Head
@@ -686,22 +686,22 @@ export const ExpressPettyCashModal: React.FC<ExpressPettyCashModalProps> = ({
                         <th className="py-2 px-2 w-10 text-center"></th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100">
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                       {lines.map((row, idx) => {
                         const isSearching = activeSearchRowId === row.id;
                         return (
-                          <tr key={row.id} className="hover:bg-slate-50/70 align-top">
-                            <td className="py-2 px-2 text-center font-mono font-bold text-slate-500 pt-3">
+                          <tr key={row.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/70 align-top">
+                            <td className="py-2 px-2 text-center font-mono font-bold text-slate-500 dark:text-slate-400 pt-3">
                               {idx + 1}
                             </td>
                             <td className="py-2 px-2.5 relative">
                               {type === 'Replenishment' ? (
-                                <div className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-100 text-xs font-semibold text-slate-700">
+                                <div className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200">
                                   Float Replenishment
                                 </div>
                               ) : isSearching ? (
                                 <div className="relative">
-                                  <div className="flex items-center border border-violet-500 rounded-lg bg-white px-2 py-1">
+                                  <div className="flex items-center border border-violet-500 rounded-lg bg-white dark:bg-slate-900 px-2 py-1">
                                     <Search className="w-3.5 h-3.5 text-violet-500 mr-1.5 shrink-0" />
                                     <input
                                       type="text"
@@ -717,12 +717,12 @@ export const ExpressPettyCashModal: React.FC<ExpressPettyCashModalProps> = ({
                                         setActiveSearchRowId(null);
                                         setCatQuery('');
                                       }}
-                                      className="text-slate-400 hover:text-slate-700 ml-1 cursor-pointer"
+                                      className="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 ml-1 cursor-pointer"
                                     >
                                       <X className="w-3.5 h-3.5" />
                                     </button>
                                   </div>
-                                  <div className="mt-1 max-h-44 overflow-y-auto bg-white border border-slate-300 rounded-lg shadow-lg divide-y divide-slate-100 z-50">
+                                  <div className="mt-1 max-h-44 overflow-y-auto bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg shadow-lg divide-y divide-slate-100 dark:divide-slate-800 z-50">
                                     {filteredCategoryChoices.length === 0 ? (
                                       <div className="p-2.5 text-[11px] text-slate-400 text-center">
                                         No matching category
@@ -737,7 +737,7 @@ export const ExpressPettyCashModal: React.FC<ExpressPettyCashModalProps> = ({
                                             setActiveSearchRowId(null);
                                             setCatQuery('');
                                           }}
-                                          className="w-full px-2.5 py-1.5 text-left hover:bg-violet-50 text-xs font-medium text-slate-800 cursor-pointer"
+                                          className="w-full px-2.5 py-1.5 text-left hover:bg-violet-50 dark:hover:bg-violet-950/60 text-xs font-medium text-slate-800 dark:text-slate-100 cursor-pointer"
                                         >
                                           {cat}
                                         </button>
@@ -752,10 +752,10 @@ export const ExpressPettyCashModal: React.FC<ExpressPettyCashModalProps> = ({
                                     setActiveSearchRowId(row.id);
                                     setCatQuery('');
                                   }}
-                                  className="w-full text-left px-2.5 py-1.5 rounded-lg border border-slate-300 hover:border-violet-400 bg-white flex items-center justify-between gap-2 cursor-pointer transition-colors"
+                                  className="w-full text-left px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 hover:border-violet-400 bg-white dark:bg-slate-900 flex items-center justify-between gap-2 cursor-pointer transition-colors"
                                   title="Click to select or search expense category"
                                 >
-                                  <span className="truncate font-medium text-slate-900">
+                                  <span className="truncate font-medium text-slate-900 dark:text-white">
                                     {row.category || 'Select Expense Category...'}
                                   </span>
                                   <Search className="w-3 h-3 text-slate-400 shrink-0" />
@@ -769,7 +769,7 @@ export const ExpressPettyCashModal: React.FC<ExpressPettyCashModalProps> = ({
                                 onChange={(e) =>
                                   handleLineChange(row.id, 'description', e.target.value)
                                 }
-                                className="w-full px-2 py-1.5 rounded-lg border border-slate-300 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-violet-500/30"
+                                className="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-violet-500/30"
                                 placeholder="Item / purpose details..."
                               />
                             </td>
@@ -780,7 +780,7 @@ export const ExpressPettyCashModal: React.FC<ExpressPettyCashModalProps> = ({
                                 onChange={(e) =>
                                   handleLineChange(row.id, 'receiptNo', e.target.value)
                                 }
-                                className="w-full px-2 py-1.5 rounded-lg border border-slate-300 text-xs font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-violet-500/30"
+                                className="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-mono text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-violet-500/30"
                                 placeholder="Slip #"
                               />
                             </td>
@@ -792,14 +792,14 @@ export const ExpressPettyCashModal: React.FC<ExpressPettyCashModalProps> = ({
                                 value={row.amount || ''}
                                 onChange={(e) => handleLineChange(row.id, 'amount', e.target.value)}
                                 placeholder="0.00"
-                                className="w-full px-2 py-1.5 rounded-lg border border-slate-300 text-xs font-mono tabular-nums font-bold text-right text-blue-900 focus:outline-none focus:ring-2 focus:ring-violet-500/30"
+                                className="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-mono tabular-nums font-bold text-right text-blue-900 dark:text-blue-200 focus:outline-none focus:ring-2 focus:ring-violet-500/30"
                               />
                             </td>
                             <td className="py-2 px-2 text-center pt-2.5">
                               <button
                                 type="button"
                                 onClick={() => handleRemoveLine(row.id)}
-                                className="p-1 text-slate-400 hover:text-rose-600 rounded hover:bg-rose-50 cursor-pointer transition-colors"
+                                className="p-1 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 rounded hover:bg-rose-50 dark:hover:bg-rose-950/60 cursor-pointer transition-colors"
                                 title="Remove line item"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
@@ -810,31 +810,31 @@ export const ExpressPettyCashModal: React.FC<ExpressPettyCashModalProps> = ({
                       })}
                     </tbody>
                     <tfoot>
-                      <tr className="bg-slate-100/90 border-t border-slate-300 font-bold text-xs">
+                      <tr className="bg-slate-100/90 dark:bg-slate-800 border-t border-slate-300 dark:border-slate-700 font-bold text-xs">
                         <td
                           colSpan={4}
-                          className="py-2.5 px-3 text-right text-slate-700 uppercase text-[11px]"
+                          className="py-2.5 px-3 text-right text-slate-700 dark:text-slate-200 uppercase text-[11px]"
                         >
                           <div className="flex items-center justify-end gap-2">
                             {type === 'Disbursement' && projectedBalance < 0 ? (
-                              <span className="inline-flex items-center gap-1 text-rose-700 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-full text-[10px]">
+                              <span className="inline-flex items-center gap-1 text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 px-2 py-0.5 rounded-full text-[10px]">
                                 <AlertCircle className="w-3 h-3" />
                                 Exceeds Available Safe Float
                               </span>
                             ) : totalAmount > 0 ? (
-                              <span className="inline-flex items-center gap-1 text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full text-[10px] aurora-success-pop">
+                              <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 px-2 py-0.5 rounded-full text-[10px] aurora-success-pop">
                                 <CheckCircle2 className="w-3 h-3" />
                                 Imprest Float Verified
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1 text-slate-600 bg-white border border-slate-200 px-2 py-0.5 rounded-full text-[10px]">
+                              <span className="inline-flex items-center gap-1 text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-2 py-0.5 rounded-full text-[10px]">
                                 Enter Slip Amount
                               </span>
                             )}
                             <span>Total (PKR):</span>
                           </div>
                         </td>
-                        <td className="py-2.5 px-2.5 text-right font-mono tabular-nums font-black text-blue-900">
+                        <td className="py-2.5 px-2.5 text-right font-mono tabular-nums font-black text-blue-900 dark:text-blue-200">
                           {formatAccountingNumber(totalAmount)}
                         </td>
                         <td></td>
@@ -846,15 +846,15 @@ export const ExpressPettyCashModal: React.FC<ExpressPettyCashModalProps> = ({
             </div>
 
             {/* Footer */}
-            <div className="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 shrink-0 text-xs">
-              <span className="text-[11px] font-mono text-slate-500">
+            <div className="px-5 py-3.5 bg-slate-50 dark:bg-slate-800/70 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 shrink-0 text-xs">
+              <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
                 Slip #{voucherNo} · Custodian: {currentUser?.name || 'Campus Accountant'}
               </span>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold transition-colors cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 text-slate-800 dark:text-slate-100 font-bold transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -864,7 +864,7 @@ export const ExpressPettyCashModal: React.FC<ExpressPettyCashModalProps> = ({
                   className={`px-4 py-2 rounded-xl font-bold flex items-center gap-1.5 shadow-sm transition-all aurora-interactive-card ${
                     isReadyToSave
                       ? 'bg-violet-600 hover:bg-violet-700 text-white cursor-pointer'
-                      : 'bg-slate-300 text-slate-500 cursor-not-allowed'
+                      : 'bg-slate-300 text-slate-500 dark:text-slate-400 cursor-not-allowed'
                   }`}
                 >
                   <Save className="w-3.5 h-3.5" />

@@ -58,10 +58,10 @@ const SAMPLE_CUSTOM_CSV = `Code,Account Title,Category,Group Code,Group Name,Par
 
 const CATEGORY_TEXT_COLORS: Record<string, string> = {
   Asset: 'text-sky-700',
-  Equity: 'text-violet-700',
-  Liability: 'text-amber-700',
-  Revenue: 'text-emerald-700',
-  Expense: 'text-rose-700',
+  Equity: 'text-violet-700 dark:text-violet-300',
+  Liability: 'text-amber-700 dark:text-amber-300',
+  Revenue: 'text-emerald-700 dark:text-emerald-300',
+  Expense: 'text-rose-700 dark:text-rose-300',
 };
 
 const TEMPLATE_ACCENTS: Record<string, string> = {
@@ -331,9 +331,9 @@ export const CoaBulkTemplateImportModal: React.FC<CoaBulkTemplateImportModalProp
       }}
       className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/55 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6"
     >
-      <div className="aurora-card aurora-modal-enter w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden text-slate-900">
+      <div className="aurora-card aurora-modal-enter w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden text-slate-900 dark:text-white">
         {/* Header */}
-        <div className="aurora-header-wash px-6 py-4 border-b border-[#E8ECF4] flex items-center justify-between gap-4">
+        <div className="aurora-header-wash px-6 py-4 border-b border-[#E8ECF4] dark:border-slate-800 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 rounded-xl aurora-sidebar-active flex items-center justify-center shrink-0">
               <Layers className="w-5 h-5" />
@@ -341,11 +341,11 @@ export const CoaBulkTemplateImportModal: React.FC<CoaBulkTemplateImportModalProp
             <div className="min-w-0">
               <h2
                 id="coa-template-import-title"
-                className="text-base font-bold text-slate-900 tracking-tight truncate"
+                className="text-base font-bold text-slate-900 dark:text-white tracking-tight truncate"
               >
                 Bulk Import Standardized Campus Chart of Accounts
               </h2>
-              <p className="text-xs text-slate-500 mt-0.5 truncate">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
                 Provision a standardized general ledger template or custom CSV/JSON pack for a new or existing campus
               </p>
             </div>
@@ -355,7 +355,7 @@ export const CoaBulkTemplateImportModal: React.FC<CoaBulkTemplateImportModalProp
             type="button"
             onClick={onClose}
             disabled={isImporting}
-            className="p-2 rounded-xl bg-slate-50 hover:bg-slate-100 border border-[#E8ECF4] text-slate-500 hover:text-slate-900 transition-colors cursor-pointer"
+            className="p-2 rounded-xl bg-slate-50 dark:bg-slate-800/70 hover:bg-slate-100 dark:hover:bg-slate-800 border border-[#E8ECF4] dark:border-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
             aria-label="Close bulk template import"
           >
             <X className="w-4 h-4" />
@@ -365,36 +365,36 @@ export const CoaBulkTemplateImportModal: React.FC<CoaBulkTemplateImportModalProp
         {/* Body */}
         {resultSummary ? (
           <div className="p-8 text-center space-y-5 my-auto aurora-success-pop">
-            <div className="w-14 h-14 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center mx-auto">
+            <div className="w-14 h-14 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto">
               <CheckCircle2 className="w-7 h-7" />
             </div>
 
             <div>
-              <h3 className="text-lg font-bold text-slate-900">
+              <h3 className="text-lg font-bold text-slate-900 dark:text-white">
                 Campus Chart of Accounts Provisioned
               </h3>
-              <p className="text-xs text-slate-600 mt-1 max-w-lg mx-auto">
-                <strong className="text-slate-900">{resultSummary.templateName}</strong> has been applied to{' '}
-                <strong className="text-indigo-700">{resultSummary.campusName}</strong> and synced to the Accounting Ledger.
+              <p className="text-xs text-slate-600 dark:text-slate-300 mt-1 max-w-lg mx-auto">
+                <strong className="text-slate-900 dark:text-white">{resultSummary.templateName}</strong> has been applied to{' '}
+                <strong className="text-indigo-700 dark:text-indigo-300">{resultSummary.campusName}</strong> and synced to the Accounting Ledger.
               </p>
             </div>
 
             <div className="grid grid-cols-3 gap-3 max-w-lg mx-auto text-left">
               <div className="aurora-kpi-card aurora-kpi-emerald p-3.5">
-                <div className="text-[11px] font-medium text-slate-500">New Heads Created</div>
-                <div className="text-xl font-bold font-mono tabular-nums text-emerald-700 mt-1">
+                <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">New Heads Created</div>
+                <div className="text-xl font-bold font-mono tabular-nums text-emerald-700 dark:text-emerald-300 mt-1">
                   {resultSummary.addedCount}
                 </div>
               </div>
               <div className="aurora-kpi-card aurora-kpi-indigo p-3.5">
-                <div className="text-[11px] font-medium text-slate-500">Campus Ledgers Init</div>
-                <div className="text-xl font-bold font-mono tabular-nums text-indigo-700 mt-1">
+                <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Campus Ledgers Init</div>
+                <div className="text-xl font-bold font-mono tabular-nums text-indigo-700 dark:text-indigo-300 mt-1">
                   {resultSummary.initializedCount}
                 </div>
               </div>
               <div className="aurora-kpi-card p-3.5">
-                <div className="text-[11px] font-medium text-slate-500">Skipped Existing</div>
-                <div className="text-xl font-bold font-mono tabular-nums text-slate-700 mt-1">
+                <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Skipped Existing</div>
+                <div className="text-xl font-bold font-mono tabular-nums text-slate-700 dark:text-slate-200 mt-1">
                   {resultSummary.skippedCount}
                 </div>
               </div>
@@ -407,7 +407,7 @@ export const CoaBulkTemplateImportModal: React.FC<CoaBulkTemplateImportModalProp
                   setResultSummary(null);
                   setDeselectedCodes({});
                 }}
-                className="px-4 py-2 rounded-xl border border-[#E2E8F0] bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer transition-colors"
+                className="px-4 py-2 rounded-xl border border-[#E2E8F0] dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/70 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer transition-colors"
               >
                 Import Another Template
               </button>
@@ -423,28 +423,28 @@ export const CoaBulkTemplateImportModal: React.FC<CoaBulkTemplateImportModalProp
         ) : (
           <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5">
             {importError && (
-              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+              <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200 text-xs flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
                 <span>{importError}</span>
               </div>
             )}
 
             {/* Step 1: Target Campus + Conflict Handling */}
             <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch">
-              <div className="md:col-span-5 p-4 rounded-xl border border-[#E8ECF4] bg-slate-50/70 space-y-2">
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600">
+              <div className="md:col-span-5 p-4 rounded-xl border border-[#E8ECF4] dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/70 space-y-2">
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                   1. Target Campus Branch
                 </label>
                 {canSelectCampus && campuses.length > 0 ? (
-                  <div className="flex items-center gap-2 bg-white border border-[#CBD5E1] rounded-xl px-3 py-2 focus-within:border-indigo-500">
-                    <Building2 className="w-4 h-4 text-indigo-600 shrink-0" />
+                  <div className="flex items-center gap-2 bg-white dark:bg-slate-900 border border-[#CBD5E1] rounded-xl px-3 py-2 focus-within:border-indigo-500">
+                    <Building2 className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
                     <select
                       value={targetCampusId}
                       onChange={(e) => {
                         setTargetCampusId(e.target.value);
                         setDeselectedCodes({});
                       }}
-                      className="bg-transparent text-xs font-bold text-slate-900 w-full focus:outline-hidden cursor-pointer"
+                      className="bg-transparent text-xs font-bold text-slate-900 dark:text-white w-full focus:outline-hidden cursor-pointer"
                     >
                       {campuses.map((c) => (
                         <option key={c.id} value={c.id}>
@@ -454,20 +454,20 @@ export const CoaBulkTemplateImportModal: React.FC<CoaBulkTemplateImportModalProp
                     </select>
                   </div>
                 ) : (
-                  <div className="flex items-center gap-2 bg-white border border-[#E2E8F0] rounded-xl px-3 py-2 text-xs font-bold text-slate-800">
-                    <Lock className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                  <div className="flex items-center gap-2 bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 dark:text-slate-100">
+                    <Lock className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                     <span className="truncate">
                       {targetCampus ? `${targetCampus.code} — ${targetCampus.name}` : 'Assigned Campus'}
                     </span>
                   </div>
                 )}
-                <p className="text-[11px] text-slate-500 leading-relaxed">
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
                   New account heads and campus opening balances will be bound directly to this branch.
                 </p>
               </div>
 
-              <div className="md:col-span-7 p-4 rounded-xl border border-[#E8ECF4] bg-slate-50/70 space-y-2">
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600">
+              <div className="md:col-span-7 p-4 rounded-xl border border-[#E8ECF4] dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/70 space-y-2">
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                   2. Existing Account Code Policy
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -479,17 +479,17 @@ export const CoaBulkTemplateImportModal: React.FC<CoaBulkTemplateImportModalProp
                     }}
                     className={`p-3 rounded-xl border text-left transition-all cursor-pointer aurora-interactive-card ${
                       conflictPolicy === 'init_campus'
-                        ? 'bg-white border-indigo-500 ring-2 ring-indigo-500/15'
-                        : 'bg-white/70 border-[#E2E8F0] hover:bg-white'
+                        ? 'bg-white dark:bg-slate-900 border-indigo-500 ring-2 ring-indigo-500/15'
+                        : 'bg-white/70 dark:bg-slate-900/70 border-[#E2E8F0] dark:border-slate-700 hover:bg-white dark:hover:bg-slate-900'
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-2 text-xs font-bold text-slate-900">
+                    <div className="flex items-center justify-between gap-2 text-xs font-bold text-slate-900 dark:text-white">
                       <span>Create + Init Campus Slot</span>
                       {conflictPolicy === 'init_campus' && (
-                        <Check className="w-3.5 h-3.5 text-indigo-600" />
+                        <Check className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
                       )}
                     </div>
-                    <p className="text-[11px] text-slate-500 mt-1">
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
                       Creates missing heads and initializes campus ledger slot on existing shared codes.
                     </p>
                   </button>
@@ -502,17 +502,17 @@ export const CoaBulkTemplateImportModal: React.FC<CoaBulkTemplateImportModalProp
                     }}
                     className={`p-3 rounded-xl border text-left transition-all cursor-pointer aurora-interactive-card ${
                       conflictPolicy === 'new_only'
-                        ? 'bg-white border-indigo-500 ring-2 ring-indigo-500/15'
-                        : 'bg-white/70 border-[#E2E8F0] hover:bg-white'
+                        ? 'bg-white dark:bg-slate-900 border-indigo-500 ring-2 ring-indigo-500/15'
+                        : 'bg-white/70 dark:bg-slate-900/70 border-[#E2E8F0] dark:border-slate-700 hover:bg-white dark:hover:bg-slate-900'
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-2 text-xs font-bold text-slate-900">
+                    <div className="flex items-center justify-between gap-2 text-xs font-bold text-slate-900 dark:text-white">
                       <span>Create New Codes Only</span>
                       {conflictPolicy === 'new_only' && (
-                        <Check className="w-3.5 h-3.5 text-indigo-600" />
+                        <Check className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
                       )}
                     </div>
-                    <p className="text-[11px] text-slate-500 mt-1">
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
                       Skips any account code already registered in the organization COA.
                     </p>
                   </button>
@@ -523,12 +523,12 @@ export const CoaBulkTemplateImportModal: React.FC<CoaBulkTemplateImportModalProp
             {/* Step 2: Source Switcher (Standardized vs Custom CSV/JSON) */}
             <div className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
                   <Sparkles className="w-3.5 h-3.5 text-indigo-500" />
                   <span>3. Select Standardized Campus Template or Custom File</span>
                 </span>
 
-                <div className="flex items-center p-1 bg-slate-100 rounded-xl border border-[#E2E8F0]">
+                <div className="flex items-center p-1 bg-slate-100 dark:bg-slate-800 rounded-xl border border-[#E2E8F0] dark:border-slate-700">
                   <button
                     type="button"
                     onClick={() => {
@@ -538,7 +538,7 @@ export const CoaBulkTemplateImportModal: React.FC<CoaBulkTemplateImportModalProp
                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                       sourceTab === 'standardized'
                         ? 'aurora-sidebar-active shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
+                        : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
                     Standardized Templates
@@ -552,7 +552,7 @@ export const CoaBulkTemplateImportModal: React.FC<CoaBulkTemplateImportModalProp
                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                       sourceTab === 'custom'
                         ? 'aurora-sidebar-active shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
+                        : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
                     Custom CSV / JSON
@@ -581,15 +581,15 @@ export const CoaBulkTemplateImportModal: React.FC<CoaBulkTemplateImportModalProp
                         className={`p-4 rounded-2xl text-left cursor-pointer aurora-interactive-card border ${
                           selected
                             ? `${themeClass} border-indigo-500 ring-2 ring-indigo-500/20`
-                            : 'bg-white border-[#E8ECF4] hover:border-indigo-200'
+                            : 'bg-white dark:bg-slate-900 border-[#E8ECF4] dark:border-slate-800 hover:border-indigo-200 dark:hover:border-indigo-800'
                         }`}
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div>
-                            <div className="text-xs font-bold text-slate-900 flex items-center gap-2">
+                            <div className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-2">
                               <span>{tpl.name}</span>
                             </div>
-                            <div className="text-[11px] font-medium text-indigo-700 mt-0.5">
+                            <div className="text-[11px] font-medium text-indigo-700 dark:text-indigo-300 mt-0.5">
                               {tpl.shortTag} · {tpl.accounts.length} account heads
                             </div>
                           </div>
@@ -600,15 +600,15 @@ export const CoaBulkTemplateImportModal: React.FC<CoaBulkTemplateImportModalProp
                           )}
                         </div>
 
-                        <p className="text-[11px] text-slate-600 mt-2 leading-relaxed">
+                        <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-2 leading-relaxed">
                           {tpl.subtitle}
                         </p>
 
-                        <div className="mt-3 pt-2.5 border-t border-slate-200/70 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono tabular-nums">
-                          <span className="text-slate-500 font-sans truncate">
+                        <div className="mt-3 pt-2.5 border-t border-slate-200/70 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono tabular-nums">
+                          <span className="text-slate-500 dark:text-slate-400 font-sans truncate">
                             {tpl.recommendedFor}
                           </span>
-                          <span className="font-semibold text-emerald-700 shrink-0">
+                          <span className="font-semibold text-emerald-700 dark:text-emerald-300 shrink-0">
                             {tplStats.newCount} new · {tplStats.needsCampusInitCount} campus init
                           </span>
                         </div>
@@ -617,10 +617,10 @@ export const CoaBulkTemplateImportModal: React.FC<CoaBulkTemplateImportModalProp
                   })}
                 </div>
               ) : (
-                <div className="p-4 rounded-2xl border border-[#E8ECF4] bg-slate-50/70 space-y-3">
+                <div className="p-4 rounded-2xl border border-[#E8ECF4] dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/70 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="text-xs text-slate-600">
-                      Paste CSV or JSON rows (columns: <span className="font-mono text-slate-800">Code, Account Title, Category, Group Code, Group Name, Parent Code</span>)
+                    <div className="text-xs text-slate-600 dark:text-slate-300">
+                      Paste CSV or JSON rows (columns: <span className="font-mono text-slate-800 dark:text-slate-100">Code, Account Title, Category, Group Code, Group Name, Parent Code</span>)
                     </div>
                     <div className="flex items-center gap-2">
                       <input
@@ -633,9 +633,9 @@ export const CoaBulkTemplateImportModal: React.FC<CoaBulkTemplateImportModalProp
                       <button
                         type="button"
                         onClick={() => fileInputRef.current?.click()}
-                        className="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-[#E2E8F0] text-xs font-semibold text-slate-700 flex items-center gap-1.5 cursor-pointer"
+                        className="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-[#E2E8F0] dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5 cursor-pointer"
                       >
-                        <Upload className="w-3.5 h-3.5 text-indigo-600" />
+                        <Upload className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
                         <span>Upload File</span>
                       </button>
                       <button
@@ -644,7 +644,7 @@ export const CoaBulkTemplateImportModal: React.FC<CoaBulkTemplateImportModalProp
                           setCustomText(SAMPLE_CUSTOM_CSV);
                           setDeselectedCodes({});
                         }}
-                        className="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-[#E2E8F0] text-xs font-semibold text-indigo-700 flex items-center gap-1.5 cursor-pointer"
+                        className="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-[#E2E8F0] dark:border-slate-700 text-xs font-semibold text-indigo-700 dark:text-indigo-300 flex items-center gap-1.5 cursor-pointer"
                       >
                         <FileSpreadsheet className="w-3.5 h-3.5" />
                         <span>Load Sample Rows</span>
@@ -652,7 +652,7 @@ export const CoaBulkTemplateImportModal: React.FC<CoaBulkTemplateImportModalProp
                       <button
                         type="button"
                         onClick={handleDownloadSampleCsv}
-                        className="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-[#E2E8F0] text-xs font-semibold text-slate-700 flex items-center gap-1.5 cursor-pointer"
+                        className="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-[#E2E8F0] dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5 cursor-pointer"
                       >
                         <Download className="w-3.5 h-3.5" />
                         <span>Sample CSV</span>
@@ -668,11 +668,11 @@ export const CoaBulkTemplateImportModal: React.FC<CoaBulkTemplateImportModalProp
                       setDeselectedCodes({});
                     }}
                     placeholder={SAMPLE_CUSTOM_CSV}
-                    className="w-full p-3 rounded-xl bg-white border border-[#CBD5E1] font-mono text-[11px] text-slate-800 focus:border-indigo-500 focus:outline-hidden"
+                    className="w-full p-3 rounded-xl bg-white dark:bg-slate-900 border border-[#CBD5E1] font-mono text-[11px] text-slate-800 dark:text-slate-100 focus:border-indigo-500 focus:outline-hidden"
                   />
 
                   {customParsed.errors.length > 0 && (
-                    <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-[11px] space-y-0.5">
+                    <div className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200 text-[11px] space-y-0.5">
                       {customParsed.errors.slice(0, 4).map((err, i) => (
                         <div key={i}>· {err}</div>
                       ))}
@@ -683,13 +683,13 @@ export const CoaBulkTemplateImportModal: React.FC<CoaBulkTemplateImportModalProp
             </div>
 
             {/* Step 3: Live Account Selection Preview Table */}
-            <div className="rounded-2xl border border-[#E8ECF4] bg-white overflow-hidden">
-              <div className="px-4 py-3 bg-slate-50/80 border-b border-[#E8ECF4] flex flex-wrap items-center justify-between gap-2">
+            <div className="rounded-2xl border border-[#E8ECF4] dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
+              <div className="px-4 py-3 bg-slate-50/80 dark:bg-slate-800/70 border-b border-[#E8ECF4] dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <span className="font-bold text-slate-900">
+                  <span className="font-bold text-slate-900 dark:text-white">
                     4. Template Account Preview
                   </span>
-                  <span className="text-slate-500 font-mono tabular-nums">
+                  <span className="text-slate-500 dark:text-slate-400 font-mono tabular-nums">
                     · {analysis.newCount} new · {analysis.needsCampusInitCount} campus init · {analysis.alreadyReadyCount} already active
                   </span>
                 </div>
@@ -698,7 +698,7 @@ export const CoaBulkTemplateImportModal: React.FC<CoaBulkTemplateImportModalProp
                   <select
                     value={previewCategory}
                     onChange={(e) => setPreviewCategory(e.target.value)}
-                    className="px-2.5 py-1 rounded-lg bg-white border border-[#CBD5E1] font-medium text-slate-800 cursor-pointer"
+                    className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-[#CBD5E1] font-medium text-slate-800 dark:text-slate-100 cursor-pointer"
                   >
                     <option value="ALL">All Categories ({analysis.rows.length})</option>
                     {COA_MAIN_CATEGORIES.map((c) => (
@@ -711,7 +711,7 @@ export const CoaBulkTemplateImportModal: React.FC<CoaBulkTemplateImportModalProp
                   <select
                     value={previewStatusFilter}
                     onChange={(e) => setPreviewStatusFilter(e.target.value as any)}
-                    className="px-2.5 py-1 rounded-lg bg-white border border-[#CBD5E1] font-medium text-slate-800 cursor-pointer"
+                    className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-[#CBD5E1] font-medium text-slate-800 dark:text-slate-100 cursor-pointer"
                   >
                     <option value="all">All Statuses</option>
                     <option value="actionable">Actionable Only</option>
@@ -721,14 +721,14 @@ export const CoaBulkTemplateImportModal: React.FC<CoaBulkTemplateImportModalProp
                   <button
                     type="button"
                     onClick={handleSelectAllActionable}
-                    className="px-2.5 py-1 rounded-lg bg-white border border-[#E2E8F0] hover:bg-slate-50 font-semibold text-indigo-700 cursor-pointer"
+                    className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/70 font-semibold text-indigo-700 dark:text-indigo-300 cursor-pointer"
                   >
                     Select Actionable
                   </button>
                   <button
                     type="button"
                     onClick={handleClearSelection}
-                    className="px-2.5 py-1 rounded-lg bg-white border border-[#E2E8F0] hover:bg-slate-50 font-medium text-slate-600 cursor-pointer"
+                    className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/70 font-medium text-slate-600 dark:text-slate-300 cursor-pointer"
                   >
                     Clear
                   </button>
@@ -737,7 +737,7 @@ export const CoaBulkTemplateImportModal: React.FC<CoaBulkTemplateImportModalProp
 
               <div className="max-h-64 overflow-y-auto">
                 <table className="w-full text-left border-collapse text-xs">
-                  <thead className="sticky top-0 bg-slate-50 border-b border-[#E8ECF4] text-[10px] font-bold uppercase tracking-wider text-slate-500 z-10">
+                  <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800/70 border-b border-[#E8ECF4] dark:border-slate-800 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 z-10">
                     <tr>
                       <th className="py-2 px-3 w-10 text-center">Import</th>
                       <th className="py-2 px-3 w-32">Code</th>
@@ -747,10 +747,10 @@ export const CoaBulkTemplateImportModal: React.FC<CoaBulkTemplateImportModalProp
                       <th className="py-2 px-3 w-36 text-right">Status</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                     {visibleRows.length === 0 ? (
                       <tr>
-                        <td colSpan={6} className="py-8 text-center text-xs text-slate-500">
+                        <td colSpan={6} className="py-8 text-center text-xs text-slate-500 dark:text-slate-400">
                           No template accounts match the current preview filter.
                         </td>
                       </tr>
@@ -768,10 +768,10 @@ export const CoaBulkTemplateImportModal: React.FC<CoaBulkTemplateImportModalProp
                             }}
                             className={`transition-colors ${
                               disabled
-                                ? 'opacity-55 bg-slate-50/40'
+                                ? 'opacity-55 bg-slate-50 dark:bg-slate-800/40'
                                 : checked
-                                ? 'bg-indigo-50/30 hover:bg-indigo-50/60 cursor-pointer'
-                                : 'hover:bg-slate-50 cursor-pointer'
+                                ? 'bg-indigo-50 dark:bg-indigo-950/30 hover:bg-indigo-50 dark:hover:bg-indigo-950/60/60 cursor-pointer'
+                                : 'hover:bg-slate-50 dark:hover:bg-slate-800/70 cursor-pointer'
                             }`}
                           >
                             <td className="py-2 px-3 text-center">
@@ -781,33 +781,33 @@ export const CoaBulkTemplateImportModal: React.FC<CoaBulkTemplateImportModalProp
                                 disabled={disabled}
                                 onChange={() => handleToggleRow(row.item.code, checked)}
                                 onClick={(e) => e.stopPropagation()}
-                                className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                                className="rounded border-slate-300 dark:border-slate-700 text-indigo-600 dark:text-indigo-400 focus:ring-indigo-500 cursor-pointer"
                               />
                             </td>
-                            <td className="py-2 px-3 font-mono tabular-nums font-semibold text-slate-900 whitespace-nowrap">
+                            <td className="py-2 px-3 font-mono tabular-nums font-semibold text-slate-900 dark:text-white whitespace-nowrap">
                               {row.item.code}
                             </td>
                             <td className="py-2 px-3">
-                              <div className="font-semibold text-slate-900">{row.item.name}</div>
+                              <div className="font-semibold text-slate-900 dark:text-white">{row.item.name}</div>
                               {row.item.parentAccountCode && (
-                                <div className="text-[10px] text-indigo-700 flex items-center gap-1 mt-0.5 font-mono">
+                                <div className="text-[10px] text-indigo-700 dark:text-indigo-300 flex items-center gap-1 mt-0.5 font-mono">
                                   <GitBranch className="w-3 h-3" />
                                   <span>Child of {row.item.parentAccountCode}</span>
                                 </div>
                               )}
                             </td>
-                            <td className={`py-2 px-3 font-semibold ${CATEGORY_TEXT_COLORS[row.item.category] || 'text-slate-700'}`}>
+                            <td className={`py-2 px-3 font-semibold ${CATEGORY_TEXT_COLORS[row.item.category] || 'text-slate-700 dark:text-slate-200'}`}>
                               {row.item.category}
                             </td>
-                            <td className="py-2 px-3 text-[11px] text-slate-600 truncate max-w-[160px]">
+                            <td className="py-2 px-3 text-[11px] text-slate-600 dark:text-slate-300 truncate max-w-[160px]">
                               {row.item.groupCode} · {row.item.groupName}
                             </td>
                             <td className="py-2 px-3 text-right whitespace-nowrap text-[11px] font-semibold">
                               {row.status === 'new' && (
-                                <span className="text-emerald-700">New Head</span>
+                                <span className="text-emerald-700 dark:text-emerald-300">New Head</span>
                               )}
                               {row.status === 'needs_campus_init' && (
-                                <span className="text-indigo-700">
+                                <span className="text-indigo-700 dark:text-indigo-300">
                                   {conflictPolicy === 'init_campus' ? 'Init Campus Slot' : 'Exists (Skip)'}
                                 </span>
                               )}
@@ -828,10 +828,10 @@ export const CoaBulkTemplateImportModal: React.FC<CoaBulkTemplateImportModalProp
 
         {/* Footer */}
         {!resultSummary && (
-          <div className="px-6 py-4 bg-slate-50/80 border-t border-[#E8ECF4] flex flex-wrap items-center justify-between gap-3">
-            <div className="text-xs text-slate-600 tabular-nums">
-              Selected for <strong className="text-slate-900">{targetCampus?.name || 'Campus'}</strong>:{' '}
-              <strong className="font-mono text-indigo-700">{selectedRows.length}</strong> account head{selectedRows.length === 1 ? '' : 's'}
+          <div className="px-6 py-4 bg-slate-50/80 dark:bg-slate-800/70 border-t border-[#E8ECF4] dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+            <div className="text-xs text-slate-600 dark:text-slate-300 tabular-nums">
+              Selected for <strong className="text-slate-900 dark:text-white">{targetCampus?.name || 'Campus'}</strong>:{' '}
+              <strong className="font-mono text-indigo-700 dark:text-indigo-300">{selectedRows.length}</strong> account head{selectedRows.length === 1 ? '' : 's'}
             </div>
 
             <div className="flex items-center gap-2 ml-auto">
@@ -839,7 +839,7 @@ export const CoaBulkTemplateImportModal: React.FC<CoaBulkTemplateImportModalProp
                 type="button"
                 onClick={onClose}
                 disabled={isImporting}
-                className="px-4 py-2 rounded-xl border border-[#E2E8F0] bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer transition-colors"
+                className="px-4 py-2 rounded-xl border border-[#E2E8F0] dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/70 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer transition-colors"
               >
                 Cancel
               </button>
@@ -850,7 +850,7 @@ export const CoaBulkTemplateImportModal: React.FC<CoaBulkTemplateImportModalProp
                 className={`px-5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all ${
                   selectedRows.length > 0 && !isImporting
                     ? 'aurora-btn-primary cursor-pointer'
-                    : 'bg-slate-200 text-slate-500 cursor-not-allowed'
+                    : 'bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-400 cursor-not-allowed'
                 }`}
               >
                 <Layers className="w-3.5 h-3.5" />

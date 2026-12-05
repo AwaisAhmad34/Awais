@@ -269,9 +269,9 @@ export const FinancialHealthAndSuggestions: React.FC<{
       </section>
 
       <section className="max-w-7xl mx-auto px-4 sm:px-6 mb-6 print:hidden">
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
         {/* Top Production Enterprise Header (Reset Button Removed, Replaced with Hosting & Cloud Launch Controls) */}
-        <div className="bg-gradient-to-r from-violet-50/90 via-white to-sky-50/80 text-slate-900 px-5 py-4 flex flex-wrap items-center justify-between gap-4">
+        <div className="bg-gradient-to-r from-violet-50/90 via-white to-sky-50/80 dark:from-slate-900 dark:via-slate-900 dark:to-indigo-950/40 text-slate-900 dark:text-white px-5 py-4 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-300 shrink-0">
               <Rocket className="w-5 h-5" />
@@ -380,7 +380,7 @@ export const FinancialHealthAndSuggestions: React.FC<{
             <button
               type="button"
               onClick={() => setIsExpanded((v) => !v)}
-              className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-[#E2E8F0] text-xs font-bold text-slate-700 flex items-center gap-1 cursor-pointer"
+              className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-[#E2E8F0] dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1 cursor-pointer"
             >
               <span>{isExpanded ? 'Collapse Hub' : 'Expand Hub'}</span>
               {isExpanded ? (
@@ -394,9 +394,9 @@ export const FinancialHealthAndSuggestions: React.FC<{
 
         {/* Status Banner */}
         {bannerMessage && (
-          <div className="bg-emerald-50 border-b border-emerald-200 px-5 py-3 flex items-center justify-between text-xs font-bold text-emerald-900">
+          <div className="bg-emerald-50 dark:bg-emerald-950/50 border-b border-emerald-200 dark:border-emerald-800 px-5 py-3 flex items-center justify-between text-xs font-bold text-emerald-900 dark:text-emerald-200">
             <div className="flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
               <span>{bannerMessage}</span>
             </div>
             <button
@@ -410,23 +410,23 @@ export const FinancialHealthAndSuggestions: React.FC<{
         )}
 
         {isExpanded && (
-          <div className="p-5 space-y-5 bg-slate-50/50">
+          <div className="p-5 space-y-5 bg-slate-50/50 dark:bg-slate-800/70">
             {/* HEADER & FOOTER TEXT CUSTOMIZATION MANAGER */}
             {activeQuickForm === 'header_footer_text' && (
               <form
                 onSubmit={handleSaveHeaderFooterText}
-                className="bg-white p-5 rounded-xl border-2 border-amber-300 shadow-sm space-y-4"
+                className="bg-white dark:bg-slate-900 p-5 rounded-xl border-2 border-amber-300 shadow-sm space-y-4"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center">
+                    <div className="w-8 h-8 rounded-lg bg-amber-100 text-amber-800 dark:text-amber-300 flex items-center justify-center">
                       <Type className="w-4 h-4" />
                     </div>
                     <div>
-                      <h3 className="text-sm font-black uppercase tracking-wider text-slate-900">
+                      <h3 className="text-sm font-black uppercase tracking-wider text-slate-900 dark:text-white">
                         Manage Site Header & Footer Text (Login Page, Top Bar & Main Footer)
                       </h3>
-                      <p className="text-xs text-slate-600">
+                      <p className="text-xs text-slate-600 dark:text-slate-300">
                         Customize the Header Title, Subtitle, Login Page Text, and Footer Text displayed across all browsers. Leave any optional field blank to hide it.
                       </p>
                     </div>
@@ -434,7 +434,7 @@ export const FinancialHealthAndSuggestions: React.FC<{
                   <button
                     type="button"
                     onClick={() => setActiveQuickForm('none')}
-                    className="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 cursor-pointer"
+                    className="px-3 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer"
                   >
                     Close
                   </button>
@@ -442,7 +442,7 @@ export const FinancialHealthAndSuggestions: React.FC<{
 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                    <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-200 mb-1">
                       Main Organization / School Title
                     </label>
                     <input
@@ -450,12 +450,12 @@ export const FinancialHealthAndSuggestions: React.FC<{
                       value={hdrSchoolName}
                       onChange={(e) => setHdrSchoolName(e.target.value)}
                       placeholder="e.g. Aplus School System"
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 font-bold text-slate-900"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 font-bold text-slate-900 dark:text-white"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                    <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-200 mb-1">
                       Header Subtitle / Network Tagline
                     </label>
                     <input
@@ -463,12 +463,12 @@ export const FinancialHealthAndSuggestions: React.FC<{
                       value={hdrSubTitle}
                       onChange={(e) => setHdrSubTitle(e.target.value)}
                       placeholder="e.g. Higher Secondary & College Network"
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 text-slate-800"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                    <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-200 mb-1">
                       Top Header Left Text
                     </label>
                     <input
@@ -476,12 +476,12 @@ export const FinancialHealthAndSuggestions: React.FC<{
                       value={hdrLeftText}
                       onChange={(e) => setHdrLeftText(e.target.value)}
                       placeholder="Top-left header brand text"
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 text-slate-800"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                    <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-200 mb-1">
                       Top Header Right Badge / Banner Text
                     </label>
                     <input
@@ -489,12 +489,12 @@ export const FinancialHealthAndSuggestions: React.FC<{
                       value={hdrRightText}
                       onChange={(e) => setHdrRightText(e.target.value)}
                       placeholder="Leave blank to hide badge"
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 text-slate-800"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100"
                     />
                   </div>
 
                   <div className="md:col-span-2">
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                    <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-200 mb-1">
                       Footer Left Text (Login & Main App Footer)
                     </label>
                     <input
@@ -502,12 +502,12 @@ export const FinancialHealthAndSuggestions: React.FC<{
                       value={ftrLeftText}
                       onChange={(e) => setFtrLeftText(e.target.value)}
                       placeholder="e.g. © 2026 Aplus School System • Multi-Campus Financial Management"
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 font-semibold text-slate-900"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 font-semibold text-slate-900 dark:text-white"
                     />
                   </div>
 
                   <div className="md:col-span-2">
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                    <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-200 mb-1">
                       Footer Right Text (Login & Main App Footer)
                     </label>
                     <input
@@ -515,12 +515,12 @@ export const FinancialHealthAndSuggestions: React.FC<{
                       value={ftrRightText}
                       onChange={(e) => setFtrRightText(e.target.value)}
                       placeholder="e.g. All Rights Reserved • Enterprise Accounting Portal"
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 font-semibold text-slate-900"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 font-semibold text-slate-900 dark:text-white"
                     />
                   </div>
 
                   <div className="md:col-span-2">
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                    <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-200 mb-1">
                       Login Left Panel Description (Optional)
                     </label>
                     <input
@@ -528,12 +528,12 @@ export const FinancialHealthAndSuggestions: React.FC<{
                       value={loginDesc}
                       onChange={(e) => setLoginDesc(e.target.value)}
                       placeholder="Optional welcome message on Login screen left panel..."
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 text-slate-800"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                    <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-200 mb-1">
                       Login Left Panel Bottom-Left (Optional)
                     </label>
                     <input
@@ -541,12 +541,12 @@ export const FinancialHealthAndSuggestions: React.FC<{
                       value={loginFooterL}
                       onChange={(e) => setLoginFooterL(e.target.value)}
                       placeholder="Leave blank to hide"
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 text-slate-800"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                    <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-200 mb-1">
                       Login Left Panel Bottom-Right (Optional)
                     </label>
                     <input
@@ -554,7 +554,7 @@ export const FinancialHealthAndSuggestions: React.FC<{
                       value={loginFooterR}
                       onChange={(e) => setLoginFooterR(e.target.value)}
                       placeholder="Leave blank to hide"
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 text-slate-800"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100"
                     />
                   </div>
                 </div>
@@ -563,7 +563,7 @@ export const FinancialHealthAndSuggestions: React.FC<{
                   <button
                     type="button"
                     onClick={() => setActiveQuickForm('none')}
-                    className="px-3.5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs cursor-pointer"
+                    className="px-3.5 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs cursor-pointer"
                   >
                     Cancel
                   </button>
@@ -579,17 +579,17 @@ export const FinancialHealthAndSuggestions: React.FC<{
 
             {/* INTERACTIVE STEP-BY-STEP PROJECT UPLOAD & HOSTING GUIDE */}
             {activeQuickForm === 'hosting_guide' && (
-              <div className="bg-white p-5 rounded-xl border-2 border-emerald-300 shadow-sm space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+              <div className="bg-white dark:bg-slate-900 p-5 rounded-xl border-2 border-emerald-300 shadow-sm space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                    <div className="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 dark:text-emerald-300 flex items-center justify-center">
                       <Globe className="w-4 h-4" />
                     </div>
                     <div>
-                      <h3 className="text-sm font-black uppercase tracking-wider text-slate-900">
+                      <h3 className="text-sm font-black uppercase tracking-wider text-slate-900 dark:text-white">
                         Step-by-Step Guide: How to Upload, Host & Launch This Project
                       </h3>
-                      <p className="text-xs text-slate-600">
+                      <p className="text-xs text-slate-600 dark:text-slate-300">
                         Your application is pre-compiled, connected to Firebase Firestore Cloud (`ai-studio-b937d821-f2ae-4264-a644-bde55ae65179`), and 100% production launch-ready.
                       </p>
                     </div>
@@ -597,7 +597,7 @@ export const FinancialHealthAndSuggestions: React.FC<{
                   <button
                     type="button"
                     onClick={() => setActiveQuickForm('none')}
-                    className="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 cursor-pointer"
+                    className="px-3 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer"
                   >
                     Close Guide
                   </button>
@@ -605,12 +605,12 @@ export const FinancialHealthAndSuggestions: React.FC<{
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
                   {/* Option A: Direct 1-Click Cloud Run / AI Studio Share & Deploy */}
-                  <div className="border border-slate-200 rounded-xl p-4 bg-slate-50/70 space-y-2">
-                    <div className="flex items-center gap-2 font-black text-emerald-800 uppercase">
-                      <Rocket className="w-4 h-4 text-emerald-600" />
+                  <div className="border border-slate-200 dark:border-slate-800 rounded-xl p-4 bg-slate-50/70 dark:bg-slate-800/70 space-y-2">
+                    <div className="flex items-center gap-2 font-black text-emerald-800 dark:text-emerald-200 uppercase">
+                      <Rocket className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                       <span>Option 1: 1-Click Cloud Run Deploy (Fastest)</span>
                     </div>
-                    <ol className="list-decimal list-inside space-y-1.5 text-slate-700 leading-relaxed">
+                    <ol className="list-decimal list-inside space-y-1.5 text-slate-700 dark:text-slate-200 leading-relaxed">
                       <li>
                         Click the <strong>Share / Deploy (Rocket)</strong> icon in the top-right corner of Google AI Studio.
                       </li>
@@ -624,12 +624,12 @@ export const FinancialHealthAndSuggestions: React.FC<{
                   </div>
 
                   {/* Option B: Upload to GitHub & Host on Vercel / Netlify */}
-                  <div className="border border-slate-200 rounded-xl p-4 bg-slate-50/70 space-y-2">
-                    <div className="flex items-center gap-2 font-black text-indigo-800 uppercase">
-                      <Server className="w-4 h-4 text-indigo-600" />
+                  <div className="border border-slate-200 dark:border-slate-800 rounded-xl p-4 bg-slate-50/70 dark:bg-slate-800/70 space-y-2">
+                    <div className="flex items-center gap-2 font-black text-indigo-800 dark:text-indigo-200 uppercase">
+                      <Server className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
                       <span>Option 2: GitHub + Vercel / Netlify</span>
                     </div>
-                    <ol className="list-decimal list-inside space-y-1.5 text-slate-700 leading-relaxed">
+                    <ol className="list-decimal list-inside space-y-1.5 text-slate-700 dark:text-slate-200 leading-relaxed">
                       <li>
                         Click <strong>Download ZIP / Export to GitHub</strong> from the AI Studio menu.
                       </li>
@@ -637,26 +637,26 @@ export const FinancialHealthAndSuggestions: React.FC<{
                         Sign in to <strong>Vercel.com</strong> or <strong>Netlify.com</strong> and click <strong>Add New Project → Import Git Repository</strong> (or drag-and-drop the folder).
                       </li>
                       <li>
-                        Build Command: <code className="font-mono font-bold bg-white px-1.5 py-0.5 rounded border">npm run build</code> · Output Directory: <code className="font-mono font-bold bg-white px-1.5 py-0.5 rounded border">dist</code>.
+                        Build Command: <code className="font-mono font-bold bg-white dark:bg-slate-900 px-1.5 py-0.5 rounded border">npm run build</code> · Output Directory: <code className="font-mono font-bold bg-white dark:bg-slate-900 px-1.5 py-0.5 rounded border">dist</code>.
                       </li>
                     </ol>
                   </div>
 
                   {/* Option C: Firebase Hosting CLI */}
-                  <div className="border border-slate-200 rounded-xl p-4 bg-slate-50/70 space-y-2">
-                    <div className="flex items-center gap-2 font-black text-amber-800 uppercase">
+                  <div className="border border-slate-200 dark:border-slate-800 rounded-xl p-4 bg-slate-50/70 dark:bg-slate-800/70 space-y-2">
+                    <div className="flex items-center gap-2 font-black text-amber-800 dark:text-amber-300 uppercase">
                       <Terminal className="w-4 h-4 text-amber-600" />
                       <span>Option 3: Firebase Hosting / Custom Domain</span>
                     </div>
-                    <ol className="list-decimal list-inside space-y-1.5 text-slate-700 leading-relaxed">
+                    <ol className="list-decimal list-inside space-y-1.5 text-slate-700 dark:text-slate-200 leading-relaxed">
                       <li>
                         Download the project ZIP and extract it on your computer.
                       </li>
                       <li>
-                        Run <code className="font-mono font-bold bg-white px-1.5 py-0.5 rounded border">npm install && npm run build</code>.
+                        Run <code className="font-mono font-bold bg-white dark:bg-slate-900 px-1.5 py-0.5 rounded border">npm install && npm run build</code>.
                       </li>
                       <li>
-                        Run <code className="font-mono font-bold bg-white px-1.5 py-0.5 rounded border">npx firebase-tools deploy --only hosting</code> to publish to your custom school domain.
+                        Run <code className="font-mono font-bold bg-white dark:bg-slate-900 px-1.5 py-0.5 rounded border">npx firebase-tools deploy --only hosting</code> to publish to your custom school domain.
                       </li>
                     </ol>
                   </div>
@@ -668,16 +668,16 @@ export const FinancialHealthAndSuggestions: React.FC<{
             {activeQuickForm === 'new_campus' && (
               <form
                 onSubmit={handleCreateCampusFromScratch}
-                className="bg-white p-4 rounded-xl border-2 border-blue-200 shadow-xs space-y-3"
+                className="bg-white dark:bg-slate-900 p-4 rounded-xl border-2 border-blue-200 shadow-xs space-y-3"
               >
                 <div className="flex items-center justify-between">
-                  <h3 className="text-xs font-black uppercase tracking-wider text-blue-900">
+                  <h3 className="text-xs font-black uppercase tracking-wider text-blue-900 dark:text-blue-200">
                     Create New Campus Branch
                   </h3>
                   <button
                     type="button"
                     onClick={() => setActiveQuickForm('none')}
-                    className="text-xs text-slate-500 hover:text-slate-800 cursor-pointer"
+                    className="text-xs text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 cursor-pointer"
                   >
                     Close
                   </button>
@@ -689,7 +689,7 @@ export const FinancialHealthAndSuggestions: React.FC<{
                     value={campusName}
                     onChange={(e) => setCampusName(e.target.value)}
                     placeholder="Campus Name (e.g. Main Campus)"
-                    className="px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold"
+                    className="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-semibold"
                   />
                   <input
                     type="text"
@@ -697,21 +697,21 @@ export const FinancialHealthAndSuggestions: React.FC<{
                     value={campusCode}
                     onChange={(e) => setCampusCode(e.target.value)}
                     placeholder="Branch Code (e.g. MAIN)"
-                    className="px-3 py-2 rounded-lg border border-slate-300 text-xs font-mono font-bold"
+                    className="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-mono font-bold"
                   />
                   <input
                     type="text"
                     value={campusCity}
                     onChange={(e) => setCampusCity(e.target.value)}
                     placeholder="City (e.g. Gujranwala)"
-                    className="px-3 py-2 rounded-lg border border-slate-300 text-xs"
+                    className="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-xs"
                   />
                   <input
                     type="text"
                     value={accountantName}
                     onChange={(e) => setAccountantName(e.target.value)}
                     placeholder="Accountant / Head Name"
-                    className="px-3 py-2 rounded-lg border border-slate-300 text-xs"
+                    className="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-xs"
                   />
                   <div className="flex items-center gap-2">
                     <input
@@ -720,7 +720,7 @@ export const FinancialHealthAndSuggestions: React.FC<{
                       value={pettyCashFloat}
                       onChange={(e) => setPettyCashFloat(e.target.value)}
                       placeholder="Initial Float (PKR)"
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-mono"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-mono"
                     />
                     <button
                       type="submit"
@@ -736,16 +736,16 @@ export const FinancialHealthAndSuggestions: React.FC<{
             {activeQuickForm === 'new_account' && (
               <form
                 onSubmit={handleCreateAccountFromScratch}
-                className="bg-white p-4 rounded-xl border-2 border-indigo-200 shadow-xs space-y-3"
+                className="bg-white dark:bg-slate-900 p-4 rounded-xl border-2 border-indigo-200 dark:border-indigo-800 shadow-xs space-y-3"
               >
                 <div className="flex items-center justify-between">
-                  <h3 className="text-xs font-black uppercase tracking-wider text-indigo-900">
+                  <h3 className="text-xs font-black uppercase tracking-wider text-indigo-900 dark:text-indigo-200">
                     Register New Chart of Accounts Head
                   </h3>
                   <button
                     type="button"
                     onClick={() => setActiveQuickForm('none')}
-                    className="text-xs text-slate-500 hover:text-slate-800 cursor-pointer"
+                    className="text-xs text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 cursor-pointer"
                   >
                     Close
                   </button>
@@ -757,7 +757,7 @@ export const FinancialHealthAndSuggestions: React.FC<{
                     value={accCode}
                     onChange={(e) => setAccCode(e.target.value)}
                     placeholder="Account Code (e.g. 5066 or 500-9-04)"
-                    className="px-3 py-2 rounded-lg border border-slate-300 text-xs font-mono font-bold"
+                    className="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-mono font-bold"
                   />
                   <input
                     type="text"
@@ -765,12 +765,12 @@ export const FinancialHealthAndSuggestions: React.FC<{
                     value={accName}
                     onChange={(e) => setAccName(e.target.value)}
                     placeholder="Account Title (e.g. Solar Maintenance Expense)"
-                    className="px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold"
+                    className="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-semibold"
                   />
                   <select
                     value={accCategory}
                     onChange={(e) => setAccCategory(e.target.value as any)}
-                    className="px-3 py-2 rounded-lg border border-slate-300 text-xs font-bold"
+                    className="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-bold"
                   >
                     <option value="Asset">100 — Asset</option>
                     <option value="Liability">200 — Liability</option>
@@ -791,29 +791,29 @@ export const FinancialHealthAndSuggestions: React.FC<{
             {activeQuickForm === 'opening_balance' && (
               <form
                 onSubmit={handleApplyOpeningBalances}
-                className="bg-white p-4 rounded-xl border-2 border-emerald-200 shadow-xs space-y-3"
+                className="bg-white dark:bg-slate-900 p-4 rounded-xl border-2 border-emerald-200 dark:border-emerald-800 shadow-xs space-y-3"
               >
                 <div className="flex items-center justify-between">
-                  <h3 className="text-xs font-black uppercase tracking-wider text-emerald-900">
+                  <h3 className="text-xs font-black uppercase tracking-wider text-emerald-900 dark:text-emerald-200">
                     Set Campus Opening Balances (Auto-Balanced with Equity)
                   </h3>
                   <button
                     type="button"
                     onClick={() => setActiveQuickForm('none')}
-                    className="text-xs text-slate-500 hover:text-slate-800 cursor-pointer"
+                    className="text-xs text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 cursor-pointer"
                   >
                     Close
                   </button>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-5 gap-3 items-end">
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                    <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">
                       Target Campus
                     </label>
                     <select
                       value={currentCampusId === 'all' ? (campuses[0]?.id ?? '') : (currentCampusId ?? '')}
                       onChange={(e) => setCurrentCampusId(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-bold"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-bold"
                     >
                       {campuses.map((c) => (
                         <option key={c.id} value={c.id}>
@@ -823,7 +823,7 @@ export const FinancialHealthAndSuggestions: React.FC<{
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                    <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">
                       1018 Cash in Hand (PKR)
                     </label>
                     <input
@@ -831,11 +831,11 @@ export const FinancialHealthAndSuggestions: React.FC<{
                       min="0"
                       value={openCash}
                       onChange={(e) => setOpenCash(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-mono font-bold"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-mono font-bold"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                    <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">
                       1020 Main Bank Account (PKR)
                     </label>
                     <input
@@ -843,11 +843,11 @@ export const FinancialHealthAndSuggestions: React.FC<{
                       min="0"
                       value={openBank}
                       onChange={(e) => setOpenBank(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-mono font-bold"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-mono font-bold"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                    <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">
                       1019 Petty Cash Float (PKR)
                     </label>
                     <input
@@ -855,7 +855,7 @@ export const FinancialHealthAndSuggestions: React.FC<{
                       min="0"
                       value={openPetty}
                       onChange={(e) => setOpenPetty(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-mono font-bold"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-mono font-bold"
                     />
                   </div>
                   <button
@@ -872,14 +872,14 @@ export const FinancialHealthAndSuggestions: React.FC<{
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center font-bold">
+                  <div className="w-8 h-8 rounded-lg bg-amber-100 text-amber-800 dark:text-amber-300 flex items-center justify-center font-bold">
                     <BarChart3 className="w-4 h-4" />
                   </div>
                   <div>
-                    <h3 className="text-sm font-black text-slate-900 uppercase tracking-wide">
+                    <h3 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-wide">
                       Multi-Campus Petty Cash Utilization Side-by-Side Analytics
                     </h3>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
                       Side-by-side bar chart comparing petty cash allocation floats, disbursed expenses, and liquid safe reserves across all campus branches
                     </p>
                   </div>
@@ -887,7 +887,7 @@ export const FinancialHealthAndSuggestions: React.FC<{
                 <button
                   type="button"
                   onClick={() => setShowPettyCashComparison((v) => !v)}
-                  className="px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-xs font-bold text-slate-700 flex items-center gap-1 cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1 cursor-pointer"
                 >
                   <span>{showPettyCashComparison ? 'Hide Utilization Chart' : 'Show Utilization Chart'}</span>
                   {showPettyCashComparison ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
@@ -929,14 +929,14 @@ export const FinancialHealthAndSuggestions: React.FC<{
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-800 flex items-center justify-center font-bold">
+                  <div className="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-800 dark:text-indigo-200 flex items-center justify-center font-bold">
                     <BarChart3 className="w-4 h-4" />
                   </div>
                   <div>
-                    <h3 className="text-sm font-black text-slate-900 uppercase tracking-wide">
+                    <h3 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-wide">
                       Multi-Campus Monthly Expenditures vs Budget Limits (Comparative Bar Chart)
                     </h3>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
                       Comparative Recharts bar chart tracking actual disbursements against authorized monthly budget limits across campuses
                     </p>
                   </div>
@@ -944,7 +944,7 @@ export const FinancialHealthAndSuggestions: React.FC<{
                 <button
                   type="button"
                   onClick={() => setShowBudgetComparison((v) => !v)}
-                  className="px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-xs font-bold text-slate-700 flex items-center gap-1 cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1 cursor-pointer"
                 >
                   <span>{showBudgetComparison ? 'Hide Budget Chart' : 'Show Budget Chart'}</span>
                   {showBudgetComparison ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
@@ -962,16 +962,16 @@ export const FinancialHealthAndSuggestions: React.FC<{
             {/* 6 Enterprise Operational Cards */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {/* Step 1: Campuses */}
-              <div className="bg-white rounded-xl border border-slate-200 p-4 flex flex-col justify-between gap-3 shadow-2xs">
+              <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col justify-between gap-3 shadow-2xs">
                 <div>
-                  <div className="flex items-center justify-between text-[11px] font-bold text-blue-700 uppercase">
+                  <div className="flex items-center justify-between text-[11px] font-bold text-blue-700 dark:text-blue-300 uppercase">
                     <span>Module 1 · Campus Branches</span>
                     <span className="font-mono">{campuses.length} Active</span>
                   </div>
-                  <h3 className="mt-1 text-sm font-black text-slate-900">
+                  <h3 className="mt-1 text-sm font-black text-slate-900 dark:text-white">
                     Manage Campus Branches & Credentials
                   </h3>
-                  <p className="mt-1 text-xs text-slate-600">
+                  <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
                     Register campus branches, assign branch codes, configure accountants, and set petty cash floats.
                   </p>
                 </div>
@@ -991,7 +991,7 @@ export const FinancialHealthAndSuggestions: React.FC<{
                   <button
                     type="button"
                     onClick={() => onNavigate?.('campuses')}
-                    className="text-[11px] font-bold text-slate-700 hover:text-slate-900 inline-flex items-center gap-0.5 cursor-pointer"
+                    className="text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white inline-flex items-center gap-0.5 cursor-pointer"
                   >
                     <span>Manage Branches</span>
                     <ArrowUpRight className="w-3.5 h-3.5" />
@@ -1000,16 +1000,16 @@ export const FinancialHealthAndSuggestions: React.FC<{
               </div>
 
               {/* Step 2: Chart of Accounts */}
-              <div className="bg-white rounded-xl border border-slate-200 p-4 flex flex-col justify-between gap-3 shadow-2xs">
+              <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col justify-between gap-3 shadow-2xs">
                 <div>
-                  <div className="flex items-center justify-between text-[11px] font-bold text-indigo-700 uppercase">
+                  <div className="flex items-center justify-between text-[11px] font-bold text-indigo-700 dark:text-indigo-300 uppercase">
                     <span>Module 2 · Chart of Accounts</span>
                     <span className="font-mono">{(accountHeads || []).length} Heads</span>
                   </div>
-                  <h3 className="mt-1 text-sm font-black text-slate-900">
+                  <h3 className="mt-1 text-sm font-black text-slate-900 dark:text-white">
                     Institutional Chart of Accounts (100–500)
                   </h3>
-                  <p className="mt-1 text-xs text-slate-600">
+                  <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
                     Full 5-pillar double-entry Chart of Accounts (100 Assets to 500 Operating Expenses). Add custom account heads anytime.
                   </p>
                 </div>
@@ -1040,7 +1040,7 @@ export const FinancialHealthAndSuggestions: React.FC<{
                   <button
                     type="button"
                     onClick={() => onNavigate?.('accounts')}
-                    className="text-[11px] font-bold text-slate-700 hover:text-slate-900 inline-flex items-center gap-0.5 cursor-pointer"
+                    className="text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white inline-flex items-center gap-0.5 cursor-pointer"
                   >
                     <span>Full COA</span>
                     <ArrowUpRight className="w-3.5 h-3.5" />
@@ -1049,16 +1049,16 @@ export const FinancialHealthAndSuggestions: React.FC<{
               </div>
 
               {/* Step 3: Opening Balances */}
-              <div className="bg-white rounded-xl border border-slate-200 p-4 flex flex-col justify-between gap-3 shadow-2xs">
+              <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col justify-between gap-3 shadow-2xs">
                 <div>
-                  <div className="flex items-center justify-between text-[11px] font-bold text-emerald-700 uppercase">
+                  <div className="flex items-center justify-between text-[11px] font-bold text-emerald-700 dark:text-emerald-300 uppercase">
                     <span>Module 3 · Opening Balances</span>
                     <span className="font-mono">{formatPKR(totalLedgerBalance)}</span>
                   </div>
-                  <h3 className="mt-1 text-sm font-black text-slate-900">
+                  <h3 className="mt-1 text-sm font-black text-slate-900 dark:text-white">
                     Campus Opening Cash, Bank & Float
                   </h3>
-                  <p className="mt-1 text-xs text-slate-600">
+                  <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
                     Configure opening Cash in Hand (1018), Bank (1020), and Petty Cash Float (1019) per campus branch.
                   </p>
                 </div>
@@ -1078,7 +1078,7 @@ export const FinancialHealthAndSuggestions: React.FC<{
                   <button
                     type="button"
                     onClick={() => onNavigate?.('openingbalance')}
-                    className="text-[11px] font-bold text-slate-700 hover:text-slate-900 inline-flex items-center gap-0.5 cursor-pointer"
+                    className="text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white inline-flex items-center gap-0.5 cursor-pointer"
                   >
                     <span>Full Opening Sheet</span>
                     <ArrowUpRight className="w-3.5 h-3.5" />
@@ -1087,16 +1087,16 @@ export const FinancialHealthAndSuggestions: React.FC<{
               </div>
 
               {/* Step 4: Vouchers Entry */}
-              <div className="bg-white rounded-xl border border-slate-200 p-4 flex flex-col justify-between gap-3 shadow-2xs">
+              <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col justify-between gap-3 shadow-2xs">
                 <div>
-                  <div className="flex items-center justify-between text-[11px] font-bold text-slate-700 uppercase">
+                  <div className="flex items-center justify-between text-[11px] font-bold text-slate-700 dark:text-slate-200 uppercase">
                     <span>Module 4 · Four-Voucher Standard</span>
                     <span className="font-mono">{(transactions || []).length} Recorded</span>
                   </div>
-                  <h3 className="mt-1 text-sm font-black text-slate-900">
+                  <h3 className="mt-1 text-sm font-black text-slate-900 dark:text-white">
                     BPV, BRV, CPV, CRV & JV Vouchers
                   </h3>
-                  <p className="mt-1 text-xs text-slate-600">
+                  <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
                     Record double-entry vouchers, expand line items inline, print A4 vouchers, and approve pending vouchers in bulk.
                   </p>
                 </div>
@@ -1112,7 +1112,7 @@ export const FinancialHealthAndSuggestions: React.FC<{
                   <button
                     type="button"
                     onClick={() => onNavigate?.('alltransactions')}
-                    className="text-[11px] font-bold text-slate-700 hover:text-slate-900 inline-flex items-center gap-0.5 cursor-pointer"
+                    className="text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white inline-flex items-center gap-0.5 cursor-pointer"
                   >
                     <span>Ledger & Bulk Approve</span>
                     <ArrowUpRight className="w-3.5 h-3.5" />
@@ -1121,18 +1121,18 @@ export const FinancialHealthAndSuggestions: React.FC<{
               </div>
 
               {/* Step 5: Petty Cash & Physical Cash Count */}
-              <div className="bg-white rounded-xl border border-slate-200 p-4 flex flex-col justify-between gap-3 shadow-2xs">
+              <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col justify-between gap-3 shadow-2xs">
                 <div>
-                  <div className="flex items-center justify-between text-[11px] font-bold text-amber-700 uppercase">
+                  <div className="flex items-center justify-between text-[11px] font-bold text-amber-700 dark:text-amber-300 uppercase">
                     <span>Module 5 · Petty Cash & Vault</span>
                     <span className="font-mono">
                       {(pettyCashTransactions || []).length} Slips
                     </span>
                   </div>
-                  <h3 className="mt-1 text-sm font-black text-slate-900">
+                  <h3 className="mt-1 text-sm font-black text-slate-900 dark:text-white">
                     Petty Cash & 7-Day Physical Safe Count
                   </h3>
-                  <p className="mt-1 text-xs text-slate-600">
+                  <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
                     Record daily campus petty cash expense slips and certify physical PKR currency notes against ledger balances.
                   </p>
                 </div>
@@ -1148,7 +1148,7 @@ export const FinancialHealthAndSuggestions: React.FC<{
                   <button
                     type="button"
                     onClick={() => onNavigate?.('cashreconciliation')}
-                    className="text-[11px] font-bold text-slate-700 hover:text-slate-900 inline-flex items-center gap-0.5 cursor-pointer"
+                    className="text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white inline-flex items-center gap-0.5 cursor-pointer"
                   >
                     <span>Physical Cash Count</span>
                     <ArrowUpRight className="w-3.5 h-3.5" />
@@ -1157,16 +1157,16 @@ export const FinancialHealthAndSuggestions: React.FC<{
               </div>
 
               {/* Step 6: 360° ERP & 10-Format Reports */}
-              <div className="bg-white rounded-xl border border-slate-200 p-4 flex flex-col justify-between gap-3 shadow-2xs">
+              <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col justify-between gap-3 shadow-2xs">
                 <div>
                   <div className="flex items-center justify-between text-[11px] font-bold text-purple-700 uppercase">
                     <span>Module 6 · 360° ERP & 10 Report Formats</span>
                     <span className="font-mono">Live Sync</span>
                   </div>
-                  <h3 className="mt-1 text-sm font-black text-slate-900">
+                  <h3 className="mt-1 text-sm font-black text-slate-900 dark:text-white">
                     Fee Challans, Payroll, POs & 10 Report Formats
                   </h3>
-                  <p className="mt-1 text-xs text-slate-600">
+                  <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
                     Issue Fee Challans, process Staff Payroll, manage Store Inventory, and export all 10 official financial report formats.
                   </p>
                 </div>
@@ -1182,7 +1182,7 @@ export const FinancialHealthAndSuggestions: React.FC<{
                   <button
                     type="button"
                     onClick={() => onNavigate?.('reports')}
-                    className="text-[11px] font-bold text-slate-700 hover:text-slate-900 inline-flex items-center gap-0.5 cursor-pointer"
+                    className="text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white inline-flex items-center gap-0.5 cursor-pointer"
                   >
                     <span>10 Report Formats</span>
                     <ArrowUpRight className="w-3.5 h-3.5" />

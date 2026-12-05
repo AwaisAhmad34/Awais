@@ -523,7 +523,8 @@ export const DynamicReportSignatureBlock: React.FC<{
 // INTERACTIVE SUPER ADMIN & CAMPUS SIGNATURE CONFIGURATION PANEL
 export const ReportSignatureConfigPanel: React.FC<{
   activeFormatKey?: RelevantReportKey;
-}> = ({ activeFormatKey = 'all_reports' }) => {
+  initialOpen?: boolean;
+}> = ({ activeFormatKey = 'all_reports', initialOpen = false }) => {
   const {
     campuses,
     currentCampusId,
@@ -534,7 +535,7 @@ export const ReportSignatureConfigPanel: React.FC<{
   const [config, setConfig] = useState<SignatureMasterConfig>(() =>
     getStoredSignatureConfig()
   );
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState<boolean>(() => Boolean(initialOpen));
 
   // Scope: 'global' (Super Admin default) or a specific campusId
   const [selectedScope, setSelectedScope] = useState<string>(() => {
@@ -691,26 +692,26 @@ export const ReportSignatureConfigPanel: React.FC<{
   );
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden print:hidden">
+    <div className="aurora-card bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden print:hidden transition-colors">
       {/* Compact Header Bar */}
-      <div className="bg-white text-slate-900 border-b border-[#E8ECF4] px-4 sm:px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div className="aurora-header-wash bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border-b border-[#E8ECF4] dark:border-slate-800 px-4 sm:px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300 shrink-0">
+          <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-500/30 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0">
             <PenTool className="w-4 h-4" />
           </div>
           <div>
-            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-emerald-400">
+            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
               <span>Super Admin & Campus Signature Controller</span>
-              <span>·</span>
-              <span>
+              <span className="text-slate-400 dark:text-slate-500">·</span>
+              <span className="text-slate-600 dark:text-slate-300">
                 Showing{' '}
-                <strong className="text-white">
+                <strong className="text-slate-900 dark:text-white">
                   {effectiveResolved.rule.personCount} Person(s)
                 </strong>{' '}
                 on Relevant Report ({effectiveResolved.sourceLabel})
               </span>
             </div>
-            <h3 className="text-sm font-black text-white">
+            <h3 className="text-sm font-black text-slate-900 dark:text-white">
               Manage How Many Persons (1–8 Signatories), Titles & Names Appear on Each Report & Campus
             </h3>
           </div>
@@ -718,8 +719,8 @@ export const ReportSignatureConfigPanel: React.FC<{
 
         <div className="flex flex-wrap items-center gap-2">
           {/* Quick 1-Click Person Count Selector Pills directly in header */}
-          <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-[#E2E8F0]">
-            <span className="text-[10px] font-bold text-slate-400 px-2">
+          <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-[#E2E8F0] dark:border-slate-700">
+            <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 px-2">
               Persons on Report:
             </span>
             {[1, 2, 3, 4, 5, 6, 7, 8].map((num) => {
@@ -731,8 +732,8 @@ export const ReportSignatureConfigPanel: React.FC<{
                   onClick={() => handleSetPersonCount(num)}
                   className={`w-7 h-7 rounded-lg text-xs font-mono font-black transition-all cursor-pointer ${
                     isCurrent
-                      ? 'bg-emerald-500 text-slate-950 shadow-2xs'
-                      : 'text-slate-600 hover:bg-slate-200'
+                      ? 'bg-emerald-600 text-white shadow-2xs'
+                      : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
                   }`}
                   title={`Show ${num} signatory person(s) on the selected report`}
                 >
@@ -745,7 +746,7 @@ export const ReportSignatureConfigPanel: React.FC<{
           <button
             type="button"
             onClick={() => setIsOpen((v) => !v)}
-            className="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs flex items-center gap-1.5 cursor-pointer shadow-2xs"
+            className="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs flex items-center gap-1.5 cursor-pointer shadow-2xs transition-colors"
           >
             <Sliders className="w-3.5 h-3.5" />
             <span>{isOpen ? 'Close Signature Manager' : 'Customize Signatory Persons & Campus Rules'}</span>
@@ -759,9 +760,9 @@ export const ReportSignatureConfigPanel: React.FC<{
       </div>
 
       {savedNotice && (
-        <div className="bg-emerald-50 border-b border-emerald-200 px-5 py-2.5 flex items-center justify-between text-xs font-bold text-emerald-900">
+        <div className="aurora-success-pop bg-emerald-50 dark:bg-emerald-950/60 border-b border-emerald-200 dark:border-emerald-800 px-5 py-2.5 flex items-center justify-between text-xs font-bold text-emerald-900 dark:text-emerald-200">
           <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
             <span>{savedNotice}</span>
           </div>
           <button
@@ -775,34 +776,34 @@ export const ReportSignatureConfigPanel: React.FC<{
       )}
 
       {isOpen && (
-        <div className="p-5 space-y-5 bg-slate-50/60">
+        <div className="aurora-panel-enter p-5 space-y-5 bg-slate-50/60 dark:bg-slate-950/50">
           {/* Step 1: Select Authority Scope (Super Admin Global vs Campus-Specific) & Relevant Report */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 bg-white p-4 rounded-xl border border-slate-200">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800">
             {/* Authority Scope Selector */}
             <div>
-              <label className="block text-[11px] font-black uppercase tracking-wider text-slate-600 mb-1.5">
+              <label className="block text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">
                 1. Authority Scope (Super Admin or Campus)
               </label>
-              <div className="flex items-center gap-2 bg-slate-50 border border-slate-300 rounded-lg px-3 py-2">
-                <Building2 className="w-4 h-4 text-indigo-600 shrink-0" />
+              <div className="flex items-center gap-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2">
+                <Building2 className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
                 <select
                   value={selectedScope}
                   onChange={(e) => setSelectedScope(e.target.value)}
-                  className="w-full bg-transparent text-xs font-bold text-slate-900 focus:outline-none cursor-pointer"
+                  className="w-full bg-transparent text-xs font-bold text-slate-900 dark:text-slate-100 focus:outline-none cursor-pointer"
                 >
                   {isSuperAdmin && (
-                    <option value="global">
+                    <option value="global" className="dark:bg-slate-900">
                       ★ Super Admin Global Standard (All Campuses Default)
                     </option>
                   )}
                   {campuses.map((c) => (
-                    <option key={c.id} value={c.id}>
+                    <option key={c.id} value={c.id} className="dark:bg-slate-900">
                       Campus Rule: {c.name} ({c.code})
                     </option>
                   ))}
                 </select>
               </div>
-              <p className="text-[11px] text-slate-500 mt-1">
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
                 {selectedScope === 'global'
                   ? 'Sets the institution-wide signature count and titles across all campuses.'
                   : 'Overrides signature count and officer names specifically for this campus branch.'}
@@ -811,33 +812,33 @@ export const ReportSignatureConfigPanel: React.FC<{
 
             {/* Relevant Report Selector */}
             <div>
-              <label className="block text-[11px] font-black uppercase tracking-wider text-slate-600 mb-1.5">
+              <label className="block text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">
                 2. Relevant Report / Format
               </label>
-              <div className="flex items-center gap-2 bg-slate-50 border border-slate-300 rounded-lg px-3 py-2">
-                <FileCheck2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              <div className="flex items-center gap-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2">
+                <FileCheck2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                 <select
                   value={selectedReportKey}
                   onChange={(e) =>
                     setSelectedReportKey(e.target.value as RelevantReportKey)
                   }
-                  className="w-full bg-transparent text-xs font-bold text-slate-900 focus:outline-none cursor-pointer"
+                  className="w-full bg-transparent text-xs font-bold text-slate-900 dark:text-slate-100 focus:outline-none cursor-pointer"
                 >
                   {RELEVANT_REPORT_OPTIONS.map((opt) => (
-                    <option key={opt.key} value={opt.key}>
+                    <option key={opt.key} value={opt.key} className="dark:bg-slate-900">
                       {opt.label}
                     </option>
                   ))}
                 </select>
               </div>
-              <p className="text-[11px] text-slate-500 mt-1">
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
                 Configure a master default for all reports or customize a specific report format.
               </p>
             </div>
 
             {/* Number of Persons (1–8) & Layout Style */}
             <div>
-              <label className="block text-[11px] font-black uppercase tracking-wider text-slate-600 mb-1.5">
+              <label className="block text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">
                 3. How Many Persons Shown on Report (0 to 8)
               </label>
               <div className="flex flex-wrap items-center gap-1.5">
@@ -848,15 +849,15 @@ export const ReportSignatureConfigPanel: React.FC<{
                     onClick={() => handleSetPersonCount(cnt)}
                     className={`px-2.5 py-1.5 rounded-lg text-xs font-mono font-black border transition-all cursor-pointer ${
                       currentRule.personCount === cnt && currentRule.enabled
-                        ? 'bg-white text-slate-900 border-b border-[#E8ECF4] border-slate-900 shadow-2xs'
-                        : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
+                        ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs'
+                        : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'
                     }`}
                   >
                     {cnt === 0 ? 'None (0)' : `${cnt}P`}
                   </button>
                 ))}
               </div>
-              <div className="mt-2 flex flex-wrap items-center gap-3 text-xs font-bold text-slate-700">
+              <div className="mt-2 flex flex-wrap items-center gap-3 text-xs font-bold text-slate-700 dark:text-slate-200">
                 <label className="inline-flex items-center gap-1.5 cursor-pointer">
                   <input
                     type="checkbox"
@@ -868,7 +869,7 @@ export const ReportSignatureConfigPanel: React.FC<{
                         includeDateColumn: e.target.checked,
                       }))
                     }
-                    className="rounded border-slate-300"
+                    className="rounded border-slate-300 dark:border-slate-600"
                   />
                   <span>Show Date Column</span>
                 </label>
@@ -884,7 +885,7 @@ export const ReportSignatureConfigPanel: React.FC<{
                         includeStampBox: e.target.checked,
                       }))
                     }
-                    className="rounded border-slate-300"
+                    className="rounded border-slate-300 dark:border-slate-600"
                   />
                   <span>Show Official Stamp Box</span>
                 </label>
@@ -898,7 +899,7 @@ export const ReportSignatureConfigPanel: React.FC<{
                       layoutStyle: e.target.value as any,
                     }))
                   }
-                  className="px-2 py-1 rounded border border-slate-300 text-[11px] font-bold bg-white"
+                  className="px-2 py-1 rounded border border-slate-300 dark:border-slate-700 text-[11px] font-bold bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100"
                 >
                   <option value="boxed_table">Boxed Grid Table (Standard)</option>
                   <option value="signature_lines">Classic Signature Lines</option>
@@ -909,7 +910,7 @@ export const ReportSignatureConfigPanel: React.FC<{
 
           {/* Override Activation Banner for Campus or Specific Report */}
           {(selectedScope !== 'global' || selectedReportKey !== 'all_reports') && (
-            <div className="bg-indigo-50 border border-indigo-200 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-indigo-950">
+            <div className="bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-indigo-950 dark:text-indigo-100">
               <div className="font-semibold">
                 Custom Rule Status for{' '}
                 <strong>
@@ -924,7 +925,7 @@ export const ReportSignatureConfigPanel: React.FC<{
                 :{' '}
                 <span
                   className={`font-black uppercase ${
-                    currentRule.enabled ? 'text-emerald-700' : 'text-amber-700'
+                    currentRule.enabled ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'
                   }`}
                 >
                   {currentRule.enabled
@@ -953,13 +954,13 @@ export const ReportSignatureConfigPanel: React.FC<{
           )}
 
           {/* Step 2: Edit Signatory Persons (1 to 8) */}
-          <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
+          <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h4 className="text-xs font-black uppercase tracking-wider text-slate-900">
+                <h4 className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white">
                   Signatory Persons List — Showing First {currentRule.personCount} Visible Person(s) on Relevant Report
                 </h4>
-                <p className="text-[11px] text-slate-500">
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
                   Customize each person&apos;s Column Header (e.g., Prepared By, Principal, Approved By), Officer Name, and Designation.
                 </p>
               </div>
@@ -987,10 +988,10 @@ export const ReportSignatureConfigPanel: React.FC<{
                 return (
                   <div
                     key={person.id}
-                    className={`p-3 rounded-xl border transition-all space-y-2 ${
+                    className={`aurora-interactive-card p-3 rounded-xl border transition-all space-y-2 ${
                       isShownOnReport
-                        ? 'bg-emerald-50/40 border-emerald-300 shadow-2xs'
-                        : 'bg-slate-50 border-slate-200 opacity-65'
+                        ? 'bg-emerald-50/40 dark:bg-emerald-950/30 border-emerald-300 dark:border-emerald-700 shadow-2xs'
+                        : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 opacity-70'
                     }`}
                   >
                     <div className="flex items-center justify-between">
@@ -998,7 +999,7 @@ export const ReportSignatureConfigPanel: React.FC<{
                         className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-md ${
                           isShownOnReport
                             ? 'bg-emerald-600 text-white'
-                            : 'bg-slate-200 text-slate-600'
+                            : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
                         }`}
                       >
                         Person #{index + 1} · {isShownOnReport ? 'SHOWN ON REPORT' : 'HIDDEN'}
@@ -1013,11 +1014,11 @@ export const ReportSignatureConfigPanel: React.FC<{
                             !person.visible
                           )
                         }
-                        className="text-xs font-bold text-slate-600 hover:text-slate-900 flex items-center gap-1 cursor-pointer"
+                        className="text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white flex items-center gap-1 cursor-pointer"
                         title="Toggle whether this person is included"
                       >
                         {person.visible ? (
-                          <Eye className="w-3.5 h-3.5 text-emerald-600" />
+                          <Eye className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                         ) : (
                           <EyeOff className="w-3.5 h-3.5 text-slate-400" />
                         )}
@@ -1025,7 +1026,7 @@ export const ReportSignatureConfigPanel: React.FC<{
                     </div>
 
                     <div>
-                      <label className="block text-[10px] font-bold text-slate-500 uppercase">
+                      <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase">
                         Column Header / Role
                       </label>
                       <input
@@ -1039,12 +1040,12 @@ export const ReportSignatureConfigPanel: React.FC<{
                           )
                         }
                         placeholder="e.g. Prepared By"
-                        className="w-full mt-0.5 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-900"
+                        className="w-full mt-0.5 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-900 dark:text-slate-100"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-[10px] font-bold text-slate-500 uppercase">
+                      <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase">
                         Person Name (Optional)
                       </label>
                       <input
@@ -1058,12 +1059,12 @@ export const ReportSignatureConfigPanel: React.FC<{
                           )
                         }
                         placeholder="Leave blank for manual signature..."
-                        className="w-full mt-0.5 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs text-slate-800"
+                        className="w-full mt-0.5 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-[10px] font-bold text-slate-500 uppercase">
+                      <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase">
                         Designation / Stamp Title
                       </label>
                       <input
@@ -1077,7 +1078,7 @@ export const ReportSignatureConfigPanel: React.FC<{
                           )
                         }
                         placeholder="e.g. Campus Principal"
-                        className="w-full mt-0.5 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-[11px] text-slate-700"
+                        className="w-full mt-0.5 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-[11px] text-slate-700 dark:text-slate-200"
                       />
                     </div>
                   </div>
@@ -1086,8 +1087,8 @@ export const ReportSignatureConfigPanel: React.FC<{
             </div>
           </div>
 
-          {/* Live Preview of how the Signature Block looks on the selected Report */}
-          <div className="bg-white rounded-xl border border-slate-300 p-4">
+          {/* Live Paper Preview of how the Signature Block looks on the selected Report */}
+          <div className="bg-white text-slate-900 rounded-xl border border-slate-300 dark:border-slate-700 p-4">
             <div className="text-[11px] font-black uppercase tracking-wider text-slate-500 mb-2">
               Live Report Signature Preview ({effectiveResolved.rule.personCount} Signatory Person(s))
             </div>

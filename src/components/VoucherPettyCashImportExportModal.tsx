@@ -407,7 +407,7 @@ export const VoucherPettyCashImportExportModal: React.FC<
         );
         setStatusBanner({
           type: 'success',
-          message: `Imported ${summary.importedCount} voucher(s) across ${summary.totalChunks} chunk(s) and queued cloud sync!${totalSkipped > 0 ? ` (${totalSkipped} skipped)` : ''}`,
+          message: `Imported ${summary.importedCount} voucher(s) across ${summary.totalChunks} chunk(s).${totalSkipped > 0 ? ` (${totalSkipped} skipped)` : ''}`,
         });
         setRawInput('');
       } else {
@@ -451,7 +451,7 @@ export const VoucherPettyCashImportExportModal: React.FC<
         );
         setStatusBanner({
           type: 'success',
-          message: `Imported ${importedCount} petty cash slip(s) and queued cloud sync!${totalSkipped > 0 ? ` (${totalSkipped} skipped)` : ''}`,
+          message: `Imported ${importedCount} petty cash slip(s).${totalSkipped > 0 ? ` (${totalSkipped} skipped)` : ''}`,
         });
         setRawInput('');
       }
@@ -472,9 +472,9 @@ export const VoucherPettyCashImportExportModal: React.FC<
       aria-labelledby="vpc-import-export-title"
       className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/35 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 print:hidden animate-in fade-in duration-150"
     >
-      <div className="bg-white rounded-2xl shadow-2xl border border-[#E8ECF4] w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden text-slate-900">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-[#E8ECF4] dark:border-slate-800 w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden text-slate-900 dark:text-white">
         {/* Header */}
-        <div className="bg-gradient-to-r from-violet-50/90 via-white to-sky-50/80 px-6 py-4 flex items-center justify-between border-b border-[#E8ECF4] shrink-0">
+        <div className="bg-gradient-to-r from-violet-50/90 via-white to-sky-50/80 dark:from-slate-900 dark:via-slate-900 dark:to-indigo-950/40 px-6 py-4 flex items-center justify-between border-b border-[#E8ECF4] dark:border-slate-800 shrink-0">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl aurora-sidebar-active text-white flex items-center justify-center shadow-xs shrink-0">
               <FileSpreadsheet className="w-5 h-5" />
@@ -482,11 +482,11 @@ export const VoucherPettyCashImportExportModal: React.FC<
             <div>
               <h2
                 id="vpc-import-export-title"
-                className="text-base sm:text-lg font-black tracking-tight text-slate-900"
+                className="text-base sm:text-lg font-black tracking-tight text-slate-900 dark:text-white"
               >
                 Voucher &amp; Petty Cash Import / Export Hub
               </h2>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 Export clean Excel CSV / JSON backups or batch import vouchers and petty cash slips with live validation
               </p>
             </div>
@@ -496,14 +496,14 @@ export const VoucherPettyCashImportExportModal: React.FC<
             type="button"
             onClick={onClose}
             aria-label="Close Import Export Hub"
-            className="p-1.5 rounded-lg bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-700 transition-colors cursor-pointer"
+            className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/60 text-slate-500 dark:text-slate-400 hover:text-rose-700 dark:hover:text-rose-300 transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Tab & Campus Scope Bar */}
-        <div className="bg-[#F8FAFC] border-b border-[#E8ECF4] px-6 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div className="bg-[#F8FAFC] dark:bg-slate-950 border-b border-[#E8ECF4] dark:border-slate-800 px-6 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -515,7 +515,7 @@ export const VoucherPettyCashImportExportModal: React.FC<
               className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer ${
                 activeTab === 'vouchers'
                   ? 'aurora-sidebar-active text-white shadow-xs'
-                  : 'bg-white border border-[#E2E8F0] text-slate-700 hover:bg-slate-100'
+                  : 'bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
               }`}
             >
               <Receipt className="w-4 h-4" />
@@ -532,7 +532,7 @@ export const VoucherPettyCashImportExportModal: React.FC<
               className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer ${
                 activeTab === 'pettycash'
                   ? 'aurora-sidebar-active text-white shadow-xs'
-                  : 'bg-white border border-[#E2E8F0] text-slate-700 hover:bg-slate-100'
+                  : 'bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
               }`}
             >
               <Wallet className="w-4 h-4" />
@@ -541,14 +541,14 @@ export const VoucherPettyCashImportExportModal: React.FC<
           </div>
 
           <div className="flex items-center gap-2 text-xs">
-            <Building2 className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
-            <span className="font-semibold text-slate-600">Scope:</span>
+            <Building2 className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" />
+            <span className="font-semibold text-slate-600 dark:text-slate-300">Scope:</span>
             {canAccessAllCampuses ? (
               <select
                 value={selectedScopeCampusId}
                 onChange={(e) => setSelectedScopeCampusId(e.target.value)}
                 aria-label="Select campus scope for import and export"
-                className="bg-white border border-[#E2E8F0] rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-800 cursor-pointer outline-none focus:border-indigo-500"
+                className="bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-800 dark:text-slate-100 cursor-pointer outline-none focus:border-indigo-500"
               >
                 <option value="all">
                   {isSuperAdmin
@@ -562,7 +562,7 @@ export const VoucherPettyCashImportExportModal: React.FC<
                 ))}
               </select>
             ) : (
-              <span className="px-2.5 py-1 rounded-lg bg-white border border-[#E2E8F0] font-bold text-slate-800">
+              <span className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 font-bold text-slate-800 dark:text-slate-100">
                 {scopeLabel}
               </span>
             )}
@@ -575,14 +575,14 @@ export const VoucherPettyCashImportExportModal: React.FC<
             role="status"
             className={`mx-6 mt-4 p-3 rounded-xl border text-xs font-bold flex items-center gap-2.5 shrink-0 ${
               statusBanner.type === 'success'
-                ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200'
                 : statusBanner.type === 'error'
-                ? 'bg-rose-50 border-rose-200 text-rose-800'
-                : 'bg-indigo-50 border-indigo-200 text-indigo-800'
+                ? 'bg-rose-50 dark:bg-rose-950/50 border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200'
+                : 'bg-indigo-50 dark:bg-indigo-950/50 border-indigo-200 dark:border-indigo-800 text-indigo-800 dark:text-indigo-200'
             }`}
           >
             {statusBanner.type === 'success' ? (
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
             ) : (
               <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
             )}
@@ -609,21 +609,21 @@ export const VoucherPettyCashImportExportModal: React.FC<
         {/* Body */}
         <div className="p-6 overflow-y-auto space-y-5 flex-1">
           {/* Section 1: Export Card */}
-          <div className="aurora-card bg-white border border-[#E8ECF4] rounded-2xl p-4 sm:p-5 space-y-3">
+          <div className="aurora-card bg-white dark:bg-slate-900 border border-[#E8ECF4] dark:border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 className="text-sm font-black text-slate-900 flex items-center gap-2">
-                  <Download className="w-4 h-4 text-emerald-600" />
+                <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
+                  <Download className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                   <span>
                     {activeTab === 'vouchers'
                       ? 'Export General Ledger Vouchers'
                       : 'Export Petty Cash Register'}
                   </span>
                 </h3>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                   Active selection:{' '}
-                  <strong className="text-slate-700">{scopeLabel}</strong> •{' '}
-                  <span className="font-mono tabular-nums font-bold text-indigo-700">
+                  <strong className="text-slate-700 dark:text-slate-200">{scopeLabel}</strong> •{' '}
+                  <span className="font-mono tabular-nums font-bold text-indigo-700 dark:text-indigo-300">
                     {activeTab === 'vouchers'
                       ? `${scopedVouchers.length} vouchers`
                       : `${scopedPettyCash.length} slips`}
@@ -652,9 +652,9 @@ export const VoucherPettyCashImportExportModal: React.FC<
                       ? handleExportVouchersJson
                       : handleExportPettyCashJson
                   }
-                  className="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 border border-[#E2E8F0] text-slate-800 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-[#E2E8F0] dark:border-slate-700 text-slate-800 dark:text-slate-100 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
-                  <FileJson className="w-3.5 h-3.5 text-indigo-600" />
+                  <FileJson className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
                   <span>Export JSON</span>
                 </button>
 
@@ -670,9 +670,9 @@ export const VoucherPettyCashImportExportModal: React.FC<
                         : buildPettyCashSampleCsv(effectiveTargetCampusId)
                     )
                   }
-                  className="px-3 py-2 rounded-xl bg-[#F8FAFC] hover:bg-slate-100 border border-[#E2E8F0] text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="px-3 py-2 rounded-xl bg-[#F8FAFC] dark:bg-slate-950 hover:bg-slate-100 dark:hover:bg-slate-800 border border-[#E2E8F0] dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
-                  <Download className="w-3.5 h-3.5 text-slate-500" />
+                  <Download className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
                   <span>Sample CSV</span>
                 </button>
               </div>
@@ -681,39 +681,39 @@ export const VoucherPettyCashImportExportModal: React.FC<
 
           {/* Section 2: Import Card */}
           {isReadOnly ? (
-            <div className="p-5 rounded-2xl bg-amber-50 border border-amber-200 flex items-center gap-3 text-xs text-amber-900">
+            <div className="p-5 rounded-2xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 flex items-center gap-3 text-xs text-amber-900 dark:text-amber-200">
               <Lock className="w-5 h-5 text-amber-600 shrink-0" />
               <div>
                 <div className="font-bold">Read-Only Clearance Active</div>
-                <p className="text-amber-800 mt-0.5">
+                <p className="text-amber-800 dark:text-amber-300 mt-0.5">
                   You can export CSV/JSON reports for audit purposes, while batch imports are restricted to authorized campus accountants and administrators.
                 </p>
               </div>
             </div>
           ) : (
-            <div className="aurora-card bg-white border border-[#E8ECF4] rounded-2xl p-4 sm:p-5 space-y-4">
+            <div className="aurora-card bg-white dark:bg-slate-900 border border-[#E8ECF4] dark:border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h3 className="text-sm font-black text-slate-900 flex items-center gap-2">
-                    <Upload className="w-4 h-4 text-indigo-600" />
+                  <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
+                    <Upload className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
                     <span>
                       {activeTab === 'vouchers'
                         ? 'Batch Import Vouchers (.CSV or .JSON)'
                         : 'Batch Import Petty Cash Slips (.CSV or .JSON)'}
                     </span>
                   </h3>
-                  <p className="text-[11px] text-slate-500 mt-0.5">
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                     {activeTab === 'vouchers' ? (
                       <>
                         Columns:{' '}
-                        <code className="font-mono text-indigo-700">
+                        <code className="font-mono text-indigo-700 dark:text-indigo-300">
                           voucherNo,voucherType,campusId,date,debitAccountCode,creditAccountCode,amount,narration,chequeNo,status
                         </code>
                       </>
                     ) : (
                       <>
                         Columns:{' '}
-                        <code className="font-mono text-indigo-700">
+                        <code className="font-mono text-indigo-700 dark:text-indigo-300">
                           voucherNo,campusId,date,type,payee,category,accountCode,amount,narration,receiptNo
                         </code>
                       </>
@@ -734,12 +734,12 @@ export const VoucherPettyCashImportExportModal: React.FC<
               </div>
 
               {/* Duplicate Policy & Sample Helper */}
-              <div className="flex flex-wrap items-center justify-between gap-3 bg-[#F8FAFC] border border-[#E8ECF4] rounded-xl px-3.5 py-2.5 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-3 bg-[#F8FAFC] dark:bg-slate-950 border border-[#E8ECF4] dark:border-slate-800 rounded-xl px-3.5 py-2.5 text-xs">
                 <div className="flex flex-wrap items-center gap-3">
-                  <span className="font-bold text-slate-700">
+                  <span className="font-bold text-slate-700 dark:text-slate-200">
                     If Voucher/Slip # already exists:
                   </span>
-                  <label className="inline-flex items-center gap-1.5 cursor-pointer text-slate-700 font-medium">
+                  <label className="inline-flex items-center gap-1.5 cursor-pointer text-slate-700 dark:text-slate-200 font-medium">
                     <input
                       type="radio"
                       name="vpc-dup-policy"
@@ -749,7 +749,7 @@ export const VoucherPettyCashImportExportModal: React.FC<
                     />
                     <span>Skip duplicate (Safe)</span>
                   </label>
-                  <label className="inline-flex items-center gap-1.5 cursor-pointer text-slate-700 font-medium">
+                  <label className="inline-flex items-center gap-1.5 cursor-pointer text-slate-700 dark:text-slate-200 font-medium">
                     <input
                       type="radio"
                       name="vpc-dup-policy"
@@ -770,7 +770,7 @@ export const VoucherPettyCashImportExportModal: React.FC<
                         : buildPettyCashSampleCsv(effectiveTargetCampusId)
                     )
                   }
-                  className="text-[11px] font-bold text-indigo-600 hover:underline flex items-center gap-1 cursor-pointer"
+                  className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 cursor-pointer"
                 >
                   <Sparkles className="w-3 h-3" />
                   <span>Load Sample CSV Rows</span>
@@ -788,24 +788,24 @@ export const VoucherPettyCashImportExportModal: React.FC<
                       ? `Paste CSV rows or JSON array here, or upload a file above...\nExample: CPV-IMP-001,CPV,${effectiveTargetCampusId},${dateTag},500-3-01,100-4-01,4500,Office stationery expense,CASH-101,Approved`
                       : `Paste CSV rows or JSON array here, or upload a file above...\nExample: PCV-IMP-001,${effectiveTargetCampusId},${dateTag},Disbursement,Book Depot,Stationery,500-3-01,2500,Markers and paper reams,BILL-101`
                   }
-                  className="w-full p-3 bg-[#F8FAFC] focus:bg-white border border-[#E2E8F0] rounded-xl font-mono text-xs text-slate-900 outline-none focus:border-indigo-500"
+                  className="w-full p-3 bg-[#F8FAFC] dark:bg-slate-950 focus:bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 rounded-xl font-mono text-xs text-slate-900 dark:text-white outline-none focus:border-indigo-500"
                 />
               </div>
 
               {/* Live Validation Preview */}
               {previewResult && (
-                <div className="rounded-xl border border-[#E8ECF4] bg-[#F8FAFC] p-3.5 space-y-2.5 text-xs">
+                <div className="rounded-xl border border-[#E8ECF4] dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-950 p-3.5 space-y-2.5 text-xs">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 font-bold text-slate-900">
-                      <Eye className="w-4 h-4 text-indigo-600" />
+                    <div className="flex items-center gap-2 font-bold text-slate-900 dark:text-white">
+                      <Eye className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
                       <span>Validation Preview</span>
                     </div>
                     <div className="flex items-center gap-2 font-mono text-[11px]">
-                      <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold">
+                      <span className="px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 font-bold">
                         {previewResult.data.validItems.length} Ready
                       </span>
                       {previewResult.data.skippedCount > 0 && (
-                        <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 font-bold">
+                        <span className="px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 font-bold">
                           {previewResult.data.skippedCount} Skipped
                         </span>
                       )}
@@ -813,15 +813,15 @@ export const VoucherPettyCashImportExportModal: React.FC<
                   </div>
 
                   {previewResult.data.errors.length > 0 && (
-                    <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 font-medium">
+                    <div className="p-2.5 rounded-lg bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200 font-medium">
                       {previewResult.data.errors.join(' ')}
                     </div>
                   )}
 
                   {previewResult.data.validItems.length > 0 && (
-                    <div className="overflow-x-auto rounded-lg border border-[#E8ECF4] bg-white">
+                    <div className="overflow-x-auto rounded-lg border border-[#E8ECF4] dark:border-slate-800 bg-white dark:bg-slate-900">
                       <table className="w-full text-left text-[11px]">
-                        <thead className="bg-[#F8FAFC] border-b border-[#E8ECF4] text-slate-600 uppercase font-bold">
+                        <thead className="bg-[#F8FAFC] dark:bg-slate-950 border-b border-[#E8ECF4] dark:border-slate-800 text-slate-600 dark:text-slate-300 uppercase font-bold">
                           <tr>
                             <th className="py-1.5 px-2.5">Voucher / Slip #</th>
                             <th className="py-1.5 px-2.5">Date</th>
@@ -832,42 +832,42 @@ export const VoucherPettyCashImportExportModal: React.FC<
                             <th className="py-1.5 px-2.5">Narration</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#F1F5F9]">
+                        <tbody className="divide-y divide-[#F1F5F9] dark:divide-slate-800">
                           {previewResult.kind === 'vouchers'
                             ? previewResult.data.validItems.slice(0, 5).map((v, i) => (
                                 <tr key={i}>
-                                  <td className="py-1.5 px-2.5 font-mono font-bold text-indigo-700">
+                                  <td className="py-1.5 px-2.5 font-mono font-bold text-indigo-700 dark:text-indigo-300">
                                     {v.voucherNo}
                                   </td>
-                                  <td className="py-1.5 px-2.5 font-mono text-slate-600">
+                                  <td className="py-1.5 px-2.5 font-mono text-slate-600 dark:text-slate-300">
                                     {v.date}
                                   </td>
-                                  <td className="py-1.5 px-2.5 font-bold text-slate-800">
+                                  <td className="py-1.5 px-2.5 font-bold text-slate-800 dark:text-slate-100">
                                     {v.voucherType}
                                   </td>
-                                  <td className="py-1.5 px-2.5 text-right font-mono tabular-nums font-bold text-slate-900">
+                                  <td className="py-1.5 px-2.5 text-right font-mono tabular-nums font-bold text-slate-900 dark:text-white">
                                     {v.totalDebit.toLocaleString('en-PK')}
                                   </td>
-                                  <td className="py-1.5 px-2.5 text-slate-600 truncate max-w-[220px]">
+                                  <td className="py-1.5 px-2.5 text-slate-600 dark:text-slate-300 truncate max-w-[220px]">
                                     {v.narration}
                                   </td>
                                 </tr>
                               ))
                             : previewResult.data.validItems.slice(0, 5).map((pc, i) => (
                                 <tr key={i}>
-                                  <td className="py-1.5 px-2.5 font-mono font-bold text-emerald-700">
+                                  <td className="py-1.5 px-2.5 font-mono font-bold text-emerald-700 dark:text-emerald-300">
                                     {pc.voucherNo}
                                   </td>
-                                  <td className="py-1.5 px-2.5 font-mono text-slate-600">
+                                  <td className="py-1.5 px-2.5 font-mono text-slate-600 dark:text-slate-300">
                                     {pc.date}
                                   </td>
-                                  <td className="py-1.5 px-2.5 font-semibold text-slate-800">
+                                  <td className="py-1.5 px-2.5 font-semibold text-slate-800 dark:text-slate-100">
                                     {pc.payee} · {pc.category}
                                   </td>
-                                  <td className="py-1.5 px-2.5 text-right font-mono tabular-nums font-bold text-slate-900">
+                                  <td className="py-1.5 px-2.5 text-right font-mono tabular-nums font-bold text-slate-900 dark:text-white">
                                     {pc.amount.toLocaleString('en-PK')}
                                   </td>
-                                  <td className="py-1.5 px-2.5 text-slate-600 truncate max-w-[220px]">
+                                  <td className="py-1.5 px-2.5 text-slate-600 dark:text-slate-300 truncate max-w-[220px]">
                                     {pc.narration}
                                   </td>
                                 </tr>
@@ -875,7 +875,7 @@ export const VoucherPettyCashImportExportModal: React.FC<
                         </tbody>
                       </table>
                       {previewResult.data.validItems.length > 5 && (
-                        <div className="px-2.5 py-1 text-[10px] text-slate-500 bg-[#F8FAFC] border-t border-[#E8ECF4]">
+                        <div className="px-2.5 py-1 text-[10px] text-slate-500 dark:text-slate-400 bg-[#F8FAFC] dark:bg-slate-950 border-t border-[#E8ECF4] dark:border-slate-800">
                           +{previewResult.data.validItems.length - 5} more valid rows ready to import
                         </div>
                       )}
@@ -883,7 +883,7 @@ export const VoucherPettyCashImportExportModal: React.FC<
                   )}
 
                   {previewResult.data.skippedReasons.length > 0 && (
-                    <div className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2 space-y-0.5 max-h-24 overflow-y-auto">
+                    <div className="text-[11px] text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 rounded-lg p-2 space-y-0.5 max-h-24 overflow-y-auto">
                       {previewResult.data.skippedReasons.slice(0, 5).map((msg, idx) => (
                         <div key={idx}>• {msg}</div>
                       ))}
@@ -894,8 +894,8 @@ export const VoucherPettyCashImportExportModal: React.FC<
 
               {/* Chunked Queue Live Progress */}
               {isImporting && queueProgress && (
-                <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-3 space-y-1.5 text-xs">
-                  <div className="flex items-center justify-between font-bold text-indigo-950">
+                <div className="rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/70 dark:bg-indigo-950/50 p-3 space-y-1.5 text-xs">
+                  <div className="flex items-center justify-between font-bold text-indigo-950 dark:text-indigo-200">
                     <span>
                       Processing Chunk {queueProgress.chunkIndex} of {queueProgress.totalChunks}
                     </span>
@@ -903,7 +903,7 @@ export const VoucherPettyCashImportExportModal: React.FC<
                       {queueProgress.processedCount} / {queueProgress.totalCount} ({queueProgress.percent}%)
                     </span>
                   </div>
-                  <div className="w-full h-2 rounded-full bg-white border border-indigo-200 overflow-hidden">
+                  <div className="w-full h-2 rounded-full bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800 overflow-hidden">
                     <div
                       className="h-full bg-indigo-600 transition-all duration-150"
                       style={{ width: `${queueProgress.percent}%` }}
@@ -922,7 +922,7 @@ export const VoucherPettyCashImportExportModal: React.FC<
                       setStatusBanner(null);
                       setQueueProgress(null);
                     }}
-                    className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer"
+                    className="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold cursor-pointer"
                   >
                     Clear Input
                   </button>
@@ -955,14 +955,14 @@ export const VoucherPettyCashImportExportModal: React.FC<
         </div>
 
         {/* Footer */}
-        <div className="bg-[#F8FAFC] border-t border-[#E8ECF4] px-6 py-3 flex items-center justify-between text-xs text-slate-500 shrink-0">
+        <div className="bg-[#F8FAFC] dark:bg-slate-950 border-t border-[#E8ECF4] dark:border-slate-800 px-6 py-3 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 shrink-0">
           <span>
-            Imported records automatically persist to local storage &amp; Firestore cloud sync.
+            Imported records are validated and saved immediately to your workspace ledger.
           </span>
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-1.5 bg-white hover:bg-slate-100 border border-[#E2E8F0] text-slate-800 font-bold rounded-lg cursor-pointer"
+            className="px-4 py-1.5 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-[#E2E8F0] dark:border-slate-700 text-slate-800 dark:text-slate-100 font-bold rounded-lg cursor-pointer"
           >
             Done
           </button>

@@ -306,36 +306,36 @@ export const VoucherEditModal: React.FC<VoucherEditModalProps> = ({
     >
       <form
         onSubmit={handleSave}
-        className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden text-slate-800"
+        className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden text-slate-800 dark:text-slate-100"
       >
         {/* Header */}
-        <div className="px-5 py-4 bg-white border-b border-[#E8ECF4] flex items-center justify-between gap-3 shrink-0">
+        <div className="px-5 py-4 bg-white dark:bg-slate-900 border-b border-[#E8ECF4] dark:border-slate-800 flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-violet-100 text-violet-700 flex items-center justify-center shrink-0 border border-violet-200">
+            <div className="w-9 h-9 rounded-xl bg-violet-100 text-violet-700 dark:text-violet-300 flex items-center justify-center shrink-0 border border-violet-200 dark:border-violet-800">
               <Pencil className="w-4 h-4" />
             </div>
             <div className="min-w-0">
               <h2
                 id="voucher-edit-modal-title"
-                className="text-sm sm:text-base font-black text-slate-900 flex flex-wrap items-center gap-2"
+                className="text-sm sm:text-base font-black text-slate-900 dark:text-white flex flex-wrap items-center gap-2"
               >
                 <span>Edit Voucher #{voucher.voucherNo}</span>
-                <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-slate-100 text-slate-700 border border-slate-200 font-mono">
+                <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-800 font-mono">
                   {voucherType}
                 </span>
                 <span
                   className={`text-[10px] px-2 py-0.5 rounded-full font-bold border ${
                     voucher.status === 'Approved' || voucher.status === 'Posted'
-                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                      ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
                       : isRejectedVoucher
-                      ? 'bg-rose-50 text-rose-700 border-rose-200'
-                      : 'bg-amber-50 text-amber-800 border-amber-200'
+                      ? 'bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800'
+                      : 'bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800'
                   }`}
                 >
                   {voucher.status}
                 </span>
               </h2>
-              <p className="text-[11px] text-slate-500 truncate">
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
                 Modify voucher header details, line-item accounts, and debit/credit amounts
               </p>
             </div>
@@ -344,7 +344,7 @@ export const VoucherEditModal: React.FC<VoucherEditModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-700 transition-colors cursor-pointer"
+            className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/60 text-slate-500 dark:text-slate-400 hover:text-rose-700 dark:hover:text-rose-300 transition-colors cursor-pointer"
             aria-label="Close edit dialog"
           >
             <X className="w-4 h-4" />
@@ -354,46 +354,46 @@ export const VoucherEditModal: React.FC<VoucherEditModalProps> = ({
         {/* Body */}
         <div className="p-5 space-y-4 overflow-y-auto flex-1">
           {isRejectedVoucher && (
-            <div className="rounded-xl bg-rose-50/80 border border-rose-200 p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div className="rounded-xl bg-rose-50/80 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
               <div className="space-y-0.5">
-                <p className="font-bold text-rose-900">
+                <p className="font-bold text-rose-900 dark:text-rose-200">
                   This voucher is currently {voucher.status}
                   {voucher.rejectionReason ? `: ${voucher.rejectionReason}` : '.'}
                 </p>
-                <p className="text-rose-700 text-[11px]">
+                <p className="text-rose-700 dark:text-rose-300 text-[11px]">
                   Correct the fields below and save to resubmit it into the verification queue.
                 </p>
               </div>
-              <label className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white border border-rose-200 text-slate-800 font-semibold cursor-pointer select-none">
+              <label className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-800 text-slate-800 dark:text-slate-100 font-semibold cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={Boolean(resubmitRejected)}
                   onChange={(e) => setResubmitRejected(e.target.checked)}
-                  className="w-4 h-4 rounded text-violet-600 border-slate-300 cursor-pointer"
+                  className="w-4 h-4 rounded text-violet-600 dark:text-violet-400 border-slate-300 dark:border-slate-700 cursor-pointer"
                 />
-                <RotateCcw className="w-3.5 h-3.5 text-violet-600" />
+                <RotateCcw className="w-3.5 h-3.5 text-violet-600 dark:text-violet-400" />
                 <span>Resubmit as Pending Review</span>
               </label>
             </div>
           )}
 
           {errorMsg && (
-            <div className="rounded-xl bg-rose-50 border border-rose-300 px-3.5 py-2.5 text-xs text-rose-800 font-semibold flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+            <div className="rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-300 px-3.5 py-2.5 text-xs text-rose-800 dark:text-rose-200 font-semibold flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
               <span>{errorMsg}</span>
             </div>
           )}
 
           {/* Header Metadata Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-slate-50/80 p-3.5 rounded-xl border border-slate-200">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-slate-50/80 dark:bg-slate-800/70 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800">
             <div>
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+              <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
                 Voucher Type
               </label>
               <select
                 value={voucherType ?? 'CPV'}
                 onChange={(e) => setVoucherType(e.target.value as any)}
-                className="w-full px-2.5 py-2 rounded-lg bg-white border border-slate-300 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-violet-500/30"
+                className="w-full px-2.5 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500/30"
               >
                 <option value="CPV">CPV — Cash Payment</option>
                 <option value="CRV">CRV — Cash Receipt</option>
@@ -404,7 +404,7 @@ export const VoucherEditModal: React.FC<VoucherEditModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+              <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
                 Voucher #
               </label>
               <input
@@ -414,14 +414,14 @@ export const VoucherEditModal: React.FC<VoucherEditModalProps> = ({
                   setVoucherNo(e.target.value);
                   setErrorMsg(null);
                 }}
-                className="w-full px-2.5 py-2 rounded-lg bg-white border border-slate-300 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-violet-500/30"
+                className="w-full px-2.5 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-mono font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500/30"
                 placeholder="e.g. CPV-AUG-003"
                 required
               />
             </div>
 
             <div>
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+              <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
                 Transaction Date
               </label>
               <input
@@ -431,20 +431,20 @@ export const VoucherEditModal: React.FC<VoucherEditModalProps> = ({
                   setDate(e.target.value);
                   setErrorMsg(null);
                 }}
-                className="w-full px-2.5 py-2 rounded-lg bg-white border border-slate-300 text-xs font-mono font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-violet-500/30"
+                className="w-full px-2.5 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-mono font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500/30"
                 required
               />
             </div>
 
             <div>
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+              <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
                 Campus
               </label>
               {canSwitchCampus && ownCampuses.length > 1 ? (
                 <select
                   value={campusId ?? ''}
                   onChange={(e) => setCampusId(e.target.value)}
-                  className="w-full px-2.5 py-2 rounded-lg bg-white border border-slate-300 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-violet-500/30"
+                  className="w-full px-2.5 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500/30"
                 >
                   {ownCampuses.map((c: any) => (
                     <option key={c.id} value={c.id}>
@@ -453,52 +453,52 @@ export const VoucherEditModal: React.FC<VoucherEditModalProps> = ({
                   ))}
                 </select>
               ) : (
-                <div className="w-full px-2.5 py-2 rounded-lg bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-700 truncate">
+                <div className="w-full px-2.5 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 truncate">
                   {campusObj ? `${campusObj.code} — ${campusObj.name}` : campusId}
                 </div>
               )}
             </div>
 
             <div>
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+              <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
                 Cheque / Reference #
               </label>
               <input
                 type="text"
                 value={chequeNo ?? ''}
                 onChange={(e) => setChequeNo(e.target.value)}
-                className="w-full px-2.5 py-2 rounded-lg bg-white border border-slate-300 text-xs font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-violet-500/30"
+                className="w-full px-2.5 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500/30"
                 placeholder="e.g. CASH-AUG-003"
               />
             </div>
 
             <div className="sm:col-span-2 lg:col-span-3">
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+              <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
                 General Narration / Particulars
               </label>
               <input
                 type="text"
                 value={narration ?? ''}
                 onChange={(e) => setNarration(e.target.value)}
-                className="w-full px-2.5 py-2 rounded-lg bg-white border border-slate-300 text-xs font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-violet-500/30"
+                className="w-full px-2.5 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-medium text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500/30"
                 placeholder="Voucher purpose or description..."
               />
             </div>
           </div>
 
           {/* Double-Entry Line Items */}
-          <div className="border border-slate-200 rounded-xl overflow-visible bg-white shadow-2xs">
-            <div className="px-3.5 py-2.5 bg-slate-100/90 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-visible bg-white dark:bg-slate-900 shadow-2xs">
+            <div className="px-3.5 py-2.5 bg-slate-100/90 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <span className="text-xs font-bold text-slate-800">Voucher Line Entries</span>
-                <span className="text-[11px] font-mono text-slate-500">({lines.length} rows)</span>
+                <span className="text-xs font-bold text-slate-800 dark:text-slate-100">Voucher Line Entries</span>
+                <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">({lines.length} rows)</span>
               </div>
               <div className="flex items-center gap-2">
                 {!totals.isBalanced && Math.abs(totals.diff) > 0 && (
                   <button
                     type="button"
                     onClick={handleAutoBalance}
-                    className="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-[11px] font-bold flex items-center gap-1 cursor-pointer transition-colors"
+                    className="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 dark:text-amber-200 border border-amber-300 text-[11px] font-bold flex items-center gap-1 cursor-pointer transition-colors"
                   >
                     <Scale className="w-3 h-3" />
                     <span>Auto-Balance (PKR {formatAccountingNumber(Math.abs(totals.diff))})</span>
@@ -518,7 +518,7 @@ export const VoucherEditModal: React.FC<VoucherEditModalProps> = ({
             <div className="overflow-x-auto">
               <table className="w-full text-xs text-left border-collapse">
                 <thead>
-                  <tr className="bg-slate-50 text-slate-700 font-bold border-b border-slate-200 text-[11px]">
+                  <tr className="bg-slate-50 dark:bg-slate-800/70 text-slate-700 dark:text-slate-200 font-bold border-b border-slate-200 dark:border-slate-800 text-[11px]">
                     <th className="py-2 px-2 w-8 text-center">#</th>
                     <th className="py-2 px-2.5 min-w-[240px]">Account Head (Code & Title)</th>
                     <th className="py-2 px-2.5 min-w-[160px]">Line Description</th>
@@ -528,18 +528,18 @@ export const VoucherEditModal: React.FC<VoucherEditModalProps> = ({
                     <th className="py-2 px-2 w-10 text-center"></th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                   {lines.map((row, idx) => {
                     const isSearching = activeSearchRowId === row.id;
                     return (
-                      <tr key={row.id} className="hover:bg-slate-50/70 align-top">
-                        <td className="py-2 px-2 text-center font-mono font-bold text-slate-500 pt-3">
+                      <tr key={row.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/70 align-top">
+                        <td className="py-2 px-2 text-center font-mono font-bold text-slate-500 dark:text-slate-400 pt-3">
                           {idx + 1}
                         </td>
                         <td className="py-2 px-2.5 relative">
                           {isSearching ? (
                             <div className="relative">
-                              <div className="flex items-center border border-violet-500 rounded-lg bg-white px-2 py-1">
+                              <div className="flex items-center border border-violet-500 rounded-lg bg-white dark:bg-slate-900 px-2 py-1">
                                 <Search className="w-3.5 h-3.5 text-violet-500 mr-1.5 shrink-0" />
                                 <input
                                   type="text"
@@ -555,12 +555,12 @@ export const VoucherEditModal: React.FC<VoucherEditModalProps> = ({
                                     setActiveSearchRowId(null);
                                     setAccountQuery('');
                                   }}
-                                  className="text-slate-400 hover:text-slate-700 ml-1 cursor-pointer"
+                                  className="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 ml-1 cursor-pointer"
                                 >
                                   <X className="w-3.5 h-3.5" />
                                 </button>
                               </div>
-                              <div className="mt-1 max-h-48 overflow-y-auto bg-white border border-slate-300 rounded-lg shadow-lg divide-y divide-slate-100 z-50">
+                              <div className="mt-1 max-h-48 overflow-y-auto bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg shadow-lg divide-y divide-slate-100 dark:divide-slate-800 z-50">
                                 {filteredAccountSuggestions.length === 0 ? (
                                   <div className="p-2.5 text-[11px] text-slate-400 text-center">
                                     No matching account heads
@@ -571,12 +571,12 @@ export const VoucherEditModal: React.FC<VoucherEditModalProps> = ({
                                       key={h.id}
                                       type="button"
                                       onClick={() => handleSelectAccountForRow(row.id, h)}
-                                      className="w-full px-2.5 py-1.5 text-left hover:bg-violet-50 flex items-center justify-between gap-2 text-xs cursor-pointer"
+                                      className="w-full px-2.5 py-1.5 text-left hover:bg-violet-50 dark:hover:bg-violet-950/60 flex items-center justify-between gap-2 text-xs cursor-pointer"
                                     >
-                                      <span className="font-mono font-bold text-violet-700 shrink-0">
+                                      <span className="font-mono font-bold text-violet-700 dark:text-violet-300 shrink-0">
                                         {h.code}
                                       </span>
-                                      <span className="font-medium text-slate-800 truncate flex-1">
+                                      <span className="font-medium text-slate-800 dark:text-slate-100 truncate flex-1">
                                         {h.name}
                                       </span>
                                       <span className="text-[10px] text-slate-400 shrink-0">
@@ -594,15 +594,15 @@ export const VoucherEditModal: React.FC<VoucherEditModalProps> = ({
                                 setActiveSearchRowId(row.id);
                                 setAccountQuery('');
                               }}
-                              className="w-full text-left px-2.5 py-1.5 rounded-lg border border-slate-300 hover:border-violet-400 bg-white flex items-center justify-between gap-2 cursor-pointer"
+                              className="w-full text-left px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 hover:border-violet-400 bg-white dark:bg-slate-900 flex items-center justify-between gap-2 cursor-pointer"
                               title="Click to pick or search Chart of Accounts head"
                             >
                               {row.accountCode || row.accountName ? (
                                 <span className="truncate">
-                                  <span className="font-mono font-bold text-violet-700 mr-1.5">
+                                  <span className="font-mono font-bold text-violet-700 dark:text-violet-300 mr-1.5">
                                     {row.accountCode}
                                   </span>
-                                  <span className="font-medium text-slate-900">
+                                  <span className="font-medium text-slate-900 dark:text-white">
                                     {row.accountName}
                                   </span>
                                 </span>
@@ -618,7 +618,7 @@ export const VoucherEditModal: React.FC<VoucherEditModalProps> = ({
                             type="text"
                             value={row.description ?? ''}
                             onChange={(e) => handleLineChange(row.id, 'description', e.target.value)}
-                            className="w-full px-2 py-1.5 rounded-lg border border-slate-300 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-violet-500/30"
+                            className="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-violet-500/30"
                             placeholder="Line details..."
                           />
                         </td>
@@ -627,7 +627,7 @@ export const VoucherEditModal: React.FC<VoucherEditModalProps> = ({
                             type="text"
                             value={row.refCheckNo ?? ''}
                             onChange={(e) => handleLineChange(row.id, 'refCheckNo', e.target.value)}
-                            className="w-full px-2 py-1.5 rounded-lg border border-slate-300 text-xs font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-violet-500/30"
+                            className="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-mono text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-violet-500/30"
                             placeholder="Ref #"
                           />
                         </td>
@@ -639,7 +639,7 @@ export const VoucherEditModal: React.FC<VoucherEditModalProps> = ({
                             value={row.debit || ''}
                             onChange={(e) => handleLineChange(row.id, 'debit', e.target.value)}
                             placeholder="0.00"
-                            className="w-full px-2 py-1.5 rounded-lg border border-slate-300 text-xs font-mono font-bold text-right text-blue-900 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                            className="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-mono font-bold text-right text-blue-900 dark:text-blue-200 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
                           />
                         </td>
                         <td className="py-2 px-2.5">
@@ -650,14 +650,14 @@ export const VoucherEditModal: React.FC<VoucherEditModalProps> = ({
                             value={row.credit || ''}
                             onChange={(e) => handleLineChange(row.id, 'credit', e.target.value)}
                             placeholder="0.00"
-                            className="w-full px-2 py-1.5 rounded-lg border border-slate-300 text-xs font-mono font-bold text-right text-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
+                            className="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-mono font-bold text-right text-emerald-900 dark:text-emerald-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
                           />
                         </td>
                         <td className="py-2 px-2 text-center pt-2.5">
                           <button
                             type="button"
                             onClick={() => handleRemoveRow(row.id)}
-                            className="p-1 text-slate-400 hover:text-rose-600 rounded hover:bg-rose-50 cursor-pointer"
+                            className="p-1 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 rounded hover:bg-rose-50 dark:hover:bg-rose-950/60 cursor-pointer"
                             title="Remove line item"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -668,16 +668,16 @@ export const VoucherEditModal: React.FC<VoucherEditModalProps> = ({
                   })}
                 </tbody>
                 <tfoot>
-                  <tr className="bg-slate-100/90 border-t border-slate-300 font-bold text-xs">
-                    <td colSpan={4} className="py-2.5 px-3 text-right text-slate-700 uppercase text-[11px]">
+                  <tr className="bg-slate-100/90 dark:bg-slate-800 border-t border-slate-300 dark:border-slate-700 font-bold text-xs">
+                    <td colSpan={4} className="py-2.5 px-3 text-right text-slate-700 dark:text-slate-200 uppercase text-[11px]">
                       <div className="flex items-center justify-end gap-2">
                         {totals.isBalanced ? (
-                          <span className="inline-flex items-center gap-1 text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full text-[10px]">
+                          <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 px-2 py-0.5 rounded-full text-[10px]">
                             <CheckCircle2 className="w-3 h-3" />
                             Double-Entry Balanced
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 text-rose-700 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-full text-[10px]">
+                          <span className="inline-flex items-center gap-1 text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 px-2 py-0.5 rounded-full text-[10px]">
                             <AlertCircle className="w-3 h-3" />
                             Diff: PKR {formatAccountingNumber(Math.abs(totals.diff))}
                           </span>
@@ -685,10 +685,10 @@ export const VoucherEditModal: React.FC<VoucherEditModalProps> = ({
                         <span>Totals:</span>
                       </div>
                     </td>
-                    <td className="py-2.5 px-2.5 text-right font-mono font-black text-blue-900">
+                    <td className="py-2.5 px-2.5 text-right font-mono font-black text-blue-900 dark:text-blue-200">
                       {formatAccountingNumber(totals.debit)}
                     </td>
-                    <td className="py-2.5 px-2.5 text-right font-mono font-black text-emerald-900">
+                    <td className="py-2.5 px-2.5 text-right font-mono font-black text-emerald-900 dark:text-emerald-200">
                       {formatAccountingNumber(totals.credit)}
                     </td>
                     <td></td>
@@ -700,15 +700,15 @@ export const VoucherEditModal: React.FC<VoucherEditModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 shrink-0 text-xs">
-          <span className="text-[11px] font-mono text-slate-500">
+        <div className="px-5 py-3.5 bg-slate-50 dark:bg-slate-800/70 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 shrink-0 text-xs">
+          <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
             ID: {voucher.id}
           </span>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold transition-colors cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 text-slate-800 dark:text-slate-100 font-bold transition-colors cursor-pointer"
             >
               Cancel
             </button>

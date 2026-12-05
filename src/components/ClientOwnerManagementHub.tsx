@@ -83,6 +83,8 @@ import {
 } from '../services/campusAuthSync';
 import { deleteCampusFromCloud } from '../services/firebaseSync';
 import { getVerifiedProfile, logoutAccount } from '../services/secureAuthentication';
+import { ThemeToggleButton } from '../context/ThemeContext';
+import { pushBrowserPath, normalizePathname } from '../utils/appRoutes';
 
 interface ClientOwnerManagementHubProps {
   onSwitchToCampusOperationalView: (campusId: string) => void;
@@ -108,9 +110,40 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
   } = useAccounting();
 
   // Active Hub Tab: Overview | Sub-Campuses & Logins | Report Permissions Matrix | Subscription & Billing | Consolidated Reports
+  const CLIENT_TAB_TO_PATH: Record<string, string> = {
+    overview: '/organization-hub',
+    sub_campuses: '/organization-hub/campuses-users',
+    report_permissions: '/organization-hub/report-permissions',
+    billing: '/organization-hub/billing',
+    consolidated_reports: '/organization-hub/consolidated-reports',
+  };
+
+  const resolveClientTabFromUrl = (): 'overview' | 'sub_campuses' | 'report_permissions' | 'billing' | 'consolidated_reports' => {
+    if (typeof window === 'undefined') return 'overview';
+    const path = normalizePathname(window.location.pathname);
+    for (const [tabKey, routePath] of Object.entries(CLIENT_TAB_TO_PATH)) {
+      if (path === routePath) return tabKey as any;
+    }
+    return 'overview';
+  };
+
   const [activeTab, setActiveTab] = useState<
     'overview' | 'sub_campuses' | 'report_permissions' | 'billing' | 'consolidated_reports'
-  >('overview');
+  >(() => resolveClientTabFromUrl());
+
+  React.useEffect(() => {
+    const targetPath = CLIENT_TAB_TO_PATH[activeTab] || '/organization-hub';
+    pushBrowserPath(targetPath);
+  }, [activeTab]);
+
+  React.useEffect(() => {
+    const onPopState = () => {
+      const next = resolveClientTabFromUrl();
+      setActiveTab(next);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   const [clientRefreshKey, setClientRefreshKey] = useState(0);
   const [showDeploymentModal, setShowDeploymentModal] = useState(false);
@@ -1088,13 +1121,13 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
 
   if (!isAuthorizedClientOwner) {
     return (
-      <div className="min-h-screen aurora-page-bg text-slate-800 flex items-center justify-center p-6">
-        <div className="aurora-card border-rose-200 rounded-3xl p-8 max-w-md w-full text-center shadow-[0_20px_50px_-15px_rgba(79,70,229,0.12)]">
-          <div className="w-14 h-14 rounded-2xl bg-rose-50 border border-rose-700/60 text-rose-600 flex items-center justify-center mx-auto mb-4">
+      <div className="min-h-screen aurora-page-bg text-slate-800 dark:text-slate-100 flex items-center justify-center p-6">
+        <div className="aurora-card border-rose-200 dark:border-rose-800/60 rounded-3xl p-8 max-w-md w-full text-center shadow-[0_20px_50px_-15px_rgba(79,70,229,0.12)]">
+          <div className="w-14 h-14 rounded-2xl bg-rose-50 dark:bg-rose-950/60 border border-rose-700/60 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto mb-4">
             <Lock className="w-7 h-7" />
           </div>
-          <h2 className="text-lg font-black text-slate-900 mb-2">Authentication Required</h2>
-          <p className="text-xs text-slate-500 leading-relaxed mb-6">
+          <h2 className="text-lg font-black text-slate-900 dark:text-white mb-2">Authentication Required</h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed mb-6">
             Client Organization Management is locked. Please sign in with an authorized Organization Owner or Main Campus Administrator account.
           </p>
           <button
@@ -1112,57 +1145,59 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
   }
 
   return (
-    <div className="min-h-screen aurora-page-bg text-slate-800 flex flex-col no-scrollbar">
-      <header className="border-b border-[#E8ECF4] bg-white/95 backdrop-blur-md px-6 py-4 flex flex-wrap items-center justify-between gap-4 sticky top-0 z-30 shadow-[0_2px_12px_-6px_rgba(79,70,229,0.1)]">
+    <div className="min-h-screen aurora-page-bg text-slate-800 dark:text-slate-100 flex flex-col no-scrollbar">
+      <header className="border-b border-[#E8ECF4] dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md px-6 py-4 flex flex-wrap items-center justify-between gap-4 sticky top-0 z-30 shadow-[0_2px_12px_-6px_rgba(79,70,229,0.1)]">
         <div className="flex items-center gap-3.5">
           {clientInfo.logoUrl ? (
             <img
               src={clientInfo.logoUrl}
               alt={clientInfo.name}
-              className="w-12 h-12 rounded-2xl object-contain bg-white p-1 border border-indigo-200 shadow-lg shadow-indigo-600/25 shrink-0"
+              className="w-12 h-12 rounded-2xl object-contain bg-white dark:bg-slate-800 p-1 border border-indigo-200 dark:border-slate-700 shadow-lg shadow-indigo-600/25 shrink-0"
             />
           ) : (
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-indigo-600 via-indigo-700 to-purple-700 flex items-center justify-center text-slate-900 shadow-lg shadow-indigo-600/25 shrink-0">
+            <div className="w-12 h-12 rounded-2xl aurora-sidebar-active flex items-center justify-center text-white shadow-lg shadow-indigo-600/25 shrink-0">
               <Building2 className="w-7 h-7" />
             </div>
           )}
           <div>
             <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight uppercase">
+              <h1 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white tracking-tight uppercase">
                 {clientInfo.name}
               </h1>
               <button
                 type="button"
                 onClick={handleOpenEditOrgModal}
-                className="px-2 py-0.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 text-indigo-700 hover:text-slate-900 font-bold text-[11px] flex items-center gap-1 transition-colors cursor-pointer"
+                className="px-2 py-0.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 border border-indigo-300 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300 hover:text-slate-900 dark:hover:text-white font-bold text-[11px] flex items-center gap-1 transition-colors cursor-pointer"
                 title="Build or Edit Organization Client Name & Profile"
               >
                 <Edit3 className="w-3 h-3" />
                 <span>Build / Edit Name</span>
               </button>
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-purple-50 text-purple-800 border border-purple-200 uppercase">
+              <span className="px-2.5 py-0.5 rounded-md text-[10px] font-black bg-purple-50 dark:bg-purple-950/60 text-purple-800 dark:text-purple-300 border border-purple-200 dark:border-purple-800/60 uppercase">
                 Level 2 Client Super Admin
               </span>
-              <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-[#E2E8F0] font-mono text-[10px] font-bold">
+              <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-[#E2E8F0] dark:border-slate-700 font-mono text-[10px] font-bold">
                 Code: {clientInfo.code}
               </span>
             </div>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               Organization Owner Hub • Displaying exclusively your own <strong>{myCampuses.length}</strong> subordinate campuses (1 Main + {subCampuses.length} Sub-Campuses)
             </p>
           </div>
         </div>
 
         {/* Action Controls */}
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <ThemeToggleButton />
+
           <button
             type="button"
             onClick={() => setShowDeploymentModal(true)}
-            className="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-700 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer shadow-sm"
-            title="Inspect institutional deployment readiness and stack diagnostics"
+            className="px-3 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-300 dark:border-emerald-700/60 text-emerald-700 dark:text-emerald-300 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer shadow-sm"
+            title="Inspect institutional system diagnostics"
           >
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-            <span>Deployment Ready ✓</span>
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+            <span>System Health</span>
           </button>
 
           {(mainCampus || myCampuses.length > 0) && (
@@ -1180,10 +1215,10 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
                   window.dispatchEvent(new CustomEvent('aplus-open-create-coa'));
                 }, 60);
               }}
-              className="px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer shadow-sm"
+              className="px-3 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 border border-indigo-200 dark:border-indigo-700/60 text-indigo-700 dark:text-indigo-300 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer shadow-sm"
               title="Open Chart of Accounts and create a new ledger head"
             >
-              <FolderTree className="w-3.5 h-3.5 text-indigo-600" />
+              <FolderTree className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
               <span>Chart of Accounts</span>
             </button>
           )}
@@ -1200,8 +1235,8 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
             </button>
           ) : (
             <div className="flex items-center gap-2">
-              <span className="hidden lg:flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-purple-50 border border-purple-200 text-purple-700 text-[11px] font-bold">
-                <Building2 className="w-3.5 h-3.5 text-purple-600" />
+              <span className="hidden lg:flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-purple-50 dark:bg-purple-950/50 border border-purple-200 dark:border-purple-800/60 text-purple-700 dark:text-purple-300 text-[11px] font-bold">
+                <Building2 className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
                 <span>HQ: {mainCampus.name} ({mainCampus.code})</span>
               </span>
               <button
@@ -1219,14 +1254,13 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
       </header>
 
       {/* Subordinate Campuses Quick Jump Bar (Strictly Only Own Subordinates) */}
-      <div className="bg-[#F8FAFC] border-b border-[#E8ECF4] px-6 py-2.5 flex flex-wrap items-center justify-between gap-2.5 text-xs">
+      <div className="bg-[#F8FAFC] dark:bg-slate-900/70 border-b border-[#E8ECF4] dark:border-slate-800 px-6 py-2.5 flex flex-wrap items-center justify-between gap-2.5 text-xs">
         <div className="flex items-center gap-2">
-          <span className="w-2 h-2 rounded-full bg-emerald-400 " />
-          <span className="font-bold text-slate-600 text-[11px] uppercase tracking-wider">
-            Your Subordinate Branches ({myCampuses.length} Active):
+          <span className="font-bold text-slate-600 dark:text-slate-300 text-[11px] uppercase tracking-wider">
+            Your Subordinate Branches ({myCampuses.length}):
           </span>
-          <span className="text-[10px] text-slate-500 hidden md:inline">
-            Exclusively subordinate to <strong className="text-slate-900">{clientInfo.name}</strong>
+          <span className="text-[10px] text-slate-500 dark:text-slate-400 hidden md:inline">
+            Exclusively subordinate to <strong className="text-slate-900 dark:text-slate-100">{clientInfo.name}</strong>
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
@@ -1238,12 +1272,12 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
               className={`px-2.5 py-1 rounded-lg font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs ${
                 c.isMainCampus
                   ? 'aurora-sidebar-active hover:brightness-105 text-white'
-                  : 'bg-slate-100 hover:bg-slate-200 text-slate-800 border border-[#E2E8F0] hover:border-indigo-300'
+                  : 'bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-[#E2E8F0] dark:border-slate-700 hover:border-indigo-300'
               }`}
               title={`Switch to ${c.name} (${c.code}) branch operational ledger`}
             >
               <span>{c.code}</span>
-              <span className={`text-[10px] font-normal ${c.isMainCampus ? "text-white/80" : "text-slate-500"}`}>
+              <span className={`text-[10px] font-normal ${c.isMainCampus ? "text-white/80" : "text-slate-500 dark:text-slate-400"}`}>
                 ({c.isMainCampus ? 'Main' : c.city || 'Branch'})
               </span>
               <ExternalLink className="w-3 h-3 opacity-70" />
@@ -1253,14 +1287,14 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
       </div>
 
       {/* Navigation Sub-Tabs */}
-      <nav className="bg-white border-b border-[#E8ECF4] px-6 py-2.5 flex flex-wrap items-center gap-2 overflow-x-auto">
+      <nav className="bg-white dark:bg-slate-900 border-b border-[#E8ECF4] dark:border-slate-800 px-6 py-2.5 flex flex-wrap items-center gap-2 overflow-x-auto">
         <button
           type="button"
           onClick={() => setActiveTab('overview')}
           className={`px-3.5 py-1.5 rounded-xl font-bold text-xs flex items-center gap-2 transition-all cursor-pointer ${
             activeTab === 'overview'
               ? 'aurora-sidebar-active text-white font-semibold'
-              : 'text-slate-600 hover:text-indigo-700 hover:bg-violet-50/80'
+              : 'text-slate-600 dark:text-slate-300 hover:text-indigo-700 dark:hover:text-indigo-300 hover:bg-violet-50/80 dark:hover:bg-slate-800'
           }`}
         >
           <Layers className="w-3.5 h-3.5" />
@@ -1273,12 +1307,12 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
           className={`px-3.5 py-1.5 rounded-xl font-bold text-xs flex items-center gap-2 transition-all cursor-pointer ${
             activeTab === 'sub_campuses'
               ? 'aurora-sidebar-active text-white font-semibold'
-              : 'text-slate-600 hover:text-indigo-700 hover:bg-violet-50/80'
+              : 'text-slate-600 dark:text-slate-300 hover:text-indigo-700 dark:hover:text-indigo-300 hover:bg-violet-50/80 dark:hover:bg-slate-800'
           }`}
         >
           <FolderTree className="w-3.5 h-3.5" />
           <span>Campus & User Management</span>
-          <span className="px-1.5 py-0.2 rounded-full bg-slate-100 text-slate-600 text-[10px]">
+          <span className={`px-1.5 py-0.2 rounded-md text-[10px] ${activeTab === 'sub_campuses' ? 'bg-white/20 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}`}>
             {myCampuses.length}
           </span>
         </button>
@@ -1289,12 +1323,12 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
           className={`px-3.5 py-1.5 rounded-xl font-bold text-xs flex items-center gap-2 transition-all cursor-pointer ${
             activeTab === 'report_permissions'
               ? 'aurora-sidebar-active text-white font-semibold'
-              : 'text-slate-600 hover:text-indigo-700 hover:bg-violet-50/80'
+              : 'text-slate-600 dark:text-slate-300 hover:text-indigo-700 dark:hover:text-indigo-300 hover:bg-violet-50/80 dark:hover:bg-slate-800'
           }`}
         >
           <FileText className="w-3.5 h-3.5" />
           <span>Report Access Matrix</span>
-          <span className="px-1.5 py-0.2 rounded-full bg-slate-100 text-slate-600 text-[10px]">
+          <span className={`px-1.5 py-0.2 rounded-md text-[10px] ${activeTab === 'report_permissions' ? 'bg-white/20 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}`}>
             {clientAllowedReports.length} Available
           </span>
         </button>
@@ -1305,13 +1339,13 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
           className={`px-3.5 py-1.5 rounded-xl font-bold text-xs flex items-center gap-2 transition-all cursor-pointer ${
             activeTab === 'billing'
               ? 'aurora-sidebar-active text-white font-semibold'
-              : 'text-slate-600 hover:text-indigo-700 hover:bg-violet-50/80'
+              : 'text-slate-600 dark:text-slate-300 hover:text-indigo-700 dark:hover:text-indigo-300 hover:bg-violet-50/80 dark:hover:bg-slate-800'
           }`}
         >
-          <CreditCard className="w-3.5 h-3.5 text-purple-700" />
+          <CreditCard className={`w-3.5 h-3.5 ${activeTab === 'billing' ? 'text-white' : 'text-purple-700 dark:text-purple-400'}`} />
           <span>Subscription & Billing</span>
           {billingSummary.outstandingBalance > 0 && (
-            <span className="px-1.5 py-0.2 rounded-full bg-amber-50 text-amber-700 text-[10px] font-bold">
+            <span className="px-1.5 py-0.2 rounded-md bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 text-[10px] font-bold">
               Due: PKR {billingSummary.outstandingBalance.toLocaleString()}
             </span>
           )}
@@ -1323,7 +1357,7 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
           className={`px-3.5 py-1.5 rounded-xl font-bold text-xs flex items-center gap-2 transition-all cursor-pointer ${
             activeTab === 'consolidated_reports'
               ? 'aurora-sidebar-active text-white font-semibold'
-              : 'text-slate-600 hover:text-indigo-700 hover:bg-violet-50/80'
+              : 'text-slate-600 dark:text-slate-300 hover:text-indigo-700 dark:hover:text-indigo-300 hover:bg-violet-50 dark:hover:bg-violet-950/60/80 dark:hover:bg-slate-800'
           }`}
         >
           <PieChart className="w-3.5 h-3.5" />
@@ -1336,15 +1370,15 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
         <div
           className={`mx-6 mt-4 p-3 rounded-2xl text-xs font-bold flex items-center justify-between shadow-lg animate-in fade-in ${
             toast.type === 'success'
-              ? 'bg-emerald-50 border border-emerald-200 text-emerald-800'
-              : 'bg-rose-50 border border-rose-200 text-rose-800'
+              ? 'bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200'
+              : 'bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200'
           }`}
         >
           <div className="flex items-center gap-2">
             {toast.type === 'success' ? (
-              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
             ) : (
-              <AlertCircle className="w-4 h-4 text-rose-600" />
+              <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400" />
             )}
             <span>{toast.message}</span>
           </div>
@@ -1360,16 +1394,16 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
         {activeTab === 'overview' && (
           <div className="space-y-6">
             {!mainCampus && (
-              <div className="aurora-card bg-gradient-to-r from-violet-50/90 via-indigo-50/70 to-sky-50/60 border-violet-200 rounded-2xl p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 animate-in fade-in">
+              <div className="aurora-card bg-gradient-to-r from-violet-50/90 via-indigo-50/70 to-sky-50/60 dark:from-slate-900 dark:via-slate-900 dark:to-violet-950/40 border-violet-200 dark:border-violet-800 rounded-2xl p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 animate-in fade-in">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
-                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-purple-50 text-purple-700 border border-purple-200 uppercase tracking-wider">
+                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-purple-50 dark:bg-purple-950/50 text-purple-700 border border-purple-200 uppercase tracking-wider">
                       Setup Required
                     </span>
-                    <h3 className="text-base font-black text-slate-900">Register Organization Main Campus</h3>
+                    <h3 className="text-base font-black text-slate-900 dark:text-white">Register Organization Main Campus</h3>
                   </div>
-                  <p className="text-xs text-slate-600 max-w-2xl leading-relaxed">
-                    Your organization <strong className="text-slate-900">{clientInfo.name}</strong> ({clientInfo.code}) does not have a designated Main Campus headquarters yet. Registering your Main Campus sets up your primary root accounting ledger and enables branch sub-campuses to be created subordinate to it.
+                  <p className="text-xs text-slate-600 dark:text-slate-300 max-w-2xl leading-relaxed">
+                    Your organization <strong className="text-slate-900 dark:text-white">{clientInfo.name}</strong> ({clientInfo.code}) does not have a designated Main Campus headquarters yet. Registering your Main Campus sets up your primary root accounting ledger and enables branch sub-campuses to be created subordinate to it.
                   </p>
                 </div>
                 <button
@@ -1391,53 +1425,53 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
             {/* Metric KPI Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="aurora-kpi-card aurora-kpi-violet p-5">
-                <div className="flex items-center justify-between text-slate-500 text-xs mb-2 font-medium">
+                <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs mb-2 font-medium">
                   <span>Registered Campuses</span>
-                  <Building2 className="w-4 h-4 text-indigo-600" />
+                  <Building2 className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
                 </div>
-                <div className="text-2xl font-black text-slate-900">
+                <div className="text-2xl font-black text-slate-900 dark:text-white">
                   {myCampuses.length}{' '}
-                  <span className="text-xs text-slate-500 font-normal">/ {clientInfo.maxCampuses} max</span>
+                  <span className="text-xs text-slate-500 dark:text-slate-400 font-normal">/ {clientInfo.maxCampuses} max</span>
                 </div>
-                <div className="mt-2 text-[11px] text-slate-500 flex items-center gap-1.5">
+                <div className="mt-2 text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
                   <span className="w-2 h-2 rounded-full bg-emerald-400" />
                   <span>{billingSummary.activeCampuses} active branches</span>
                 </div>
               </div>
 
               <div className="aurora-kpi-card aurora-kpi-amber p-5">
-                <div className="flex items-center justify-between text-slate-500 text-xs mb-2 font-medium">
+                <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs mb-2 font-medium">
                   <span>Subscription Plan</span>
                   <Sparkles className="w-4 h-4 text-purple-600" />
                 </div>
-                <div className="text-2xl font-black text-slate-900">{clientInfo.tier}</div>
+                <div className="text-2xl font-black text-slate-900 dark:text-white">{clientInfo.tier}</div>
                 <div className="mt-2 text-[11px] text-purple-600 font-medium">
                   Renewal: {clientInfo.billingRenewalDate}
                 </div>
               </div>
 
               <div className="aurora-kpi-card aurora-kpi-emerald p-5">
-                <div className="flex items-center justify-between text-slate-500 text-xs mb-2 font-medium">
+                <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs mb-2 font-medium">
                   <span>Latest Monthly Invoice</span>
-                  <CreditCard className="w-4 h-4 text-emerald-600" />
+                  <CreditCard className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                 </div>
-                <div className="text-2xl font-black text-slate-900">
+                <div className="text-2xl font-black text-slate-900 dark:text-white">
                   PKR {(billingSummary.latestInvoice?.grandTotal || 0).toLocaleString()}
                 </div>
-                <div className="mt-2 text-[11px] text-emerald-600 font-bold">
+                <div className="mt-2 text-[11px] text-emerald-600 dark:text-emerald-400 font-bold">
                   Paid: PKR {(billingSummary.latestInvoice?.amountPaid || 0).toLocaleString()}
                 </div>
               </div>
 
               <div className="aurora-kpi-card aurora-kpi-rose p-5">
-                <div className="flex items-center justify-between text-slate-500 text-xs mb-2 font-medium">
+                <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs mb-2 font-medium">
                   <span>Outstanding Balance</span>
                   <DollarSign className="w-4 h-4 text-amber-600" />
                 </div>
-                <div className="text-2xl font-black text-amber-700">
+                <div className="text-2xl font-black text-amber-700 dark:text-amber-300">
                   PKR {billingSummary.outstandingBalance.toLocaleString()}
                 </div>
-                <div className="mt-2 text-[11px] text-slate-500">
+                <div className="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
                   {billingSummary.outstandingBalance === 0 ? 'All invoices settled' : 'Due on 25th of month'}
                 </div>
               </div>
@@ -1453,17 +1487,17 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
             />
 
             {/* Organization & Campus Multi-Tier Hierarchy Tree */}
-            <div className="bg-white border border-[#E8ECF4] rounded-2xl p-6 shadow-xs space-y-4">
+            <div className="bg-white dark:bg-slate-900 border border-[#E8ECF4] dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-purple-50 border border-purple-200 flex items-center justify-center text-purple-700">
+                  <div className="w-10 h-10 rounded-xl bg-purple-50 dark:bg-purple-950/50 border border-purple-200 flex items-center justify-center text-purple-700">
                     <FolderTree className="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider flex items-center gap-2">
+                    <h3 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
                       <span>Organization & Campus Hierarchy Structure</span>
                     </h3>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
                       Multi-tier governance: Organization Client &rarr; Main Campus Headquarters &rarr; Subordinate Branch Campuses
                     </p>
                   </div>
@@ -1499,32 +1533,32 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
               </div>
 
               {/* Hierarchy Tree Visualizer */}
-              <div className="p-4 rounded-xl bg-white border border-[#E8ECF4] space-y-3 font-sans">
+              <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-[#E8ECF4] dark:border-slate-800 space-y-3 font-sans">
                 {/* Level 1: Organization Client Root */}
-                <div className="p-3.5 rounded-xl bg-white border border-indigo-200 flex flex-wrap items-center justify-between gap-3 shadow-xs">
+                <div className="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800 flex flex-wrap items-center justify-between gap-3 shadow-xs">
                   <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-indigo-600/20 text-indigo-600 border border-indigo-200 flex items-center justify-center shrink-0">
+                    <div className="w-8 h-8 rounded-lg bg-indigo-600/20 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800 flex items-center justify-center shrink-0">
                       <Building2 className="w-4 h-4" />
                     </div>
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="text-sm font-black text-slate-900">{clientInfo.name}</span>
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                        <span className="text-sm font-black text-slate-900 dark:text-white">{clientInfo.name}</span>
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
                           {clientInfo.code}
                         </span>
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-50 text-purple-800 border border-purple-700/60 uppercase">
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-50 dark:bg-purple-950/50 text-purple-800 dark:text-purple-200 border border-purple-700/60 uppercase">
                           Organization Client Root
                         </span>
                       </div>
-                      <p className="text-[11px] text-slate-500 mt-0.5">
-                        Tier: <span className="text-slate-800 font-semibold uppercase">{clientInfo.tier}</span> • Contact: <span className="text-slate-800">{clientInfo.contactPerson || 'Super Admin'}</span> • Capacity: <span className="text-emerald-600 font-bold">{myCampuses.length}</span> / {clientInfo.maxCampuses} Campuses
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                        Tier: <span className="text-slate-800 dark:text-slate-100 font-semibold uppercase">{clientInfo.tier}</span> • Contact: <span className="text-slate-800 dark:text-slate-100">{clientInfo.contactPerson || 'Super Admin'}</span> • Capacity: <span className="text-emerald-600 dark:text-emerald-400 font-bold">{myCampuses.length}</span> / {clientInfo.maxCampuses} Campuses
                       </p>
                     </div>
                   </div>
                   <button
                     type="button"
                     onClick={handleOpenEditOrgModal}
-                    className="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold transition-colors cursor-pointer"
+                    className="px-3 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs font-bold transition-colors cursor-pointer"
                   >
                     Edit Organization
                   </button>
@@ -1532,27 +1566,27 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
 
                 {/* Level 2: Main Campus (HQ) */}
                 <div className="pl-6 md:pl-10 relative">
-                  <div className="absolute left-2.5 md:left-4 top-0 bottom-4 w-0.5 bg-indigo-50" />
-                  <div className="absolute left-2.5 md:left-4 top-6 w-4 border-t-2 border-indigo-200" />
+                  <div className="absolute left-2.5 md:left-4 top-0 bottom-4 w-0.5 bg-indigo-50 dark:bg-indigo-950/50" />
+                  <div className="absolute left-2.5 md:left-4 top-6 w-4 border-t-2 border-indigo-200 dark:border-indigo-800" />
 
                   {mainCampus ? (
-                    <div className="p-3.5 rounded-xl bg-purple-50 border border-purple-700/60 flex flex-wrap items-center justify-between gap-3 shadow-xs">
+                    <div className="p-3.5 rounded-xl bg-purple-50 dark:bg-purple-950/50 border border-purple-700/60 flex flex-wrap items-center justify-between gap-3 shadow-xs">
                       <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-lg bg-purple-50 text-purple-700 border border-purple-200 flex items-center justify-center shrink-0">
+                        <div className="w-8 h-8 rounded-lg bg-purple-50 dark:bg-purple-950/50 text-purple-700 border border-purple-200 flex items-center justify-center shrink-0">
                           <Sparkles className="w-4 h-4" />
                         </div>
                         <div>
                           <div className="flex items-center gap-2">
                             <span className="text-sm font-black text-purple-100">{mainCampus.name}</span>
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-purple-100 text-purple-800 border border-purple-700">
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-purple-100 text-purple-800 dark:text-purple-200 border border-purple-700">
                               {mainCampus.code}
                             </span>
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200 uppercase">
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 uppercase">
                               ★ Primary Main Campus (HQ)
                             </span>
                           </div>
-                          <p className="text-[11px] text-slate-500 mt-0.5">
-                            Location: <span className="text-slate-800">{mainCampus.city || 'Head Office'}</span> • Safe Float: <span className="text-emerald-600 font-mono font-bold">PKR {(mainCampus.pettyCashFloat || 0).toLocaleString()}</span> • Head Admin: <span className="text-slate-800">{mainCampus.accountantName || 'Admin'}</span>
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                            Location: <span className="text-slate-800 dark:text-slate-100">{mainCampus.city || 'Head Office'}</span> • Safe Float: <span className="text-emerald-600 dark:text-emerald-400 font-mono font-bold">PKR {(mainCampus.pettyCashFloat || 0).toLocaleString()}</span> • Head Admin: <span className="text-slate-800 dark:text-slate-100">{mainCampus.accountantName || 'Admin'}</span>
                           </p>
                         </div>
                       </div>
@@ -1568,15 +1602,15 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
                       </div>
                     </div>
                   ) : (
-                    <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200/60 flex flex-wrap items-center justify-between gap-3">
-                      <div className="flex items-center gap-2.5 text-amber-800 text-xs">
+                    <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200/60 dark:border-amber-800 flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex items-center gap-2.5 text-amber-800 dark:text-amber-300 text-xs">
                         <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
                         <span>No Primary Main Campus designated yet for this organization.</span>
                       </div>
                       <button
                         type="button"
                         onClick={handleOpenRegisterMainCampusModal}
-                        className="px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-slate-950 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+                        className="px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-slate-950 dark:text-white font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
                       >
                         <Plus className="w-3.5 h-3.5" />
                         <span>Register Main Campus</span>
@@ -1586,31 +1620,31 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
 
                   {/* Level 3: Subordinate Sub-Campuses */}
                   <div className="pl-6 md:pl-10 mt-3 space-y-2 relative">
-                    <div className="absolute left-2.5 md:left-4 top-0 bottom-4 w-0.5 bg-slate-100" />
+                    <div className="absolute left-2.5 md:left-4 top-0 bottom-4 w-0.5 bg-slate-100 dark:bg-slate-800" />
                     
                     {subCampuses.length === 0 ? (
-                      <div className="text-xs text-slate-500 py-1 pl-2 italic">
+                      <div className="text-xs text-slate-500 dark:text-slate-400 py-1 pl-2 italic">
                         No subordinate sub-campuses registered under this Main Campus yet.
                       </div>
                     ) : (
                       subCampuses.map((sub) => (
                         <div key={sub.id} className="relative">
-                          <div className="absolute -left-3.5 md:-left-6 top-5 w-3.5 md:w-6 border-t-2 border-[#E8ECF4]" />
-                          <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#E8ECF4] hover:border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2.5 transition-all">
+                          <div className="absolute -left-3.5 md:-left-6 top-5 w-3.5 md:w-6 border-t-2 border-[#E8ECF4] dark:border-slate-800" />
+                          <div className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-slate-950 border border-[#E8ECF4] dark:border-slate-800 hover:border-[#E2E8F0] dark:hover:border-slate-700 flex flex-wrap items-center justify-between gap-2.5 transition-all">
                             <div className="flex items-center gap-2.5">
                               <span className="w-2 h-2 rounded-full bg-emerald-400" />
                               <div>
                                 <div className="flex items-center gap-2">
-                                  <span className="font-bold text-slate-900 text-xs">{sub.name}</span>
-                                  <span className="font-mono text-[10px] text-slate-500 font-bold bg-slate-100 px-1.5 py-0.2 rounded">
+                                  <span className="font-bold text-slate-900 dark:text-white text-xs">{sub.name}</span>
+                                  <span className="font-mono text-[10px] text-slate-500 dark:text-slate-400 font-bold bg-slate-100 dark:bg-slate-800 px-1.5 py-0.2 rounded">
                                     {sub.code}
                                   </span>
-                                  <span className="text-[10px] text-slate-500">
+                                  <span className="text-[10px] text-slate-500 dark:text-slate-400">
                                     &bull; {sub.city || 'Branch'}
                                   </span>
                                 </div>
-                                <div className="text-[11px] text-slate-500 mt-0.5">
-                                  Accountant: <span className="text-slate-600">{sub.accountantName || 'Branch Accountant'}</span> • Float: <span className="text-emerald-600 font-mono">PKR {(sub.pettyCashFloat || 0).toLocaleString()}</span>
+                                <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                                  Accountant: <span className="text-slate-600 dark:text-slate-300">{sub.accountantName || 'Branch Accountant'}</span> • Float: <span className="text-emerald-600 dark:text-emerald-400 font-mono">PKR {(sub.pettyCashFloat || 0).toLocaleString()}</span>
                                 </div>
                               </div>
                             </div>
@@ -1618,7 +1652,7 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
                               <button
                                 type="button"
                                 onClick={() => onSwitchToCampusOperationalView(sub.id)}
-                                className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold transition-colors cursor-pointer flex items-center gap-1"
+                                className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs font-bold transition-colors cursor-pointer flex items-center gap-1"
                               >
                                 <span>View Ledger</span>
                                 <ExternalLink className="w-3 h-3 opacity-70" />
@@ -1634,16 +1668,16 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
             </div>
 
             {/* Quick Branches Table */}
-            <div className="bg-white border border-[#E8ECF4] rounded-2xl p-6 shadow-xs space-y-4">
+            <div className="bg-white dark:bg-slate-900 border border-[#E8ECF4] dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider flex items-center gap-2">
+                  <h3 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
                     <span>{clientInfo.name} Subordinate Campuses</span>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
                       Showing Strictly Own Subordinates ({myCampuses.length})
                     </span>
                   </h3>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
                     Exclusively subordinate branches and accounting nodes operating under {clientInfo.name}.
                   </p>
                 </div>
@@ -1657,9 +1691,9 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
                 </button>
               </div>
 
-              <div className="rounded-xl border border-[#E8ECF4] overflow-hidden">
+              <div className="rounded-xl border border-[#E8ECF4] dark:border-slate-800 overflow-hidden">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-[#F8FAFC] text-slate-600 uppercase tracking-wider text-[11px]">
+                  <thead className="bg-[#F8FAFC] dark:bg-slate-950 text-slate-600 dark:text-slate-300 uppercase tracking-wider text-[11px]">
                     <tr>
                       <th className="p-3">Branch Name & Code</th>
                       <th className="p-3">Branch Type</th>
@@ -1670,33 +1704,33 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
                       <th className="p-3 text-right">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#F1F5F9] font-medium">
+                  <tbody className="divide-y divide-[#F1F5F9] dark:divide-slate-800 font-medium">
                     {myCampuses.map((campus) => (
-                      <tr key={campus.id} className="hover:bg-slate-100 transition-colors">
+                      <tr key={campus.id} className="hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
                         <td className="p-3">
-                          <div className="font-bold text-slate-900">{campus.name}</div>
-                          <div className="text-[11px] font-mono text-slate-500">{campus.code}</div>
+                          <div className="font-bold text-slate-900 dark:text-white">{campus.name}</div>
+                          <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400">{campus.code}</div>
                         </td>
                         <td className="p-3">
                           {campus.isMainCampus || !campus.parentCampusId ? (
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-50 text-purple-800 border border-purple-700/60">
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-50 dark:bg-purple-950/50 text-purple-800 dark:text-purple-200 border border-purple-700/60">
                               Main Campus
                             </span>
                           ) : (
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-800 border border-indigo-300">
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 dark:bg-indigo-950/50 text-indigo-800 dark:text-indigo-200 border border-indigo-300">
                               Sub-Branch
                             </span>
                           )}
                         </td>
-                        <td className="p-3 text-slate-600">{campus.city || 'Punjab'}</td>
-                        <td className="p-3 text-slate-600">{campus.accountantName || 'Designated Accountant'}</td>
-                        <td className="p-3 font-mono font-bold text-slate-800">
+                        <td className="p-3 text-slate-600 dark:text-slate-300">{campus.city || 'Punjab'}</td>
+                        <td className="p-3 text-slate-600 dark:text-slate-300">{campus.accountantName || 'Designated Accountant'}</td>
+                        <td className="p-3 font-mono font-bold text-slate-800 dark:text-slate-100">
                           PKR {(campus.pettyCashFloat || 0).toLocaleString()}
                         </td>
                         <td className="p-3">
                           <span
                             className={`inline-flex items-center gap-1.5 text-[11px] font-bold ${
-                              campus.status === 'active' ? 'text-emerald-600' : 'text-rose-600'
+                              campus.status === 'active' ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'
                             }`}
                           >
                             <span
@@ -1712,19 +1746,19 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
                             <button
                               type="button"
                               onClick={() => handleOpenEditBranch(campus)}
-                              className="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-[10px] flex items-center gap-1 transition-colors cursor-pointer"
+                              className="px-2 py-1 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-bold text-[10px] flex items-center gap-1 transition-colors cursor-pointer"
                               title={`Edit branch ${campus.name}`}
                             >
-                              <Edit3 className="w-3 h-3 text-indigo-600" />
+                              <Edit3 className="w-3 h-3 text-indigo-600 dark:text-indigo-400" />
                               <span>Edit</span>
                             </button>
                             <button
                               type="button"
                               onClick={() => handleOpenDeleteBranch(campus)}
-                              className="px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-[10px] border border-rose-200 flex items-center gap-1 transition-colors cursor-pointer"
+                              className="px-2 py-1 rounded bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 text-rose-700 dark:text-rose-300 font-bold text-[10px] border border-rose-200 dark:border-rose-800 flex items-center gap-1 transition-colors cursor-pointer"
                               title={`Delete branch ${campus.name}`}
                             >
-                              <Trash2 className="w-3 h-3 text-rose-600" />
+                              <Trash2 className="w-3 h-3 text-rose-600 dark:text-rose-400" />
                               <span>Delete</span>
                             </button>
                             <button
@@ -1747,17 +1781,17 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
 
         {/* TAB 2: Sub-Campus & Login Management */}
         {activeTab === 'sub_campuses' && (
-          <div className="bg-white border border-[#E8ECF4] rounded-2xl p-6 shadow-xs space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#E8ECF4]">
+          <div className="bg-white dark:bg-slate-900 border border-[#E8ECF4] dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#E8ECF4] dark:border-slate-800">
               <div>
-                <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider flex items-center gap-2">
-                  <FolderTree className="w-4 h-4 text-indigo-600" />
+                <h3 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
+                  <FolderTree className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
                   <span>{clientInfo.name} Subordinate Campuses & Staff Logins</span>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
                     Strict Subordinate Isolation
                   </span>
                 </h3>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
                   Manage subordinate branches reporting exclusively to {clientInfo.name}, configure branch login credentials, and assign permission scopes.
                 </p>
               </div>
@@ -1772,9 +1806,9 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
               </button>
             </div>
 
-            <div className="rounded-xl border border-[#E8ECF4] overflow-hidden">
+            <div className="rounded-xl border border-[#E8ECF4] dark:border-slate-800 overflow-hidden">
               <table className="w-full text-left text-xs">
-                <thead className="bg-[#F8FAFC] text-slate-600 uppercase tracking-wider text-[11px]">
+                <thead className="bg-[#F8FAFC] dark:bg-slate-950 text-slate-600 dark:text-slate-300 uppercase tracking-wider text-[11px]">
                   <tr>
                     <th className="p-3">Campus Branch</th>
                     <th className="p-3">Login Username</th>
@@ -1784,23 +1818,23 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
                     <th className="p-3 text-right">Security & Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#F1F5F9] font-medium">
+                <tbody className="divide-y divide-[#F1F5F9] dark:divide-slate-800 font-medium">
                   {myCampuses.map((campus) => {
                     const assignedUser = users.find((u) => u.campusId === campus.id);
                     return (
-                      <tr key={campus.id} className="hover:bg-slate-100 transition-colors">
+                      <tr key={campus.id} className="hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
                         <td className="p-3">
-                          <div className="font-bold text-slate-900">{campus.name}</div>
-                          <div className="text-[11px] font-mono text-slate-500">Code: {campus.code}</div>
+                          <div className="font-bold text-slate-900 dark:text-white">{campus.name}</div>
+                          <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400">Code: {campus.code}</div>
                         </td>
                         <td className="p-3">
-                          <span className="font-mono font-bold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg border border-indigo-200">
+                          <span className="font-mono font-bold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/50 px-2.5 py-1 rounded-lg border border-indigo-200 dark:border-indigo-800">
                             {assignedUser?.username || `${clientInfo.code.toLowerCase()}.${campus.code.toLowerCase()}`}
                           </span>
                         </td>
-                        <td className="p-3 text-slate-600">{campus.city || 'Punjab'}</td>
+                        <td className="p-3 text-slate-600 dark:text-slate-300">{campus.city || 'Punjab'}</td>
                         <td className="p-3">
-                          <span className="text-[11px] text-slate-600">
+                          <span className="text-[11px] text-slate-600 dark:text-slate-300">
                             {(campus.allowedModules || ['dashboard', 'transaction', 'pettycash']).length} modules active
                           </span>
                         </td>
@@ -1810,8 +1844,8 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
                             onClick={() => handleToggleCampusStatus(campus)}
                             className={`px-2.5 py-1 rounded-lg text-[10px] font-bold cursor-pointer transition-colors ${
                               campus.status === 'active'
-                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                                : 'bg-rose-50 text-rose-700 border border-rose-200'
+                                ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
+                                : 'bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800'
                             }`}
                             title="Click to toggle activation status"
                           >
@@ -1823,19 +1857,19 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
                             <button
                               type="button"
                               onClick={() => handleOpenEditBranch(campus)}
-                              className="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-[10px] flex items-center gap-1 cursor-pointer transition-colors"
+                              className="px-2 py-1 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-bold text-[10px] flex items-center gap-1 cursor-pointer transition-colors"
                               title={`Edit branch ${campus.name}`}
                             >
-                              <Edit3 className="w-3 h-3 text-indigo-600" />
+                              <Edit3 className="w-3 h-3 text-indigo-600 dark:text-indigo-400" />
                               <span>Edit</span>
                             </button>
                             <button
                               type="button"
                               onClick={() => handleOpenDeleteBranch(campus)}
-                              className="px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-[10px] border border-rose-200 flex items-center gap-1 cursor-pointer transition-colors"
+                              className="px-2 py-1 rounded bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 text-rose-700 dark:text-rose-300 font-bold text-[10px] border border-rose-200 dark:border-rose-800 flex items-center gap-1 cursor-pointer transition-colors"
                               title={`Delete branch ${campus.name}`}
                             >
-                              <Trash2 className="w-3 h-3 text-rose-600" />
+                              <Trash2 className="w-3 h-3 text-rose-600 dark:text-rose-400" />
                               <span>Delete</span>
                             </button>
                             <button
@@ -1844,10 +1878,10 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
                                 setEditingCampus(campus);
                                 setResetPasswordInput('');
                               }}
-                              className="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-[10px] font-bold flex items-center gap-1 cursor-pointer transition-colors"
+                              className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-[10px] font-bold flex items-center gap-1 cursor-pointer transition-colors"
                               title="Reset login password"
                             >
-                              <KeyRound className="w-3 h-3 text-indigo-600" />
+                              <KeyRound className="w-3 h-3 text-indigo-600 dark:text-indigo-400" />
                               <span>Reset Pass</span>
                             </button>
                             <button
@@ -1867,14 +1901,14 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
             </div>
 
             {/* Organization Staff & Selective Role Users Section */}
-            <div className="pt-5 border-t border-[#E8ECF4] space-y-4">
+            <div className="pt-5 border-t border-[#E8ECF4] dark:border-slate-800 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h4 className="text-sm font-black text-slate-900 flex items-center gap-2">
-                    <Users className="w-4 h-4 text-emerald-600" />
+                  <h4 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
+                    <Users className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                     <span>Organization Staff &amp; Selective Role Credentials ({myOrgStaffUsers.length})</span>
                   </h4>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
                     Register Accountants, Cashiers, Fee/HR Officers, Sub-Campus Admins, or Read-Only Auditors with strict selective module access.
                   </p>
                 </div>
@@ -1888,9 +1922,9 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
                 </button>
               </div>
 
-              <div className="rounded-xl border border-[#E8ECF4] overflow-x-auto">
+              <div className="rounded-xl border border-[#E8ECF4] dark:border-slate-800 overflow-x-auto">
                 <table className="w-full text-left text-xs min-w-[680px]">
-                  <thead className="bg-[#F8FAFC] text-slate-600 uppercase tracking-wider text-[10px]">
+                  <thead className="bg-[#F8FAFC] dark:bg-slate-950 text-slate-600 dark:text-slate-300 uppercase tracking-wider text-[10px]">
                     <tr>
                       <th className="p-3">Staff Member &amp; Username</th>
                       <th className="p-3">Selective Role</th>
@@ -1899,10 +1933,10 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
                       <th className="p-3 text-right">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#F1F5F9]">
+                  <tbody className="divide-y divide-[#F1F5F9] dark:divide-slate-800">
                     {myOrgStaffUsers.length === 0 ? (
                       <tr>
-                        <td colSpan={5} className="p-4 text-center text-slate-500">
+                        <td colSpan={5} className="p-4 text-center text-slate-500 dark:text-slate-400">
                           No staff accounts registered yet. Click &ldquo;Register Selective Role User&rdquo; to create credentials.
                         </td>
                       </tr>
@@ -1916,27 +1950,27 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
                           : 'Default Modules';
                         const isReadOnly = Boolean(staff.readOnly || isUserReadOnlyRole(staff));
                         return (
-                          <tr key={staff.id} className="hover:bg-slate-100 transition-colors">
+                          <tr key={staff.id} className="hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
                             <td className="p-3">
-                              <div className="font-bold text-slate-900">{staff.name}</div>
-                              <div className="text-[11px] font-mono text-indigo-700">
+                              <div className="font-bold text-slate-900 dark:text-white">{staff.name}</div>
+                              <div className="text-[11px] font-mono text-indigo-700 dark:text-indigo-300">
                                 @{staff.username} · {staff.email}
                               </div>
                             </td>
                             <td className="p-3">
-                              <span className="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold text-[11px]">
+                              <span className="px-2 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 font-bold text-[11px]">
                                 {staff.role}
                               </span>
                               {isReadOnly && (
-                                <span className="ml-1.5 px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold">
+                                <span className="ml-1.5 px-1.5 py-0.5 rounded bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 text-[10px] font-bold">
                                   Read-Only
                                 </span>
                               )}
                             </td>
-                            <td className="p-3 text-slate-600">
+                            <td className="p-3 text-slate-600 dark:text-slate-300">
                               {camp ? `${camp.name} (${camp.code})` : staff.campusName || 'All Client Branches'}
                             </td>
-                            <td className="p-3 font-mono text-slate-600">{modCount}</td>
+                            <td className="p-3 font-mono text-slate-600 dark:text-slate-300">{modCount}</td>
                             <td className="p-3 text-right">
                               <div className="flex items-center justify-end gap-1.5">
                                 {staff.id !== currentUser?.id && (
@@ -1948,7 +1982,7 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
                                       updateUser?.(staff.id, { status: nextSt });
                                       showToast('success', `User @${staff.username} is now ${nextSt}.`);
                                     }}
-                                    className="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-[10px] cursor-pointer"
+                                    className="px-2 py-1 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-bold text-[10px] cursor-pointer"
                                   >
                                     {staff.status === 'suspended' ? 'Enable' : 'Suspend'}
                                   </button>
@@ -1975,25 +2009,25 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
 
         {/* TAB 3: Report Access & Permission Matrix */}
         {activeTab === 'report_permissions' && (
-          <div className="bg-white border border-[#E8ECF4] rounded-2xl p-6 shadow-xs space-y-6">
-            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#E8ECF4]">
+          <div className="bg-white dark:bg-slate-900 border border-[#E8ECF4] dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#E8ECF4] dark:border-slate-800">
               <div>
-                <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider flex items-center gap-2">
-                  <FileText className="w-4 h-4 text-indigo-600" />
+                <h3 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
+                  <FileText className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
                   <span>Sub-Campus Report Visibility & Permission Matrix</span>
                 </h3>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
                   Configure which permitted financial statements and ledger reports are accessible to each sub-campus.
                 </p>
               </div>
 
               {/* Sub-campus selector */}
               <div className="flex items-center gap-2">
-                <span className="text-xs text-slate-500 font-bold">Select Sub-Campus:</span>
+                <span className="text-xs text-slate-500 dark:text-slate-400 font-bold">Select Sub-Campus:</span>
                 <select
                   value={selectedSubCampusForReports}
                   onChange={(e) => setSelectedSubCampusForReports(e.target.value)}
-                  className="text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-1.5 text-slate-900 font-bold focus:outline-none focus:border-indigo-500 cursor-pointer"
+                  className="text-xs bg-[#F8FAFC] dark:bg-slate-950 border border-[#E2E8F0] dark:border-slate-700 rounded-xl px-3 py-1.5 text-slate-900 dark:text-white font-bold focus:outline-none focus:border-indigo-500 cursor-pointer"
                 >
                   {myCampuses.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -2005,9 +2039,9 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
             </div>
 
             {/* Matrix Table */}
-            <div className="rounded-xl border border-[#E8ECF4] overflow-hidden">
+            <div className="rounded-xl border border-[#E8ECF4] dark:border-slate-800 overflow-hidden">
               <table className="w-full text-left text-xs">
-                <thead className="bg-[#F8FAFC] text-slate-600 uppercase tracking-wider text-[11px]">
+                <thead className="bg-[#F8FAFC] dark:bg-slate-950 text-slate-600 dark:text-slate-300 uppercase tracking-wider text-[11px]">
                   <tr>
                     <th className="p-3">Report Category</th>
                     <th className="p-3">Domain</th>
@@ -2016,27 +2050,27 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
                     <th className="p-3 text-right">Toggle Visibility</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#F1F5F9] font-medium">
+                <tbody className="divide-y divide-[#F1F5F9] dark:divide-slate-800 font-medium">
                   {REPORT_CATEGORIES_REGISTRY.map((rep) => {
                     const isPlatformAllowed = clientAllowedReports.some((r) => r.id === rep.id);
                     const campusReports = campusMatrices[selectedSubCampusForReports]?.enabledReportIds || clientAllowedReports.map((r) => r.id);
                     const isCampusEnabled = isPlatformAllowed && campusReports.includes(rep.id);
 
                     return (
-                      <tr key={rep.id} className="hover:bg-slate-100 transition-colors">
+                      <tr key={rep.id} className="hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
                         <td className="p-3">
-                          <div className="font-bold text-slate-900">{rep.name}</div>
-                          <div className="text-[11px] text-slate-500">{rep.description}</div>
+                          <div className="font-bold text-slate-900 dark:text-white">{rep.name}</div>
+                          <div className="text-[11px] text-slate-500 dark:text-slate-400">{rep.description}</div>
                         </td>
-                        <td className="p-3 text-slate-600">{rep.category}</td>
+                        <td className="p-3 text-slate-600 dark:text-slate-300">{rep.category}</td>
                         <td className="p-3">
                           {isPlatformAllowed ? (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600">
+                            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
                               <CheckCircle2 className="w-3.5 h-3.5" />
                               <span>Permitted by Platform Owner</span>
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-600">
+                            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-600 dark:text-rose-400">
                               <Lock className="w-3.5 h-3.5" />
                               <span>Restricted by Platform Owner</span>
                             </span>
@@ -2046,8 +2080,8 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
                           <span
                             className={`px-2.5 py-1 rounded-full text-[10px] font-bold ${
                               isCampusEnabled
-                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                                : 'bg-slate-100 text-slate-500'
+                                ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
+                                : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
                             }`}
                           >
                             {isCampusEnabled ? 'Visible in Campus Reports' : 'Hidden from Campus'}
@@ -2060,10 +2094,10 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
                             onClick={() => handleToggleSubCampusReport(rep.id)}
                             className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                               !isPlatformAllowed
-                                ? 'bg-slate-100 text-slate-500 cursor-not-allowed'
+                                ? 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 cursor-not-allowed'
                                 : isCampusEnabled
-                                ? 'bg-rose-50 hover:bg-rose-100 text-rose-800'
-                                : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800'
+                                ? 'bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 text-rose-800 dark:text-rose-200'
+                                : 'bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 text-emerald-800 dark:text-emerald-200'
                             }`}
                           >
                             {isCampusEnabled ? 'Revoke' : 'Grant'}
@@ -2082,55 +2116,55 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
         {activeTab === 'billing' && (
           <div className="space-y-6">
             {/* Billing Overview Card */}
-            <div className="bg-white border border-[#E8ECF4] rounded-2xl p-6 shadow-xs space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#E8ECF4]">
+            <div className="bg-white dark:bg-slate-900 border border-[#E8ECF4] dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#E8ECF4] dark:border-slate-800">
                 <div>
-                  <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider flex items-center gap-2">
+                  <h3 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
                     <CreditCard className="w-4 h-4 text-purple-600" />
                     <span>{clientInfo.name} — Subscription & Billing Profile</span>
                   </h3>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
                     Review your monthly subscription plan, campus quotas, outstanding balances, and invoice history.
                   </p>
                 </div>
-                <span className="px-3 py-1 rounded-full text-xs font-bold bg-purple-50 text-purple-700 border border-purple-200">
+                <span className="px-3 py-1 rounded-full text-xs font-bold bg-purple-50 dark:bg-purple-950/50 text-purple-700 border border-purple-200">
                   Plan: {clientInfo.tier} Network
                 </span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-2">
-                <div className="p-4 rounded-xl bg-[#F8FAFC] border border-[#E8ECF4]">
-                  <div className="text-[11px] text-slate-500 font-bold uppercase">Included Campuses</div>
-                  <div className="text-xl font-black text-slate-900 mt-1">
-                    2 <span className="text-xs text-slate-500 font-normal">base campuses</span>
+                <div className="p-4 rounded-xl bg-[#F8FAFC] dark:bg-slate-950 border border-[#E8ECF4] dark:border-slate-800">
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400 font-bold uppercase">Included Campuses</div>
+                  <div className="text-xl font-black text-slate-900 dark:text-white mt-1">
+                    2 <span className="text-xs text-slate-500 dark:text-slate-400 font-normal">base campuses</span>
                   </div>
-                  <div className="text-[11px] text-slate-500 mt-1">Extra: PKR 1,500/campus</div>
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Extra: PKR 1,500/campus</div>
                 </div>
 
-                <div className="p-4 rounded-xl bg-[#F8FAFC] border border-[#E8ECF4]">
-                  <div className="text-[11px] text-slate-500 font-bold uppercase">Total Campuses Registered</div>
-                  <div className="text-xl font-black text-slate-900 mt-1">
+                <div className="p-4 rounded-xl bg-[#F8FAFC] dark:bg-slate-950 border border-[#E8ECF4] dark:border-slate-800">
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400 font-bold uppercase">Total Campuses Registered</div>
+                  <div className="text-xl font-black text-slate-900 dark:text-white mt-1">
                     {myCampuses.length}{' '}
-                    <span className="text-xs text-indigo-600 font-bold">
+                    <span className="text-xs text-indigo-600 dark:text-indigo-400 font-bold">
                       ({Math.max(0, myCampuses.length - 2)} additional)
                     </span>
                   </div>
-                  <div className="text-[11px] text-slate-500 mt-1">Cap: {clientInfo.maxCampuses} allowed</div>
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Cap: {clientInfo.maxCampuses} allowed</div>
                 </div>
 
-                <div className="p-4 rounded-xl bg-[#F8FAFC] border border-[#E8ECF4]">
-                  <div className="text-[11px] text-slate-500 font-bold uppercase">Latest Billed Amount</div>
-                  <div className="text-xl font-black text-emerald-600 mt-1">
+                <div className="p-4 rounded-xl bg-[#F8FAFC] dark:bg-slate-950 border border-[#E8ECF4] dark:border-slate-800">
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400 font-bold uppercase">Latest Billed Amount</div>
+                  <div className="text-xl font-black text-emerald-600 dark:text-emerald-400 mt-1">
                     PKR {(billingSummary.latestInvoice?.grandTotal || 0).toLocaleString()}
                   </div>
-                  <div className="text-[11px] text-slate-500 mt-1">
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
                     Period: {billingSummary.latestInvoice?.billingMonth} {billingSummary.latestInvoice?.billingYear}
                   </div>
                 </div>
 
-                <div className="p-4 rounded-xl bg-[#F8FAFC] border border-[#E8ECF4]">
-                  <div className="text-[11px] text-slate-500 font-bold uppercase">Outstanding Balance</div>
-                  <div className="text-xl font-black text-amber-700 mt-1">
+                <div className="p-4 rounded-xl bg-[#F8FAFC] dark:bg-slate-950 border border-[#E8ECF4] dark:border-slate-800">
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400 font-bold uppercase">Outstanding Balance</div>
+                  <div className="text-xl font-black text-amber-700 dark:text-amber-300 mt-1">
                     PKR {billingSummary.outstandingBalance.toLocaleString()}
                   </div>
                   <div className="text-[11px] text-amber-600 font-medium mt-1">
@@ -2141,14 +2175,14 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
             </div>
 
             {/* Invoices History Table */}
-            <div className="bg-white border border-[#E8ECF4] rounded-2xl p-6 shadow-xs space-y-4">
-              <h4 className="text-xs font-black text-slate-900 uppercase tracking-wider">
+            <div className="bg-white dark:bg-slate-900 border border-[#E8ECF4] dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-4">
+              <h4 className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider">
                 Monthly Subscription Invoice History
               </h4>
 
-              <div className="rounded-xl border border-[#E8ECF4] overflow-hidden">
+              <div className="rounded-xl border border-[#E8ECF4] dark:border-slate-800 overflow-hidden">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-[#F8FAFC] text-slate-600 uppercase tracking-wider text-[11px]">
+                  <thead className="bg-[#F8FAFC] dark:bg-slate-950 text-slate-600 dark:text-slate-300 uppercase tracking-wider text-[11px]">
                     <tr>
                       <th className="p-3">Invoice #</th>
                       <th className="p-3">Billing Period</th>
@@ -2160,33 +2194,33 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
                       <th className="p-3 text-right">View & Print</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#F1F5F9] font-medium">
+                  <tbody className="divide-y divide-[#F1F5F9] dark:divide-slate-800 font-medium">
                     {billingSummary.invoices.map((inv) => (
-                      <tr key={inv.id} className="hover:bg-slate-100 transition-colors">
-                        <td className="p-3 font-mono font-bold text-indigo-700">{inv.invoiceNo}</td>
-                        <td className="p-3 text-slate-800">
+                      <tr key={inv.id} className="hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                        <td className="p-3 font-mono font-bold text-indigo-700 dark:text-indigo-300">{inv.invoiceNo}</td>
+                        <td className="p-3 text-slate-800 dark:text-slate-100">
                           {inv.billingMonth} {inv.billingYear}
                         </td>
-                        <td className="p-3 text-slate-600">
+                        <td className="p-3 text-slate-600 dark:text-slate-300">
                           {inv.totalRegisteredCampuses} branches ({inv.includedCampuses} incl. + {inv.additionalCampusesCount} addl.)
                         </td>
-                        <td className="p-3 font-mono font-bold text-slate-900">
+                        <td className="p-3 font-mono font-bold text-slate-900 dark:text-white">
                           PKR {inv.grandTotal.toLocaleString()}
                         </td>
-                        <td className="p-3 font-mono font-bold text-emerald-600">
+                        <td className="p-3 font-mono font-bold text-emerald-600 dark:text-emerald-400">
                           PKR {inv.amountPaid.toLocaleString()}
                         </td>
-                        <td className="p-3 font-mono font-bold text-amber-700">
+                        <td className="p-3 font-mono font-bold text-amber-700 dark:text-amber-300">
                           PKR {inv.remainingBalance.toLocaleString()}
                         </td>
                         <td className="p-3">
                           <span
                             className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                               inv.status === 'Paid'
-                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
                                 : inv.status === 'Partially Paid'
-                                ? 'bg-amber-50 text-amber-700 border border-amber-200'
-                                : 'bg-rose-50 text-rose-700 border border-rose-200'
+                                ? 'bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800'
+                                : 'bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800'
                             }`}
                           >
                             {inv.status}
@@ -2213,38 +2247,38 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
 
         {/* TAB 5: Consolidated Financial Reports */}
         {activeTab === 'consolidated_reports' && (
-          <div className="bg-white border border-[#E8ECF4] rounded-2xl p-6 shadow-xs space-y-5">
+          <div className="bg-white dark:bg-slate-900 border border-[#E8ECF4] dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-5">
             <div>
-              <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider flex items-center gap-2">
-                <PieChart className="w-4 h-4 text-indigo-600" />
+              <h3 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
+                <PieChart className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
                 <span>{clientInfo.name} — Consolidated Financial Summary</span>
               </h3>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 Consolidated ledger postings across your authorized branches exclusively.
               </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="p-4 rounded-xl bg-[#F8FAFC] border border-[#E8ECF4]">
-                <div className="text-xs text-slate-500 font-bold">Total Vouchers Logged</div>
-                <div className="text-2xl font-black text-slate-900 mt-1">{clientTransactions.length}</div>
-                <div className="text-[11px] text-slate-500 mt-1">Across all authorized sub-campuses</div>
+              <div className="p-4 rounded-xl bg-[#F8FAFC] dark:bg-slate-950 border border-[#E8ECF4] dark:border-slate-800">
+                <div className="text-xs text-slate-500 dark:text-slate-400 font-bold">Total Vouchers Logged</div>
+                <div className="text-2xl font-black text-slate-900 dark:text-white mt-1">{clientTransactions.length}</div>
+                <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Across all authorized sub-campuses</div>
               </div>
 
-              <div className="p-4 rounded-xl bg-[#F8FAFC] border border-[#E8ECF4]">
-                <div className="text-xs text-slate-500 font-bold">Total Ledger Debit Volume</div>
-                <div className="text-2xl font-black text-emerald-600 mt-1">
+              <div className="p-4 rounded-xl bg-[#F8FAFC] dark:bg-slate-950 border border-[#E8ECF4] dark:border-slate-800">
+                <div className="text-xs text-slate-500 dark:text-slate-400 font-bold">Total Ledger Debit Volume</div>
+                <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1">
                   PKR {clientTransactions.reduce((sum, tx) => sum + (tx.totalDebit || 0), 0).toLocaleString()}
                 </div>
-                <div className="text-[11px] text-slate-500 mt-1">Mathematical double-entry verified</div>
+                <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Mathematical double-entry verified</div>
               </div>
 
-              <div className="p-4 rounded-xl bg-[#F8FAFC] border border-[#E8ECF4]">
-                <div className="text-xs text-slate-500 font-bold">Active Imprest Safe Cash</div>
+              <div className="p-4 rounded-xl bg-[#F8FAFC] dark:bg-slate-950 border border-[#E8ECF4] dark:border-slate-800">
+                <div className="text-xs text-slate-500 dark:text-slate-400 font-bold">Active Imprest Safe Cash</div>
                 <div className="text-2xl font-black text-purple-600 mt-1">
                   PKR {myCampuses.reduce((sum, c) => sum + (c.currentPettyCash || 0), 0).toLocaleString()}
                 </div>
-                <div className="text-[11px] text-slate-500 mt-1">Combined petty cash floats</div>
+                <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Combined petty cash floats</div>
               </div>
             </div>
           </div>
@@ -2254,35 +2288,35 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
       {/* CREATE SUB-CAMPUS MODAL */}
       {isCreateModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/35 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="bg-white border border-[#E8ECF4] rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-[#E8ECF4]">
+          <div className="bg-white dark:bg-slate-900 border border-[#E8ECF4] dark:border-slate-800 rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E8ECF4] dark:border-slate-800">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                <div className="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
                   <Building2 className="w-4 h-4" />
                 </div>
                 <div>
-                  <h4 className="text-sm font-bold text-slate-900">Create New Sub-Campus Branch</h4>
-                  <p className="text-[11px] text-slate-500">Client: {clientInfo.name}</p>
+                  <h4 className="text-sm font-bold text-slate-900 dark:text-white">Create New Sub-Campus Branch</h4>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">Client: {clientInfo.name}</p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setIsCreateModalOpen(false)}
-                className="text-slate-500 hover:text-slate-900 p-1"
+                className="text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white p-1"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             {/* Parent Organization & Main Campus indicator */}
-            <div className="p-3 rounded-xl bg-purple-50 border border-purple-200 text-xs text-purple-800 flex items-center justify-between">
+            <div className="p-3 rounded-xl bg-purple-50 dark:bg-purple-950/50 border border-purple-200 text-xs text-purple-800 dark:text-purple-200 flex items-center justify-between">
               <div>
-                <span className="font-bold block text-slate-900">Hierarchical Subordination</span>
-                <span className="text-[11px] text-slate-600">
+                <span className="font-bold block text-slate-900 dark:text-white">Hierarchical Subordination</span>
+                <span className="text-[11px] text-slate-600 dark:text-slate-300">
                   Client: <strong className="text-purple-700">{clientInfo.name}</strong> &rarr; Main HQ: <strong className="text-purple-700">{mainCampus?.name} ({mainCampus?.code})</strong>
                 </span>
               </div>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-800 border border-purple-700 uppercase">
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-800 dark:text-purple-200 border border-purple-700 uppercase">
                 Sub-Campus Node
               </span>
             </div>
@@ -2290,7 +2324,7 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
             <form onSubmit={handleCreateSubCampus} className="space-y-4">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[11px] font-bold text-slate-600 block mb-1">
+                  <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block mb-1">
                     Unique Branch Code
                   </label>
                   <input
@@ -2298,13 +2332,13 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
                     value={newBranchCode}
                     onChange={(e) => setNewBranchCode(e.target.value.toUpperCase())}
                     placeholder="e.g. C4 or KHIALI2"
-                    className="w-full text-xs font-mono font-bold bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:border-indigo-500"
+                    className="w-full text-xs font-mono font-bold bg-[#F8FAFC] dark:bg-slate-950 border border-[#E2E8F0] dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
                     required
                   />
                 </div>
 
                 <div>
-                  <label className="text-[11px] font-bold text-slate-600 block mb-1">
+                  <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block mb-1">
                     Campus Name
                   </label>
                   <input
@@ -2312,7 +2346,7 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
                     value={newBranchName}
                     onChange={(e) => setNewBranchName(e.target.value)}
                     placeholder="e.g. Aplus Campus 4"
-                    className="w-full text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:border-indigo-500"
+                    className="w-full text-xs bg-[#F8FAFC] dark:bg-slate-950 border border-[#E2E8F0] dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
                     required
                   />
                 </div>
@@ -2320,7 +2354,7 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[11px] font-bold text-slate-600 block mb-1">
+                  <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block mb-1">
                     City Location
                   </label>
                   <input
@@ -2328,12 +2362,12 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
                     value={newBranchCity}
                     onChange={(e) => setNewBranchCity(e.target.value)}
                     placeholder="e.g. Gujranwala"
-                    className="w-full text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:border-indigo-500"
+                    className="w-full text-xs bg-[#F8FAFC] dark:bg-slate-950 border border-[#E2E8F0] dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
                   />
                 </div>
 
                 <div>
-                  <label className="text-[11px] font-bold text-slate-600 block mb-1">
+                  <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block mb-1">
                     Accountant Full Name
                   </label>
                   <input
@@ -2341,26 +2375,26 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
                     value={newBranchAccountant}
                     onChange={(e) => setNewBranchAccountant(e.target.value)}
                     placeholder="e.g. M. Tariq"
-                    className="w-full text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:border-indigo-500"
+                    className="w-full text-xs bg-[#F8FAFC] dark:bg-slate-950 border border-[#E2E8F0] dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[11px] font-bold text-slate-600 block mb-1">
+                  <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block mb-1">
                     Petty Cash Float (PKR)
                   </label>
                   <input
                     type="number"
                     value={newBranchFloat}
                     onChange={(e) => setNewBranchFloat(Number(e.target.value))}
-                    className="w-full text-xs font-mono bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:border-indigo-500"
+                    className="w-full text-xs font-mono bg-[#F8FAFC] dark:bg-slate-950 border border-[#E2E8F0] dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
                   />
                 </div>
 
                 <div>
-                  <label className="text-[11px] font-bold text-slate-600 block mb-1">
+                  <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block mb-1">
                     Initial Login Password
                   </label>
                   <input
@@ -2368,7 +2402,7 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
                     value={newBranchPassword}
                     onChange={(e) => setNewBranchPassword(e.target.value)}
                     placeholder="Auto-generated if blank"
-                    className="w-full text-xs font-mono bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:border-indigo-500"
+                    className="w-full text-xs font-mono bg-[#F8FAFC] dark:bg-slate-950 border border-[#E2E8F0] dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
                   />
                 </div>
               </div>
@@ -2377,7 +2411,7 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
                 <button
                   type="button"
                   onClick={() => setIsCreateModalOpen(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-100 text-slate-600 text-xs font-bold"
+                  className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-bold"
                 >
                   Cancel
                 </button>
@@ -2396,56 +2430,56 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
       {/* REGISTER PRIMARY MAIN CAMPUS MODAL */}
       {isRegisterMainModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/35 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="bg-white border border-purple-700/80 rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-[#E8ECF4]">
+          <div className="bg-white dark:bg-slate-900 border border-purple-700/80 rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E8ECF4] dark:border-slate-800">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-purple-600/20 text-purple-700 border border-purple-200 flex items-center justify-center">
                   <Sparkles className="w-5 h-5" />
                 </div>
                 <div>
-                  <h4 className="text-sm font-bold text-slate-900">Register Organization Main Campus</h4>
+                  <h4 className="text-sm font-bold text-slate-900 dark:text-white">Register Organization Main Campus</h4>
                   <p className="text-[11px] text-purple-700">Client: {clientInfo.name} ({clientInfo.code})</p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setIsRegisterMainModalOpen(false)}
-                className="text-slate-500 hover:text-slate-900 p-1 cursor-pointer"
+                className="text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white p-1 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="p-3 rounded-xl bg-purple-50 border border-purple-200 text-xs text-purple-800">
+            <div className="p-3 rounded-xl bg-purple-50 dark:bg-purple-950/50 border border-purple-200 text-xs text-purple-800 dark:text-purple-200">
               🏛️ <strong>Headquarters Ledger Root:</strong> This Main Campus serves as your institution's primary headquarters. All subsequent sub-campuses will report directly under this Main Campus.
             </div>
 
             <form onSubmit={handleRegisterMainCampusSubmit} className="space-y-4">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[11px] font-bold text-slate-600 block mb-1">
-                    Main Campus Code <span className="text-rose-600">*</span>
+                  <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block mb-1">
+                    Main Campus Code <span className="text-rose-600 dark:text-rose-400">*</span>
                   </label>
                   <input
                     type="text"
                     value={mainCampusCodeInput}
                     onChange={(e) => setMainCampusCodeInput(e.target.value.toUpperCase())}
                     placeholder="e.g. MAIN or HO"
-                    className="w-full text-xs font-mono font-bold uppercase bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:border-purple-500"
+                    className="w-full text-xs font-mono font-bold uppercase bg-[#F8FAFC] dark:bg-slate-950 border border-[#E2E8F0] dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-purple-500"
                     required
                   />
                 </div>
 
                 <div>
-                  <label className="text-[11px] font-bold text-slate-600 block mb-1">
-                    Main Campus Name <span className="text-rose-600">*</span>
+                  <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block mb-1">
+                    Main Campus Name <span className="text-rose-600 dark:text-rose-400">*</span>
                   </label>
                   <input
                     type="text"
                     value={mainCampusNameInput}
                     onChange={(e) => setMainCampusNameInput(e.target.value)}
                     placeholder="e.g. Apex Main Campus"
-                    className="w-full text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:border-purple-500"
+                    className="w-full text-xs bg-[#F8FAFC] dark:bg-slate-950 border border-[#E2E8F0] dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-purple-500"
                     required
                   />
                 </div>
@@ -2453,7 +2487,7 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[11px] font-bold text-slate-600 block mb-1">
+                  <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block mb-1">
                     City Location
                   </label>
                   <input
@@ -2461,12 +2495,12 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
                     value={mainCampusCityInput}
                     onChange={(e) => setMainCampusCityInput(e.target.value)}
                     placeholder="e.g. Lahore / Gujranwala"
-                    className="w-full text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:border-purple-500"
+                    className="w-full text-xs bg-[#F8FAFC] dark:bg-slate-950 border border-[#E2E8F0] dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-purple-500"
                   />
                 </div>
 
                 <div>
-                  <label className="text-[11px] font-bold text-slate-600 block mb-1">
+                  <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block mb-1">
                     Head Campus Admin / Accountant
                   </label>
                   <input
@@ -2474,13 +2508,13 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
                     value={mainCampusAccountantInput}
                     onChange={(e) => setMainCampusAccountantInput(e.target.value)}
                     placeholder="e.g. Principal / Lead Accountant"
-                    className="w-full text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:border-purple-500"
+                    className="w-full text-xs bg-[#F8FAFC] dark:bg-slate-950 border border-[#E2E8F0] dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-purple-500"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="text-[11px] font-bold text-slate-600 block mb-1">
+                <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block mb-1">
                   Imprest Safe Cash Float (PKR)
                 </label>
                 <input
@@ -2488,7 +2522,7 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
                   value={mainCampusFloatInput}
                   onChange={(e) => setMainCampusFloatInput(e.target.value)}
                   placeholder="50000"
-                  className="w-full text-xs font-mono bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:border-purple-500"
+                  className="w-full text-xs font-mono bg-[#F8FAFC] dark:bg-slate-950 border border-[#E2E8F0] dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-purple-500"
                 />
               </div>
 
@@ -2496,7 +2530,7 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
                 <button
                   type="button"
                   onClick={() => setIsRegisterMainModalOpen(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-100 text-slate-600 text-xs font-bold cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-bold cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -2516,15 +2550,15 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
       {/* PASSWORD RESET MODAL */}
       {editingCampus && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/35 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="bg-white border border-[#E8ECF4] rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-[#E8ECF4]">
-              <h4 className="text-sm font-bold text-slate-900">
+          <div className="bg-white dark:bg-slate-900 border border-[#E8ECF4] dark:border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E8ECF4] dark:border-slate-800">
+              <h4 className="text-sm font-bold text-slate-900 dark:text-white">
                 Reset Login Password for {editingCampus.name}
               </h4>
               <button
                 type="button"
                 onClick={() => setEditingCampus(null)}
-                className="text-slate-500 hover:text-slate-900 p-1"
+                className="text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white p-1"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -2532,7 +2566,7 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
 
             <form onSubmit={handlePerformPasswordReset} className="space-y-4">
               <div>
-                <label className="text-xs font-bold text-slate-600 block mb-1">
+                <label className="text-xs font-bold text-slate-600 dark:text-slate-300 block mb-1">
                   New Password
                 </label>
                 <input
@@ -2540,7 +2574,7 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
                   value={resetPasswordInput}
                   onChange={(e) => setResetPasswordInput(e.target.value)}
                   placeholder="Enter new password (min 5 chars)..."
-                  className="w-full text-xs font-mono bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:border-indigo-500"
+                  className="w-full text-xs font-mono bg-[#F8FAFC] dark:bg-slate-950 border border-[#E2E8F0] dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
                   required
                 />
               </div>
@@ -2549,7 +2583,7 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
                 <button
                   type="button"
                   onClick={() => setEditingCampus(null)}
-                  className="px-4 py-2 rounded-xl bg-slate-100 text-slate-600 text-xs font-bold"
+                  className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-bold"
                 >
                   Cancel
                 </button>
@@ -2569,21 +2603,21 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
       {/* INVOICE DETAIL & PRINT SLIP MODAL */}
       {inspectInvoice && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/35 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="bg-white text-slate-900 rounded-3xl max-w-2xl w-full p-8 shadow-2xl space-y-6 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-start justify-between pb-4 border-b border-slate-200">
+          <div className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white rounded-3xl max-w-2xl w-full p-8 shadow-2xl space-y-6 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-start justify-between pb-4 border-b border-slate-200 dark:border-slate-800">
               <div>
-                <span className="text-[11px] font-mono font-bold text-indigo-600 uppercase tracking-wider">
+                <span className="text-[11px] font-mono font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider">
                   Official Subscription Invoice
                 </span>
-                <h3 className="text-xl font-black text-slate-900">{inspectInvoice.invoiceNo}</h3>
-                <p className="text-xs text-slate-500">
+                <h3 className="text-xl font-black text-slate-900 dark:text-white">{inspectInvoice.invoiceNo}</h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
                   Client: {inspectInvoice.clientName} ({inspectInvoice.clientCode})
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setInspectInvoice(null)}
-                className="text-slate-500 hover:text-slate-700 p-1 cursor-pointer"
+                className="text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 p-1 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -2591,18 +2625,18 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
 
             <div className="grid grid-cols-2 gap-4 text-xs">
               <div>
-                <span className="text-slate-500 block">Billing Period</span>
+                <span className="text-slate-500 dark:text-slate-400 block">Billing Period</span>
                 <span className="font-bold">{inspectInvoice.billingMonth} {inspectInvoice.billingYear}</span>
               </div>
               <div>
-                <span className="text-slate-500 block">Due Date</span>
-                <span className="font-bold text-amber-700">{inspectInvoice.dueDate}</span>
+                <span className="text-slate-500 dark:text-slate-400 block">Due Date</span>
+                <span className="font-bold text-amber-700 dark:text-amber-300">{inspectInvoice.dueDate}</span>
               </div>
             </div>
 
-            <div className="border border-slate-200 rounded-xl overflow-hidden text-xs">
+            <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden text-xs">
               <table className="w-full text-left">
-                <thead className="bg-slate-100 font-bold uppercase text-[10px] text-slate-600">
+                <thead className="bg-slate-100 dark:bg-slate-800 font-bold uppercase text-[10px] text-slate-600 dark:text-slate-300">
                   <tr>
                     <th className="p-3">Description</th>
                     <th className="p-3 text-right">Qty</th>
@@ -2610,7 +2644,7 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
                     <th className="p-3 text-right">Total</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                   {inspectInvoice.lineItems.map((item) => (
                     <tr key={item.id}>
                       <td className="p-3 font-medium">{item.description}</td>
@@ -2623,32 +2657,32 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
               </table>
             </div>
 
-            <div className="bg-slate-50 p-4 rounded-xl space-y-1.5 text-xs">
-              <div className="flex justify-between text-slate-600">
+            <div className="bg-slate-50 dark:bg-slate-800/70 p-4 rounded-xl space-y-1.5 text-xs">
+              <div className="flex justify-between text-slate-600 dark:text-slate-300">
                 <span>Subtotal:</span>
                 <span className="font-mono">PKR {inspectInvoice.subtotal.toLocaleString()}</span>
               </div>
               {inspectInvoice.discountAmount > 0 && (
-                <div className="flex justify-between text-emerald-600 font-bold">
+                <div className="flex justify-between text-emerald-600 dark:text-emerald-400 font-bold">
                   <span>Discount:</span>
                   <span className="font-mono">- PKR {inspectInvoice.discountAmount.toLocaleString()}</span>
                 </div>
               )}
-              <div className="flex justify-between text-base font-black text-slate-900 pt-2 border-t border-slate-200">
+              <div className="flex justify-between text-base font-black text-slate-900 dark:text-white pt-2 border-t border-slate-200 dark:border-slate-800">
                 <span>Grand Total:</span>
                 <span className="font-mono">PKR {inspectInvoice.grandTotal.toLocaleString()}</span>
               </div>
-              <div className="flex justify-between text-emerald-700 font-bold">
+              <div className="flex justify-between text-emerald-700 dark:text-emerald-300 font-bold">
                 <span>Amount Paid:</span>
                 <span className="font-mono">PKR {inspectInvoice.amountPaid.toLocaleString()}</span>
               </div>
-              <div className="flex justify-between text-amber-700 font-bold">
+              <div className="flex justify-between text-amber-700 dark:text-amber-300 font-bold">
                 <span>Remaining Balance:</span>
                 <span className="font-mono">PKR {inspectInvoice.remainingBalance.toLocaleString()}</span>
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-200">
+            <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-800">
               <button
                 type="button"
                 onClick={() => window.print()}
@@ -2660,7 +2694,7 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
               <button
                 type="button"
                 onClick={() => setInspectInvoice(null)}
-                className="px-4 py-2 rounded-xl bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-bold cursor-pointer"
               >
                 Close
               </button>
@@ -2672,18 +2706,18 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
       {/* EDIT BRANCH DETAILS MODAL */}
       {branchToEdit && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/35 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="bg-white border border-[#E8ECF4] rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-[#E8ECF4]">
+          <div className="bg-white dark:bg-slate-900 border border-[#E8ECF4] dark:border-slate-800 rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E8ECF4] dark:border-slate-800">
               <div className="flex items-center gap-2">
-                <Edit3 className="w-5 h-5 text-indigo-600" />
-                <h4 className="text-sm font-bold text-slate-900">
+                <Edit3 className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+                <h4 className="text-sm font-bold text-slate-900 dark:text-white">
                   Edit Branch: {branchToEdit.name}
                 </h4>
               </div>
               <button
                 type="button"
                 onClick={() => setBranchToEdit(null)}
-                className="text-slate-500 hover:text-slate-900 p-1"
+                className="text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white p-1"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -2692,26 +2726,26 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
             <form onSubmit={handleSaveEditBranch} className="space-y-4 text-xs">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-bold text-slate-600 block mb-1">
+                  <label className="text-xs font-bold text-slate-600 dark:text-slate-300 block mb-1">
                     Branch Name
                   </label>
                   <input
                     type="text"
                     value={editBranchName}
                     onChange={(e) => setEditBranchName(e.target.value)}
-                    className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900 outline-none focus:border-indigo-500"
+                    className="w-full bg-[#F8FAFC] dark:bg-slate-950 border border-[#E2E8F0] dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white outline-none focus:border-indigo-500"
                     required
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-slate-600 block mb-1">
+                  <label className="text-xs font-bold text-slate-600 dark:text-slate-300 block mb-1">
                     Unique Branch Code
                   </label>
                   <input
                     type="text"
                     value={editBranchCode}
                     onChange={(e) => setEditBranchCode(e.target.value.toUpperCase())}
-                    className="w-full font-mono uppercase bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900 outline-none focus:border-indigo-500"
+                    className="w-full font-mono uppercase bg-[#F8FAFC] dark:bg-slate-950 border border-[#E2E8F0] dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white outline-none focus:border-indigo-500"
                     required
                   />
                 </div>
@@ -2719,50 +2753,50 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-bold text-slate-600 block mb-1">
+                  <label className="text-xs font-bold text-slate-600 dark:text-slate-300 block mb-1">
                     City / Location
                   </label>
                   <input
                     type="text"
                     value={editBranchCity}
                     onChange={(e) => setEditBranchCity(e.target.value)}
-                    className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900 outline-none focus:border-indigo-500"
+                    className="w-full bg-[#F8FAFC] dark:bg-slate-950 border border-[#E2E8F0] dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white outline-none focus:border-indigo-500"
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-slate-600 block mb-1">
+                  <label className="text-xs font-bold text-slate-600 dark:text-slate-300 block mb-1">
                     Assigned Accountant
                   </label>
                   <input
                     type="text"
                     value={editBranchAccountant}
                     onChange={(e) => setEditBranchAccountant(e.target.value)}
-                    className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900 outline-none focus:border-indigo-500"
+                    className="w-full bg-[#F8FAFC] dark:bg-slate-950 border border-[#E2E8F0] dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white outline-none focus:border-indigo-500"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-bold text-slate-600 block mb-1">
+                  <label className="text-xs font-bold text-slate-600 dark:text-slate-300 block mb-1">
                     Petty Cash Float (PKR)
                   </label>
                   <input
                     type="number"
                     value={editBranchFloat}
                     onChange={(e) => setEditBranchFloat(Number(e.target.value))}
-                    className="w-full font-mono bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900 outline-none focus:border-indigo-500"
+                    className="w-full font-mono bg-[#F8FAFC] dark:bg-slate-950 border border-[#E2E8F0] dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white outline-none focus:border-indigo-500"
                     required
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-slate-600 block mb-1">
+                  <label className="text-xs font-bold text-slate-600 dark:text-slate-300 block mb-1">
                     Branch Status
                   </label>
                   <select
                     value={editBranchStatus}
                     onChange={(e) => setEditBranchStatus(e.target.value as any)}
-                    className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900 outline-none focus:border-indigo-500 cursor-pointer"
+                    className="w-full bg-[#F8FAFC] dark:bg-slate-950 border border-[#E2E8F0] dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white outline-none focus:border-indigo-500 cursor-pointer"
                   >
                     <option value="active">Active (Operational)</option>
                     <option value="inactive">Inactive (Suspended)</option>
@@ -2770,11 +2804,11 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#E8ECF4]">
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#E8ECF4] dark:border-slate-800">
                 <button
                   type="button"
                   onClick={() => setBranchToEdit(null)}
-                  className="px-4 py-2 rounded-xl bg-slate-100 text-slate-600 font-bold"
+                  className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold"
                 >
                   Cancel
                 </button>
@@ -2793,20 +2827,20 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
       {/* DELETE BRANCH CONFIRMATION MODAL */}
       {branchToDelete && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/35 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="bg-white border border-rose-200 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+          <div className="bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-800 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-rose-500/20 text-rose-600 border border-rose-500/30 flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-2xl bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/30 flex items-center justify-center shrink-0">
                   <AlertCircle className="w-5 h-5" />
                 </div>
                 <div>
-                  <h4 className="text-sm font-bold text-slate-900">
+                  <h4 className="text-sm font-bold text-slate-900 dark:text-white">
                     Delete Campus Branch
                   </h4>
-                  <p className="text-xs text-rose-700 font-bold mt-0.5">
+                  <p className="text-xs text-rose-700 dark:text-rose-300 font-bold mt-0.5">
                     {branchToDelete.name} ({branchToDelete.code})
                   </p>
-                  <p className="text-[11px] text-slate-500 mt-1">
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
                     Are you sure you want to delete this campus branch from your organization?
                   </p>
                 </div>
@@ -2815,33 +2849,33 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
                 type="button"
                 onClick={() => setBranchToDelete(null)}
                 aria-label="Close modal"
-                className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="p-3 rounded-2xl bg-[#F8FAFC] border border-[#E8ECF4] text-xs space-y-2">
-              <div className="flex items-center justify-between text-slate-500">
+            <div className="p-3 rounded-2xl bg-[#F8FAFC] dark:bg-slate-950 border border-[#E8ECF4] dark:border-slate-800 text-xs space-y-2">
+              <div className="flex items-center justify-between text-slate-500 dark:text-slate-400">
                 <span>Imprest Cash Float:</span>
-                <strong className="text-emerald-600 font-mono">
+                <strong className="text-emerald-600 dark:text-emerald-400 font-mono">
                   PKR {(branchToDelete.pettyCashFloat || 0).toLocaleString()}
                 </strong>
               </div>
-              <div className="flex items-center justify-between text-slate-500">
+              <div className="flex items-center justify-between text-slate-500 dark:text-slate-400">
                 <span>Location:</span>
-                <strong className="text-slate-900">{branchToDelete.city || 'Punjab'}</strong>
+                <strong className="text-slate-900 dark:text-white">{branchToDelete.city || 'Punjab'}</strong>
               </div>
-              <div className="p-2 rounded-xl bg-indigo-50 border border-indigo-900 text-indigo-700 text-[10px]">
+              <div className="p-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-900 text-indigo-700 dark:text-indigo-300 text-[10px]">
                 🛡️ <strong>Safety Guarantee:</strong> This record will be safely moved to the <strong>Global Recycle Bin</strong> for recovery if needed.
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E8ECF4]">
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E8ECF4] dark:border-slate-800">
               <button
                 type="button"
                 onClick={() => setBranchToDelete(null)}
-                className="px-4 py-2 rounded-xl bg-slate-100 text-slate-600 text-xs font-bold"
+                className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-bold"
               >
                 Cancel
               </button>
@@ -2861,17 +2895,17 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
       {/* BUILD & CUSTOMIZE ORGANIZATION CLIENT NAME MODAL */}
       {isEditOrgModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/35 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="bg-white border border-indigo-300 text-slate-900 rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-5 animate-in zoom-in-95">
-            <div className="flex items-start justify-between pb-3 border-b border-[#E8ECF4]">
+          <div className="bg-white dark:bg-slate-900 border border-indigo-300 text-slate-900 dark:text-white rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-5 animate-in zoom-in-95">
+            <div className="flex items-start justify-between pb-3 border-b border-[#E8ECF4] dark:border-slate-800">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 to-purple-600 flex items-center justify-center text-slate-900 shadow-md">
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 to-purple-600 flex items-center justify-center text-white shadow-md">
                   <Building2 className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-black text-slate-900">
+                  <h3 className="text-base font-black text-slate-900 dark:text-white">
                     Build & Customize Organization Name
                   </h3>
-                  <p className="text-xs text-indigo-700">
+                  <p className="text-xs text-indigo-700 dark:text-indigo-300">
                     Level 2 Client Super Admin & Institution Branding
                   </p>
                 </div>
@@ -2879,7 +2913,7 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
               <button
                 type="button"
                 onClick={() => setIsEditOrgModalOpen(false)}
-                className="text-slate-500 hover:text-slate-900 p-1 cursor-pointer"
+                className="text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white p-1 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -2887,32 +2921,32 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
 
             <form onSubmit={handleSaveOrganizationProfile} className="space-y-4 text-xs">
               <div>
-                <label className="text-xs font-bold text-slate-600 block mb-1">
-                  Organization Client Name <span className="text-rose-600">*</span>
+                <label className="text-xs font-bold text-slate-600 dark:text-slate-300 block mb-1">
+                  Organization Client Name <span className="text-rose-600 dark:text-rose-400">*</span>
                 </label>
                 <input
                   type="text"
                   value={orgNameInput}
                   onChange={(e) => setOrgNameInput(e.target.value)}
                   placeholder="e.g. Aplus School System / Apex Grammar Academy"
-                  className="w-full bg-[#F8FAFC] border border-indigo-300 rounded-xl px-3.5 py-2.5 text-slate-900 font-bold text-sm focus:outline-none focus:border-purple-400 focus:ring-1 focus:ring-purple-400"
+                  className="w-full bg-[#F8FAFC] dark:bg-slate-950 border border-indigo-300 rounded-xl px-3.5 py-2.5 text-slate-900 dark:text-white font-bold text-sm focus:outline-none focus:border-purple-400 focus:ring-1 focus:ring-purple-400"
                   required
                 />
-                <p className="text-[11px] text-slate-500 mt-1">
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
                   This Organization Client Name appears prominently at the very top of your portal, top bars, and vouchers.
                 </p>
               </div>
 
               <div>
-                <label className="text-xs font-bold text-slate-600 block mb-1">
+                <label className="text-xs font-bold text-slate-600 dark:text-slate-300 block mb-1">
                   Organization Custom Logo (URL or Image Upload)
                 </label>
                 <div className="flex items-center gap-3">
-                  <div className="w-14 h-14 rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] flex items-center justify-center overflow-hidden shrink-0">
+                  <div className="w-14 h-14 rounded-2xl border border-[#E2E8F0] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 flex items-center justify-center overflow-hidden shrink-0">
                     {orgLogoInput ? (
-                      <img src={orgLogoInput} alt="Preview" className="w-full h-full object-contain p-1 bg-white" />
+                      <img src={orgLogoInput} alt="Preview" className="w-full h-full object-contain p-1 bg-white dark:bg-slate-900" />
                     ) : (
-                      <Building2 className="w-6 h-6 text-slate-500" />
+                      <Building2 className="w-6 h-6 text-slate-500 dark:text-slate-400" />
                     )}
                   </div>
                   <div className="flex-1 space-y-1.5">
@@ -2921,10 +2955,10 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
                       value={orgLogoInput}
                       onChange={(e) => setOrgLogoInput(e.target.value)}
                       placeholder="https://example.com/logo.png or upload image below"
-                      className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-1.5 text-slate-900 text-xs focus:outline-none focus:border-indigo-500"
+                      className="w-full bg-[#F8FAFC] dark:bg-slate-950 border border-[#E2E8F0] dark:border-slate-700 rounded-xl px-3 py-1.5 text-slate-900 dark:text-white text-xs focus:outline-none focus:border-indigo-500"
                     />
                     <div className="flex items-center gap-2">
-                      <label className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-700 text-indigo-700 text-[11px] font-bold cursor-pointer">
+                      <label className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 border border-indigo-700 text-indigo-700 dark:text-indigo-300 text-[11px] font-bold cursor-pointer">
                         <span>Upload Logo File</span>
                         <input
                           type="file"
@@ -2948,7 +2982,7 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
                         <button
                           type="button"
                           onClick={() => setOrgLogoInput('')}
-                          className="text-[11px] text-rose-600 hover:text-rose-700 underline cursor-pointer"
+                          className="text-[11px] text-rose-600 dark:text-rose-400 hover:text-rose-700 dark:hover:text-rose-300 underline cursor-pointer"
                         >
                           Remove Logo
                         </button>
@@ -2956,27 +2990,27 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
                     </div>
                   </div>
                 </div>
-                <p className="text-[11px] text-slate-500 mt-1">
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
                   This custom logo will replace the generic site icons across your portal header, top bars, and subordinate dashboards.
                 </p>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-bold text-slate-600 block mb-1">
-                    Organization Code <span className="text-rose-600">*</span>
+                  <label className="text-xs font-bold text-slate-600 dark:text-slate-300 block mb-1">
+                    Organization Code <span className="text-rose-600 dark:text-rose-400">*</span>
                   </label>
                   <input
                     type="text"
                     value={orgCodeInput}
                     onChange={(e) => setOrgCodeInput(e.target.value.toUpperCase())}
                     placeholder="e.g. APLUS"
-                    className="w-full font-mono uppercase bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:border-indigo-500"
+                    className="w-full font-mono uppercase bg-[#F8FAFC] dark:bg-slate-950 border border-[#E2E8F0] dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
                     required
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-slate-600 block mb-1">
+                  <label className="text-xs font-bold text-slate-600 dark:text-slate-300 block mb-1">
                     Contact Person
                   </label>
                   <input
@@ -2984,14 +3018,14 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
                     value={orgContactInput}
                     onChange={(e) => setOrgContactInput(e.target.value)}
                     placeholder="e.g. Managing Director"
-                    className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:border-indigo-500"
+                    className="w-full bg-[#F8FAFC] dark:bg-slate-950 border border-[#E2E8F0] dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-bold text-slate-600 block mb-1">
+                  <label className="text-xs font-bold text-slate-600 dark:text-slate-300 block mb-1">
                     Contact Phone
                   </label>
                   <input
@@ -2999,11 +3033,11 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
                     value={orgPhoneInput}
                     onChange={(e) => setOrgPhoneInput(e.target.value)}
                     placeholder="+92 300 1234567"
-                    className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:border-indigo-500"
+                    className="w-full bg-[#F8FAFC] dark:bg-slate-950 border border-[#E2E8F0] dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-slate-600 block mb-1">
+                  <label className="text-xs font-bold text-slate-600 dark:text-slate-300 block mb-1">
                     Official Email
                   </label>
                   <input
@@ -3011,26 +3045,26 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
                     value={orgEmailInput}
                     onChange={(e) => setOrgEmailInput(e.target.value)}
                     placeholder="admin@school.edu.pk"
-                    className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:border-indigo-500"
+                    className="w-full bg-[#F8FAFC] dark:bg-slate-950 border border-[#E2E8F0] dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
                   />
                 </div>
               </div>
 
-              <div className="p-3 rounded-2xl bg-indigo-50 border border-indigo-200 text-[11px] text-indigo-800">
+              <div className="p-3 rounded-2xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800 text-[11px] text-indigo-800 dark:text-indigo-200">
                 🛡️ <strong>Subordinate Campus Isolation:</strong> Updating your organization client name strictly maintains data boundaries. Only your own subordinate branches report under this identity.
               </div>
 
-              <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[#E8ECF4]">
+              <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[#E8ECF4] dark:border-slate-800">
                 <button
                   type="button"
                   onClick={() => setIsEditOrgModalOpen(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold transition-colors cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs font-bold transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-slate-900 text-xs font-bold transition-all shadow-md cursor-pointer"
+                  className="px-5 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white text-xs font-bold transition-all shadow-md cursor-pointer"
                 >
                   Save & Apply Organization Name
                 </button>
@@ -3042,20 +3076,20 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
       {/* Selective Role Staff Registration / Edit Modal */}
       {isStaffUserModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/35 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-white border border-[#E8ECF4] rounded-3xl shadow-2xl max-w-2xl w-full p-6 text-slate-900 max-h-[92vh] overflow-y-auto space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-[#E8ECF4]">
+          <div className="bg-white dark:bg-slate-900 border border-[#E8ECF4] dark:border-slate-800 rounded-3xl shadow-2xl max-w-2xl w-full p-6 text-slate-900 dark:text-white max-h-[92vh] overflow-y-auto space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E8ECF4] dark:border-slate-800">
               <div>
-                <h3 className="text-sm font-black text-slate-900">
+                <h3 className="text-sm font-black text-slate-900 dark:text-white">
                   {editingStaffUser ? 'Edit Staff Selective Role & Credentials' : 'Register Selective Role User Credentials'}
                 </h3>
-                <p className="text-[11px] text-slate-500">
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
                   Credentials are registered in Firebase Authentication &amp; Cloud Firestore with strict selective access.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setIsStaffUserModalOpen(false)}
-                className="text-slate-500 hover:text-slate-900 p-1 rounded-lg cursor-pointer"
+                className="text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white p-1 rounded-lg cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -3064,39 +3098,39 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
             <form onSubmit={handleSaveStaffUser} className="space-y-4 text-xs">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-slate-600 font-bold mb-1">Full Name *</label>
+                  <label className="block text-slate-600 dark:text-slate-300 font-bold mb-1">Full Name *</label>
                   <input
                     type="text"
                     value={staffNameInput}
                     onChange={(e) => setStaffNameInput(e.target.value)}
                     placeholder="e.g. Bilal Ahmed"
-                    className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900"
+                    className="w-full bg-[#F8FAFC] dark:bg-slate-950 border border-[#E2E8F0] dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white"
                     required
                   />
                 </div>
                 <div>
-                  <label className="block text-slate-600 font-bold mb-1">Login Username *</label>
+                  <label className="block text-slate-600 dark:text-slate-300 font-bold mb-1">Login Username *</label>
                   <input
                     type="text"
                     value={staffUsernameInput}
                     onChange={(e) => setStaffUsernameInput(e.target.value.toLowerCase().replace(/\s+/g, ''))}
                     placeholder="e.g. bilal.cashier"
-                    className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900 font-mono"
+                    className="w-full bg-[#F8FAFC] dark:bg-slate-950 border border-[#E2E8F0] dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white font-mono"
                     required
                   />
                 </div>
                 <div>
-                  <label className="block text-slate-600 font-bold mb-1">Email Address</label>
+                  <label className="block text-slate-600 dark:text-slate-300 font-bold mb-1">Email Address</label>
                   <input
                     type="email"
                     value={staffEmailInput}
                     onChange={(e) => setStaffEmailInput(e.target.value)}
                     placeholder={`Auto: ${staffUsernameInput || 'user'}@${clientInfo.code.toLowerCase()}.edu.pk`}
-                    className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900"
+                    className="w-full bg-[#F8FAFC] dark:bg-slate-950 border border-[#E2E8F0] dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white"
                   />
                 </div>
                 <div>
-                  <label className="block text-slate-600 font-bold mb-1">
+                  <label className="block text-slate-600 dark:text-slate-300 font-bold mb-1">
                     Password {editingStaffUser ? '(Blank = unchanged)' : '(Min 6 chars) *'}
                   </label>
                   <input
@@ -3104,12 +3138,12 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
                     value={staffPasswordInput}
                     onChange={(e) => setStaffPasswordInput(e.target.value)}
                     placeholder={editingStaffUser ? 'Leave blank to keep existing' : 'Min 6 characters'}
-                    className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900 font-mono"
+                    className="w-full bg-[#F8FAFC] dark:bg-slate-950 border border-[#E2E8F0] dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white font-mono"
                     required={!editingStaffUser}
                   />
                 </div>
                 <div>
-                  <label className="block text-slate-600 font-bold mb-1">Authority Tier</label>
+                  <label className="block text-slate-600 dark:text-slate-300 font-bold mb-1">Authority Tier</label>
                   <select
                     value={staffLevelInput}
                     onChange={(e) => {
@@ -3119,7 +3153,7 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
                       setStaffRoleInput(nextRole);
                       applyStaffRolePreset(nextLvl, nextRole);
                     }}
-                    className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900 font-bold"
+                    className="w-full bg-[#F8FAFC] dark:bg-slate-950 border border-[#E2E8F0] dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white font-bold"
                   >
                     <option value="level_5_departmental_staff">Level 5 — Departmental Staff</option>
                     <option value="level_4_sub_campus_admin">Level 4 — Sub-Campus Admin</option>
@@ -3127,7 +3161,7 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
                   </select>
                 </div>
                 <div>
-                  <label className="block text-slate-600 font-bold mb-1">Selective Role</label>
+                  <label className="block text-slate-600 dark:text-slate-300 font-bold mb-1">Selective Role</label>
                   <select
                     value={staffRoleInput}
                     onChange={(e) => {
@@ -3135,7 +3169,7 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
                       setStaffRoleInput(nextRole);
                       applyStaffRolePreset(staffLevelInput, nextRole);
                     }}
-                    className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900"
+                    className="w-full bg-[#F8FAFC] dark:bg-slate-950 border border-[#E2E8F0] dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white"
                   >
                     <option value="Accountant">Campus Accountant</option>
                     <option value="Cashier">Petty Cashier</option>
@@ -3147,11 +3181,11 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
                   </select>
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="block text-slate-600 font-bold mb-1">Assigned Campus Branch</label>
+                  <label className="block text-slate-600 dark:text-slate-300 font-bold mb-1">Assigned Campus Branch</label>
                   <select
                     value={staffCampusIdInput}
                     onChange={(e) => setStaffCampusIdInput(e.target.value)}
-                    className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-slate-900"
+                    className="w-full bg-[#F8FAFC] dark:bg-slate-950 border border-[#E2E8F0] dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white"
                   >
                     {myCampuses.map((c) => (
                       <option key={c.id} value={c.id}>
@@ -3162,15 +3196,15 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
                 </div>
               </div>
 
-              <div className="p-3 rounded-2xl bg-[#F8FAFC] border border-indigo-200 space-y-2">
+              <div className="p-3 rounded-2xl bg-[#F8FAFC] dark:bg-slate-950 border border-indigo-200 dark:border-indigo-800 space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-indigo-700">
+                  <span className="font-bold text-indigo-700 dark:text-indigo-300">
                     Permitted Modules ({staffAllowedModules.length} / {SYSTEM_SELECTIVE_MODULE_LIST.length})
                   </span>
                   <button
                     type="button"
                     onClick={() => applyStaffRolePreset(staffLevelInput, staffRoleInput)}
-                    className="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-[10px] text-slate-800 font-bold cursor-pointer"
+                    className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-[10px] text-slate-800 dark:text-slate-100 font-bold cursor-pointer"
                   >
                     Reset to Role Default
                   </button>
@@ -3183,8 +3217,8 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
                         key={mod.id}
                         className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg border text-[11px] cursor-pointer ${
                           checked
-                            ? 'bg-indigo-50 border-indigo-700 text-slate-900'
-                            : 'bg-white border-[#E8ECF4] text-slate-500'
+                            ? 'bg-indigo-50 dark:bg-indigo-950/50 border-indigo-700 text-slate-900 dark:text-white'
+                            : 'bg-white dark:bg-slate-900 border-[#E8ECF4] dark:border-slate-800 text-slate-500 dark:text-slate-400'
                         }`}
                       >
                         <input
@@ -3205,7 +3239,7 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
                   })}
                 </div>
                 <label className="flex items-center justify-between pt-1 cursor-pointer">
-                  <span className="text-[11px] font-bold text-slate-600">Read-Only Mode (Blocks Posting/Edits/Deletions)</span>
+                  <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300">Read-Only Mode (Blocks Posting/Edits/Deletions)</span>
                   <input
                     type="checkbox"
                     checked={staffReadOnly}
@@ -3215,11 +3249,11 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
                 </label>
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E8ECF4]">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E8ECF4] dark:border-slate-800">
                 <button
                   type="button"
                   onClick={() => setIsStaffUserModalOpen(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-100 text-slate-600 font-bold cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold cursor-pointer"
                 >
                   Cancel
                 </button>
