@@ -81,6 +81,12 @@ import {
   THEME_STORAGE_KEY,
   readStoredThemeMode,
 } from '../src/context/ThemeContext';
+import {
+  canUserApproveVouchers,
+  computeScopedDashboardNotifications,
+  evaluateLowPettyCashAlert,
+  evaluatePendingApprovalAlert,
+} from '../src/utils/campusNotifications';
 
 const ROOT = process.cwd();
 const readSource = (relPath: string) =>
@@ -2168,6 +2174,289 @@ test('Update 28: global dark mode toggle, hidden owner/client setup URL, per-mod
   assert.ok(dailyCashSrc.includes('aurora-header-wash'));
   assert.ok(dailyCashSrc.includes('dark:from-emerald-950/50'));
 });
+
+test('Update 29: context-aware proactive dashboard notification system scopes low petty cash & pending approvals by active campus', () => {
+  const now = new Date('2026-12-04T12:00:00Z');
+  const campuses: any[] = [
+    {
+      id: 'campus-a',
+      code: 'KHL-01',
+      name: 'Khiali Main Campus',
+      clientId: 'client-1',
+      pettyCashFloat: 50000,
+      currentPettyCash: 6000, // 12% left -> critical low petty cash
+      status: 'active',
+      isMainCampus: true,
+    },
+    {
+      id: 'campus-b',
+      code: 'CVT-02',
+      name: 'Civil Lines Branch',
+      clientId: 'client-1',
+      pettyCashFloat: 50000,
+      currentPettyCash: 16000, // 32% left -> warning low petty cash
+      status: 'active',
+    },
+    {
+      id: 'campus-c',
+      code: 'MDL-03',
+      name: 'Model Town Branch',
+      clientId: 'client-1',
+      pettyCashFloat: 50000,
+      currentPettyCash: 45000, // 90% left -> healthy
+      status: 'active',
+    },
+    {
+      id: 'campus-d-zero',
+      code: 'ZERO-04',
+      name: 'Fresh Campus Unfunded',
+      clientId: 'client-1',
+      pettyCashFloat: 0,
+      currentPettyCash: 0, // clean slate zero -> no false alert
+      status: 'active',
+    },
+    {
+      id: 'campus-e-overdrawn',
+      code: 'OVR-05',
+      name: 'Overdrawn Branch',
+      clientId: 'client-1',
+      pettyCashFloat: 0,
+      currentPettyCash: -2500, // overdrawn without float -> critical
+      status: 'active',
+    },
+    {
+      id: 'campus-other-tenant',
+      code: 'EXT-99',
+      name: 'External Tenant Campus',
+      clientId: 'client-2',
+      pettyCashFloat: 40000,
+      currentPettyCash: 1000,
+      status: 'active',
+    },
+  ];
+
+  const transactions: any[] = [
+    {
+      id: 'tx-p1',
+      voucherNo: 'BPV-KHL-01',
+      voucherType: 'BPV',
+      campusId: 'campus-a',
+      clientId: 'client-1',
+      date: '2026-11-29', // 5 days old -> escalates to critical
+      totalDebit: 42000,
+      totalCredit: 42000,
+      status: 'Pending',
+    },
+    {
+      id: 'tx-p2',
+      voucherNo: 'CPV-CVT-01',
+      voucherType: 'CPV',
+      campusId: 'campus-b',
+      clientId: 'client-1',
+      date: '2026-12-04', // today -> warning
+      totalDebit: 8500,
+      totalCredit: 8500,
+      status: 'Pending',
+    },
+    {
+      id: 'tx-approved-c',
+      voucherNo: 'CRV-MDL-01',
+      voucherType: 'CRV',
+      campusId: 'campus-c',
+      clientId: 'client-1',
+      date: '2026-12-04',
+      totalDebit: 25000,
+      totalCredit: 25000,
+      status: 'Approved',
+    },
+    {
+      id: 'tx-ext',
+      voucherNo: 'CPV-EXT-01',
+      voucherType: 'CPV',
+      campusId: 'campus-other-tenant',
+      clientId: 'client-2',
+      date: '2026-12-01',
+      totalDebit: 19000,
+      totalCredit: 19000,
+      status: 'Pending',
+    },
+  ];
+
+  const pettyCashTransactions: any[] = [
+    { id: 'pc-1', campusId: 'campus-a', type: 'Disbursement', amount: 44000, date: '2026-12-03' },
+  ];
+
+  // 1. Unit alert checks (critical vs warning vs healthy vs clean-slate zero vs overdrawn)
+  const alertA = evaluateLowPettyCashAlert({
+    campus: campuses[0],
+    pettyCashTransactions,
+    now,
+    readMap: {},
+  });
+  assert.ok(alertA);
+  assert.equal(alertA.severity, 'critical');
+  assert.equal(alertA.metadata.shortfallToReplenish, 44000);
+  assert.equal(alertA.metadata.remainingPercent, 12);
+
+  const alertB = evaluateLowPettyCashAlert({
+    campus: campuses[1],
+    pettyCashTransactions: [],
+    now,
+    readMap: {},
+  });
+  assert.ok(alertB);
+  assert.equal(alertB.severity, 'warning');
+
+  assert.equal(
+    evaluateLowPettyCashAlert({ campus: campuses[2], pettyCashTransactions: [], now, readMap: {} }),
+    null
+  );
+  assert.equal(
+    evaluateLowPettyCashAlert({ campus: campuses[3], pettyCashTransactions: [], now, readMap: {} }),
+    null
+  );
+
+  const alertOverdrawn = evaluateLowPettyCashAlert({
+    campus: campuses[4],
+    pettyCashTransactions: [],
+    now,
+    readMap: {},
+  });
+  assert.ok(alertOverdrawn);
+  assert.equal(alertOverdrawn.severity, 'critical');
+
+  // 2. Role-aware pending approval evaluation
+  const approverPendingA = evaluatePendingApprovalAlert({
+    campus: campuses[0],
+    transactions,
+    canApprove: true,
+    now,
+    readMap: {},
+  });
+  assert.ok(approverPendingA);
+  assert.equal(approverPendingA.severity, 'critical'); // aged 5 days
+  assert.equal(approverPendingA.actionLabel, 'Review & Approve');
+  assert.equal(approverPendingA.metadata.totalPendingAmount, 42000);
+
+  const staffPendingB = evaluatePendingApprovalAlert({
+    campus: campuses[1],
+    transactions,
+    canApprove: false,
+    now,
+    readMap: {},
+  });
+  assert.ok(staffPendingB);
+  assert.equal(staffPendingB.severity, 'warning');
+  assert.equal(staffPendingB.actionLabel, 'View Pending Queue');
+  assert.equal(canUserApproveVouchers({ role: 'campus_accountant' } as any, false), true);
+  assert.equal(canUserApproveVouchers({ role: 'read_only', readOnly: true } as any, false), false);
+
+  // 3. Context-aware scoping: Client Owner viewing a single campus sees ONLY that campus's alerts
+  const clientOwner: any = {
+    id: 'u-owner',
+    role: 'level_2_client_super_admin',
+    clientId: 'client-1',
+    status: 'active',
+  };
+
+  const scopedCampusA = computeScopedDashboardNotifications({
+    campuses,
+    transactions,
+    pettyCashTransactions,
+    currentUser: clientOwner,
+    isSuperAdmin: false,
+    currentCampusId: 'campus-a',
+    now,
+  });
+  assert.equal(scopedCampusA.scopedCampusCount, 1);
+  assert.equal(scopedCampusA.alerts.length, 2); // critical low petty cash + critical pending approval
+  assert.ok(scopedCampusA.alerts.every((a) => a.campusId === 'campus-a'));
+  assert.equal(scopedCampusA.totalPendingVoucherCount, 1);
+  assert.equal(scopedCampusA.totalPendingVoucherAmount, 42000);
+
+  // Switching to healthy Campus C immediately clears proactive alerts for that campus scope
+  const scopedCampusC = computeScopedDashboardNotifications({
+    campuses,
+    transactions,
+    pettyCashTransactions,
+    currentUser: clientOwner,
+    isSuperAdmin: false,
+    currentCampusId: 'campus-c',
+    now,
+  });
+  assert.equal(scopedCampusC.alerts.length, 0);
+
+  // Consolidated view for client-1 never leaks client-2 external tenant campus
+  const consolidatedClient1 = computeScopedDashboardNotifications({
+    campuses,
+    transactions,
+    pettyCashTransactions,
+    currentUser: clientOwner,
+    isSuperAdmin: false,
+    currentCampusId: 'all',
+    now,
+  });
+  assert.equal(
+    consolidatedClient1.alerts.some((a) => a.campusId === 'campus-other-tenant'),
+    false
+  );
+  assert.equal(consolidatedClient1.lowPettyCashAlertCount, 3); // campus-a, campus-b, campus-e-overdrawn
+  assert.equal(consolidatedClient1.pendingApprovalAlertCount, 2); // campus-a, campus-b
+
+  // Branch-locked Campus Accountant cannot escape their own campus scope
+  const branchAccountant: any = {
+    id: 'u-acc-b',
+    role: 'campus_accountant',
+    clientId: 'client-1',
+    campusId: 'campus-b',
+    status: 'active',
+  };
+  const lockedScope = computeScopedDashboardNotifications({
+    campuses,
+    transactions,
+    pettyCashTransactions,
+    currentUser: branchAccountant,
+    isSuperAdmin: false,
+    currentCampusId: 'campus-a',
+    now,
+  });
+  assert.equal(lockedScope.scopedCampusCount, 1);
+  assert.ok(lockedScope.alerts.every((a) => a.campusId === 'campus-b'));
+
+  // Dismiss tracking accurately suppresses dismissed alert & reports count
+  const withDismissed = computeScopedDashboardNotifications({
+    campuses,
+    transactions,
+    pettyCashTransactions,
+    currentUser: clientOwner,
+    currentCampusId: 'campus-a',
+    dismissedMap: { 'notif-pc-overdue-campus-a': true },
+    now,
+  });
+  assert.equal(withDismissed.alerts.length, 1);
+  assert.equal(withDismissed.dismissedInScopeCount, 1);
+
+  // 4. Component, registration, & core engine verification
+  const widgetSrc = readSource('src/components/DashboardNotificationCenter.tsx');
+  assert.ok(widgetSrc.includes('computeScopedDashboardNotifications'));
+  assert.equal(widgetSrc.includes('style={{'), false);
+  assert.equal(widgetSrc.includes('animate-pulse'), false);
+  assert.ok(widgetSrc.includes('Low Petty Cash'));
+  assert.ok(widgetSrc.includes('Pending Approvals'));
+
+  const appSrc = readSource('src/App.tsx');
+  assert.ok(appSrc.includes('__APLUS_DASHBOARD_NOTIFICATIONS__ = DashboardNotificationCenter'));
+
+  const legacySrc = readSource('src/LegacyApp.tsx');
+  assert.ok(legacySrc.includes('__APLUS_DASHBOARD_NOTIFICATIONS__ = DashboardNotificationCenter'));
+
+  const engineSrc = readSource('src/core/aplusEngine.js');
+  assert.doesNotThrow(() => parseAst(engineSrc));
+  assert.ok(engineSrc.includes('window.__APLUS_DASHBOARD_NOTIFICATIONS__'));
+  assert.ok(engineSrc.includes('aplus-notifications-updated'));
+  assert.ok(engineSrc.includes('Approvals'));
+});
+
 
 
 

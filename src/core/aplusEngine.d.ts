@@ -220,6 +220,9 @@ export interface AccountingContextType {
   clearActivityLogs: () => void;
   notifications: any[];
   unreadNotificationsCount: number;
+  markNotificationRead?: (id: string) => void;
+  markAllNotificationsRead?: () => void;
+  dismissNotification?: (id: string) => void;
   orgSettings: OrgSettings;
   updateOrgSettings: (partial: Partial<OrgSettings>) => void;
   currentUser: any;
@@ -419,6 +422,12 @@ declare global {
     __APLUS_COA_MANAGER__?: React.ComponentType<{
       LegacyChartOfAccounts?: React.ComponentType<any>;
       OfficialPdfView?: React.ComponentType<any>;
+    }>;
+    __APLUS_DASHBOARD_NOTIFICATIONS__?: React.ComponentType<{
+      currentCampusId?: string;
+      onNavigate?: (tab: string, payload?: any) => void;
+      onOpenNotifications?: () => void;
+      onSwitchCampus?: (campusId: string) => void;
     }>;
     __OPEN_SUPER_ADMIN_IMPORT__?: (initialTab?: ImportCategoryTab) => void;
   }

@@ -30,6 +30,7 @@ import {
   DynamicReportSignatureBlock,
   ReportSignatureConfigPanel,
 } from './components/ReportSignatureManager';
+import { DashboardNotificationCenter } from './components/DashboardNotificationCenter';
 import { DynamicCampusLoginPortal } from './components/DynamicCampusLoginPortal';
 import { OwnerClientSetupPortal } from './components/OwnerClientSetupPortal';
 import { PermissionEngine } from './components/PermissionEngine';
@@ -162,6 +163,7 @@ window.__APLUS_REPORT_SIGNATURES_BLOCK__ = DynamicReportSignatureBlock;
 window.__APLUS_PERMISSION_ENGINE__ = PermissionEngine;
 window.__APLUS_TOP_BAR__ = AplusTopBar;
 window.__APLUS_COA_MANAGER__ = ChartOfAccountsManager;
+window.__APLUS_DASHBOARD_NOTIFICATIONS__ = DashboardNotificationCenter;
 (window as any).__APLUS_CAMPUS_BUDGET_COMPARISON_CHART__ = CampusMonthlyBudgetExpenditureChart;
 
 function InnerApp() {
@@ -645,6 +647,7 @@ export default function App() {
     window.__APLUS_PERMISSION_ENGINE__ = PermissionEngine;
     window.__APLUS_TOP_BAR__ = AplusTopBar;
     window.__APLUS_COA_MANAGER__ = ChartOfAccountsManager;
+    window.__APLUS_DASHBOARD_NOTIFICATIONS__ = DashboardNotificationCenter;
     (window as any).__APLUS_CAMPUS_BUDGET_COMPARISON_CHART__ = CampusMonthlyBudgetExpenditureChart;
     (window as any).__APLUS_LOGOUT__ = () => {
       logoutAccount().catch(() => {});
