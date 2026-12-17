@@ -1251,7 +1251,7 @@ export const CampusAccountHeadPermissionPanel: React.FC<CampusAccountHeadPermiss
               <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">Default Policy Enforcement</span>
             </div>
 
-            <div className="overflow-x-auto rounded-xl border border-slate-300 dark:border-slate-700 shadow-2xs">
+            <div className="table-screen-scroll rounded-xl border border-slate-300 dark:border-slate-700 shadow-2xs">
               <table className="w-full text-left text-xs divide-y divide-slate-200 dark:divide-slate-800">
                 <thead className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white border-b border-[#E8ECF4] dark:border-slate-800 font-bold text-[11px] uppercase tracking-wider">
                   <tr>

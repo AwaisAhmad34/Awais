@@ -408,6 +408,12 @@ declare global {
     __APLUS_VOUCHER_PRINT_LAYOUT__?: React.ComponentType<any>;
     __APLUS_CASH_RECONCILIATION__?: React.ComponentType<{ onNavigate?: (tab: string) => void }>;
     __APLUS_BUDGET_VARIANCE_WIDGET__?: React.ComponentType<{ onNavigate?: (tab: string) => void }>;
+    __APLUS_CAMPUS_FISCAL_LINE_CHART__?: React.ComponentType<{
+      onNavigate?: (tab: string) => void;
+      onCampusSelect?: (campusId: string) => void;
+      defaultCollapsed?: boolean;
+      className?: string;
+    }>;
     __APLUS_PETTY_CASH_CHART__?: React.ComponentType<{ onNavigate?: (tab: string) => void; compact?: boolean; defaultCollapsed?: boolean }>;
     __APLUS_MODERN_ERP__?: React.ComponentType<{ activeTab: string; onNavigate: (tab: string) => void }>;
     __APLUS_BULK_VOUCHER_HUB__?: React.ComponentType<{ onNavigate?: (tab: string) => void; mode?: 'ledger' | 'standalone' }>;
@@ -429,6 +435,39 @@ declare global {
       onOpenNotifications?: () => void;
       onSwitchCampus?: (campusId: string) => void;
     }>;
+    __APLUS_FISCAL_DATE_PICKER__?: React.ComponentType<{
+      periods?: any[];
+      activePeriod?: any;
+      startDate?: string;
+      endDate?: string;
+      onChange: (next: {
+        startDate: string;
+        endDate: string;
+        selectionId: string;
+        periodId?: string;
+      }) => void;
+      matchedCount?: number;
+      totalAmount?: number;
+      currencyPrefix?: string;
+      compact?: boolean;
+      className?: string;
+    }>;
+    __APLUS_FISCAL_DATE_UTILS__?: {
+      isDateWithinRange: (rawDate?: string | null, startDate?: string | null, endDate?: string | null) => boolean;
+      normalizeDateBounds: (startDate?: string | null, endDate?: string | null) => { startDate: string; endDate: string; wasSwapped: boolean };
+    };
+    __APLUS_LEDGER_EXPORT_CONTROL__?: React.ComponentType<any>;
+    __APLUS_LEDGER_EXPORT_UTILS__?: {
+      exportLedgerAuditCsv: (ctx: any) => any;
+      exportLedgerLineItemsCsv: (ctx: any) => any;
+      exportLedgerAuditXlsx: (ctx: any) => any;
+      exportPettyCashAuditCsv: (ctx: any) => any;
+      exportPettyCashAuditXlsx: (ctx: any) => any;
+    };
+    __APLUS_KPI_TILT__?: {
+      onMouseMove: (event: React.MouseEvent<HTMLElement>) => void;
+      onMouseLeave: (event: React.MouseEvent<HTMLElement>) => void;
+    };
     __OPEN_SUPER_ADMIN_IMPORT__?: (initialTab?: ImportCategoryTab) => void;
   }
 }

@@ -373,7 +373,7 @@ export const ConfigurableApprovalMatrixModule: React.FC<ConfigurableApprovalMatr
             </span>
           </div>
 
-          <div className="overflow-x-auto">
+          <div className="table-screen-scroll">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
                 <tr className="bg-[#F8FAFC] dark:bg-slate-950 text-slate-500 dark:text-slate-400 uppercase tracking-wider text-[10px] font-bold border-b border-[#E8ECF4] dark:border-slate-800">

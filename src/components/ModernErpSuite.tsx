@@ -33,7 +33,9 @@ import { useAccounting } from '../core/aplusEngine';
 import { PettyCashCategoryAnalytics } from './PettyCashCategoryAnalytics';
 import { BudgetVarianceWidget, INSTITUTIONAL_DEPARTMENTS } from './BudgetVarianceWidget';
 import { CampusMonthlyBudgetExpenditureChart } from './CampusMonthlyBudgetExpenditureChart';
+import { CampusFiscalExpenditureLineChart } from './CampusFiscalExpenditureLineChart';
 import { saveErpStateToCloud, loadErpStateFromCloud } from '../services/firebaseSync';
+import { kpiTiltHandlers } from '../utils/kpiCardTilt';
 
 export interface StudentFeeChallan {
   id: string;
@@ -760,7 +762,7 @@ export const ModernErpSuite: React.FC<{
 
       {/* Executive KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-2xs">
+        <div {...kpiTiltHandlers} className="aurora-kpi-card campus-kpi-card aurora-kpi-emerald p-4 shadow-2xs">
           <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
             Student Fee Collection
           </div>
@@ -772,7 +774,7 @@ export const ModernErpSuite: React.FC<{
           </div>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-2xs">
+        <div {...kpiTiltHandlers} className="aurora-kpi-card campus-kpi-card aurora-kpi-violet p-4 shadow-2xs">
           <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
             Monthly Payroll Obligation
           </div>
@@ -784,7 +786,7 @@ export const ModernErpSuite: React.FC<{
           </div>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-2xs">
+        <div {...kpiTiltHandlers} className="aurora-kpi-card campus-kpi-card aurora-kpi-indigo p-4 shadow-2xs">
           <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
             Active Procurement Pipeline
           </div>
@@ -796,7 +798,7 @@ export const ModernErpSuite: React.FC<{
           </div>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-2xs">
+        <div {...kpiTiltHandlers} className="aurora-kpi-card campus-kpi-card aurora-kpi-amber p-4 shadow-2xs">
           <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
             Campus Store Stock Valuation
           </div>
@@ -979,7 +981,7 @@ export const ModernErpSuite: React.FC<{
             </form>
           )}
 
-          <div className="overflow-x-auto">
+          <div className="table-screen-scroll">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-b border-slate-200 dark:border-slate-800 font-bold uppercase text-[11px]">
@@ -996,8 +998,8 @@ export const ModernErpSuite: React.FC<{
                   const total = c.tuitionFee + c.labAndMiscFee + c.transportFee;
                   const campusName = campuses.find((cp) => cp.id === c.campusId)?.name || c.campusId;
                   return (
-                    <tr key={c.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/80">
-                      <td className="py-3 px-4 font-mono font-bold text-slate-900 dark:text-white">{c.challanNo}</td>
+                    <tr key={c.id} className="ledger-row-hover">
+                      <td className="py-3 px-4 font-mono font-bold text-slate-900 dark:text-white"><span className="inline-block ledger-cell-shift">{c.challanNo}</span></td>
                       <td className="py-3 px-4">
                         <div className="font-bold text-slate-900 dark:text-white">{c.studentName}</div>
                         <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">{c.rollNo}</div>
@@ -1145,7 +1147,7 @@ export const ModernErpSuite: React.FC<{
             </form>
           )}
 
-          <div className="overflow-x-auto">
+          <div className="table-screen-scroll">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-b border-slate-200 dark:border-slate-800 font-bold uppercase text-[11px]">
@@ -1322,7 +1324,7 @@ export const ModernErpSuite: React.FC<{
             </form>
           )}
 
-          <div className="overflow-x-auto">
+          <div className="table-screen-scroll">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-b border-slate-200 dark:border-slate-800 font-bold uppercase text-[11px]">
@@ -1402,7 +1404,7 @@ export const ModernErpSuite: React.FC<{
             </div>
           </div>
 
-          <div className="overflow-x-auto">
+          <div className="table-screen-scroll">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-b border-slate-200 dark:border-slate-800 font-bold uppercase text-[11px]">
@@ -1476,6 +1478,7 @@ export const ModernErpSuite: React.FC<{
       {/* TAB 6: DYNAMIC BUDGETING & VARIANCE CONTROL ERP */}
       {activeTab === 'erp_budgeting' && (
         <div className="space-y-6 -mx-4 sm:-mx-6">
+          <CampusFiscalExpenditureLineChart />
           <CampusMonthlyBudgetExpenditureChart />
           <BudgetVarianceWidget onNavigate={onNavigate} />
         </div>

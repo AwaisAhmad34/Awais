@@ -7,7 +7,7 @@ const reports = ['ledger','trial-balance','income-expense','cash-book'];
 export function DataTable({ rows }: { rows: Row[] }) {
   if (!rows.length) return <p className="p-5 text-slate-400">No records found.</p>;
   const keys = [...new Set(rows.flatMap(row=>Object.keys(row)))].filter(k=>!['entries','original','details','password','setupLink','campusIds','allowedCampusIds'].includes(k));
-  return <div className="overflow-auto"><table className="w-full text-xs text-left"><thead><tr>{keys.map(k=><th key={k} className="p-3 bg-slate-100 whitespace-nowrap">{k.replace(/([A-Z])/g,' $1')}</th>)}</tr></thead><tbody>{rows.map((row,i)=><tr key={row.id||i} className="border-t border-[#E8ECF4]">{keys.map(k=><td key={k} className="p-3 max-w-xs break-words">{typeof row[k]==='object'?JSON.stringify(row[k]):String(row[k]??'—')}</td>)}</tr>)}</tbody></table></div>;
+  return <div className="table-screen-scroll"><table className="w-full text-xs text-left"><thead><tr>{keys.map(k=><th key={k} className="p-3 bg-slate-100 whitespace-nowrap">{k.replace(/([A-Z])/g,' $1')}</th>)}</tr></thead><tbody>{rows.map((row,i)=><tr key={row.id||i} className="border-t border-[#E8ECF4]">{keys.map(k=><td key={k} className="p-3 max-w-xs break-words">{typeof row[k]==='object'?JSON.stringify(row[k]):String(row[k]??'—')}</td>)}</tr>)}</tbody></table></div>;
 }
 export function DownloadCsv({rows,name}:{rows:Row[];name:string}){
   function download(){

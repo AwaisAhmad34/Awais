@@ -723,7 +723,7 @@ export const VoucherEditingModal: React.FC<VoucherEditingModalProps> = ({
                   </button>
                 </div>
 
-                <div className="overflow-x-auto">
+                <div className={`table-screen-scroll-compact ${activeRowIndexForAcct !== null ? 'min-h-[280px]' : ''}`}>
                   <table className="w-full text-left text-xs border-collapse">
                     <thead>
                       <tr className="border-b border-[#E8ECF4] dark:border-slate-800 text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
@@ -940,7 +940,7 @@ export const VoucherEditingModal: React.FC<VoucherEditingModalProps> = ({
                 </span>
               </div>
 
-              <div className="bg-[#F8FAFC] dark:bg-slate-950 border border-[#E8ECF4] dark:border-slate-800 rounded-2xl overflow-hidden shadow-lg">
+              <div className="bg-[#F8FAFC] dark:bg-slate-950 border border-[#E8ECF4] dark:border-slate-800 rounded-2xl table-screen-scroll shadow-lg">
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
                     <tr className="border-b border-[#E8ECF4] dark:border-slate-800 text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase bg-[#F8FAFC] dark:bg-slate-950">

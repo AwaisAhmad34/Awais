@@ -8,6 +8,15 @@ import {
   formatAccountingInteger,
   formatAccountingPKR,
 } from '../src/utils/accountingFormat';
+import {
+  LedgerSortState,
+  nextLedgerSortState,
+  sortLedgerTransactions,
+} from '../src/utils/ledgerSort';
+import {
+  matchesLedgerSearch,
+  filterLedgerTransactionsBySearch,
+} from '../src/utils/ledgerSearch';
 import { resolveOrganizationBrand } from '../src/utils/organizationBrand';
 import {
   buildVouchersCsv,
@@ -87,6 +96,48 @@ import {
   evaluateLowPettyCashAlert,
   evaluatePendingApprovalAlert,
 } from '../src/utils/campusNotifications';
+import {
+  buildDailyCashflowSeries,
+  classifyVoucherCashMovement,
+} from '../src/utils/ledgerDailyCashflow';
+import {
+  buildCampusFiscalExpenditureTrendSeries,
+  buildFiscalExpenditureTrendCsv,
+  listAvailableFiscalYearStarts,
+  pickDefaultFiscalYearStart,
+} from '../src/utils/campusFiscalExpenditureTrends';
+import {
+  buildLedgerAuditCsv,
+  buildLedgerLineItemsCsv,
+  buildLedgerAuditXlsx,
+  buildPettyCashAuditCsv,
+  buildPettyCashAuditXlsx,
+  computeCrc32,
+  sanitizeSpreadsheetText,
+  sanitizeXmlText,
+  columnIndexToExcelLetters,
+} from '../src/utils/ledgerAuditExport';
+import {
+  PLATFORM_UNASSIGNED_CLIENT_ID,
+  filterUsersBySelectedClients,
+  buildClientUserLoginCsv,
+  buildClientUserLoginXlsx,
+} from '../src/utils/clientUserLoginExport';
+import { computeKpiTiltDegrees } from '../src/utils/kpiCardTilt';
+import {
+  QUICK_NOTE_LIMITS,
+  QUICK_NOTE_PRIORITY_META,
+  countQuickNotesByPriority,
+  filterQuickNotes,
+  getNextQuickNotePriority,
+  mergeQuickNotesLists,
+  normalizeQuickNotePriority,
+  resolveTargetCampusSelection,
+  sanitizeQuickNotePayload,
+  sortQuickNotes,
+  splitTextByKeywords,
+  summarizeQuickNotes,
+} from '../src/utils/accountantQuickNotes';
 
 const ROOT = process.cwd();
 const readSource = (relPath: string) =>
@@ -2457,10 +2508,1649 @@ test('Update 29: context-aware proactive dashboard notification system scopes lo
   assert.ok(engineSrc.includes('Approvals'));
 });
 
+test('Transaction ledger date-range picker includes smooth row-filtering animations and filtered entry count badge', () => {
+  const indexCss = readSource('src/index.css');
+  assert.ok(indexCss.includes('@keyframes ledgerRowsEnter'));
+  assert.ok(indexCss.includes('@keyframes ledgerRowEnter'));
+  assert.ok(indexCss.includes('@keyframes ledgerBadgePop'));
+  assert.ok(indexCss.includes('.ledger-rows-transition'));
+  assert.ok(indexCss.includes('.ledger-row-enter'));
+  assert.ok(indexCss.includes('.ledger-row-hover'));
+  assert.ok(indexCss.includes('.ledger-row-hover:hover'));
+  assert.ok(indexCss.includes('.dark .ledger-row-hover:hover'));
+  assert.ok(indexCss.includes('.ledger-badge-pop'));
+  assert.ok(indexCss.includes('@media (prefers-reduced-motion: reduce)'));
 
+  const approvalHubSrc = readSource('src/components/BulkVoucherApprovalHub.tsx');
+  assert.ok(approvalHubSrc.includes('data-testid="filtered-entries-badge"'));
+  assert.ok(approvalHubSrc.includes('ledger-badge-pop'));
+  assert.ok(approvalHubSrc.includes('ledger-rows-transition'));
+  assert.ok(approvalHubSrc.includes('ledger-row-enter'));
+  assert.ok(approvalHubSrc.includes('ledger-row-hover'));
+  assert.ok(approvalHubSrc.includes('aria-label="Filter queue from date"'));
+  assert.ok(approvalHubSrc.includes('aria-label="Filter queue to date"'));
 
+  const managerSrc = readSource('src/components/BulkVoucherAndAccessManager.tsx');
+  assert.ok(managerSrc.includes('data-testid="filtered-entries-badge"'));
+  assert.ok(managerSrc.includes('ledger-badge-pop'));
+  assert.ok(managerSrc.includes('ledger-rows-transition'));
+  assert.ok(managerSrc.includes('ledger-row-enter'));
+  assert.ok(managerSrc.includes('ledger-row-hover'));
 
+  const engineSrc = readSource('src/core/aplusEngine.js');
+  assert.doesNotThrow(() => parseAst(engineSrc));
+  const mwSection = engineSrc.slice(engineSrc.indexOf('Mw=({'), engineSrc.indexOf('Pw=()=>'));
+  assert.ok(mwSection.includes('filtered-entries-badge'));
+  assert.ok(mwSection.includes('ledger-badge-pop'));
+  assert.ok(mwSection.includes('ledger-rows-transition'));
+  assert.ok(mwSection.includes('ledger-row-enter'));
+  assert.ok(mwSection.includes('ledger-row-hover'));
+  assert.ok(mwSection.includes('mw-rows-'));
+});
 
+test('Transaction ledger sortable column headers sort cleanly by Date, Voucher Number, and Amount with directional indicators', () => {
+  // 1. State transitions cycle correctly (column activate -> flip -> clear)
+  let state: LedgerSortState = { key: null, direction: 'desc' };
+  state = nextLedgerSortState(state, 'date');
+  assert.deepEqual(state, { key: 'date', direction: 'desc' });
+  state = nextLedgerSortState(state, 'date');
+  assert.deepEqual(state, { key: 'date', direction: 'asc' });
+  state = nextLedgerSortState(state, 'date');
+  assert.deepEqual(state, { key: null, direction: 'desc' });
 
+  state = nextLedgerSortState(state, 'voucherNo');
+  assert.deepEqual(state, { key: 'voucherNo', direction: 'asc' });
+  state = nextLedgerSortState(state, 'voucherNo');
+  assert.deepEqual(state, { key: 'voucherNo', direction: 'desc' });
 
+  state = nextLedgerSortState(state, 'amount');
+  assert.deepEqual(state, { key: 'amount', direction: 'desc' });
+
+  // 2. Pure sorting without mutating input array
+  const sample = [
+    { id: '1', date: '2026-12-02', voucherNo: 'BPV-10', totalDebit: 4500, totalCredit: 4500 },
+    { id: '2', date: '2026-12-05', voucherNo: 'BPV-2', totalDebit: 12000, totalCredit: 12000 },
+    { id: '3', date: '2026-12-01', voucherNo: 'CRV-3', totalDebit: 800, totalCredit: 800 },
+  ];
+  const originalSnapshot = sample.map((r) => r.id);
+
+  assert.deepEqual(
+    sortLedgerTransactions(sample, 'date', 'asc').map((r) => r.id),
+    ['3', '1', '2']
+  );
+  assert.deepEqual(
+    sortLedgerTransactions(sample, 'date', 'desc').map((r) => r.id),
+    ['2', '1', '3']
+  );
+
+  // Natural numeric voucher number ordering (BPV-2 before BPV-10)
+  assert.deepEqual(
+    sortLedgerTransactions(sample, 'voucherNo', 'asc').map((r) => r.voucherNo),
+    ['BPV-2', 'BPV-10', 'CRV-3']
+  );
+  assert.deepEqual(
+    sortLedgerTransactions(sample, 'voucherNo', 'desc').map((r) => r.voucherNo),
+    ['CRV-3', 'BPV-10', 'BPV-2']
+  );
+
+  // Amount sorting (Debit/Credit)
+  assert.deepEqual(
+    sortLedgerTransactions(sample, 'amount', 'asc').map((r) => r.id),
+    ['3', '1', '2']
+  );
+  assert.deepEqual(
+    sortLedgerTransactions(sample, 'amount', 'desc').map((r) => r.id),
+    ['2', '1', '3']
+  );
+  assert.deepEqual(sample.map((r) => r.id), originalSnapshot);
+
+  // 3. Verify UI wiring & directional indicator icons in all ledger tables
+  const engineSrc = readSource('src/core/aplusEngine.js');
+  assert.doesNotThrow(() => parseAst(engineSrc));
+  assert.ok(engineSrc.includes('__SortUp'));
+  assert.ok(engineSrc.includes('__SortDown'));
+  assert.ok(engineSrc.includes('__SortIdle'));
+  const mwSection = engineSrc.slice(engineSrc.indexOf('Mw=({'), engineSrc.indexOf('Pw=()=>'));
+  assert.ok(mwSection.includes('sort-header-date'));
+  assert.ok(mwSection.includes('sort-header-voucherNo'));
+  assert.ok(mwSection.includes('sort-header-amount-debit'));
+  assert.ok(mwSection.includes('sort-header-amount-credit'));
+  assert.ok(mwSection.includes("'aria-sort'"));
+
+  const hubSrc = readSource('src/components/BulkVoucherApprovalHub.tsx');
+  assert.ok(hubSrc.includes('sort-header-date'));
+  assert.ok(hubSrc.includes('sort-header-voucherNo'));
+  assert.ok(hubSrc.includes('sort-header-amount-debit'));
+  assert.ok(hubSrc.includes('sort-header-amount-credit'));
+  assert.ok(hubSrc.includes('aria-sort={'));
+
+  const mgrSrc = readSource('src/components/BulkVoucherAndAccessManager.tsx');
+  assert.ok(mgrSrc.includes('sort-header-date'));
+  assert.ok(mgrSrc.includes('sort-header-voucherNo'));
+  assert.ok(mgrSrc.includes('sort-header-amount'));
+  assert.ok(mgrSrc.includes('aria-sort={'));
+});
+
+test('Main transaction ledger expandable row detail view renders line-item breakdowns and approvals cleanly', () => {
+  const detailSrc = readSource('src/components/LedgerRowDetailPanel.tsx');
+  assert.equal(detailSrc.includes('style={{'), false);
+  assert.equal(detailSrc.includes('animate-pulse'), false);
+  assert.ok(detailSrc.includes('Line-Item Breakdown'));
+  assert.ok(detailSrc.includes('Approvals &amp; Signatories'));
+  assert.ok(detailSrc.includes('Approval Activity'));
+  assert.ok(detailSrc.includes('Double-Entry Balanced'));
+  assert.ok(detailSrc.includes('transaction.preparedBy'));
+  assert.ok(detailSrc.includes('transaction.approvedBy'));
+  assert.ok(detailSrc.includes('transaction.rejectedBy'));
+  assert.ok(detailSrc.includes('transaction.auditLogs'));
+
+  const engineSrc = readSource('src/core/aplusEngine.js');
+  assert.doesNotThrow(() => parseAst(engineSrc));
+  assert.ok(engineSrc.includes('__LedgerRowDetailPanel'));
+  const mwSection = engineSrc.slice(engineSrc.indexOf('Mw=({'), engineSrc.indexOf('Pw=()=>'));
+  assert.ok(mwSection.includes('_mwExpandedIds'));
+  assert.ok(mwSection.includes('_mwToggleExpand'));
+  assert.ok(mwSection.includes('_mwToggleAllExpand'));
+  assert.ok(mwSection.includes('expand-all-rows-btn'));
+  assert.ok(mwSection.includes('expand-row-btn'));
+  assert.ok(mwSection.includes('ledger-transaction-row'));
+  assert.ok(mwSection.includes('colSpan:12'));
+  assert.ok(mwSection.includes('colSpan:8'));
+  assert.ok(mwSection.includes('__LedgerRowDetailPanel'));
+
+  const hubSrc = readSource('src/components/BulkVoucherApprovalHub.tsx');
+  assert.ok(hubSrc.includes("import { LedgerRowDetailPanel } from './LedgerRowDetailPanel';"));
+  assert.ok(hubSrc.includes('onClick={() => handleToggleExpandRow(tx.id)}'));
+  assert.ok(hubSrc.includes('<LedgerRowDetailPanel'));
+});
+
+test('Main transaction ledger real-time text search filters by narration, voucher number, and account title with dark-mode polish', () => {
+  const campuses = [
+    { id: 'c1', code: 'KHL-01', name: 'Khiali Main Campus' },
+    { id: 'c2', code: 'CVT-02', name: 'Civil Lines Branch' },
+  ];
+  const sampleTransactions = [
+    {
+      id: 'tx-1',
+      voucherNo: 'CPV-KHL-0042',
+      voucherType: 'CPV',
+      campusId: 'c1',
+      narration: 'Monthly electricity utility settlement for science wing',
+      totalDebit: 18500,
+      totalCredit: 18500,
+      entries: [
+        { accountCode: '500-2-01', accountName: 'Electricity Utility Expense', debit: 18500, credit: 0 },
+        { accountCode: '100-4-01', accountName: 'Cash In Hand', debit: 0, credit: 18500 },
+      ],
+    },
+    {
+      id: 'tx-2',
+      voucherNo: 'CRV-CVT-0109',
+      voucherType: 'CRV',
+      campusId: 'c2',
+      narration: 'December tuition fee collection batch',
+      totalDebit: 75000,
+      totalCredit: 75000,
+      entries: [
+        { accountCode: '100-4-01', accountName: 'Cash In Hand', debit: 75000, credit: 0 },
+        { accountCode: '400-1-01', accountName: 'Tution Fee Revenue', debit: 0, credit: 75000 },
+      ],
+    },
+    {
+      id: 'tx-3',
+      voucherNo: 'BPV-KHL-0088',
+      voucherType: 'BPV',
+      campusId: 'c1',
+      narration: 'Classroom whiteboard markers & exam paper pack',
+      totalDebit: 12000,
+      totalCredit: 12000,
+      entries: [
+        { accountCode: '500-4-03', accountName: 'Stationery & Printing Expense', debit: 12000, credit: 0 },
+        { accountCode: '100-4-02', accountName: 'Meezan Bank', debit: 0, credit: 12000 },
+      ],
+    },
+  ];
+
+  // 1. Filter by voucher number (case-insensitive)
+  assert.deepEqual(
+    filterLedgerTransactionsBySearch(sampleTransactions, 'crv-cvt-0109', campuses).map((t) => t.id),
+    ['tx-2']
+  );
+
+  // 2. Filter by narration
+  assert.deepEqual(
+    filterLedgerTransactionsBySearch(sampleTransactions, 'science wing', campuses).map((t) => t.id),
+    ['tx-1']
+  );
+
+  // 3. Filter by account title (entries[].accountName)
+  assert.deepEqual(
+    filterLedgerTransactionsBySearch(sampleTransactions, 'Stationery & Printing Expense', campuses).map((t) => t.id),
+    ['tx-3']
+  );
+
+  // 4. Filter by comma-formatted amount or multi-word cross-field query
+  assert.deepEqual(
+    filterLedgerTransactionsBySearch(sampleTransactions, '75,000', campuses).map((t) => t.id),
+    ['tx-2']
+  );
+  assert.deepEqual(
+    filterLedgerTransactionsBySearch(sampleTransactions, 'KHL-01 Meezan', campuses).map((t) => t.id),
+    ['tx-3']
+  );
+  assert.equal(matchesLedgerSearch(sampleTransactions[0], 'nonexistent', campuses[0]), false);
+  assert.equal(filterLedgerTransactionsBySearch(sampleTransactions, '   ', campuses).length, 3);
+
+  // 5. Verify Mw real-time search & dark-mode contrast fixes in core engine
+  const engineSrc = readSource('src/core/aplusEngine.js');
+  assert.doesNotThrow(() => parseAst(engineSrc));
+  assert.ok(engineSrc.includes('__matchesLedgerSearch'));
+  assert.equal(/focus:bg-white(?![^`"']*dark:focus:)/.test(engineSrc), false);
+  assert.equal(/dark:bg-slate-900[^`"']*text-black(?![^`"']*dark:text-)/.test(engineSrc), false);
+  assert.equal(engineSrc.includes('animate-pulse'), false);
+
+  const mwSection = engineSrc.slice(engineSrc.indexOf('Mw=({'), engineSrc.indexOf('Pw=()=>'));
+  assert.ok(mwSection.includes('ledger-search-input'));
+  assert.ok(mwSection.includes('ledger-search-clear'));
+  assert.ok(mwSection.includes('ledger-empty-clear-search'));
+  assert.ok(mwSection.includes('Search by narration, voucher #, or account title...'));
+  assert.ok(mwSection.includes('dark:focus:bg-slate-900'));
+  assert.ok(mwSection.includes('bg-[#edf6b6] dark:bg-slate-800/95'));
+  assert.ok(mwSection.includes('dark:text-emerald-300'));
+  assert.ok(mwSection.includes('dark:bg-slate-950 p-6 flex justify-center'));
+
+  // 6. Verify companion ledgers & modals maintain clean dark mode & search consistency
+  const hubSrc = readSource('src/components/BulkVoucherApprovalHub.tsx');
+  assert.ok(hubSrc.includes('matchesLedgerSearch'));
+  assert.ok(hubSrc.includes('data-testid="hub-search-input"'));
+  assert.ok(hubSrc.includes('dark:focus:bg-slate-900'));
+
+  const mgrSrc = readSource('src/components/BulkVoucherAndAccessManager.tsx');
+  assert.ok(mgrSrc.includes('matchesLedgerSearch'));
+  assert.ok(mgrSrc.includes('data-testid="manager-search-input"'));
+});
+
+test('Interactive Recharts daily cashflow summary card aggregates inflows vs outflows for selected fiscal range and mounts above transaction ledger', () => {
+  const accountHeads = [
+    { id: 'h-cash', code: '100-4-01', name: 'Cash In Hand', type: 'cash', accountType: 'Cash' },
+    { id: 'h-bank', code: '100-4-02', name: 'Meezan Bank Main', type: 'bank', accountType: 'Bank' },
+    { id: 'h-fee', code: '400-1-01', name: 'Tuition Fee Income', type: 'income', accountType: 'Income' },
+    { id: 'h-exp', code: '500-2-01', name: 'Utilities Expense', type: 'expense', accountType: 'Expense' },
+    { id: 'h-accrual', code: '200-1-01', name: 'Accrued Payables', type: 'liability', accountType: 'Liability' },
+  ];
+
+  const txs = [
+    {
+      id: 'tx-1',
+      date: '2026-12-01',
+      voucherType: 'CRV',
+      status: 'Approved',
+      totalDebit: 90000,
+      totalCredit: 90000,
+      entries: [
+        { accountId: 'h-cash', accountCode: '100-4-01', debit: 90000, credit: 0 },
+        { accountId: 'h-fee', accountCode: '400-1-01', debit: 0, credit: 90000 },
+      ],
+    },
+    {
+      id: 'tx-2',
+      date: '2026-12-01',
+      voucherType: 'BPV',
+      status: 'Posted',
+      totalDebit: 25000,
+      totalCredit: 25000,
+      entries: [
+        { accountId: 'h-exp', accountCode: '500-2-01', debit: 25000, credit: 0 },
+        { accountId: 'h-bank', accountCode: '100-4-02', debit: 0, credit: 25000 },
+      ],
+    },
+    {
+      id: 'tx-3',
+      date: '2026-12-03',
+      voucherType: 'BPV',
+      status: 'Approved',
+      totalDebit: 40000,
+      totalCredit: 40000,
+      entries: [
+        { accountId: 'h-exp', accountCode: '500-2-01', debit: 40000, credit: 0 },
+        { accountId: 'h-bank', accountCode: '100-4-02', debit: 0, credit: 40000 },
+      ],
+    },
+    {
+      id: 'tx-jv-noncash',
+      date: '2026-12-02',
+      voucherType: 'JV',
+      status: 'Approved',
+      totalDebit: 15000,
+      totalCredit: 15000,
+      entries: [
+        { accountId: 'h-exp', accountCode: '500-2-01', debit: 15000, credit: 0 },
+        { accountId: 'h-accrual', accountCode: '200-1-01', debit: 0, credit: 15000 },
+      ],
+    },
+    {
+      id: 'tx-rejected',
+      date: '2026-12-03',
+      voucherType: 'BRV',
+      status: 'Rejected',
+      totalDebit: 500000,
+      totalCredit: 500000,
+      entries: [
+        { accountId: 'h-bank', accountCode: '100-4-02', debit: 500000, credit: 0 },
+        { accountId: 'h-fee', accountCode: '400-1-01', debit: 0, credit: 500000 },
+      ],
+    },
+    {
+      id: 'tx-out-of-range',
+      date: '2026-11-28',
+      voucherType: 'BRV',
+      status: 'Approved',
+      totalDebit: 120000,
+      totalCredit: 120000,
+      entries: [
+        { accountId: 'h-bank', accountCode: '100-4-02', debit: 120000, credit: 0 },
+        { accountId: 'h-fee', accountCode: '400-1-01', debit: 0, credit: 120000 },
+      ],
+    },
+  ];
+
+  // 1. Direct voucher classification excludes non-cash JVs
+  const headMap = new Map(accountHeads.map((h) => [h.id, h]));
+  assert.deepEqual(classifyVoucherCashMovement(txs[0], headMap), { inflow: 90000, outflow: 0 });
+  assert.deepEqual(classifyVoucherCashMovement(txs[1], headMap), { inflow: 0, outflow: 25000 });
+  assert.deepEqual(classifyVoucherCashMovement(txs[3], headMap), { inflow: 0, outflow: 0 });
+
+  // 2. Bounded short fiscal range builds continuous daily axis including zero-activity intermediate calendar day
+  const decRange = buildDailyCashflowSeries({
+    transactions: txs,
+    accountHeads,
+    startDate: '2026-12-01',
+    endDate: '2026-12-04',
+  });
+  assert.equal(decRange.continuousDailyAxis, true);
+  assert.equal(decRange.points.length, 4);
+  assert.deepEqual(
+    decRange.points.map((p) => p.date),
+    ['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04']
+  );
+  assert.equal(decRange.points[0].inflow, 90000);
+  assert.equal(decRange.points[0].outflow, 25000);
+  assert.equal(decRange.points[0].net, 65000);
+  assert.equal(decRange.points[1].inflow, 0);
+  assert.equal(decRange.points[1].outflow, 0);
+  assert.equal(decRange.points[2].outflow, 40000);
+  assert.equal(decRange.totalInflow, 90000);
+  assert.equal(decRange.totalOutflow, 65000);
+  assert.equal(decRange.netCashflow, 25000);
+  assert.equal(decRange.activeDays, 2);
+  assert.equal(decRange.voucherCount, 3);
+  assert.equal(decRange.peakInflowDay?.date, '2026-12-01');
+  assert.equal(decRange.peakOutflowDay?.date, '2026-12-03');
+
+  // 3. Open fiscal range (All Recorded Periods) aggregates active cash days chronologically without 365 empty ticks
+  const allRange = buildDailyCashflowSeries({
+    transactions: txs,
+    accountHeads,
+    startDate: '',
+    endDate: '',
+  });
+  assert.equal(allRange.continuousDailyAxis, false);
+  assert.deepEqual(
+    allRange.points.map((p) => p.date),
+    ['2026-11-28', '2026-12-01', '2026-12-03']
+  );
+  assert.equal(allRange.totalInflow, 210000);
+  assert.equal(allRange.totalOutflow, 65000);
+  assert.equal(allRange.netCashflow, 145000);
+
+  // 4. Interactive Recharts summary card component & dark-mode checks
+  const cardSrc = readSource('src/components/LedgerDailyCashflowCard.tsx');
+  assert.ok(cardSrc.includes("from 'recharts'"));
+  assert.ok(cardSrc.includes('<ResponsiveContainer'));
+  assert.ok(cardSrc.includes('<BarChart'));
+  assert.ok(cardSrc.includes('<AreaChart'));
+  assert.ok(cardSrc.includes('data-testid="ledger-daily-cashflow-card"'));
+  assert.ok(cardSrc.includes('data-testid="cashflow-toggle-inflow"'));
+  assert.ok(cardSrc.includes('data-testid="cashflow-toggle-outflow"'));
+  assert.ok(cardSrc.includes('data-testid="cashflow-mode-bar"'));
+  assert.ok(cardSrc.includes('data-testid="cashflow-mode-area"'));
+  assert.ok(cardSrc.includes('tabular-nums'));
+  assert.ok(cardSrc.includes('dark:bg-slate-900'));
+  assert.equal(cardSrc.includes('style={{'), false);
+  assert.equal(cardSrc.includes('animate-pulse'), false);
+
+  // 5. Mounted directly above transaction ledger inside Mw (src/core/aplusEngine.js)
+  const engineSrc = readSource('src/core/aplusEngine.js');
+  assert.doesNotThrow(() => parseAst(engineSrc));
+  assert.ok(engineSrc.includes('__LedgerDailyCashflowCard'));
+  const mwSection = engineSrc.slice(engineSrc.indexOf('Mw=({'), engineSrc.indexOf('Pw=()=>'));
+  const cardMountIdx = mwSection.indexOf('__LedgerDailyCashflowCard');
+  const searchInputIdx = mwSection.indexOf('ledger-search-input');
+  assert.ok(cardMountIdx > 0 && searchInputIdx > cardMountIdx, 'Cashflow summary card must render above the transaction ledger controls and table');
+  assert.ok(mwSection.includes('startDate:E,endDate:O,periodLabel:oe'));
+});
+
+test('Update 31: every screen data table adapts height to viewport and scrolls internally with sticky headers while preserving A4 print output', () => {
+  const css = readSource('src/index.css');
+  assert.ok(css.includes('.table-screen-scroll'));
+  assert.ok(css.includes('.table-screen-scroll-compact'));
+  assert.ok(css.includes('clamp(260px, 60dvh, 720px)'));
+  assert.ok(css.includes('clamp(200px, 42dvh, 440px)'));
+  assert.ok(css.includes('overscroll-behavior: contain;'));
+  assert.ok(css.includes('.table-screen-scroll > table > thead'));
+  assert.ok(css.includes('@media print'));
+  assert.ok(css.includes('max-height: none !important;'));
+  assert.ok(css.includes('overflow: visible !important;'));
+
+  // 2. Engine AST & scroll containers across Mw / Pw / screen tables, leaving printable voucher sheet intact
+  const engineSrc = readSource('src/core/aplusEngine.js');
+  assert.doesNotThrow(() => parseAst(engineSrc));
+  assert.ok(engineSrc.includes('table-screen-scroll'));
+  assert.ok(engineSrc.includes('table-screen-scroll-compact'));
+
+  const mwSection = engineSrc.slice(engineSrc.indexOf('Mw=({'), engineSrc.indexOf('Pw=()=>'));
+  assert.ok(mwSection.includes('table-screen-scroll'));
+
+  const pwSection = engineSrc.slice(engineSrc.indexOf('Pw=()=>'), engineSrc.indexOf('Yw=()=>{'));
+  assert.ok(pwSection.includes('table-screen-scroll'));
+
+  const printableDocPos = engineSrc.indexOf('id:`printable-voucher-document`');
+  assert.notEqual(printableDocPos, -1);
+  const printableSlice = engineSrc.slice(printableDocPos, printableDocPos + 1200);
+  assert.equal(printableSlice.includes('table-screen-scroll'), false);
+
+  // 3. Key TSX modules use viewport-adaptive table scroll wrappers
+  const expectedScrollComponents = [
+    'src/components/BulkVoucherApprovalHub.tsx',
+    'src/components/ChartOfAccountsManager.tsx',
+    'src/components/BudgetVarianceWidget.tsx',
+    'src/components/LedgerRowDetailPanel.tsx',
+    'src/components/BulkVoucherAndAccessManager.tsx',
+    'src/components/ClientOwnerManagementHub.tsx',
+    'src/components/MultiFormatReportsHub.tsx',
+    'src/components/PlatformSiteAdminHub.tsx',
+    'src/components/SecureAuditTrail.tsx',
+    'src/components/PhysicalCashReconciliation.tsx',
+    'src/components/VoucherEditingModal.tsx',
+    'src/components/VoucherDetailModal.tsx',
+    'src/components/ModernErpSuite.tsx',
+  ];
+  for (const relPath of expectedScrollComponents) {
+    const src = readSource(relPath);
+    assert.ok(
+      src.includes('table-screen-scroll'),
+      `${relPath} must use table-screen-scroll or table-screen-scroll-compact`
+    );
+  }
+});
+
+test('Update 32: comparative monthly expenditure line chart aggregates multi-campus fiscal year utilization trends cleanly', () => {
+  const campuses: any[] = [
+    {
+      id: 'campus-main',
+      code: 'MAIN',
+      name: 'Main Campus',
+      shortName: 'Main',
+      isMainCampus: true,
+      clientId: 'client-1',
+    },
+    {
+      id: 'campus-c2',
+      code: 'C2',
+      name: 'Khiali Branch',
+      shortName: 'Khiali',
+      isMainCampus: false,
+      clientId: 'client-1',
+    },
+  ];
+
+  const budgetLimits = {
+    'campus-main': 100000,
+    'campus-c2': 50000,
+  };
+
+  const transactions: any[] = [
+    {
+      id: 'tx-jul-main',
+      campusId: 'campus-main',
+      date: '2026-07-15',
+      voucherType: 'BPV',
+      status: 'Approved',
+      totalDebit: 85000,
+      totalCredit: 85000,
+      entries: [
+        { accountCode: '500-1-01', accountName: 'Staff Salaries', debit: 85000, credit: 0 },
+        { accountCode: '100-4-02', accountName: 'Bank', debit: 0, credit: 85000 },
+      ],
+    },
+    {
+      id: 'tx-aug-main-jv-exp',
+      campusId: 'campus-main',
+      date: '2026-08-10',
+      voucherType: 'JV',
+      status: 'Posted',
+      totalDebit: 40000,
+      totalCredit: 40000,
+      entries: [
+        { accountCode: '500-2-01', accountName: 'Electricity Expense', debit: 40000, credit: 0 },
+        { accountCode: '200-1-01', accountName: 'Accrued Payable', debit: 0, credit: 40000 },
+      ],
+    },
+    {
+      id: 'tx-jul-c2',
+      campusId: 'campus-c2',
+      date: '2026-07-20',
+      voucherType: 'CPV',
+      status: 'Approved',
+      totalDebit: 55000,
+      totalCredit: 55000,
+      entries: [
+        { accountCode: '500-6-01', accountName: 'Repairs Expense', debit: 55000, credit: 0 },
+        { accountCode: '100-4-01', accountName: 'Cash In Hand', debit: 0, credit: 55000 },
+      ],
+    },
+    {
+      id: 'tx-rejected-ignored',
+      campusId: 'campus-c2',
+      date: '2026-09-05',
+      voucherType: 'BPV',
+      status: 'Rejected',
+      totalDebit: 900000,
+      totalCredit: 900000,
+      entries: [
+        { accountCode: '500-4-01', accountName: 'Admin Expense', debit: 900000, credit: 0 },
+        { accountCode: '100-4-02', accountName: 'Bank', debit: 0, credit: 900000 },
+      ],
+    },
+  ];
+
+  const pettyCashTransactions: any[] = [
+    {
+      id: 'pc-aug-c2',
+      campusId: 'campus-c2',
+      date: '2026-08-12',
+      type: 'Disbursement',
+      amount: 10000,
+      category: 'Stationery',
+    },
+    {
+      id: 'pc-aug-replenish-ignored',
+      campusId: 'campus-c2',
+      date: '2026-08-14',
+      type: 'Replenishment',
+      amount: 30000,
+      category: 'Replenishment',
+    },
+  ];
+
+  // 1. Available Fiscal Years detection & smart default selection
+  const fyOptions = listAvailableFiscalYearStarts({
+    transactions,
+    pettyCashTransactions,
+    calendarMode: 'jul_jun',
+    referenceDate: new Date('2026-12-14T00:00:00Z'),
+  });
+  assert.ok(fyOptions.some((o) => o.startYear === 2026 && o.hasActivity && o.isCurrent));
+  assert.equal(pickDefaultFiscalYearStart(fyOptions), 2026);
+
+  // 2. Fiscal year Jul–Jun series with Petty Cash included
+  const fySeries = buildCampusFiscalExpenditureTrendSeries({
+    campuses,
+    transactions,
+    pettyCashTransactions,
+    budgetLimits,
+    startYear: 2026,
+    calendarMode: 'jul_jun',
+    includePettyCash: true,
+  });
+
+  assert.equal(fySeries.points.length, 12);
+  assert.equal(fySeries.points[0].monthKey, '2026-07');
+  assert.equal(fySeries.points[11].monthKey, '2027-06');
+  assert.equal(fySeries.points[0].pacedBurnPct, 8.3);
+  assert.equal(fySeries.points[11].pacedBurnPct, 100);
+
+  // July 2026: Main 85k (85% of 100k = near limit), C2 55k (110% of 50k = over cap)
+  assert.equal(fySeries.points[0]['spend_campus-main'], 85000);
+  assert.equal(fySeries.points[0]['util_campus-main'], 85);
+  assert.equal(fySeries.points[0]['spend_campus-c2'], 55000);
+  assert.equal(fySeries.points[0]['util_campus-c2'], 110);
+
+  // August 2026: Main 40k (cumSpend 125k), C2 10k petty cash (cumSpend 65k)
+  assert.equal(fySeries.points[1]['spend_campus-main'], 40000);
+  assert.equal(fySeries.points[1]['cumSpend_campus-main'], 125000);
+  assert.equal(fySeries.points[1]['spend_campus-c2'], 10000);
+  assert.equal(fySeries.points[1]['cumSpend_campus-c2'], 65000);
+
+  // September 2026: Rejected 900k excluded completely
+  assert.equal(fySeries.points[2]['spend_campus-c2'], 0);
+
+  assert.equal(fySeries.totalFySpend, 190000);
+  assert.equal(fySeries.overBudgetCampusMonths, 1);
+  assert.equal(fySeries.nearLimitCampusMonths, 1);
+  assert.equal(fySeries.activeMonthsCount, 2);
+  assert.equal(fySeries.peakCampusMonth?.campusCode, 'C2');
+  assert.equal(fySeries.peakCampusMonth?.utilizationPct, 110);
+
+  // 3. Petty cash exclusion mode
+  const withoutPetty = buildCampusFiscalExpenditureTrendSeries({
+    campuses,
+    transactions,
+    pettyCashTransactions,
+    budgetLimits,
+    startYear: 2026,
+    calendarMode: 'jul_jun',
+    includePettyCash: false,
+  });
+  assert.equal(withoutPetty.points[1]['spend_campus-c2'], 0);
+  assert.equal(withoutPetty.totalFySpend, 180000);
+
+  // 4. Calendar Jan–Dec mode axis ordering
+  const cySeries = buildCampusFiscalExpenditureTrendSeries({
+    campuses,
+    transactions,
+    pettyCashTransactions,
+    budgetLimits,
+    startYear: 2026,
+    calendarMode: 'jan_dec',
+    includePettyCash: true,
+  });
+  assert.equal(cySeries.points[0].monthKey, '2026-01');
+  assert.equal(cySeries.points[6].monthKey, '2026-07');
+  assert.equal(cySeries.points[11].monthKey, '2026-12');
+
+  // 5. CSV export includes campus columns and network totals
+  const csv = buildFiscalExpenditureTrendCsv(fySeries);
+  assert.ok(csv.includes('MAIN Spend (PKR)'));
+  assert.ok(csv.includes('C2 Utilization (%)'));
+  assert.ok(csv.includes('Jul 2026'));
+
+  // 6. Component & multi-page wiring verification
+  const chartSrc = readSource('src/components/CampusFiscalExpenditureLineChart.tsx');
+  assert.ok(chartSrc.includes("from 'recharts'"));
+  assert.ok(chartSrc.includes('<LineChart'));
+  assert.ok(chartSrc.includes('<ResponsiveContainer'));
+  assert.ok(chartSrc.includes('<ReferenceLine'));
+  assert.ok(chartSrc.includes('resolveEffectiveCampusScope'));
+  assert.ok(chartSrc.includes('data-testid="campus-fiscal-expenditure-line-chart"'));
+  assert.ok(chartSrc.includes('data-testid="trend-mode-utilization"'));
+  assert.ok(chartSrc.includes('data-testid="trend-mode-spend"'));
+  assert.ok(chartSrc.includes('data-testid="trend-mode-cumulative"'));
+  assert.ok(chartSrc.includes('tabular-nums'));
+  assert.ok(chartSrc.includes('dark:bg-slate-900'));
+  assert.equal(chartSrc.includes('style={{'), false);
+  assert.equal(chartSrc.includes('animate-pulse'), false);
+
+  const appSrc = readSource('src/App.tsx');
+  assert.ok(appSrc.includes('__APLUS_CAMPUS_FISCAL_LINE_CHART__ = CampusFiscalExpenditureLineChart'));
+
+  const legacySrc = readSource('src/LegacyApp.tsx');
+  assert.ok(legacySrc.includes('__APLUS_CAMPUS_FISCAL_LINE_CHART__ = CampusFiscalExpenditureLineChart'));
+
+  const ownerHubSrc = readSource('src/components/ClientOwnerManagementHub.tsx');
+  assert.ok(ownerHubSrc.includes('<CampusFiscalExpenditureLineChart'));
+
+  const erpSrc = readSource('src/components/ModernErpSuite.tsx');
+  assert.ok(erpSrc.includes('<CampusFiscalExpenditureLineChart'));
+
+  const engineSrc = readSource('src/core/aplusEngine.js');
+  assert.doesNotThrow(() => parseAst(engineSrc));
+  assert.ok(engineSrc.includes('window.__APLUS_CAMPUS_FISCAL_LINE_CHART__'));
+});
+
+test('Update 30: offline CSV and multi-sheet OOXML Excel (.xlsx) export tools work directly inside transaction ledger, voucher queues, and petty cash register', () => {
+  const sampleCampuses: any[] = [
+    { id: 'c1', code: 'KHI', name: 'Khiali Campus', pettyCashFloat: 50000, currentPettyCash: 32000, status: 'active' },
+    { id: 'c2', code: 'CVT', name: 'Civil Lines Campus', pettyCashFloat: 50000, currentPettyCash: 45000, status: 'active' },
+  ];
+
+  const sampleVouchers: any[] = [
+    {
+      id: 'tx-1',
+      voucherNo: 'BPV-2026-001',
+      voucherType: 'BPV',
+      campusId: 'c1',
+      date: '2026-10-15',
+      narration: '=CMD|"/C calc"!A0 Utility bill & <WAPDA> "October"',
+      chequeNo: 'CHQ-9981',
+      status: 'Posted',
+      preparedBy: 'Ali Raza',
+      approvedBy: 'Director Finance',
+      totalDebit: 42500,
+      totalCredit: 42500,
+      entries: [
+        {
+          id: 'e1',
+          accountId: 'a1',
+          accountCode: '500-2-01',
+          accountName: 'Electricity Expense',
+          description: 'Meter #104 payment',
+          debit: 42500,
+          credit: 0,
+          refCheckNo: 'INV-442',
+        },
+        {
+          id: 'e2',
+          accountId: 'a2',
+          accountCode: '100-4-02',
+          accountName: 'HBL Operational Bank',
+          description: 'Cheque issued',
+          debit: 0,
+          credit: 42500,
+          refCheckNo: 'CHQ-9981',
+        },
+      ],
+    },
+    {
+      id: 'tx-2',
+      voucherNo: 'CRV-2026-019',
+      voucherType: 'CRV',
+      campusId: 'c2',
+      date: '2026-10-16',
+      narration: 'Tuition fee batch',
+      status: 'Pending',
+      preparedBy: 'Sara Khan',
+      totalDebit: 150000,
+      totalCredit: 150000,
+      entries: [
+        {
+          id: 'e3',
+          accountId: 'a3',
+          accountCode: '100-4-01',
+          accountName: 'Cash In Hand',
+          description: 'Morning counter deposit',
+          debit: 150000,
+          credit: 0,
+        },
+        {
+          id: 'e4',
+          accountId: 'a4',
+          accountCode: '400-1-01',
+          accountName: 'Tuition Fee Income',
+          description: 'Student challans',
+          debit: 0,
+          credit: 150000,
+        },
+      ],
+    },
+  ];
+
+  // 1. Formula injection protection & negative numbers preservation
+  assert.equal(sanitizeSpreadsheetText('=SUM(A1:A2)'), "'=SUM(A1:A2)");
+  assert.equal(sanitizeSpreadsheetText('@cmd'), "'@cmd");
+  assert.equal(sanitizeSpreadsheetText('+cmd'), "'+cmd");
+  assert.equal(sanitizeSpreadsheetText('-2500.50'), '-2500.50');
+  assert.ok(sanitizeXmlText('A & <B>\u0007').includes('A &amp; &lt;B&gt;'));
+  assert.equal(sanitizeXmlText('A & <B>\u0007').includes('\u0007'), false);
+  assert.equal(columnIndexToExcelLetters(0), 'A');
+  assert.equal(columnIndexToExcelLetters(16), 'Q');
+  assert.equal(columnIndexToExcelLetters(26), 'AA');
+
+  // 2. CSV Voucher Register export
+  const csvRes = buildLedgerAuditCsv({
+    transactions: sampleVouchers,
+    campuses: sampleCampuses,
+    organizationName: 'Al-Noor Education Network',
+    campusScopeLabel: 'Consolidated',
+    statusFilterLabel: 'ALL',
+    voucherTypeFilterLabel: 'ALL',
+    dateRangeLabel: '2026-10-01 to 2026-10-31',
+    searchQuery: '',
+    exportedBy: 'Chief Auditor',
+  });
+  assert.ok(csvRes.csv.startsWith('\uFEFF'));
+  assert.equal(csvRes.meta.rowCount, 2);
+  assert.equal(csvRes.meta.lineItemCount, 4);
+  assert.equal(csvRes.meta.totalDebit, 192500);
+  assert.equal(csvRes.meta.totalCredit, 192500);
+  assert.ok(csvRes.meta.filename.endsWith('.csv'));
+  assert.ok(csvRes.csv.includes("'=CMD"));
+  assert.ok(csvRes.csv.includes('500-2-01 - Electricity Expense'));
+  assert.ok(csvRes.csv.includes('Consolidated Totals (2 voucher(s))'));
+  assert.ok(csvRes.csv.includes('Approved')); // Normalized from Posted
+
+  // 3. Detailed Line Items CSV export
+  const linesRes = buildLedgerLineItemsCsv({
+    transactions: sampleVouchers,
+    campuses: sampleCampuses,
+    organizationName: 'Al-Noor Education Network',
+    campusScopeLabel: 'KHI',
+  });
+  assert.equal(linesRes.meta.lineItemCount, 4);
+  assert.ok(linesRes.csv.includes('INV-442'));
+  assert.ok(linesRes.csv.includes('400-1-01'));
+  assert.ok(linesRes.csv.includes('Consolidated Line-Item Totals (4 line(s))'));
+
+  // 4. Multi-sheet OOXML Excel (.xlsx) ZIP archive integrity & content validation
+  const xlsxRes = buildLedgerAuditXlsx({
+    transactions: sampleVouchers,
+    campuses: sampleCampuses,
+    organizationName: 'Al-Noor Education Network',
+    campusScopeLabel: 'Consolidated',
+    statusFilterLabel: 'ALL',
+    voucherTypeFilterLabel: 'ALL',
+    dateRangeLabel: 'Oct 2026',
+    exportedBy: 'Chief Auditor',
+  });
+  assert.ok(xlsxRes.meta.filename.endsWith('.xlsx'));
+  assert.equal(xlsxRes.meta.rowCount, 2);
+  assert.equal(xlsxRes.meta.lineItemCount, 4);
+
+  const bytes = xlsxRes.bytes;
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  // Check ZIP local file header & EOCD signatures
+  assert.equal(view.getUint32(0, true), 0x04034b50);
+  assert.equal(view.getUint32(bytes.length - 22, true), 0x06054b50);
+
+  // Parse all STORE ZIP entries & verify every CRC32
+  const decoder = new TextDecoder();
+  const zipEntries = new Map<string, string>();
+  let offset = 0;
+  while (offset < bytes.length && view.getUint32(offset, true) === 0x04034b50) {
+    const method = view.getUint16(offset + 8, true);
+    const expectedCrc = view.getUint32(offset + 14, true);
+    const compSize = view.getUint32(offset + 18, true);
+    const nameLen = view.getUint16(offset + 26, true);
+    const extraLen = view.getUint16(offset + 28, true);
+    assert.equal(method, 0);
+    const name = decoder.decode(bytes.subarray(offset + 30, offset + 30 + nameLen));
+    const dataStart = offset + 30 + nameLen + extraLen;
+    const fileData = bytes.subarray(dataStart, dataStart + compSize);
+    assert.equal(computeCrc32(fileData), expectedCrc);
+    zipEntries.set(name, decoder.decode(fileData));
+    offset = dataStart + compSize;
+  }
+
+  assert.ok(zipEntries.has('[Content_Types].xml'));
+  assert.ok(zipEntries.has('_rels/.rels'));
+  assert.ok(zipEntries.has('xl/workbook.xml'));
+  assert.ok(zipEntries.has('xl/_rels/workbook.xml.rels'));
+  assert.ok(zipEntries.has('xl/styles.xml'));
+  assert.ok(zipEntries.has('xl/worksheets/sheet1.xml'));
+  assert.ok(zipEntries.has('xl/worksheets/sheet2.xml'));
+  assert.ok(zipEntries.has('xl/worksheets/sheet3.xml'));
+
+  const workbookXml = zipEntries.get('xl/workbook.xml')!;
+  assert.ok(workbookXml.includes('name="Voucher Register"'));
+  assert.ok(workbookXml.includes('name="Line Item Audit"'));
+  assert.ok(workbookXml.includes('name="Audit Summary"'));
+
+  const sheet1Xml = zipEntries.get('xl/worksheets/sheet1.xml')!;
+  assert.ok(sheet1Xml.includes('BPV-2026-001'));
+  assert.ok(sheet1Xml.includes('&lt;WAPDA&gt;'));
+  assert.ok(sheet1Xml.includes('<v>192500</v>'));
+  assert.ok(sheet1Xml.includes('<autoFilter ref="A6:Q9"/>'));
+  assert.ok(sheet1Xml.includes('ySplit="6"'));
+
+  const sheet2Xml = zipEntries.get('xl/worksheets/sheet2.xml')!;
+  assert.ok(sheet2Xml.includes('Electricity Expense'));
+  assert.ok(sheet2Xml.includes('Tuition Fee Income'));
+  assert.ok(sheet2Xml.includes('<v>42500</v>'));
+
+  const sheet3Xml = zipEntries.get('xl/worksheets/sheet3.xml')!;
+  assert.ok(sheet3Xml.includes('BPV'));
+  assert.ok(sheet3Xml.includes('CRV'));
+  assert.ok(sheet3Xml.includes('Pending'));
+
+  // 5. Petty Cash Register CSV & XLSX Export
+  const samplePettyCash: any[] = [
+    {
+      id: 'pc-1',
+      voucherNo: 'PC-101',
+      trNo: '1',
+      campusId: 'c1',
+      date: '2026-10-12',
+      type: 'Disbursement',
+      payee: 'Stationery Mart',
+      category: 'Printing & Stationery Exp.',
+      amount: 3400,
+      narration: 'A4 paper reams',
+      receiptNo: 'RCPT-88',
+      approvedBy: 'Principal',
+      balanceAfter: 46600,
+    },
+  ];
+  const pcCsv = buildPettyCashAuditCsv({
+    items: samplePettyCash,
+    campuses: sampleCampuses,
+    organizationName: 'Al-Noor Education Network',
+    campusScopeLabel: 'Khiali Campus',
+    floatLimit: 50000,
+    currentBalance: 46600,
+  });
+  assert.ok(pcCsv.csv.includes('PC-101'));
+  assert.ok(pcCsv.csv.includes('3400'));
+
+  const pcXlsx = buildPettyCashAuditXlsx({
+    items: samplePettyCash,
+    campuses: sampleCampuses,
+    organizationName: 'Al-Noor Education Network',
+    campusScopeLabel: 'Khiali Campus',
+    floatLimit: 50000,
+    currentBalance: 46600,
+  });
+  assert.equal(pcXlsx.meta.totalDebit, 3400);
+  assert.ok(pcXlsx.meta.filename.endsWith('.xlsx'));
+
+  // 6. UI & Engine Integration Verification across Ledger & Voucher Lists
+  const exportBtnSrc = readSource('src/components/LedgerExportToolbarButton.tsx');
+  assert.ok(exportBtnSrc.includes('data-testid="ledger-export-csv-btn"'));
+  assert.ok(exportBtnSrc.includes('data-testid="ledger-export-xlsx-btn"'));
+  assert.ok(exportBtnSrc.includes('data-testid="ledger-export-line-csv-btn"'));
+  assert.ok(exportBtnSrc.includes('data-testid="ledger-export-selected-xlsx-btn"'));
+  assert.equal(exportBtnSrc.includes('window.alert'), false);
+  assert.equal(exportBtnSrc.includes('style={{'), false);
+
+  const hubSrc = readSource('src/components/BulkVoucherApprovalHub.tsx');
+  assert.ok(hubSrc.includes('<LedgerExportToolbarButton'));
+  assert.ok(hubSrc.includes('selectedTransactions={selectedVouchers}'));
+  assert.ok(hubSrc.includes('transactions={filteredTransactions}'));
+
+  const mgrSrc = readSource('src/components/BulkVoucherAndAccessManager.tsx');
+  assert.ok(mgrSrc.includes('<LedgerExportToolbarButton'));
+  assert.ok(mgrSrc.includes('transactions={filteredVouchers}'));
+
+  const appSrc = readSource('src/App.tsx');
+  assert.ok(appSrc.includes('__APLUS_LEDGER_EXPORT_CONTROL__ = LedgerExportToolbarButton'));
+  assert.ok(appSrc.includes('__APLUS_LEDGER_EXPORT_UTILS__'));
+
+  const legacySrc = readSource('src/LegacyApp.tsx');
+  assert.ok(legacySrc.includes('__APLUS_LEDGER_EXPORT_CONTROL__ = LedgerExportToolbarButton'));
+  assert.ok(legacySrc.includes('__APLUS_LEDGER_EXPORT_UTILS__'));
+
+  const engineSrc = readSource('src/core/aplusEngine.js');
+  assert.doesNotThrow(() => parseAst(engineSrc));
+  assert.ok(engineSrc.includes('window.__APLUS_LEDGER_EXPORT_CONTROL__'));
+  assert.ok(engineSrc.includes('window.__APLUS_LEDGER_EXPORT_UTILS__?.exportLedgerAuditCsv'));
+  assert.ok(engineSrc.includes('window.__APLUS_LEDGER_EXPORT_UTILS__?.exportPettyCashAuditCsv'));
+});
+
+test('Update 34: Enhanced ledger row hover animations and selected-clients user login details export', () => {
+  // 1. CSS transition, hover/active/expanded states & reduced-motion compliance
+  const cssSrc = readSource('src/index.css');
+  assert.ok(cssSrc.includes('.ledger-row-hover'));
+  assert.ok(cssSrc.includes('cubic-bezier(0.16, 1, 0.3, 1)'));
+  assert.ok(cssSrc.includes('.ledger-row-hover:active'));
+  assert.ok(cssSrc.includes('.ledger-row-hover:focus-visible'));
+  assert.ok(cssSrc.includes('.dark .ledger-row-hover:hover'));
+  assert.ok(cssSrc.includes('.ledger-row-expanded'));
+  assert.ok(cssSrc.includes('.ledger-cell-shift'));
+  assert.ok(cssSrc.includes('tr.ledger-row-hover:hover .ledger-cell-shift'));
+  assert.ok(cssSrc.includes('.ledger-detail-expand'));
+
+  // 2. Consistent row interaction classes across all ledger tables
+  const hubSrc = readSource('src/components/BulkVoucherApprovalHub.tsx');
+  assert.ok(hubSrc.includes('ledger-row-hover'));
+  assert.ok(hubSrc.includes('ledger-row-expanded'));
+  assert.ok(hubSrc.includes('ledger-cell-shift'));
+  assert.ok(hubSrc.includes('ledger-detail-expand'));
+
+  const mgrSrc = readSource('src/components/BulkVoucherAndAccessManager.tsx');
+  assert.ok(mgrSrc.includes('ledger-row-hover'));
+  assert.ok(mgrSrc.includes('ledger-row-expanded'));
+  assert.ok(mgrSrc.includes('ledger-cell-shift'));
+  assert.ok(mgrSrc.includes('ledger-detail-expand'));
+
+  const engineSrc = readSource('src/core/aplusEngine.js');
+  assert.doesNotThrow(() => parseAst(engineSrc));
+  assert.ok(engineSrc.includes('ledger-row-expanded'));
+  assert.ok(engineSrc.includes('ledger-cell-shift'));
+  assert.ok(engineSrc.includes('ledger-detail-expand'));
+  assert.ok(engineSrc.includes('_t.map((e,t)=>(0,K.jsxs)(`tr`,{className:`ledger-row-enter ledger-row-hover'));
+
+  // 3. Multi-Tenant Client User Login Export logic & password safety
+  const sampleClients: any[] = [
+    {
+      id: 'client-al-noor',
+      name: 'Al-Noor Education Network',
+      code: 'ANEN',
+      tier: 'Enterprise',
+      status: 'active',
+    },
+    {
+      id: 'client-beacon',
+      name: 'Beacon Science Academy',
+      code: 'BSA',
+      tier: 'Professional',
+      status: 'active',
+    },
+  ];
+  const sampleCampuses: any[] = [
+    { id: 'c1', code: 'AN-MAIN', name: 'Al-Noor Main Campus', clientId: 'client-al-noor' },
+    { id: 'c2', code: 'AN-GIRL', name: 'Al-Noor Girls Campus', clientId: 'client-al-noor' },
+    { id: 'c3', code: 'BSA-HQ', name: 'Beacon HQ Campus', clientId: 'client-beacon' },
+  ];
+  const sampleUsers: any[] = [
+    {
+      id: 'u1',
+      uid: 'u1',
+      username: 'an.director',
+      name: 'Tariq Mahmood',
+      email: 'tariq@alnoor.edu.pk',
+      password: 'TopSecretPassword!99',
+      role: 'Client Owner',
+      permissionLevel: 'level_2_client_super_admin',
+      clientId: 'client-al-noor',
+      campusId: 'c1',
+      campusName: 'Al-Noor Main Campus',
+      permittedCampusIds: ['c1', 'c2'],
+      allowedModules: ['all'],
+      status: 'active',
+      readOnly: false,
+      syncedToCloud: true,
+      createdAt: '2026-09-01T10:00:00Z',
+    },
+    {
+      id: 'u2',
+      uid: 'u2',
+      username: 'an.auditor',
+      name: 'Sana Iqbal',
+      email: 'sana@alnoor.edu.pk',
+      password: 'AuditorSecretPassword!88',
+      role: 'Read-Only Auditor',
+      permissionLevel: 'level_4_sub_campus_admin',
+      // No direct clientId -> must inherit via campus c2
+      campusId: 'c2',
+      allowedModules: ['ledger', 'reports'],
+      status: 'suspended',
+      readOnly: true,
+      syncedToCloud: false,
+      createdAt: '2026-10-05T09:15:00Z',
+    },
+    {
+      id: 'u3',
+      uid: 'u3',
+      username: 'bsa.cashier',
+      name: '=FormulaAttackName',
+      email: 'cashier@beacon.edu.pk',
+      password: 'BeaconPassword!77',
+      role: 'Cashier',
+      permissionLevel: 'level_5_staff',
+      clientId: 'client-beacon',
+      campusId: 'c3',
+      allowedModules: ['petty_cash'],
+      status: 'active',
+      syncedToCloud: true,
+      createdAt: '2026-11-01T08:00:00Z',
+    },
+    {
+      id: 'u4',
+      uid: 'u4',
+      username: 'root.super',
+      name: 'Platform Creator',
+      email: 'root@platform.local',
+      role: 'Platform Super Admin',
+      permissionLevel: 'level_1_platform_super_admin',
+      isSuperAdmin: true,
+      allowedModules: ['all'],
+      status: 'active',
+      syncedToCloud: true,
+      createdAt: '2026-08-01T00:00:00Z',
+    },
+  ];
+  const sampleLogins: any[] = [
+    {
+      id: 'act-1',
+      timestamp: '2026-12-14T08:30:00Z',
+      epochMs: Date.parse('2026-12-14T08:30:00Z'),
+      campusId: 'c1',
+      campusName: 'Al-Noor Main Campus',
+      campusCode: 'AN-MAIN',
+      userName: 'Tariq Mahmood',
+      userRole: 'Client Owner',
+      userEmail: 'tariq@alnoor.edu.pk',
+      ipAddress: '10.0.0.5',
+      device: 'Chrome 122 (Windows 11)',
+      status: 'success',
+      method: 'portal_login',
+    },
+  ];
+
+  // Filter strictly to selected Al-Noor client (includes campus-inherited user u2)
+  const alNoorFiltered = filterUsersBySelectedClients({
+    users: sampleUsers,
+    clients: sampleClients,
+    campuses: sampleCampuses,
+    selectedClientIds: ['client-al-noor'],
+  });
+  assert.equal(alNoorFiltered.length, 2);
+  assert.deepEqual(
+    alNoorFiltered.map((u) => u.username),
+    ['an.director', 'an.auditor']
+  );
+
+  // Filter multi-select Al-Noor + Platform unassigned
+  const multiFiltered = filterUsersBySelectedClients({
+    users: sampleUsers,
+    clients: sampleClients,
+    campuses: sampleCampuses,
+    selectedClientIds: ['client-al-noor', PLATFORM_UNASSIGNED_CLIENT_ID],
+  });
+  assert.equal(multiFiltered.length, 3);
+
+  // CSV Export for selected client excludes other clients & never leaks plaintext passwords
+  const csvRes = buildClientUserLoginCsv({
+    users: sampleUsers,
+    clients: sampleClients,
+    campuses: sampleCampuses,
+    selectedClientIds: ['client-al-noor'],
+    loginActivities: sampleLogins,
+    exportedBy: 'Site Owner',
+  });
+  assert.equal(csvRes.meta.userCount, 2);
+  assert.equal(csvRes.meta.clientCount, 1);
+  assert.ok(csvRes.meta.filename.endsWith('.csv'));
+  assert.ok(csvRes.csv.includes('tariq@alnoor.edu.pk'));
+  assert.ok(csvRes.csv.includes('sana@alnoor.edu.pk'));
+  assert.ok(csvRes.csv.includes('Chrome 122 (Windows 11)'));
+  assert.ok(csvRes.csv.includes('Read-Only'));
+  assert.equal(csvRes.csv.includes('cashier@beacon.edu.pk'), false);
+  assert.equal(csvRes.csv.includes('TopSecretPassword!99'), false);
+  assert.equal(csvRes.csv.includes('AuditorSecretPassword!88'), false);
+
+  // Multi-sheet XLSX Export for selected clients (checks formula neutralization & ZIP CRC32)
+  const xlsxRes = buildClientUserLoginXlsx({
+    users: sampleUsers,
+    clients: sampleClients,
+    campuses: sampleCampuses,
+    selectedClientIds: ['client-beacon'],
+    loginActivities: sampleLogins,
+    exportedBy: 'Site Owner',
+  });
+  assert.equal(xlsxRes.meta.userCount, 1);
+  assert.ok(xlsxRes.meta.filename.endsWith('.xlsx'));
+  const bytes = xlsxRes.bytes;
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  assert.equal(view.getUint32(0, true), 0x04034b50);
+  const decoder = new TextDecoder();
+  const entries = new Map<string, string>();
+  let pos = 0;
+  while (pos < bytes.length && view.getUint32(pos, true) === 0x04034b50) {
+    const expectedCrc = view.getUint32(pos + 14, true);
+    const compSize = view.getUint32(pos + 18, true);
+    const nameLen = view.getUint16(pos + 26, true);
+    const extraLen = view.getUint16(pos + 28, true);
+    const name = decoder.decode(bytes.subarray(pos + 30, pos + 30 + nameLen));
+    const start = pos + 30 + nameLen + extraLen;
+    const data = bytes.subarray(start, start + compSize);
+    assert.equal(computeCrc32(data), expectedCrc);
+    entries.set(name, decoder.decode(data));
+    pos = start + compSize;
+  }
+  assert.ok(entries.get('xl/workbook.xml')?.includes('name="User Login Details"'));
+  assert.ok(entries.get('xl/workbook.xml')?.includes('name="Client Summary"'));
+  const sheetXml = entries.get('xl/worksheets/sheet1.xml')!;
+  assert.ok(sheetXml.includes('cashier@beacon.edu.pk'));
+  assert.ok(sheetXml.includes('&apos;=FormulaAttackName'));
+  assert.equal(sheetXml.includes('BeaconPassword!77'), false);
+
+  // 4. PlatformSiteAdminHub Multi-Tenant User Accounts Directory UI wiring check
+  const adminSrc = readSource('src/components/PlatformSiteAdminHub.tsx');
+  assert.ok(adminSrc.includes('data-testid="directory-client-filter-btn"'));
+  assert.ok(adminSrc.includes('data-testid="directory-client-filter-menu"'));
+  assert.ok(adminSrc.includes('data-testid="export-client-logins-csv-btn"'));
+  assert.ok(adminSrc.includes('data-testid="export-client-logins-xlsx-btn"'));
+  assert.ok(adminSrc.includes('handleExportSelectedClientsUserLogins'));
+  assert.equal(adminSrc.includes('window.alert'), false);
+});
+
+// ----------------------------------------------------------------------------
+// UPDATE 35: Smooth Entrance Animations & 3D Hover Tilt on Campus Summary KPI Cards
+// ----------------------------------------------------------------------------
+
+test('Update 35: Campus summary KPI cards implement smooth staggered entrance animations and 3D hover tilt effects across dashboards', () => {
+  // 1. Tilt angle computation math & bounds clamping
+  const rect = { left: 100, top: 200, width: 200, height: 100 };
+
+  // Center pointer produces neutral tilt
+  assert.deepEqual(computeKpiTiltDegrees(200, 250, rect), {
+    rotateX: 0,
+    rotateY: 0,
+    glowX: 50,
+    glowY: 50,
+  });
+
+  // Top-left corner tilts up (+rotateX) and left (-rotateY) within +/-4.5deg
+  const topLeft = computeKpiTiltDegrees(100, 200, rect);
+  assert.equal(topLeft.rotateX, 4.5);
+  assert.equal(topLeft.rotateY, -4.5);
+  assert.equal(topLeft.glowX, 0);
+  assert.equal(topLeft.glowY, 0);
+
+  // Out-of-bounds bottom-right clamps strictly to [-4.5, +4.5]
+  const bottomRightClamped = computeKpiTiltDegrees(999, 999, rect);
+  assert.equal(bottomRightClamped.rotateX, -4.5);
+  assert.equal(bottomRightClamped.rotateY, 4.5);
+  assert.equal(bottomRightClamped.glowX, 100);
+  assert.equal(bottomRightClamped.glowY, 100);
+
+  // Zero-size / invalid bounding box safely returns neutral
+  assert.deepEqual(computeKpiTiltDegrees(10, 10, { left: 0, top: 0, width: 0, height: 50 }), {
+    rotateX: 0,
+    rotateY: 0,
+    glowX: 50,
+    glowY: 50,
+  });
+
+  // 2. Global CSS animation + tilt rules & prefers-reduced-motion compliance
+  const indexCss = readSource('src/index.css');
+  assert.ok(indexCss.includes('@keyframes auroraKpiEnter'));
+  assert.ok(indexCss.includes('.campus-kpi-card'));
+  assert.ok(indexCss.includes('.campus-kpi-card:nth-child(12)'));
+  assert.ok(indexCss.includes('.aurora-kpi-card:hover'));
+  assert.ok(indexCss.includes('scale(1.018)'));
+  assert.ok(indexCss.includes('perspective(900px)'));
+  assert.ok(indexCss.includes('--kpi-rx'));
+  assert.ok(indexCss.includes('--kpi-ry'));
+  assert.ok(indexCss.includes('--kpi-glow-x'));
+  assert.ok(indexCss.includes('--kpi-glow-y'));
+  assert.ok(indexCss.includes('.kpi-icon-badge'));
+  assert.ok(indexCss.includes('.kpi-metric-value'));
+  assert.ok(indexCss.includes('@media (prefers-reduced-motion: reduce)'));
+
+  // 3. Component & Engine coverage across all campus summary KPI grids
+  const kpiFiles = [
+    'src/components/CampusDashboardOverview.tsx',
+    'src/components/DailyCashSummary.tsx',
+    'src/components/CampusFiscalExpenditureLineChart.tsx',
+    'src/components/CampusMonthlyBudgetExpenditureChart.tsx',
+    'src/components/PlatformSiteAdminHub.tsx',
+    'src/components/ClientOwnerManagementHub.tsx',
+    'src/components/BulkVoucherAndAccessManager.tsx',
+    'src/components/ModernErpSuite.tsx',
+  ];
+
+  for (const rel of kpiFiles) {
+    const src = readSource(rel);
+    assert.ok(src.includes('kpiTiltHandlers'), `${rel} should wire kpiTiltHandlers`);
+    assert.ok(src.includes('campus-kpi-card'), `${rel} should apply campus-kpi-card class`);
+  }
+
+  const campusOverviewSrc = readSource('src/components/CampusDashboardOverview.tsx');
+  assert.equal(campusOverviewSrc.includes('style={{'), false);
+  assert.ok(campusOverviewSrc.includes('kpi-metric-value'));
+  assert.ok(campusOverviewSrc.includes('data-testid="campus-summary-kpi-card"'));
+
+  const tiltUtilSrc = readSource('src/utils/kpiCardTilt.ts');
+  assert.equal(tiltUtilSrc.includes('style={{'), false);
+  assert.ok(tiltUtilSrc.includes('prefers-reduced-motion: reduce'));
+
+  const appSrc = readSource('src/App.tsx');
+  assert.ok(appSrc.includes('__APLUS_KPI_TILT__ = kpiTiltHandlers'));
+
+  const legacySrc = readSource('src/LegacyApp.tsx');
+  assert.ok(legacySrc.includes('__APLUS_KPI_TILT__ = kpiTiltHandlers'));
+
+  const engineSrc = readSource('src/core/aplusEngine.js');
+  assert.doesNotThrow(() => parseAst(engineSrc));
+  assert.ok(engineSrc.includes('window.__APLUS_KPI_TILT__'));
+  assert.ok(engineSrc.includes('campus-kpi-card'));
+});
+
+// ----------------------------------------------------------------------------
+// UPDATE 36: Floating Quick Notes Widget for Campus Accountants
+// ----------------------------------------------------------------------------
+
+test('Update 36: Floating accountant quick notes enforce tenant/campus scoping, sorting, bounds sanitization, and cloud blueprint wiring', () => {
+  // 1. Payload sanitization enforces max length, non-negative amount, valid IDs, and pinned/completed consistency
+  const longText = 'Check bank reconciliation slip '.repeat(30);
+  const sanitized = sanitizeQuickNotePayload({
+    id: 'bad id!@#',
+    clientId: 'client-al-noor',
+    campusId: 'campus-main',
+    campusName: 'Al-Noor Main Campus',
+    authorId: 'u-acc-1',
+    authorName: 'Tariq Mahmood',
+    category: 'reconciliation',
+    priority: 'urgent',
+    text: longText,
+    voucherRef: 'BPV-2026-041',
+    amount: 45250.756,
+    pinned: true,
+    completed: false,
+  });
+
+  assert.ok(QUICK_NOTE_LIMITS.idPattern.test(sanitized.id));
+  assert.equal(sanitized.text.length, QUICK_NOTE_LIMITS.textMaxLength);
+  assert.equal(sanitized.voucherRef, 'BPV-2026-041');
+  assert.equal(sanitized.amount, 45250.76);
+  // Legacy 'urgent' priority normalizes cleanly to 'high'
+  assert.equal(sanitized.priority, 'high');
+  assert.equal(sanitized.pinned, true);
+
+  // Negative amounts are discarded cleanly; completing a note clears pin
+  const completedNote = sanitizeQuickNotePayload({
+    id: 'note-2',
+    clientId: 'client-al-noor',
+    campusId: 'campus-south',
+    campusName: 'South Campus',
+    category: 'voucher_reminder',
+    priority: 'normal',
+    text: 'Principal counter-signature collected on CPV-108',
+    amount: -500,
+    pinned: true,
+    completed: true,
+    updatedAt: '2026-12-14T18:00:00.000Z',
+  });
+  assert.equal(completedNote.amount, undefined);
+  assert.equal(completedNote.pinned, false);
+  assert.equal(completedNote.completed, true);
+  // Legacy 'normal' normalizes cleanly to 'medium'
+  assert.equal(completedNote.priority, 'medium');
+
+  const mediumOpenNote = sanitizeQuickNotePayload({
+    id: 'note-3',
+    clientId: 'client-al-noor',
+    campusId: 'campus-main',
+    campusName: 'Al-Noor Main Campus',
+    category: 'voucher_reminder',
+    priority: 'medium',
+    text: 'Follow up electricity bill voucher attachment',
+    voucherRef: 'CPV-2026-088',
+    pinned: false,
+    completed: false,
+    updatedAt: '2026-12-14T19:00:00.000Z',
+  });
+
+  const highOpenNote = sanitizeQuickNotePayload({
+    id: 'note-4',
+    clientId: 'client-al-noor',
+    campusId: 'campus-main',
+    campusName: 'Al-Noor Main Campus',
+    category: 'audit_followup',
+    priority: 'high',
+    text: 'Verify unpresented cheque #99412 before month close',
+    pinned: false,
+    completed: false,
+    updatedAt: '2026-12-14T17:00:00.000Z',
+  });
+
+  const lowOpenNote = sanitizeQuickNotePayload({
+    id: 'note-5',
+    clientId: 'client-al-noor',
+    campusId: 'campus-main',
+    campusName: 'Al-Noor Main Campus',
+    category: 'general',
+    priority: 'low',
+    text: 'Archive signed stationery receipts for Q4 binder',
+    pinned: false,
+    completed: false,
+    updatedAt: '2026-12-14T19:30:00.000Z',
+  });
+
+  const otherTenantNote = sanitizeQuickNotePayload({
+    id: 'note-other',
+    clientId: 'client-beacon',
+    campusId: 'campus-main',
+    campusName: 'Beacon Campus',
+    category: 'general',
+    priority: 'medium',
+    text: 'External tenant note must remain isolated',
+    pinned: true,
+    completed: false,
+  });
+
+  const allNotes = [
+    completedNote,
+    lowOpenNote,
+    mediumOpenNote,
+    highOpenNote,
+    sanitized,
+    otherTenantNote,
+  ];
+
+  // 2. Filtering enforces strict tenant clientId isolation, campus scope, and priority color tag filter
+  const mainCampusOpen = filterQuickNotes({
+    notes: allNotes,
+    clientId: 'client-al-noor',
+    campusId: 'campus-main',
+    includeAllCampuses: false,
+    status: 'open',
+  });
+  assert.equal(mainCampusOpen.length, 4);
+  assert.equal(mainCampusOpen.some((n) => n.clientId === 'client-beacon'), false);
+
+  const highOnly = filterQuickNotes({
+    notes: allNotes,
+    clientId: 'client-al-noor',
+    campusId: 'campus-main',
+    includeAllCampuses: false,
+    priority: 'high',
+    status: 'open',
+  });
+  assert.deepEqual(
+    highOnly.map((n) => n.id),
+    ['note-4', sanitized.id]
+  );
+
+  const lowOnly = filterQuickNotes({
+    notes: allNotes,
+    clientId: 'client-al-noor',
+    campusId: 'campus-main',
+    includeAllCampuses: false,
+    priority: 'low',
+    status: 'open',
+  });
+  assert.deepEqual(
+    lowOnly.map((n) => n.id),
+    ['note-5']
+  );
+
+  // Search filters by voucherRef or text or priority label
+  const voucherSearch = filterQuickNotes({
+    notes: allNotes,
+    clientId: 'client-al-noor',
+    includeAllCampuses: true,
+    searchQuery: 'CPV-2026-088',
+  });
+  assert.deepEqual(
+    voucherSearch.map((n) => n.id),
+    ['note-3']
+  );
+
+  // 3. Sorting puts pinned open first, then High -> Medium -> Low priority open, then completed
+  const sortedTenant = sortQuickNotes(
+    filterQuickNotes({
+      notes: allNotes,
+      clientId: 'client-al-noor',
+      includeAllCampuses: true,
+    })
+  );
+  assert.deepEqual(
+    sortedTenant.map((n) => n.id),
+    [sanitized.id, 'note-4', 'note-3', 'note-5', 'note-2']
+  );
+
+  // 4. Summary totals calculate open, high, medium, low, voucher, reconciliation, and completed counts
+  const summary = summarizeQuickNotes(sortedTenant);
+  assert.deepEqual(summary, {
+    total: 5,
+    openCount: 4,
+    highCount: 2,
+    mediumCount: 1,
+    lowCount: 1,
+    pendingVoucherCount: 1,
+    reconciliationCount: 1,
+    completedCount: 1,
+  });
+
+  // Priority normalization & cycling helpers
+  assert.equal(normalizeQuickNotePriority('urgent'), 'high');
+  assert.equal(normalizeQuickNotePriority('normal'), 'medium');
+  assert.equal(normalizeQuickNotePriority('low'), 'low');
+  assert.equal(getNextQuickNotePriority('high'), 'medium');
+  assert.equal(getNextQuickNotePriority('medium'), 'low');
+  assert.equal(getNextQuickNotePriority('low'), 'high');
+  assert.ok(QUICK_NOTE_PRIORITY_META.high.swatchClass.includes('rose'));
+  assert.ok(QUICK_NOTE_PRIORITY_META.medium.swatchClass.includes('amber'));
+  assert.ok(QUICK_NOTE_PRIORITY_META.low.swatchClass.includes('emerald'));
+
+  // Multi-keyword search matches across body text, voucher ref, priority label, and PKR amount
+  const multiKeywordHigh = filterQuickNotes({
+    notes: allNotes,
+    clientId: 'client-al-noor',
+    includeAllCampuses: true,
+    searchQuery: 'high 99412',
+  });
+  assert.deepEqual(
+    multiKeywordHigh.map((n) => n.id),
+    ['note-4']
+  );
+
+  const amountKeywordSearch = filterQuickNotes({
+    notes: allNotes,
+    clientId: 'client-al-noor',
+    includeAllCampuses: true,
+    searchQuery: '45250.76',
+  });
+  assert.deepEqual(
+    amountKeywordSearch.map((n) => n.id),
+    [sanitized.id]
+  );
+
+  const priorityCountCheck = countQuickNotesByPriority(sortedTenant);
+  assert.deepEqual(priorityCountCheck, {
+    total: 5,
+    high: 2,
+    medium: 2,
+    low: 1,
+  });
+
+  const highlightSegments = splitTextByKeywords(
+    'Verify unpresented cheque #99412',
+    'cheque 99412'
+  );
+  assert.deepEqual(
+    highlightSegments.filter((s) => s.match).map((s) => s.text.toLowerCase()),
+    ['cheque', '99412']
+  );
+
+  // 5. Merge keeps newer updatedAt version without duplicating IDs
+  const editedNormal = {
+    ...mediumOpenNote,
+    text: 'Updated attachment reminder',
+    updatedAt: '2026-12-14T20:05:00.000Z',
+  };
+  const merged = mergeQuickNotesLists([editedNormal], [mediumOpenNote, highOpenNote]);
+  assert.equal(merged.length, 2);
+  assert.equal(merged.find((n) => n.id === 'note-3')?.text, 'Updated attachment reminder');
+
+  // 6. Blueprint, service error handling, widget zero-inline-style, and App wiring checks
+  const blueprintSrc = readSource('firebase-blueprint.json');
+  assert.ok(blueprintSrc.includes('"AccountantQuickNote"'));
+  assert.ok(blueprintSrc.includes('/organizations/{clientId}/accountant_notes/{noteId}'));
+  assert.ok(blueprintSrc.includes('"enum": ["high", "medium", "low"]'));
+
+  const serviceSrc = readSource('src/services/accountantNotesService.ts');
+  assert.ok(serviceSrc.includes('handleFirestoreError'));
+  assert.ok(serviceSrc.includes('OperationType'));
+  assert.ok(serviceSrc.includes('onAuthStateChanged'));
+  assert.ok(serviceSrc.includes('limit(120)'));
+
+  const widgetSrc = readSource('src/components/FloatingAccountantNotesWidget.tsx');
+  assert.equal(widgetSrc.includes('style={{'), false);
+  assert.equal(widgetSrc.includes('animate-pulse'), false);
+  assert.equal(widgetSrc.includes('border-l-4'), false);
+  assert.equal(widgetSrc.includes('window.alert'), false);
+  assert.ok(widgetSrc.includes('data-testid="floating-quick-notes-toggle"'));
+  assert.ok(widgetSrc.includes('data-testid="quick-notes-drawer"'));
+  assert.ok(widgetSrc.includes('data-testid="quick-notes-campus-select"'));
+  assert.ok(widgetSrc.includes('data-testid="quick-notes-target-campus-select"'));
+  assert.ok(widgetSrc.includes('data-testid="quick-note-search-input"'));
+  assert.ok(widgetSrc.includes('data-testid="quick-note-search-clear"'));
+  assert.ok(widgetSrc.includes('data-testid="quick-note-reset-filters-btn"'));
+  assert.ok(widgetSrc.includes('HighlightedNoteText'));
+  assert.ok(widgetSrc.includes('quick-note-priority-'));
+  assert.ok(widgetSrc.includes('quick-note-priority-filter-'));
+  assert.ok(widgetSrc.includes('quick-note-cycle-priority-'));
+  assert.ok(widgetSrc.includes('quick-notes-drawer-enter'));
+  assert.ok(widgetSrc.includes('quick-notes-drawer-exit'));
+  assert.ok(widgetSrc.includes('isDrawerMounted'));
+  assert.ok(widgetSrc.includes('isDrawerClosing'));
+  assert.ok(widgetSrc.includes('filterCampusesForUser'));
+  assert.ok(widgetSrc.includes('resolveTargetCampusSelection'));
+  assert.ok(widgetSrc.includes('tabular-nums'));
+
+  const indexCssSrc = readSource('src/index.css');
+  assert.ok(indexCssSrc.includes('@keyframes quickNotesSlideFadeIn'));
+  assert.ok(indexCssSrc.includes('@keyframes quickNotesSlideFadeOut'));
+  assert.ok(indexCssSrc.includes('.quick-notes-drawer-enter'));
+  assert.ok(indexCssSrc.includes('.quick-notes-drawer-exit'));
+
+  const appSrc = readSource('src/App.tsx');
+  assert.ok(appSrc.includes('FloatingAccountantNotesWidget'));
+
+  const legacySrc = readSource('src/LegacyApp.tsx');
+  assert.ok(legacySrc.includes('FloatingAccountantNotesWidget'));
+
+  // 7. Strict selective campus targeting & authorized campus enforcement
+  const genericAllCampusNote = sanitizeQuickNotePayload({
+    id: 'note-all-branch',
+    clientId: 'client-al-noor',
+    campusId: 'all',
+    campusName: 'All Campuses',
+    category: 'general',
+    priority: 'normal',
+    text: 'Org-wide closing checklist reminder',
+    completed: false,
+  });
+
+  const strictMainOnly = filterQuickNotes({
+    notes: [...allNotes, genericAllCampusNote],
+    clientId: 'client-al-noor',
+    campusId: 'campus-main',
+    includeAllCampuses: false,
+  });
+  assert.equal(strictMainOnly.some((n) => n.campusId === 'all'), false);
+  assert.equal(strictMainOnly.some((n) => n.campusId === 'campus-south'), false);
+  assert.equal(strictMainOnly.every((n) => n.campusId === 'campus-main'), true);
+
+  const authorizedScopedAll = filterQuickNotes({
+    notes: [...allNotes, genericAllCampusNote],
+    clientId: 'client-al-noor',
+    includeAllCampuses: true,
+    authorizedCampusIds: ['campus-main'],
+  });
+  assert.equal(authorizedScopedAll.some((n) => n.campusId === 'campus-south'), false);
+  assert.equal(authorizedScopedAll.some((n) => n.campusId === 'campus-main'), true);
+  assert.equal(authorizedScopedAll.some((n) => n.campusId === 'all'), true);
+
+  const authorizedCampusesList = [
+    { id: 'campus-main', name: 'Al-Noor Main Campus' },
+    { id: 'campus-south', name: 'South Campus' },
+  ];
+
+  // Selecting a specific campus locks target save campus to that same branch
+  const targetedBranch = resolveTargetCampusSelection({
+    authorizedCampuses: authorizedCampusesList,
+    selectedViewCampusId: 'campus-south',
+    composerTargetCampusId: 'campus-main',
+    canViewAllCampuses: true,
+  });
+  assert.equal(targetedBranch.effectiveViewCampusId, 'campus-south');
+  assert.equal(targetedBranch.effectiveTargetCampusId, 'campus-south');
+  assert.equal(targetedBranch.effectiveTargetCampusName, 'South Campus');
+
+  // Viewing all authorized campuses preserves chosen branch target for composer
+  const allViewTargetedSave = resolveTargetCampusSelection({
+    authorizedCampuses: authorizedCampusesList,
+    selectedViewCampusId: 'all',
+    composerTargetCampusId: 'campus-south',
+    canViewAllCampuses: true,
+  });
+  assert.equal(allViewTargetedSave.effectiveViewCampusId, 'all');
+  assert.equal(allViewTargetedSave.effectiveTargetCampusId, 'campus-south');
+  assert.equal(allViewTargetedSave.effectiveTargetCampusName, 'South Campus');
+
+  // Branch-locked user cannot select 'all' or an unauthorized campus
+  const branchLockedSelection = resolveTargetCampusSelection({
+    authorizedCampuses: [{ id: 'campus-south', name: 'South Campus' }],
+    selectedViewCampusId: 'all',
+    composerTargetCampusId: 'campus-main',
+    canViewAllCampuses: false,
+  });
+  assert.equal(branchLockedSelection.effectiveViewCampusId, 'campus-south');
+  assert.equal(branchLockedSelection.effectiveTargetCampusId, 'campus-south');
+  assert.equal(branchLockedSelection.effectiveTargetCampusName, 'South Campus');
+});
 

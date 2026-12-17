@@ -515,7 +515,7 @@ export const VoucherEditModal: React.FC<VoucherEditModalProps> = ({
               </div>
             </div>
 
-            <div className="overflow-x-auto">
+            <div className="table-screen-scroll-compact">
               <table className="w-full text-xs text-left border-collapse">
                 <thead>
                   <tr className="bg-slate-50 dark:bg-slate-800/70 text-slate-700 dark:text-slate-200 font-bold border-b border-slate-200 dark:border-slate-800 text-[11px]">
@@ -708,7 +708,7 @@ export const VoucherEditModal: React.FC<VoucherEditModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 text-slate-800 dark:text-slate-100 font-bold transition-colors cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-800 dark:text-slate-100 font-bold transition-colors cursor-pointer"
             >
               Cancel
             </button>

@@ -1028,7 +1028,7 @@ export const PhysicalCashReconciliation: React.FC<{
         </div>
 
         {/* Denomination Count Table */}
-        <div className="overflow-x-auto">
+        <div className="table-screen-scroll">
           <table className="w-full text-left border-collapse border border-slate-300 text-xs">
             <thead>
               <tr className="bg-slate-900 text-white font-bold text-[11px] divide-x divide-slate-700">
@@ -1436,7 +1436,7 @@ export const PhysicalCashReconciliation: React.FC<{
               Click any certificate to reload its denomination breakdown
             </span>
           </div>
-          <div className="overflow-x-auto">
+          <div className="table-screen-scroll">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold border-b border-slate-200 dark:border-slate-800 text-[11px]">

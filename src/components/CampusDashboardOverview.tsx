@@ -5,6 +5,7 @@ import {
   computeCampusOverviewMetrics,
   formatPkrAmount,
 } from '../utils/campusOverviewMetrics';
+import { kpiTiltHandlers } from '../utils/kpiCardTilt';
 
 export {
   computeCampusCashLedgerBalance,
@@ -135,12 +136,14 @@ export const CampusDashboardOverview: React.FC<CampusDashboardOverviewProps> = (
                 key={item.campusId}
                 type="button"
                 aria-pressed={isSelected}
+                data-testid="campus-summary-kpi-card"
                 onClick={() =>
                   setCurrentCampusId(isSelected ? 'all' : item.campusId)
                 }
-                className={`group text-left w-full rounded-xl p-4 border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                {...kpiTiltHandlers}
+                className={`group aurora-kpi-card campus-kpi-card text-left w-full rounded-xl p-4 border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 cursor-pointer ${
                   isSelected
-                    ? 'border-indigo-400 bg-violet-50/70 dark:bg-violet-950/50 ring-1 ring-indigo-300'
+                    ? 'aurora-kpi-indigo border-indigo-400 bg-violet-50/70 dark:bg-violet-950/50 ring-1 ring-indigo-300'
                     : 'bg-white dark:bg-slate-900 border-[#E8ECF4] dark:border-slate-800 hover:border-[#E2E8F0] dark:hover:border-slate-700 hover:bg-[#F8FAFC] dark:hover:bg-slate-950'
                 }`}
               >
@@ -172,11 +175,11 @@ export const CampusDashboardOverview: React.FC<CampusDashboardOverviewProps> = (
                 <div className="mt-3 pt-3 border-t border-[#E8ECF4] dark:border-slate-800 grid grid-cols-2 gap-3 items-end">
                   <div className="min-w-0">
                     <div className="flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400">
-                      <Banknote className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                      <Banknote className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 kpi-icon-badge" />
                       <span className="truncate">Total Cash on Hand</span>
                     </div>
                     <div
-                      className={`mt-0.5 text-base font-black font-mono tabular-nums truncate ${
+                      className={`kpi-metric-value mt-0.5 text-base font-black font-mono tabular-nums truncate ${
                         item.totalCashOnHand < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'
                       }`}
                     >
@@ -190,10 +193,10 @@ export const CampusDashboardOverview: React.FC<CampusDashboardOverviewProps> = (
 
                   <div className="min-w-0 text-right">
                     <div className="flex items-center justify-end gap-1 text-[11px] text-slate-500 dark:text-slate-400">
-                      <FileText className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" />
+                      <FileText className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0 kpi-icon-badge" />
                       <span className="truncate">Today&apos;s Vouchers</span>
                     </div>
-                    <div className="mt-0.5 text-base font-black font-mono tabular-nums text-slate-900 dark:text-white">
+                    <div className="kpi-metric-value mt-0.5 text-base font-black font-mono tabular-nums text-slate-900 dark:text-white">
                       {item.todayVoucherCount}
                     </div>
                     <div className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums truncate">

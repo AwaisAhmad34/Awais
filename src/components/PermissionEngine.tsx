@@ -802,7 +802,7 @@ export const PermissionEngine: React.FC<PermissionEngineProps> = ({
           </div>
 
           {/* User Role Assignment Roster Table */}
-          <div className="overflow-x-auto rounded-xl border border-slate-300 dark:border-slate-700 shadow-2xs">
+          <div className="table-screen-scroll rounded-xl border border-slate-300 dark:border-slate-700 shadow-2xs">
             <table className="w-full text-left text-xs divide-y divide-slate-200 dark:divide-slate-800">
               <thead className="bg-[#F8FAFC] dark:bg-slate-950 text-slate-700 dark:text-slate-200 border-b border-[#E8ECF4] dark:border-slate-800 font-bold text-[11px] uppercase tracking-wider">
                 <tr>
@@ -983,7 +983,7 @@ export const PermissionEngine: React.FC<PermissionEngineProps> = ({
           </div>
 
           {/* Action Matrix Table */}
-          <div className="overflow-x-auto rounded-xl border border-slate-300 dark:border-slate-700 shadow-2xs">
+          <div className="table-screen-scroll rounded-xl border border-slate-300 dark:border-slate-700 shadow-2xs">
             <table className="w-full text-left text-xs divide-y divide-slate-200 dark:divide-slate-800">
               <thead className="bg-[#F8FAFC] dark:bg-slate-950 text-slate-700 dark:text-slate-200 border-b border-[#E8ECF4] dark:border-slate-800 font-bold text-[11px] uppercase tracking-wider">
                 <tr>

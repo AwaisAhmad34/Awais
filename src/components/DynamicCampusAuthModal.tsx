@@ -797,7 +797,7 @@ Generated:              ${new Date(c.generatedAt).toLocaleDateString()}
 
             {/* Modal Scrollable Content */}
             <div className="p-6 overflow-y-auto space-y-4 flex-1">
-              <div className="rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-2xs">
+              <div className="rounded-xl border border-slate-200 dark:border-slate-800 table-screen-scroll-compact shadow-2xs">
                 <table className="w-full text-left text-xs">
                   <thead className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white border-b border-[#E8ECF4] dark:border-slate-800 font-bold uppercase tracking-wider text-[11px]">
                     <tr>

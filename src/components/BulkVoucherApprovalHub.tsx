@@ -24,6 +24,9 @@ import {
   Trash2,
   FileSpreadsheet,
   Pencil,
+  ArrowUp,
+  ArrowDown,
+  ArrowUpDown,
 } from 'lucide-react';
 import {
   useAccounting,
@@ -40,7 +43,17 @@ import {
 } from '../services/recentSearchesIndexedDb';
 import { VoucherDetailModal } from './VoucherDetailModal';
 import { VoucherEditModal } from './VoucherEditModal';
+import { matchesLedgerSearch } from '../utils/ledgerSearch';
 import { useTenantAuth } from '../context/TenantAuthContext';
+import {
+  LedgerSortKey,
+  LedgerSortState,
+  nextLedgerSortState,
+  sortLedgerTransactions,
+} from '../utils/ledgerSort';
+import { LedgerRowDetailPanel } from './LedgerRowDetailPanel';
+import { LedgerExportToolbarButton } from './LedgerExportToolbarButton';
+import { resolveOrganizationBrand } from '../utils/organizationBrand';
 
 interface BulkVoucherApprovalHubProps {
   onNavigate?: (tab: string) => void;
@@ -61,6 +74,7 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
     updateVoucherStatus,
     logActivity,
     exportSystemState,
+    orgSettings,
   } = useAccounting();
 
   const {
@@ -119,9 +133,49 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
   }, [canSwitchCampuses, resolveBranchCampusId, currentCampusId]);
   const [voucherTypeFilter, setVoucherTypeFilter] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [dateFilter, setDateFilter] = useState<'ALL' | 'TODAY' | 'WEEK' | 'MONTH'>('ALL');
+  const [dateFilter, setDateFilter] = useState<'ALL' | 'TODAY' | 'WEEK' | 'MONTH' | 'CUSTOM'>('ALL');
+  const [dateFrom, setDateFrom] = useState<string>('');
+  const [dateTo, setDateTo] = useState<string>('');
+  const [sortState, setSortState] = useState<LedgerSortState>({ key: null, direction: 'desc' });
   const [recentSearches, setRecentSearches] = useState<RecentVoucherSearch[]>([]);
   const [showRecentSearches, setShowRecentSearches] = useState(false);
+
+  const handleToggleSort = (column: LedgerSortKey) => {
+    setSortState((prev) => nextLedgerSortState(prev, column));
+  };
+
+  const renderSortIcon = (column: LedgerSortKey) => {
+    if (sortState.key !== column) {
+      return <ArrowUpDown className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 opacity-75 group-hover/sort:opacity-100 transition-opacity" />;
+    }
+    return sortState.direction === 'asc' ? (
+      <ArrowUp className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+    ) : (
+      <ArrowDown className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+    );
+  };
+
+  const applyDatePreset = (preset: 'ALL' | 'TODAY' | 'WEEK' | 'MONTH') => {
+    setDateFilter(preset);
+    const now = new Date();
+    const toIso = (d: Date) => d.toISOString().split('T')[0];
+    if (preset === 'ALL') {
+      setDateFrom('');
+      setDateTo('');
+    } else if (preset === 'TODAY') {
+      const todayStr = toIso(now);
+      setDateFrom(todayStr);
+      setDateTo(todayStr);
+    } else if (preset === 'WEEK') {
+      const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+      setDateFrom(toIso(weekAgo));
+      setDateTo(toIso(now));
+    } else if (preset === 'MONTH') {
+      const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+      setDateFrom(toIso(monthStart));
+      setDateTo(toIso(now));
+    }
+  };
 
   // Load recent searches from IndexedDB on initial mount
   React.useEffect(() => {
@@ -186,7 +240,7 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
     monthStart.setDate(1);
     const monthStartStr = monthStart.toISOString().split('T')[0];
 
-    return (transactions || []).filter((tx) => {
+    const filtered = (transactions || []).filter((tx) => {
       // 1. Campus scoping
       if (selectedCampus !== 'all') {
         if (tx.campusId !== selectedCampus) return false;
@@ -205,38 +259,39 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
         return false;
       }
 
-      // 4. Date filter
-      if (dateFilter === 'TODAY' && tx.date !== todayStr) {
+      // 4. Date-range filter (presets + custom range)
+      const txDate = (tx.date || '').slice(0, 10);
+      if (dateFilter === 'TODAY' && txDate !== todayStr) {
         return false;
       }
-      if (dateFilter === 'WEEK' && (tx.date < weekAgoStr || tx.date > todayStr)) {
+      if (dateFilter === 'WEEK' && (txDate < weekAgoStr || txDate > todayStr)) {
         return false;
       }
-      if (dateFilter === 'MONTH' && (tx.date < monthStartStr || tx.date > todayStr)) {
+      if (dateFilter === 'MONTH' && (txDate < monthStartStr || txDate > todayStr)) {
         return false;
+      }
+      if (dateFilter === 'CUSTOM') {
+        if (dateFrom && txDate && txDate < dateFrom) return false;
+        if (dateTo && txDate && txDate > dateTo) return false;
       }
 
-      // 5. Search query
+      // 5. Real-time search query (narration, voucher #, account title, refs, amount)
       if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase().trim();
-        const vNo = (tx.voucherNo || '').toLowerCase();
-        const narr = (tx.narration || '').toLowerCase();
-        const amt = String(tx.totalDebit || tx.totalCredit || '');
-        const entriesMatch = (tx.entries || []).some(
-          (e) =>
-            (e.accountName || '').toLowerCase().includes(q) ||
-            (e.accountCode || '').toLowerCase().includes(q) ||
-            (e.description || '').toLowerCase().includes(q) ||
-            (e.refCheckNo || '').toLowerCase().includes(q)
-        );
-        if (!vNo.includes(q) && !narr.includes(q) && !amt.includes(q) && !entriesMatch) {
+        const campusMeta = campuses.find((c) => c.id === tx.campusId);
+        if (!matchesLedgerSearch(tx, searchQuery, campusMeta)) {
           return false;
         }
       }
 
       return true;
     });
-  }, [transactions, selectedCampus, activeQueue, voucherTypeFilter, dateFilter, searchQuery, isTenantSuperAdmin, isSuperAdmin, authorizedCampusIdSet]);
+
+    return sortState.key
+      ? sortLedgerTransactions(filtered, sortState.key, sortState.direction)
+      : filtered;
+  }, [transactions, campuses, selectedCampus, activeQueue, voucherTypeFilter, dateFilter, dateFrom, dateTo, searchQuery, sortState, isTenantSuperAdmin, isSuperAdmin, authorizedCampusIdSet]);
+
+  const rowFilterTransitionKey = `${activeQueue}-${selectedCampus}-${voucherTypeFilter}-${dateFilter}-${dateFrom}-${dateTo}-${sortState.key || 'none'}-${sortState.direction}`;
 
   // Counts for tabs
   const queueCounts = useMemo(() => {
@@ -426,6 +481,57 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
+          <LedgerExportToolbarButton
+            transactions={filteredTransactions}
+            selectedTransactions={selectedVouchers}
+            campuses={scopedCampuses}
+            organizationName={
+              resolveOrganizationBrand({
+                currentUser,
+                campus:
+                  selectedCampus !== 'all'
+                    ? scopedCampuses.find((c) => c.id === selectedCampus)
+                    : scopedCampuses[0],
+                campuses: scopedCampuses,
+                currentCampusId: selectedCampus,
+                orgSettings,
+              }).name
+            }
+            campusScopeLabel={
+              selectedCampus === 'all'
+                ? `All Authorized Campuses (${scopedCampuses.length})`
+                : scopedCampuses.find((c) => c.id === selectedCampus)?.code || selectedCampus
+            }
+            statusFilterLabel={activeQueue}
+            voucherTypeFilterLabel={voucherTypeFilter}
+            dateRangeLabel={
+              dateFrom || dateTo
+                ? `${dateFrom || 'Start'} to ${dateTo || 'Latest'}`
+                : dateFilter === 'ALL'
+                ? 'All Dates'
+                : dateFilter
+            }
+            searchQuery={searchQuery}
+            exportedBy={currentUser?.name || currentUser?.username || 'Campus Admin'}
+            reportTitle="Voucher Approval Queue Audit Register"
+            filePrefix="Voucher_Approval_List"
+            onExported={(format, res) => {
+              logActivity?.(
+                'BACKUP_EXPORT',
+                'Voucher',
+                res.filename,
+                `Exported ${res.rowCount} voucher(s) (${format.toUpperCase()}) from Approval Queue`,
+                selectedCampus === 'all' ? 'all' : selectedCampus,
+                res.totalDebit
+              );
+              setToastMessage({
+                type: 'success',
+                text: `Exported ${res.rowCount} voucher(s) to ${res.filename} for offline auditing.`,
+              });
+              setTimeout(() => setToastMessage(null), 4000);
+            }}
+          />
+
           <button
             type="button"
             onClick={() => (window as any).__APLUS_OPEN_TOOL__?.('voucher_import_export')}
@@ -485,7 +591,7 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
               <Clock className="w-3.5 h-3.5" />
               <span>Pending Approvals</span>
               <span className={`px-2 py-0.5 rounded-md text-[10px] font-mono font-black ${
-                activeQueue === 'Pending' ? 'bg-[#F8FAFC] text-amber-700' : 'bg-slate-300 dark:bg-slate-700 text-slate-800 dark:text-slate-200'
+                activeQueue === 'Pending' ? 'bg-white/95 dark:bg-slate-900 text-amber-800 dark:text-amber-300' : 'bg-slate-300 dark:bg-slate-700 text-slate-800 dark:text-slate-200'
               }`}>
                 {queueCounts.pending}
               </span>
@@ -503,7 +609,7 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
               <CheckCircle2 className="w-3.5 h-3.5" />
               <span>Approved Queue</span>
               <span className={`px-2 py-0.5 rounded-md text-[10px] font-mono font-black ${
-                activeQueue === 'Approved' ? 'bg-emerald-50 text-emerald-800 dark:text-emerald-200' : 'bg-slate-300 dark:bg-slate-700 text-slate-800 dark:text-slate-200'
+                activeQueue === 'Approved' ? 'bg-emerald-50 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-200' : 'bg-slate-300 dark:bg-slate-700 text-slate-800 dark:text-slate-200'
               }`}>
                 {queueCounts.approved}
               </span>
@@ -521,7 +627,7 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
               <XCircle className="w-3.5 h-3.5" />
               <span>Rejected Queue</span>
               <span className={`px-2 py-0.5 rounded-md text-[10px] font-mono font-black ${
-                activeQueue === 'Rejected' ? 'bg-rose-50 text-rose-800 dark:text-rose-200' : 'bg-slate-300 dark:bg-slate-700 text-slate-800 dark:text-slate-200'
+                activeQueue === 'Rejected' ? 'bg-rose-50 dark:bg-rose-950 text-rose-800 dark:text-rose-200' : 'bg-slate-300 dark:bg-slate-700 text-slate-800 dark:text-slate-200'
               }`}>
                 {queueCounts.rejected}
               </span>
@@ -538,14 +644,66 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
             >
               <span>All Vouchers</span>
               <span className={`px-2 py-0.5 rounded-md text-[10px] font-mono font-black ${
-                activeQueue === 'ALL' ? 'bg-slate-100 text-slate-800' : 'bg-slate-300 dark:bg-slate-700 text-slate-800 dark:text-slate-200'
+                activeQueue === 'ALL' ? 'bg-slate-100 dark:bg-slate-900/80 text-slate-800 dark:text-white' : 'bg-slate-300 dark:bg-slate-700 text-slate-800 dark:text-slate-200'
               }`}>
                 {queueCounts.all}
               </span>
             </button>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <LedgerExportToolbarButton
+              compact
+              transactions={filteredTransactions}
+              selectedTransactions={selectedVouchers}
+              campuses={scopedCampuses}
+              organizationName={
+                resolveOrganizationBrand({
+                  currentUser,
+                  campus:
+                    selectedCampus !== 'all'
+                      ? scopedCampuses.find((c) => c.id === selectedCampus)
+                      : scopedCampuses[0],
+                  campuses: scopedCampuses,
+                  currentCampusId: selectedCampus,
+                  orgSettings,
+                }).name
+              }
+              campusScopeLabel={
+                selectedCampus === 'all'
+                  ? `All Authorized Campuses (${scopedCampuses.length})`
+                  : scopedCampuses.find((c) => c.id === selectedCampus)?.code || selectedCampus
+              }
+              statusFilterLabel={activeQueue}
+              voucherTypeFilterLabel={voucherTypeFilter}
+              dateRangeLabel={
+                dateFrom || dateTo
+                  ? `${dateFrom || 'Start'} to ${dateTo || 'Latest'}`
+                  : dateFilter === 'ALL'
+                  ? 'All Dates'
+                  : dateFilter
+              }
+              searchQuery={searchQuery}
+              exportedBy={currentUser?.name || currentUser?.username || 'Campus Admin'}
+              reportTitle="Voucher Approval Queue Audit Register"
+              filePrefix="Voucher_Approval_List"
+              onExported={(format, res) => {
+                logActivity?.(
+                  'BACKUP_EXPORT',
+                  'Voucher',
+                  res.filename,
+                  `Exported ${res.rowCount} voucher(s) (${format.toUpperCase()}) from Approval Queue`,
+                  selectedCampus === 'all' ? 'all' : selectedCampus,
+                  res.totalDebit
+                );
+                setToastMessage({
+                  type: 'success',
+                  text: `Exported ${res.rowCount} voucher(s) to ${res.filename} for offline auditing.`,
+                });
+                setTimeout(() => setToastMessage(null), 4000);
+              }}
+            />
+
             <button
               type="button"
               onClick={handleSelectAllPendingInView}
@@ -564,11 +722,13 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
             <Search className="w-4 h-4 text-slate-500 dark:text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
+              data-testid="hub-search-input"
+              aria-label="Search vouchers by narration, voucher number, or account title"
               value={searchQuery}
               onFocus={() => setShowRecentSearches(true)}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search voucher # (e.g. CPV-001), narration, payee, amount..."
-              className="w-full pl-10 pr-16 py-2.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-medium text-slate-900 dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-hidden focus:bg-white dark:focus:bg-slate-800 focus:ring-2 focus:ring-indigo-500"
+              placeholder="Search by narration, voucher #, account title, or amount..."
+              className="w-full pl-10 pr-16 py-2.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-medium text-slate-900 dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-hidden focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-indigo-500 transition-colors"
             />
             <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
               {recentSearches.length > 0 && (
@@ -707,14 +867,14 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
           </div>
 
           {/* Voucher Type Filter */}
-          <div className="lg:col-span-2 flex items-center gap-1.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2">
+          <div className="lg:col-span-4 flex items-center gap-1.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2">
             <Filter className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
             <select
               value={voucherTypeFilter}
               onChange={(e) => setVoucherTypeFilter(e.target.value)}
               className="w-full bg-transparent text-xs font-bold text-slate-800 dark:text-slate-100 focus:outline-hidden cursor-pointer"
             >
-              <option value="ALL" className="dark:bg-slate-900">All 5 Types</option>
+              <option value="ALL" className="dark:bg-slate-900">All 5 Voucher Types</option>
               <option value="BPV" className="dark:bg-slate-900">BPV (Bank Payment)</option>
               <option value="BRV" className="dark:bg-slate-900">BRV (Bank Receipt)</option>
               <option value="CPV" className="dark:bg-slate-900">CPV (Cash Payment)</option>
@@ -722,20 +882,103 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
               <option value="JV" className="dark:bg-slate-900">JV (Journal Voucher)</option>
             </select>
           </div>
+        </div>
 
-          {/* Date Filter */}
-          <div className="lg:col-span-2 flex items-center gap-1.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2">
-            <Calendar className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
-            <select
-              value={dateFilter}
-              onChange={(e) => setDateFilter(e.target.value as any)}
-              className="w-full bg-transparent text-xs font-bold text-slate-800 dark:text-slate-100 focus:outline-hidden cursor-pointer"
-            >
-              <option value="ALL" className="dark:bg-slate-900">All Dates</option>
-              <option value="TODAY" className="dark:bg-slate-900">Today Only</option>
-              <option value="WEEK" className="dark:bg-slate-900">Last 7 Days</option>
-              <option value="MONTH" className="dark:bg-slate-900">This Month</option>
-            </select>
+        {/* Row 3: Enhanced Date-Range Picker + Quick Presets + Live Filtered Entry Count Badge */}
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100 dark:border-slate-800">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-200 mr-1">
+              <Calendar className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+              <span>Date Range</span>
+            </span>
+
+            {/* Quick Presets */}
+            <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800/80 rounded-lg border border-slate-200/80 dark:border-slate-700">
+              {(
+                [
+                  { id: 'ALL', label: 'All Dates' },
+                  { id: 'TODAY', label: 'Today' },
+                  { id: 'WEEK', label: 'Last 7 Days' },
+                  { id: 'MONTH', label: 'This Month' },
+                ] as const
+              ).map((preset) => (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => applyDatePreset(preset.id)}
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-all duration-200 cursor-pointer ${
+                    dateFilter === preset.id
+                      ? 'bg-indigo-600 text-white shadow-xs'
+                      : 'text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-900 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Custom Date Inputs */}
+            <div className="flex items-center gap-1.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1 transition-colors focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/20">
+              <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">From</span>
+              <input
+                type="date"
+                value={dateFrom}
+                onChange={(e) => {
+                  setDateFrom(e.target.value);
+                  setDateFilter(e.target.value || dateTo ? 'CUSTOM' : 'ALL');
+                }}
+                aria-label="Filter queue from date"
+                className="bg-transparent text-xs font-mono font-bold text-slate-800 dark:text-slate-100 focus:outline-hidden cursor-pointer"
+              />
+            </div>
+
+            <div className="flex items-center gap-1.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1 transition-colors focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/20">
+              <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">To</span>
+              <input
+                type="date"
+                value={dateTo}
+                onChange={(e) => {
+                  setDateTo(e.target.value);
+                  setDateFilter(dateFrom || e.target.value ? 'CUSTOM' : 'ALL');
+                }}
+                aria-label="Filter queue to date"
+                className="bg-transparent text-xs font-mono font-bold text-slate-800 dark:text-slate-100 focus:outline-hidden cursor-pointer"
+              />
+            </div>
+
+            {(dateFilter !== 'ALL' || dateFrom || dateTo) && (
+              <button
+                type="button"
+                onClick={() => applyDatePreset('ALL')}
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-[11px] font-bold transition-colors cursor-pointer"
+                title="Clear date-range filter"
+              >
+                <X className="w-3 h-3" />
+                <span>Clear Date</span>
+              </button>
+            )}
+          </div>
+
+          {/* Quick Badge: Total Count of Filtered Entries */}
+          <div
+            key={`hub-filtered-count-${filteredTransactions.length}-${rowFilterTransitionKey}`}
+            data-testid="filtered-entries-badge"
+            className="ledger-badge-pop inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-indigo-50/90 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800/70 text-xs font-semibold text-indigo-900 dark:text-indigo-200 tabular-nums shrink-0"
+          >
+            <span className="font-mono font-bold text-indigo-700 dark:text-indigo-300">
+              {filteredTransactions.length}
+            </span>
+            <span className="text-slate-700 dark:text-slate-200">
+              {filteredTransactions.length === 1 ? 'filtered entry' : 'filtered entries'}
+            </span>
+            {(dateFilter !== 'ALL' || dateFrom || dateTo || searchQuery.trim() || voucherTypeFilter !== 'ALL') && (
+              <>
+                <span aria-hidden="true" className="text-slate-400 dark:text-slate-500">·</span>
+                <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                  of {queueCounts.all} in scope
+                </span>
+              </>
+            )}
           </div>
         </div>
       </div>
@@ -806,7 +1049,7 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
 
       {/* Vouchers Table */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
-        <div className="overflow-x-auto">
+        <div className="table-screen-scroll">
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 font-bold">
               <tr>
@@ -830,20 +1073,111 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
                     )}
                   </button>
                 </th>
-                <th className="py-3 px-3">Voucher #</th>
+                <th
+                  className="py-3 px-3"
+                  aria-sort={
+                    sortState.key === 'voucherNo'
+                      ? sortState.direction === 'asc'
+                        ? 'ascending'
+                        : 'descending'
+                      : 'none'
+                  }
+                >
+                  <button
+                    type="button"
+                    onClick={() => handleToggleSort('voucherNo')}
+                    data-testid="sort-header-voucherNo"
+                    className={`group/sort inline-flex items-center gap-1.5 font-bold transition-colors cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 ${
+                      sortState.key === 'voucherNo' ? 'text-indigo-700 dark:text-indigo-300' : ''
+                    }`}
+                    title="Sort by Voucher Number"
+                  >
+                    <span>Voucher #</span>
+                    {renderSortIcon('voucherNo')}
+                  </button>
+                </th>
                 <th className="py-3 px-3">Type</th>
-                <th className="py-3 px-3">Date</th>
+                <th
+                  className="py-3 px-3"
+                  aria-sort={
+                    sortState.key === 'date'
+                      ? sortState.direction === 'asc'
+                        ? 'ascending'
+                        : 'descending'
+                      : 'none'
+                  }
+                >
+                  <button
+                    type="button"
+                    onClick={() => handleToggleSort('date')}
+                    data-testid="sort-header-date"
+                    className={`group/sort inline-flex items-center gap-1.5 font-bold transition-colors cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 ${
+                      sortState.key === 'date' ? 'text-indigo-700 dark:text-indigo-300' : ''
+                    }`}
+                    title="Sort by Date"
+                  >
+                    <span>Date</span>
+                    {renderSortIcon('date')}
+                  </button>
+                </th>
                 <th className="py-3 px-3">Campus</th>
                 <th className="py-3 px-3">Description / Narration</th>
-                <th className="py-3 px-3 text-right">Debit (PKR)</th>
-                <th className="py-3 px-3 text-right">Credit (PKR)</th>
+                <th
+                  className="py-3 px-3 text-right"
+                  aria-sort={
+                    sortState.key === 'amount'
+                      ? sortState.direction === 'asc'
+                        ? 'ascending'
+                        : 'descending'
+                      : 'none'
+                  }
+                >
+                  <button
+                    type="button"
+                    onClick={() => handleToggleSort('amount')}
+                    data-testid="sort-header-amount-debit"
+                    className={`group/sort inline-flex items-center justify-end gap-1.5 w-full font-bold transition-colors cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 ${
+                      sortState.key === 'amount' ? 'text-indigo-700 dark:text-indigo-300' : ''
+                    }`}
+                    title="Sort by Amount (Debit PKR)"
+                  >
+                    <span>Debit (PKR)</span>
+                    {renderSortIcon('amount')}
+                  </button>
+                </th>
+                <th
+                  className="py-3 px-3 text-right"
+                  aria-sort={
+                    sortState.key === 'amount'
+                      ? sortState.direction === 'asc'
+                        ? 'ascending'
+                        : 'descending'
+                      : 'none'
+                  }
+                >
+                  <button
+                    type="button"
+                    onClick={() => handleToggleSort('amount')}
+                    data-testid="sort-header-amount-credit"
+                    className={`group/sort inline-flex items-center justify-end gap-1.5 w-full font-bold transition-colors cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 ${
+                      sortState.key === 'amount' ? 'text-indigo-700 dark:text-indigo-300' : ''
+                    }`}
+                    title="Sort by Amount (Credit PKR)"
+                  >
+                    <span>Credit (PKR)</span>
+                    {renderSortIcon('amount')}
+                  </button>
+                </th>
                 <th className="py-3 px-3 text-center">Status</th>
                 <th className="py-3 px-3 text-center">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+            <tbody
+              key={rowFilterTransitionKey}
+              className="divide-y divide-slate-100 dark:divide-slate-800 ledger-rows-transition"
+            >
               {filteredTransactions.length === 0 ? (
-                <tr>
+                <tr className="ledger-row-enter">
                   <td colSpan={10} className="py-12 text-center text-slate-500 dark:text-slate-400 space-y-2">
                     <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center mx-auto text-slate-500 dark:text-slate-400">
                       <FileText className="w-6 h-6" />
@@ -868,8 +1202,18 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
 
                   return (
                     <React.Fragment key={tx.id}>
-                      <tr className={`hover:bg-slate-50/80 dark:hover:bg-slate-800/60 transition-colors ${isSelected ? 'bg-indigo-50/50 dark:bg-indigo-950/30' : ''}`}>
-                        <td className="py-3 px-3.5 text-center">
+                      <tr
+                        onClick={() => handleToggleExpandRow(tx.id)}
+                        data-testid="ledger-transaction-row"
+                        className={`ledger-row-enter ledger-row-hover cursor-pointer ${
+                          isSelected
+                            ? 'bg-indigo-50/50 dark:bg-indigo-950/30'
+                            : isExpanded
+                            ? 'ledger-row-expanded'
+                            : ''
+                        }`}
+                      >
+                        <td className="py-3 px-3.5 text-center" onClick={(e) => e.stopPropagation()}>
                           <button
                             type="button"
                             onClick={() => handleToggleSelect(tx.id)}
@@ -883,11 +1227,11 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
                           </button>
                         </td>
 
-                        <td className="py-3 px-3">
+                        <td className="py-3 px-3" onClick={(e) => e.stopPropagation()}>
                           <button
                             type="button"
                             onClick={() => setInspectVoucher(tx)}
-                            className="font-mono font-bold text-indigo-700 dark:text-indigo-400 hover:text-indigo-900 dark:hover:text-indigo-300 hover:underline cursor-pointer flex items-center gap-1"
+                            className="ledger-cell-shift font-mono font-bold text-indigo-700 dark:text-indigo-400 hover:text-indigo-900 dark:hover:text-indigo-300 hover:underline cursor-pointer flex items-center gap-1"
                             title="Click to view full voucher detail with line items & print preview"
                           >
                             <span>{tx.voucherNo}</span>
@@ -941,14 +1285,20 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
                           )}
                         </td>
 
-                        <td className="py-3 px-3 text-center whitespace-nowrap">
+                        <td className="py-3 px-3 text-center whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                           <div className="flex items-center justify-center gap-1.5">
-                            {/* Expand line items */}
+                            {/* Expand line items & approvals */}
                             <button
                               type="button"
+                              aria-expanded={isExpanded}
+                              data-testid="expand-row-btn"
                               onClick={() => handleToggleExpandRow(tx.id)}
-                              className="p-1 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-                              title="Toggle breakdown line items inline"
+                              className={`p-1 rounded-lg cursor-pointer transition-colors ${
+                                isExpanded
+                                  ? 'bg-indigo-600 text-white'
+                                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
+                              }`}
+                              title="Toggle line-item breakdown and approvals inline"
                             >
                               {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                             </button>
@@ -1009,50 +1359,34 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
                         </td>
                       </tr>
 
-                      {/* Expanded Line Items Row */}
-                      {isExpanded && tx.entries && tx.entries.length > 0 && (
-                        <tr className="bg-slate-50/90 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-800">
-                          <td colSpan={10} className="p-3 pl-12">
-                            <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 p-3 shadow-xs space-y-2">
-                              <div className="flex items-center justify-between text-[11px] font-bold text-slate-700 dark:text-slate-200 border-b border-slate-100 dark:border-slate-800 pb-1.5">
-                                <span className="flex items-center gap-1.5">
-                                  <FileText className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-                                  <span>Voucher Line Item Breakdown ({tx.entries.length} Entries)</span>
-                                </span>
-                                <span className="font-mono text-slate-500 dark:text-slate-400">
-                                  Invariant Check: {Math.abs((tx.totalDebit || 0) - (tx.totalCredit || 0)) < 0.01 ? 'Balanced ✓' : 'Unbalanced ⚠'}
-                                </span>
-                              </div>
-
-                              <table className="w-full text-[11px]">
-                                <thead>
-                                  <tr className="text-slate-500 dark:text-slate-400 font-bold border-b border-slate-100 dark:border-slate-800">
-                                    <th className="py-1">Account Code</th>
-                                    <th className="py-1">Account Title</th>
-                                    <th className="py-1">Cheque / Ref #</th>
-                                    <th className="py-1">Line Description</th>
-                                    <th className="py-1 text-right">Debit (PKR)</th>
-                                    <th className="py-1 text-right">Credit (PKR)</th>
-                                  </tr>
-                                </thead>
-                                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                                  {tx.entries.map((entry, idx) => (
-                                    <tr key={idx} className="hover:bg-slate-50 dark:hover:bg-slate-800/60">
-                                      <td className="py-1 font-mono font-bold text-indigo-700 dark:text-indigo-400">{entry.accountCode}</td>
-                                      <td className="py-1 font-semibold text-slate-800 dark:text-slate-200">{entry.accountName}</td>
-                                      <td className="py-1 font-mono text-slate-500 dark:text-slate-400">{entry.refCheckNo || '—'}</td>
-                                      <td className="py-1 text-slate-600 dark:text-slate-300">{entry.description || tx.narration}</td>
-                                      <td className="py-1 text-right font-mono font-bold text-slate-900 dark:text-white tabular-nums">
-                                        {entry.debit ? formatPKR(entry.debit) : '—'}
-                                      </td>
-                                      <td className="py-1 text-right font-mono font-bold text-slate-900 dark:text-white tabular-nums">
-                                        {entry.credit ? formatPKR(entry.credit) : '—'}
-                                      </td>
-                                    </tr>
-                                  ))}
-                                </tbody>
-                              </table>
-                            </div>
+                      {/* Expanded Line Items & Approvals Row */}
+                      {isExpanded && (
+                        <tr className="bg-slate-50/90 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-800 ledger-detail-expand">
+                          <td colSpan={10} className="p-3 sm:p-4">
+                            <LedgerRowDetailPanel
+                              transaction={tx as any}
+                              campusLabel={campusObj ? `${campusObj.code} — ${campusObj.name}` : undefined}
+                              formatAmount={formatPKR}
+                              isReadOnly={isReadOnlyUser}
+                              onApprove={
+                                isReadOnlyUser
+                                  ? undefined
+                                  : () => {
+                                      setSelectedIds([tx.id]);
+                                      handleExecuteBulkAction('Approved');
+                                    }
+                              }
+                              onReject={
+                                isReadOnlyUser
+                                  ? undefined
+                                  : () => {
+                                      setSelectedIds([tx.id]);
+                                      handleExecuteBulkAction('Rejected');
+                                    }
+                              }
+                              onInspect={() => setInspectVoucher(tx)}
+                              onPrint={() => setInspectVoucher(tx)}
+                            />
                           </td>
                         </tr>
                       )}

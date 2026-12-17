@@ -933,7 +933,7 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
                   </div>
                 </div>
 
-                <div className="overflow-x-auto">
+                <div className="table-screen-scroll-compact">
                   <table className="w-full text-xs text-left border-collapse">
                     <thead>
                       <tr className="bg-slate-50 dark:bg-slate-800/70 text-slate-700 dark:text-slate-200 font-bold border-b border-slate-200 dark:border-slate-800 text-[11px]">

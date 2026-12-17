@@ -443,6 +443,7 @@ export const PettyCashImprestView: React.FC<{
           <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">Managed by Platform Site Admin</span>
         </div>
 
+        <div className="table-screen-scroll">
         <table className="w-full text-left text-xs border-collapse">
           <thead>
             <tr className="bg-white dark:bg-slate-900 border-b border-[#E8ECF4] dark:border-slate-800 text-slate-500 dark:text-slate-400 font-bold uppercase text-[10px]">
@@ -478,6 +479,7 @@ export const PettyCashImprestView: React.FC<{
             ))}
           </tbody>
         </table>
+        </div>
       </div>
 
       {/* Adjust Float Modal */}
@@ -1087,6 +1089,7 @@ export const OfflineQueueView: React.FC<{
         <div className="p-4 border-b border-[#E8ECF4] dark:border-slate-800">
           <h4 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">Local Persistence Keys</h4>
         </div>
+        <div className="table-screen-scroll">
         <table className="w-full text-left text-xs border-collapse">
           <thead>
             <tr className="bg-white dark:bg-slate-900 border-b border-[#E8ECF4] dark:border-slate-800 text-slate-500 dark:text-slate-400 font-bold uppercase text-[10px]">
@@ -1105,6 +1108,7 @@ export const OfflineQueueView: React.FC<{
             ))}
           </tbody>
         </table>
+        </div>
       </div>
     </div>
   );
@@ -1374,7 +1378,7 @@ export const SecuritySessionsView: React.FC<{
         </div>
 
         {/* Activity Table */}
-        <div className="border border-[#E8ECF4] dark:border-slate-800 rounded-xl overflow-hidden bg-[#F8FAFC] dark:bg-slate-950">
+        <div className="border border-[#E8ECF4] dark:border-slate-800 rounded-xl table-screen-scroll bg-[#F8FAFC] dark:bg-slate-950">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="bg-[#F8FAFC] dark:bg-slate-950 border-b border-[#E8ECF4] dark:border-slate-800 text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider text-[10px]">

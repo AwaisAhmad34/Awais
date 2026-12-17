@@ -30,6 +30,7 @@ import {
   X,
   RotateCcw,
 } from 'lucide-react';
+import { kpiTiltHandlers } from '../utils/kpiCardTilt';
 import {
   ResponsiveContainer,
   BarChart,
@@ -834,12 +835,15 @@ export const DailyCashSummary: React.FC<{
           {/* Quick Glace Top KPI Metrics Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {/* KPI 1: Total Cash Inflow */}
-            <div className="bg-gradient-to-br from-emerald-50/90 to-emerald-100/40 dark:from-emerald-950/50 dark:to-slate-900 border border-emerald-200/80 dark:border-emerald-800 rounded-2xl p-4 sm:p-5 relative overflow-hidden shadow-xs hover:border-emerald-300 transition-all">
+            <div
+              {...kpiTiltHandlers}
+              className="campus-kpi-card bg-gradient-to-br from-emerald-50/90 to-emerald-100/40 dark:from-emerald-950/50 dark:to-slate-900 border border-emerald-200/80 dark:border-emerald-800 rounded-2xl p-4 sm:p-5 relative overflow-hidden shadow-xs hover:border-emerald-300"
+            >
               <div className="flex items-center justify-between mb-2">
                 <span className="text-xs font-bold text-emerald-800 dark:text-emerald-200 uppercase tracking-wider">
                   Total Cash Inflows
                 </span>
-                <span className="w-8 h-8 rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 flex items-center justify-center">
+                <span className="kpi-icon-badge w-8 h-8 rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 flex items-center justify-center">
                   <ArrowDownLeft className="w-4 h-4" />
                 </span>
               </div>
@@ -860,12 +864,15 @@ export const DailyCashSummary: React.FC<{
             </div>
 
             {/* KPI 2: Total Cash Outflow */}
-            <div className="bg-gradient-to-br from-rose-50/90 to-rose-100/40 dark:from-rose-950/50 dark:to-slate-900 border border-rose-200/80 dark:border-rose-800 rounded-2xl p-4 sm:p-5 relative overflow-hidden shadow-xs hover:border-rose-300 transition-all">
+            <div
+              {...kpiTiltHandlers}
+              className="campus-kpi-card bg-gradient-to-br from-rose-50/90 to-rose-100/40 dark:from-rose-950/50 dark:to-slate-900 border border-rose-200/80 dark:border-rose-800 rounded-2xl p-4 sm:p-5 relative overflow-hidden shadow-xs hover:border-rose-300"
+            >
               <div className="flex items-center justify-between mb-2">
                 <span className="text-xs font-bold text-rose-800 dark:text-rose-200 uppercase tracking-wider">
                   Total Cash Outflows
                 </span>
-                <span className="w-8 h-8 rounded-xl bg-rose-500/15 text-rose-700 dark:text-rose-300 flex items-center justify-center">
+                <span className="kpi-icon-badge w-8 h-8 rounded-xl bg-rose-500/15 text-rose-700 dark:text-rose-300 flex items-center justify-center">
                   <ArrowUpRight className="w-4 h-4" />
                 </span>
               </div>
@@ -887,7 +894,8 @@ export const DailyCashSummary: React.FC<{
 
             {/* KPI 3: Net Cash Movement */}
             <div
-              className={`rounded-2xl p-4 sm:p-5 relative overflow-hidden shadow-xs border transition-all ${
+              {...kpiTiltHandlers}
+              className={`campus-kpi-card rounded-2xl p-4 sm:p-5 relative overflow-hidden shadow-xs border ${
                 consolidatedTotals.netTotal >= 0
                   ? 'bg-gradient-to-br from-teal-50/90 to-teal-100/40 dark:from-teal-950/50 dark:to-slate-900 border-teal-200/80 dark:border-teal-800'
                   : 'bg-gradient-to-br from-amber-50/90 to-amber-100/40 dark:from-amber-950/50 dark:to-slate-900 border-amber-200/80 dark:border-amber-800'
@@ -902,7 +910,7 @@ export const DailyCashSummary: React.FC<{
                   Net Daily Movement
                 </span>
                 <span
-                  className={`w-8 h-8 rounded-xl flex items-center justify-center ${
+                  className={`kpi-icon-badge w-8 h-8 rounded-xl flex items-center justify-center ${
                     consolidatedTotals.netTotal >= 0
                       ? 'bg-teal-500/15 text-teal-700'
                       : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
@@ -951,12 +959,15 @@ export const DailyCashSummary: React.FC<{
             </div>
 
             {/* KPI 4: Active Campus Desks & Petty Vault */}
-            <div className="bg-gradient-to-br from-slate-50 to-slate-100/70 dark:from-slate-800/80 dark:to-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-4 sm:p-5 relative overflow-hidden shadow-xs hover:border-slate-300 dark:hover:border-slate-700 transition-all">
+            <div
+              {...kpiTiltHandlers}
+              className="campus-kpi-card bg-gradient-to-br from-slate-50 to-slate-100/70 dark:from-slate-800/80 dark:to-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-4 sm:p-5 relative overflow-hidden shadow-xs hover:border-slate-300 dark:hover:border-slate-700"
+            >
               <div className="flex items-center justify-between mb-2">
                 <span className="text-xs font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider">
                   Campus Desks & Vault
                 </span>
-                <span className="w-8 h-8 rounded-xl bg-purple-500/15 text-purple-700 flex items-center justify-center">
+                <span className="kpi-icon-badge w-8 h-8 rounded-xl bg-purple-500/15 text-purple-700 flex items-center justify-center">
                   <Building2 className="w-4 h-4" />
                 </span>
               </div>
@@ -1092,7 +1103,8 @@ export const DailyCashSummary: React.FC<{
                 return (
                   <div
                     key={campusSummary.campusId}
-                    className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 rounded-2xl p-4 sm:p-5 shadow-xs transition-all flex flex-col justify-between"
+                    {...kpiTiltHandlers}
+                    className="aurora-kpi-card campus-kpi-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col justify-between"
                   >
                     <div>
                       {/* Campus Header */}
@@ -1268,7 +1280,7 @@ export const DailyCashSummary: React.FC<{
           {/* MODE 2: TABLE MATRIX VIEW */}
           {viewMode === 'table' && (
             <div className="border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-xs">
-              <div className="overflow-x-auto">
+              <div className="table-screen-scroll">
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
                     <tr className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 font-bold uppercase tracking-wider text-[10px]">

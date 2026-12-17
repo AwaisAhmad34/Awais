@@ -498,7 +498,7 @@ export const ClientFinancialReportsPermissionsManager: React.FC<Props> = ({ trig
           </span>
         </div>
 
-        <div className="overflow-x-auto">
+        <div className="table-screen-scroll">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="bg-slate-50 dark:bg-slate-950/60 border-b border-[#E8ECF4] dark:border-slate-800 text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider text-[10px]">

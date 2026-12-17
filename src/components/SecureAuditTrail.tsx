@@ -948,7 +948,7 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
           </div>
         </div>
 
-        <div className="overflow-x-auto">
+        <div className="table-screen-scroll">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold border-b border-slate-300 dark:border-slate-700 divide-x divide-slate-200 dark:divide-slate-800 text-[11px]">
@@ -1442,7 +1442,7 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
                   <h4 className="font-black text-slate-900 dark:text-white uppercase tracking-wider text-[11px]">
                     Current Ledger Line Items ({inspectedLiveVoucher.voucherNo})
                   </h4>
-                  <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+                  <div className="border border-slate-200 dark:border-slate-800 rounded-xl table-screen-scroll-compact">
                     <table className="w-full text-left border-collapse text-[11px]">
                       <thead>
                         <tr className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold border-b border-slate-200 dark:border-slate-800">

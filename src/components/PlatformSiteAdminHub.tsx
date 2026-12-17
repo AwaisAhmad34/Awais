@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
   ShieldCheck,
   Building2,
@@ -11,6 +11,8 @@ import {
   Search,
   Plus,
   RefreshCw,
+  Filter,
+  FileSpreadsheet,
   Lock,
   Unlock,
   Eye,
@@ -138,6 +140,14 @@ import {
 } from './PlatformAdminExtendedModules';
 import { ClientFinancialReportsPermissionsManager } from './ClientFinancialReportsPermissionsManager';
 import { SystemUserActivityWidget } from './SystemUserActivityWidget';
+import { getStoredCampusLoginActivities } from '../services/campusLoginActivityService';
+import {
+  PLATFORM_UNASSIGNED_CLIENT_ID,
+  filterUsersBySelectedClients,
+  exportClientUserLoginCsv,
+  exportClientUserLoginXlsx,
+} from '../utils/clientUserLoginExport';
+import { kpiTiltHandlers } from '../utils/kpiCardTilt';
 import {
   getConfiguredCampusOpeningBalance,
   resolveCashInHandAccountHeadFromList,
@@ -351,6 +361,9 @@ export const PlatformSiteAdminHub: React.FC<{
   // --------------------------------------------------------------------------
   const [cloudGlobalUsers, setCloudGlobalUsers] = useState<GlobalUserRecord[] | null>(null);
   const [userSearchQuery, setUserSearchQuery] = useState('');
+  const [selectedDirectoryClientIds, setSelectedDirectoryClientIds] = useState<string[]>([]);
+  const [isClientPickerOpen, setIsClientPickerOpen] = useState(false);
+  const clientPickerRef = useRef<HTMLDivElement | null>(null);
   const [selectedUserToEdit, setSelectedUserToEdit] = useState<any | null>(null);
   const [deletingUser, setDeletingUser] = useState<any | null>(null);
   const [isDeletingUser, setIsDeletingUser] = useState(false);
@@ -471,6 +484,108 @@ export const PlatformSiteAdminHub: React.FC<{
     }
     return normalizeAndDeduplicateGlobalUsers(users || [], currentUser);
   }, [cloudGlobalUsers, users, currentUser]);
+
+  useEffect(() => {
+    if (!isClientPickerOpen) return;
+    const handleOutside = (event: MouseEvent) => {
+      if (clientPickerRef.current && !clientPickerRef.current.contains(event.target as Node)) {
+        setIsClientPickerOpen(false);
+      }
+    };
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsClientPickerOpen(false);
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleKey);
+    };
+  }, [isClientPickerOpen]);
+
+  const directoryUserCountsByClient = useMemo(() => {
+    const counts = new Map<string, number>();
+    const campusClientMap = new Map<string, string>();
+    campuses.forEach((c: any) => {
+      if (c?.id && c?.clientId) {
+        campusClientMap.set(c.id, String(c.clientId).trim());
+      }
+    });
+    deduplicatedUsers.forEach((u) => {
+      const resolvedClientId =
+        String(u.clientId || '').trim() ||
+        (u.campusId ? campusClientMap.get(u.campusId) : '') ||
+        PLATFORM_UNASSIGNED_CLIENT_ID;
+      counts.set(resolvedClientId, (counts.get(resolvedClientId) || 0) + 1);
+    });
+    return counts;
+  }, [deduplicatedUsers, campuses]);
+
+  const directoryFilteredUsers = useMemo(
+    () =>
+      filterUsersBySelectedClients({
+        users: deduplicatedUsers,
+        clients,
+        campuses,
+        selectedClientIds: selectedDirectoryClientIds,
+        searchQuery: userSearchQuery,
+      }),
+    [deduplicatedUsers, clients, campuses, selectedDirectoryClientIds, userSearchQuery]
+  );
+
+  const handleToggleDirectoryClient = (clientId: string) => {
+    setSelectedDirectoryClientIds((prev) =>
+      prev.includes(clientId) ? prev.filter((id) => id !== clientId) : [...prev, clientId]
+    );
+  };
+
+  const handleSelectAllDirectoryClients = () => {
+    const allIds = clients.map((c) => c.id);
+    if ((directoryUserCountsByClient.get(PLATFORM_UNASSIGNED_CLIENT_ID) || 0) > 0) {
+      allIds.push(PLATFORM_UNASSIGNED_CLIENT_ID);
+    }
+    setSelectedDirectoryClientIds(allIds);
+  };
+
+  const handleExportSelectedClientsUserLogins = (format: 'csv' | 'xlsx') => {
+    if (directoryFilteredUsers.length === 0) {
+      triggerToast('warning', 'No user accounts match the selected client(s) to export.');
+      return;
+    }
+
+    const loginActivities = getStoredCampusLoginActivities();
+    const ctx = {
+      users: deduplicatedUsers,
+      clients,
+      campuses,
+      selectedClientIds: selectedDirectoryClientIds,
+      searchQuery: userSearchQuery,
+      loginActivities,
+      exportedBy: currentUser?.name || currentUser?.username || 'Platform Site Admin',
+    };
+
+    const result =
+      format === 'xlsx' ? exportClientUserLoginXlsx(ctx) : exportClientUserLoginCsv(ctx);
+
+    recordSiteAdminSecurityEvent({
+      actorName: currentUser?.name || 'Platform Site Admin',
+      actorRole: 'Level 1 Platform Creator',
+      severity: 'medium',
+      category: 'CLIENT_MANAGEMENT',
+      action: 'EXPORT_CLIENT_USER_LOGINS',
+      targetEntity: 'GlobalUserDirectory',
+      targetId:
+        selectedDirectoryClientIds.length > 0
+          ? selectedDirectoryClientIds.join(',')
+          : 'ALL_CLIENTS',
+      details: `Exported ${result.userCount} user login record(s) (${format.toUpperCase()}) for ${result.selectedClientLabels.join(', ')}.`,
+    });
+
+    triggerToast(
+      'success',
+      `Exported ${result.userCount} user login detail(s) (${format.toUpperCase()}) for ${result.selectedClientLabels.join(', ')}.`
+    );
+  };
 
   // --------------------------------------------------------------------------
   // STATS & AGGREGATIONS FOR DASHBOARD (Scoped by Relevant Campus or Consolidated All)
@@ -2365,10 +2480,10 @@ export const PlatformSiteAdminHub: React.FC<{
 
               {/* KPI Metrics Grid */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="aurora-kpi-card aurora-kpi-violet p-4 space-y-1">
+                <div {...kpiTiltHandlers} className="aurora-kpi-card campus-kpi-card aurora-kpi-violet p-4 space-y-1">
                   <div className="flex items-center justify-between text-xs font-bold text-slate-500 dark:text-slate-400 uppercase">
                     <span>School Clients</span>
-                    <Building2 className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                    <Building2 className="w-4 h-4 text-indigo-600 dark:text-indigo-400 kpi-icon-badge" />
                   </div>
                   <div className="text-2xl font-black text-slate-900 dark:text-white font-mono">
                     {dashboardStats.totalClients}{' '}
@@ -2381,10 +2496,10 @@ export const PlatformSiteAdminHub: React.FC<{
                   </div>
                 </div>
 
-                <div className="aurora-kpi-card aurora-kpi-emerald p-4 space-y-1">
+                <div {...kpiTiltHandlers} className="aurora-kpi-card campus-kpi-card aurora-kpi-emerald p-4 space-y-1">
                   <div className="flex items-center justify-between text-xs font-bold text-slate-500 dark:text-slate-400 uppercase">
                     <span>Campus Branches</span>
-                    <FolderTree className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                    <FolderTree className="w-4 h-4 text-emerald-600 dark:text-emerald-400 kpi-icon-badge" />
                   </div>
                   <div className="text-2xl font-black text-slate-900 dark:text-white font-mono">
                     {dashboardStats.totalCampuses}{' '}
@@ -2397,10 +2512,10 @@ export const PlatformSiteAdminHub: React.FC<{
                   </div>
                 </div>
 
-                <div className="aurora-kpi-card aurora-kpi-amber p-4 space-y-1">
+                <div {...kpiTiltHandlers} className="aurora-kpi-card campus-kpi-card aurora-kpi-amber p-4 space-y-1">
                   <div className="flex items-center justify-between text-xs font-bold text-slate-500 dark:text-slate-400 uppercase">
                     <span>Ledger Transactions</span>
-                    <FileCheck2 className="w-4 h-4 text-purple-600" />
+                    <FileCheck2 className="w-4 h-4 text-purple-600 kpi-icon-badge" />
                   </div>
                   <div className="text-2xl font-black text-slate-900 dark:text-white font-mono">
                     {dashboardStats.totalTx}{' '}
@@ -2413,10 +2528,10 @@ export const PlatformSiteAdminHub: React.FC<{
                   </div>
                 </div>
 
-                <div className="aurora-kpi-card aurora-kpi-rose p-4 space-y-1">
+                <div {...kpiTiltHandlers} className="aurora-kpi-card campus-kpi-card aurora-kpi-rose p-4 space-y-1">
                   <div className="flex items-center justify-between text-xs font-bold text-slate-500 dark:text-slate-400 uppercase">
                     <span>Security & Health</span>
-                    <Activity className="w-4 h-4 text-teal-600" />
+                    <Activity className="w-4 h-4 text-teal-600 kpi-icon-badge" />
                   </div>
                   <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400 font-mono">
                     Operational
@@ -2669,7 +2784,7 @@ export const PlatformSiteAdminHub: React.FC<{
               </div>
 
               {/* Clients Table */}
-              <div className="border border-[#E8ECF4] dark:border-slate-800 rounded-2xl overflow-x-auto bg-white dark:bg-slate-900">
+              <div className="border border-[#E8ECF4] dark:border-slate-800 rounded-2xl table-screen-scroll bg-white dark:bg-slate-900">
                 <table className="w-full text-left text-xs border-collapse min-w-[760px]">
                   <thead>
                     <tr className="bg-[#F8FAFC] dark:bg-slate-950 border-b border-[#E8ECF4] dark:border-slate-800 text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider text-[10px]">
@@ -3087,8 +3202,8 @@ export const PlatformSiteAdminHub: React.FC<{
           {/* 04: USERS & LOGIN ACCOUNTS                                       */}
           {/* ================================================================ */}
           {(activeSection === '04_users' || activeSection === '05_users') && (
-            <div className="space-y-5">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="space-y-4">
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                 <div>
                   <h3 className="text-base font-black text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
                     <Users className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
@@ -3099,7 +3214,7 @@ export const PlatformSiteAdminHub: React.FC<{
                   </p>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <div className="relative">
                     <Search className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
                     <input
@@ -3107,9 +3222,176 @@ export const PlatformSiteAdminHub: React.FC<{
                       value={userSearchQuery}
                       onChange={(e) => setUserSearchQuery(e.target.value)}
                       placeholder="Search users..."
-                      className="pl-8 pr-3 py-1.5 bg-[#F8FAFC] dark:bg-slate-950 border border-[#E8ECF4] dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-500 outline-none w-40 sm:w-52 focus:border-indigo-500"
+                      className="pl-8 pr-3 py-1.5 bg-[#F8FAFC] dark:bg-slate-950 border border-[#E8ECF4] dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-500 outline-none w-40 sm:w-48 focus:border-indigo-500"
                     />
                   </div>
+
+                  {/* Multi-Select Client Scope Picker */}
+                  <div className="relative" ref={clientPickerRef}>
+                    <button
+                      type="button"
+                      data-testid="directory-client-filter-btn"
+                      aria-expanded={isClientPickerOpen}
+                      onClick={() => setIsClientPickerOpen((prev) => !prev)}
+                      className={`px-3 py-1.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                        selectedDirectoryClientIds.length > 0
+                          ? 'bg-indigo-50 dark:bg-indigo-950/60 border-indigo-300 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300'
+                          : 'bg-[#F8FAFC] dark:bg-slate-950 border-[#E8ECF4] dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:border-indigo-400 dark:hover:border-indigo-700'
+                      }`}
+                      title="Select one or more school clients to filter the directory and export login details"
+                    >
+                      <Filter className="w-3.5 h-3.5" />
+                      <span>
+                        {selectedDirectoryClientIds.length === 0
+                          ? `All Clients (${clients.length})`
+                          : `${selectedDirectoryClientIds.length} Client${
+                              selectedDirectoryClientIds.length > 1 ? 's' : ''
+                            } Selected`}
+                      </span>
+                      <span className="px-1.5 py-0.5 rounded-md bg-white/80 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[10px] font-mono tabular-nums">
+                        {directoryFilteredUsers.length}
+                      </span>
+                      <ChevronDown className="w-3.5 h-3.5 opacity-70" />
+                    </button>
+
+                    {isClientPickerOpen && (
+                      <div
+                        data-testid="directory-client-filter-menu"
+                        className="absolute right-0 mt-1.5 w-80 max-w-[92vw] rounded-2xl bg-white dark:bg-slate-900 border border-[#E8ECF4] dark:border-slate-800 shadow-lg z-30 p-3 space-y-2.5"
+                      >
+                        <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
+                          <div>
+                            <div className="text-xs font-black text-slate-900 dark:text-white">
+                              Select Clients for Directory & Export
+                            </div>
+                            <div className="text-[10px] text-slate-500 dark:text-slate-400">
+                              Pick specific organizations or leave empty for all
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setIsClientPickerOpen(false)}
+                            className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
+                            aria-label="Close client selector"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+
+                        <div className="flex items-center justify-between gap-2 text-[11px]">
+                          <button
+                            type="button"
+                            onClick={handleSelectAllDirectoryClients}
+                            className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 font-bold cursor-pointer"
+                          >
+                            Select All ({clients.length})
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedDirectoryClientIds([])}
+                            className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold cursor-pointer"
+                          >
+                            Reset (All Clients)
+                          </button>
+                        </div>
+
+                        <div className="max-h-56 overflow-y-auto space-y-1 pr-1">
+                          {clients.map((cl) => {
+                            const checked = selectedDirectoryClientIds.includes(cl.id);
+                            const count = directoryUserCountsByClient.get(cl.id) || 0;
+                            return (
+                              <label
+                                key={cl.id}
+                                className={`flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border text-xs cursor-pointer transition-colors ${
+                                  checked
+                                    ? 'bg-indigo-50/80 dark:bg-indigo-950/50 border-indigo-300 dark:border-indigo-700 text-slate-900 dark:text-white'
+                                    : 'bg-slate-50/70 dark:bg-slate-950/60 border-transparent hover:border-slate-200 dark:hover:border-slate-700 text-slate-700 dark:text-slate-200'
+                                }`}
+                              >
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <input
+                                    type="checkbox"
+                                    checked={checked}
+                                    onChange={() => handleToggleDirectoryClient(cl.id)}
+                                    className="w-3.5 h-3.5 rounded text-indigo-600 border-slate-300 dark:border-slate-600 cursor-pointer"
+                                  />
+                                  <div className="min-w-0">
+                                    <div className="font-bold truncate">{cl.name}</div>
+                                    <div className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                                      {cl.code} · {cl.tier}
+                                    </div>
+                                  </div>
+                                </div>
+                                <span className="px-1.5 py-0.5 rounded-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[10px] font-mono font-bold tabular-nums shrink-0">
+                                  {count}
+                                </span>
+                              </label>
+                            );
+                          })}
+
+                          {(directoryUserCountsByClient.get(PLATFORM_UNASSIGNED_CLIENT_ID) || 0) > 0 && (
+                            <label
+                              className={`flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border text-xs cursor-pointer transition-colors ${
+                                selectedDirectoryClientIds.includes(PLATFORM_UNASSIGNED_CLIENT_ID)
+                                  ? 'bg-amber-50/80 dark:bg-amber-950/40 border-amber-300 dark:border-amber-700 text-slate-900 dark:text-white'
+                                  : 'bg-slate-50/70 dark:bg-slate-950/60 border-transparent hover:border-slate-200 dark:hover:border-slate-700 text-slate-700 dark:text-slate-200'
+                              }`}
+                            >
+                              <div className="flex items-center gap-2 min-w-0">
+                                <input
+                                  type="checkbox"
+                                  checked={selectedDirectoryClientIds.includes(
+                                    PLATFORM_UNASSIGNED_CLIENT_ID
+                                  )}
+                                  onChange={() =>
+                                    handleToggleDirectoryClient(PLATFORM_UNASSIGNED_CLIENT_ID)
+                                  }
+                                  className="w-3.5 h-3.5 rounded text-indigo-600 border-slate-300 dark:border-slate-600 cursor-pointer"
+                                />
+                                <div className="min-w-0">
+                                  <div className="font-bold truncate">Platform Root / Multi-Client</div>
+                                  <div className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                                    PLATFORM · Super Admins
+                                  </div>
+                                </div>
+                              </div>
+                              <span className="px-1.5 py-0.5 rounded-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[10px] font-mono font-bold tabular-nums shrink-0">
+                                {directoryUserCountsByClient.get(PLATFORM_UNASSIGNED_CLIENT_ID) || 0}
+                              </span>
+                            </label>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Export Login Details for Selected Clients (CSV & Excel) */}
+                  <button
+                    type="button"
+                    data-testid="export-client-logins-csv-btn"
+                    disabled={directoryFilteredUsers.length === 0}
+                    onClick={() => handleExportSelectedClientsUserLogins('csv')}
+                    className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-emerald-500 dark:hover:border-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-slate-800 dark:text-slate-100 font-bold text-xs inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed shrink-0"
+                    title="Export user login details (emails, usernames, roles, campuses & login timestamps; passwords masked) for selected clients as CSV"
+                  >
+                    <Download className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                    <span>Export User Logins</span>
+                    <span className="px-1.5 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-[10px] font-mono tabular-nums">
+                      CSV ({directoryFilteredUsers.length})
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    data-testid="export-client-logins-xlsx-btn"
+                    disabled={directoryFilteredUsers.length === 0}
+                    onClick={() => handleExportSelectedClientsUserLogins('xlsx')}
+                    className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs disabled:opacity-45 disabled:cursor-not-allowed shrink-0"
+                    title="Export selected clients' user login details with client summary sheet as Excel (.xlsx)"
+                  >
+                    <FileSpreadsheet className="w-3.5 h-3.5" />
+                    <span>Excel (.xlsx)</span>
+                  </button>
 
                   <button
                     type="button"
@@ -3121,6 +3403,43 @@ export const PlatformSiteAdminHub: React.FC<{
                   </button>
                 </div>
               </div>
+
+              {selectedDirectoryClientIds.length > 0 && (
+                <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/35 border border-indigo-200 dark:border-indigo-800/70 text-xs">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="font-bold text-indigo-900 dark:text-indigo-200 mr-1">
+                      Exporting / Viewing Selected Clients:
+                    </span>
+                    {selectedDirectoryClientIds.map((id) => {
+                      const cl = clients.find((c) => c.id === id);
+                      const label =
+                        cl?.name ||
+                        (id === PLATFORM_UNASSIGNED_CLIENT_ID
+                          ? 'Platform Root / Multi-Client'
+                          : id);
+                      return (
+                        <button
+                          key={id}
+                          type="button"
+                          onClick={() => handleToggleDirectoryClient(id)}
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-700 text-[11px] font-semibold text-indigo-700 dark:text-indigo-300 hover:bg-rose-50 dark:hover:bg-rose-950/40 hover:text-rose-700 dark:hover:text-rose-300 cursor-pointer"
+                          title={`Remove ${label} from selection`}
+                        >
+                          <span>{label}</span>
+                          <X className="w-3 h-3" />
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedDirectoryClientIds([])}
+                    className="text-[11px] font-bold text-indigo-700 dark:text-indigo-300 hover:underline cursor-pointer shrink-0"
+                  >
+                    Clear Selection
+                  </button>
+                </div>
+              )}
 
               {lastCreatedCredentialsBanner && (
                 <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-300 flex flex-wrap items-center justify-between gap-3 text-xs">
@@ -3162,7 +3481,7 @@ export const PlatformSiteAdminHub: React.FC<{
               )}
 
               {/* Users Table */}
-              <div className="border border-[#E8ECF4] dark:border-slate-800 rounded-2xl overflow-x-auto bg-white dark:bg-slate-900">
+              <div className="border border-[#E8ECF4] dark:border-slate-800 rounded-2xl table-screen-scroll bg-white dark:bg-slate-900">
                 <table className="w-full text-left text-xs border-collapse min-w-[780px]">
                   <thead>
                     <tr className="bg-[#F8FAFC] dark:bg-slate-950 border-b border-[#E8ECF4] dark:border-slate-800 text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider text-[10px]">
@@ -3174,17 +3493,32 @@ export const PlatformSiteAdminHub: React.FC<{
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#F1F5F9] dark:divide-slate-800">
-                    {deduplicatedUsers
-                      .filter(
-                        (u) =>
-                          u.username?.toLowerCase().includes(userSearchQuery.toLowerCase()) ||
-                          u.name?.toLowerCase().includes(userSearchQuery.toLowerCase()) ||
-                          u.email?.toLowerCase().includes(userSearchQuery.toLowerCase()) ||
-                          u.role?.toLowerCase().includes(userSearchQuery.toLowerCase())
-                      )
-                      .map((u, idx) => {
+                    {directoryFilteredUsers.length === 0 ? (
+                      <tr>
+                        <td colSpan={5} className="py-10 px-4 text-center text-slate-500 dark:text-slate-400 space-y-2">
+                          <div className="font-bold text-slate-700 dark:text-slate-200">
+                            No user accounts match the selected client(s) or search filter.
+                          </div>
+                          {(selectedDirectoryClientIds.length > 0 || userSearchQuery.trim()) && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedDirectoryClientIds([]);
+                                setUserSearchQuery('');
+                              }}
+                              className="px-3 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-bold text-xs cursor-pointer border border-indigo-200 dark:border-indigo-800"
+                            >
+                              Reset Filters
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    ) : (
+                      directoryFilteredUsers.map((u, idx) => {
                         const targetCampus = campuses.find((c) => c.id === u.campusId);
-                        const targetClient = clients.find((cl) => cl.id === u.clientId);
+                        const targetClient = clients.find(
+                          (cl) => cl.id === (u.clientId || (targetCampus as any)?.clientId)
+                        );
                         const isRootOwner = isProtectedRootOwner(u);
                         const pLevel = u.permissionLevel || u.role || '';
                         const levelBadge =
@@ -3204,13 +3538,13 @@ export const PlatformSiteAdminHub: React.FC<{
                         const readOnlyBadge = Boolean((u as any).readOnly || isUserReadOnlyRole(u));
 
                         return (
-                          <tr key={`${u.id || u.username || 'user'}-${idx}`} className="hover:bg-[#F8FAFC] dark:hover:bg-slate-950 transition-colors">
+                          <tr key={`${u.id || u.username || 'user'}-${idx}`} className="ledger-row-enter ledger-row-hover">
                             <td className="py-3 px-4">
                               <div className="flex items-center gap-2">
                                 <span className="w-7 h-7 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 font-bold flex items-center justify-center font-mono text-xs border border-indigo-200 dark:border-indigo-800 shrink-0">
                                   {u.username?.[0]?.toUpperCase() || 'U'}
                                 </span>
-                                <div>
+                                <div className="ledger-cell-shift">
                                   <div className="font-bold text-slate-900 dark:text-white text-xs">{u.name || u.username}</div>
                                   <div className="text-[10px] text-slate-500 dark:text-slate-400 font-mono">
                                     @{u.username}{u.email ? ` · ${u.email}` : ''}
@@ -3302,7 +3636,8 @@ export const PlatformSiteAdminHub: React.FC<{
                             </td>
                           </tr>
                         );
-                      })}
+                      })
+                    )}
                   </tbody>
                 </table>
               </div>
@@ -3351,6 +3686,7 @@ export const PlatformSiteAdminHub: React.FC<{
                   <span>Default Capability Matrix Policy (Backend Enforced)</span>
                   <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-mono">Strict Scope Policy</span>
                 </div>
+                <div className="table-screen-scroll">
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
                     <tr className="bg-white dark:bg-slate-900 border-b border-[#E8ECF4] dark:border-slate-800 text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider text-[10px]">
@@ -3406,6 +3742,7 @@ export const PlatformSiteAdminHub: React.FC<{
                     </tr>
                   </tbody>
                 </table>
+                </div>
               </div>
             </div>
           )}
@@ -3517,7 +3854,7 @@ export const PlatformSiteAdminHub: React.FC<{
                   />
                 </div>
 
-                <div className="max-h-96 overflow-y-auto">
+                <div className="table-screen-scroll">
                   <table className="w-full text-left text-xs border-collapse">
                     <thead className="sticky top-0 bg-white dark:bg-slate-900 z-10 border-b border-[#E8ECF4] dark:border-slate-800 text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider text-[10px]">
                       <tr>

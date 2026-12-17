@@ -37,9 +37,25 @@ import { PermissionEngine } from './components/PermissionEngine';
 import { PlatformSiteAdminHub } from './components/PlatformSiteAdminHub';
 import { ClientOwnerManagementHub } from './components/ClientOwnerManagementHub';
 import { CampusMonthlyBudgetExpenditureChart } from './components/CampusMonthlyBudgetExpenditureChart';
+import { CampusFiscalExpenditureLineChart } from './components/CampusFiscalExpenditureLineChart';
 import { initFirebaseCloudSync } from './services/firebaseSync';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { DashboardNotificationCenter } from './components/DashboardNotificationCenter';
+import { FiscalDateRangePicker } from './components/FiscalDateRangePicker';
+import { LedgerExportToolbarButton } from './components/LedgerExportToolbarButton';
+import {
+  exportLedgerAuditCsv,
+  exportLedgerLineItemsCsv,
+  exportLedgerAuditXlsx,
+  exportPettyCashAuditCsv,
+  exportPettyCashAuditXlsx,
+} from './utils/ledgerAuditExport';
+import {
+  isDateWithinRange,
+  normalizeDateBounds,
+} from './utils/fiscalPeriodDateRange';
+import { kpiTiltHandlers } from './utils/kpiCardTilt';
+import { FloatingAccountantNotesWidget } from './components/FloatingAccountantNotesWidget';
 
 installGlobalVisibilityHook();
 if (typeof window !== 'undefined' && window.localStorage) {
@@ -65,7 +81,22 @@ window.__APLUS_REPORT_SIGNATURES_BLOCK__ = DynamicReportSignatureBlock;
 window.__APLUS_PERMISSION_ENGINE__ = PermissionEngine;
 window.__APLUS_TOP_BAR__ = AplusTopBar;
 window.__APLUS_DASHBOARD_NOTIFICATIONS__ = DashboardNotificationCenter;
+window.__APLUS_FISCAL_DATE_PICKER__ = FiscalDateRangePicker;
+window.__APLUS_FISCAL_DATE_UTILS__ = {
+  isDateWithinRange,
+  normalizeDateBounds,
+};
 (window as any).__APLUS_CAMPUS_BUDGET_COMPARISON_CHART__ = CampusMonthlyBudgetExpenditureChart;
+window.__APLUS_CAMPUS_FISCAL_LINE_CHART__ = CampusFiscalExpenditureLineChart;
+window.__APLUS_LEDGER_EXPORT_CONTROL__ = LedgerExportToolbarButton;
+window.__APLUS_LEDGER_EXPORT_UTILS__ = {
+  exportLedgerAuditCsv,
+  exportLedgerLineItemsCsv,
+  exportLedgerAuditXlsx,
+  exportPettyCashAuditCsv,
+  exportPettyCashAuditXlsx,
+};
+window.__APLUS_KPI_TILT__ = kpiTiltHandlers;
 
 function InnerApp() {
   const { currentUser, isSuperAdmin, setCurrentCampusId, loginAsUser, logout, users, addUser, updateUser } = useAccounting();
@@ -217,6 +248,7 @@ function InnerApp() {
           isStandalonePlatformView
           onSwitchToCampusView={() => setAdminViewMode('campus_operations')}
         />
+        <FloatingAccountantNotesWidget />
       </div>
     );
   }
@@ -224,14 +256,17 @@ function InnerApp() {
   // Dedicated Client Owner Management Panel (Level 2)
   if (isClientOwnerMainAdmin && clientViewMode === 'client_hub') {
     return (
-      <ClientOwnerManagementHub
-        onSwitchToCampusOperationalView={(campusId) => {
-          if (campusId && setCurrentCampusId) {
-            setCurrentCampusId(campusId);
-          }
-          setClientViewMode('campus_operations');
-        }}
-      />
+      <>
+        <ClientOwnerManagementHub
+          onSwitchToCampusOperationalView={(campusId) => {
+            if (campusId && setCurrentCampusId) {
+              setCurrentCampusId(campusId);
+            }
+            setClientViewMode('campus_operations');
+          }}
+        />
+        <FloatingAccountantNotesWidget />
+      </>
     );
   }
 
@@ -270,6 +305,7 @@ function InnerApp() {
         </div>
       )}
 
+      <FloatingAccountantNotesWidget />
       <MainApp />
     </div>
   );
@@ -297,7 +333,13 @@ export default function App() {
     window.__APLUS_PERMISSION_ENGINE__ = PermissionEngine;
     window.__APLUS_TOP_BAR__ = AplusTopBar;
     window.__APLUS_DASHBOARD_NOTIFICATIONS__ = DashboardNotificationCenter;
+    window.__APLUS_FISCAL_DATE_PICKER__ = FiscalDateRangePicker;
+    window.__APLUS_FISCAL_DATE_UTILS__ = {
+      isDateWithinRange,
+      normalizeDateBounds,
+    };
     (window as any).__APLUS_CAMPUS_BUDGET_COMPARISON_CHART__ = CampusMonthlyBudgetExpenditureChart;
+    window.__APLUS_CAMPUS_FISCAL_LINE_CHART__ = CampusFiscalExpenditureLineChart;
   }, []);
 
   return (

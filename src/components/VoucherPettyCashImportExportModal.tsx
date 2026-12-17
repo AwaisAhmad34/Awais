@@ -819,7 +819,7 @@ export const VoucherPettyCashImportExportModal: React.FC<
                   )}
 
                   {previewResult.data.validItems.length > 0 && (
-                    <div className="overflow-x-auto rounded-lg border border-[#E8ECF4] dark:border-slate-800 bg-white dark:bg-slate-900">
+                    <div className="table-screen-scroll-compact rounded-lg border border-[#E8ECF4] dark:border-slate-800 bg-white dark:bg-slate-900">
                       <table className="w-full text-left text-[11px]">
                         <thead className="bg-[#F8FAFC] dark:bg-slate-950 border-b border-[#E8ECF4] dark:border-slate-800 text-slate-600 dark:text-slate-300 uppercase font-bold">
                           <tr>

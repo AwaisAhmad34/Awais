@@ -1164,7 +1164,7 @@ export const MultiFormatReportsHub: React.FC<{
                         </span>
                       </div>
                     </div>
-                    <div className="overflow-x-auto border-2 border-black">
+                    <div className="table-screen-scroll border-2 border-black">
                       <table className="w-full text-xs border-collapse">
                         <thead>
                           <tr className="bg-black text-white text-[10px] uppercase font-mono">
@@ -1364,7 +1364,7 @@ export const MultiFormatReportsHub: React.FC<{
                     <h3 className="text-sm font-black uppercase tracking-wider text-black">
                       Master General Ledger Activity & Balance Summary
                     </h3>
-                    <div className="overflow-x-auto border-2 border-black">
+                    <div className="table-screen-scroll border-2 border-black">
                       <table className="w-full text-xs border-collapse">
                         <thead>
                           <tr className="bg-black text-white text-[10px] uppercase font-mono">
@@ -1440,6 +1440,7 @@ export const MultiFormatReportsHub: React.FC<{
                   </div>
                 </div>
 
+                <div className="table-screen-scroll">
                 <table className="w-full border-collapse border-2 border-black text-xs">
                   <thead>
                     <tr className="bg-slate-100 border-b-2 border-black font-black uppercase">
@@ -1488,12 +1489,14 @@ export const MultiFormatReportsHub: React.FC<{
                     )}
                   </tbody>
                 </table>
+                </div>
               </div>
             )}
 
             {/* FORMAT 3: CHRONOLOGICAL DAILY DAYBOOK SCROLL */}
             {selectedFormat === 'format_3_daily_daybook' && (
               <div className="space-y-4">
+                <div className="table-screen-scroll">
                 <table className="w-full border-collapse border-2 border-black text-xs">
                   <thead>
                     <tr className="bg-slate-100 border-b-2 border-black font-black uppercase">
@@ -1567,6 +1570,7 @@ export const MultiFormatReportsHub: React.FC<{
                     </tr>
                   </tfoot>
                 </table>
+                </div>
               </div>
             )}
 
@@ -1685,7 +1689,7 @@ export const MultiFormatReportsHub: React.FC<{
 
             {/* FORMAT 5: 10-COLUMN STATUTORY AUDITOR WORKSHEET */}
             {selectedFormat === 'format_5_10col_worksheet' && (
-              <div className="overflow-x-auto">
+              <div className="table-screen-scroll">
                 <table className="w-full border-collapse border-2 border-black text-[11px]">
                   <thead>
                     <tr className="bg-slate-100 border-b-2 border-black font-black uppercase">
@@ -1807,7 +1811,7 @@ export const MultiFormatReportsHub: React.FC<{
 
             {/* FORMAT 6: MONTH-WISE COMPARATIVE MATRIX */}
             {selectedFormat === 'format_6_monthly_matrix' && (
-              <div className="overflow-x-auto">
+              <div className="table-screen-scroll">
                 <table className="w-full border-collapse border-2 border-black text-xs">
                   <thead>
                     <tr className="bg-slate-100 border-b-2 border-black font-black uppercase">
@@ -1893,6 +1897,7 @@ export const MultiFormatReportsHub: React.FC<{
                           {list.length} Vouchers · Total: Rs. {formatNum(bookDr)}
                         </span>
                       </div>
+                      <div className="table-screen-scroll">
                       <table className="w-full border-collapse text-xs">
                         <thead>
                           <tr className="bg-slate-50 border-b border-black font-bold">
@@ -1940,6 +1945,7 @@ export const MultiFormatReportsHub: React.FC<{
                           </tr>
                         </tfoot>
                       </table>
+                      </div>
                     </div>
                   );
                 })}
@@ -1948,7 +1954,7 @@ export const MultiFormatReportsHub: React.FC<{
 
             {/* FORMAT 8: MULTI-CAMPUS SIDE-BY-SIDE COLUMNAR FORMAT */}
             {selectedFormat === 'format_8_campus_columnar' && (
-              <div className="overflow-x-auto">
+              <div className="table-screen-scroll">
                 <table className="w-full border-collapse border-2 border-black text-xs">
                   <thead>
                     <tr className="bg-slate-100 border-b-2 border-black font-black uppercase">
@@ -2022,6 +2028,7 @@ export const MultiFormatReportsHub: React.FC<{
                   <h3 className="text-xs font-black uppercase mb-2">
                     General Ledger Operating Expense Heads (500-Series)
                   </h3>
+                  <div className="table-screen-scroll">
                   <table className="w-full border-collapse border-2 border-black text-xs">
                     <thead>
                       <tr className="bg-slate-100 border-b-2 border-black font-black uppercase">
@@ -2057,6 +2064,7 @@ export const MultiFormatReportsHub: React.FC<{
                         ))}
                     </tbody>
                   </table>
+                  </div>
                 </div>
               </div>
             )}
@@ -2078,6 +2086,7 @@ export const MultiFormatReportsHub: React.FC<{
                   </p>
                 </div>
 
+                <div className="table-screen-scroll">
                 <table className="w-full border-collapse border-2 border-black text-xs">
                   <thead>
                     <tr className="bg-slate-100 border-b-2 border-black font-black uppercase">
@@ -2132,6 +2141,7 @@ export const MultiFormatReportsHub: React.FC<{
                     </tr>
                   </tfoot>
                 </table>
+                </div>
               </div>
             )}
 

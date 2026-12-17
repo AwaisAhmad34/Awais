@@ -95,7 +95,7 @@ export const ExtendedLedgerAndTrialBalanceTemplates: React.FC<
           </span>
         </div>
 
-        <div className="overflow-x-auto border border-black rounded">
+        <div className="table-screen-scroll border border-black rounded">
           <table className="w-full text-xs border-collapse">
             <thead>
               <tr className="bg-slate-100 border-b border-black font-bold text-slate-900">
@@ -190,7 +190,7 @@ export const ExtendedLedgerAndTrialBalanceTemplates: React.FC<
           </span>
         </div>
 
-        <div className="overflow-x-auto border border-black rounded">
+        <div className="table-screen-scroll border border-black rounded">
           <table className="w-full text-xs border-collapse">
             <thead>
               <tr className="bg-slate-100 border-b border-black font-bold">
@@ -256,7 +256,7 @@ export const ExtendedLedgerAndTrialBalanceTemplates: React.FC<
           </span>
         </div>
 
-        <div className="overflow-x-auto border border-black rounded">
+        <div className="table-screen-scroll border border-black rounded">
           <table className="w-full text-xs border-collapse">
             <thead>
               <tr className="bg-slate-100 border-b border-black font-bold">
@@ -372,7 +372,7 @@ export const ExtendedLedgerAndTrialBalanceTemplates: React.FC<
         </span>
       </div>
 
-      <div className="border border-black rounded p-4 bg-white overflow-x-auto">
+      <div className="border border-black rounded p-4 bg-white table-screen-scroll">
         <table className="w-full text-xs border-collapse">
           <thead>
             <tr className="bg-slate-100 border-b border-black font-bold">

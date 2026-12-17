@@ -1560,7 +1560,7 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
               </div>
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="table-screen-scroll">
               <table className="w-full border-collapse text-left">
                 <thead>
                   <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/70 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
@@ -1712,7 +1712,7 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
           )
         ) : (
           /* Flat Ledger Register Table View */
-          <div className="overflow-x-auto">
+          <div className="table-screen-scroll">
             <table className="w-full border-collapse text-left">
               <thead>
                 <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/70 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
@@ -2384,34 +2384,36 @@ export const ChartOfAccountsManager: React.FC<ChartOfAccountsManagerProps> = ({
                   <div className="px-3.5 py-2 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 font-semibold text-slate-800 dark:text-slate-100">
                     Campus Ledger Breakdown
                   </div>
-                  <table className="w-full text-[11px] border-collapse">
-                    <thead>
-                      <tr className="bg-slate-50 dark:bg-slate-800/70 text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
-                        <th className="py-1.5 px-3 text-left font-medium">Campus</th>
-                        <th className="py-1.5 px-3 text-right font-medium">Opening</th>
-                        <th className="py-1.5 px-3 text-center font-medium">Vouchers</th>
-                        <th className="py-1.5 px-3 text-right font-medium">Current</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-mono tabular-nums">
-                      {authorizedCampuses.map((c) => (
-                        <tr key={c.id}>
-                          <td className="py-1.5 px-3 font-sans text-slate-800 dark:text-slate-100">
-                            {c.code} · {c.name}
-                          </td>
-                          <td className="py-1.5 px-3 text-right text-slate-600 dark:text-slate-300">
-                            {formatAccountingNumber(resolveOpening(detailsTarget, c.id))}
-                          </td>
-                          <td className="py-1.5 px-3 text-center text-slate-600 dark:text-slate-300">
-                            {resolveStats(detailsTarget, c.id).voucherCount}
-                          </td>
-                          <td className="py-1.5 px-3 text-right font-semibold text-slate-900 dark:text-white">
-                            {formatAccountingNumber(resolveBalance(detailsTarget, c.id))}
-                          </td>
+                  <div className="table-screen-scroll-compact">
+                    <table className="w-full text-[11px] border-collapse">
+                      <thead>
+                        <tr className="bg-slate-50 dark:bg-slate-800/70 text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
+                          <th className="py-1.5 px-3 text-left font-medium">Campus</th>
+                          <th className="py-1.5 px-3 text-right font-medium">Opening</th>
+                          <th className="py-1.5 px-3 text-center font-medium">Vouchers</th>
+                          <th className="py-1.5 px-3 text-right font-medium">Current</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-mono tabular-nums">
+                        {authorizedCampuses.map((c) => (
+                          <tr key={c.id}>
+                            <td className="py-1.5 px-3 font-sans text-slate-800 dark:text-slate-100">
+                              {c.code} · {c.name}
+                            </td>
+                            <td className="py-1.5 px-3 text-right text-slate-600 dark:text-slate-300">
+                              {formatAccountingNumber(resolveOpening(detailsTarget, c.id))}
+                            </td>
+                            <td className="py-1.5 px-3 text-center text-slate-600 dark:text-slate-300">
+                              {resolveStats(detailsTarget, c.id).voucherCount}
+                            </td>
+                            <td className="py-1.5 px-3 text-right font-semibold text-slate-900 dark:text-white">
+                              {formatAccountingNumber(resolveBalance(detailsTarget, c.id))}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
               )}
 

@@ -411,7 +411,7 @@ export const DynamicReportSignatureBlock: React.FC<{
     >
       {rule.layoutStyle === 'boxed_table' ? (
         <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="flex-1 min-w-[320px] overflow-x-auto">
+          <div className="flex-1 min-w-[320px] table-screen-scroll-compact">
             <table className="w-full border-collapse border-2 border-black text-xs font-sans">
               <thead>
                 <tr className="border-b-2 border-black font-bold text-center bg-white text-black">

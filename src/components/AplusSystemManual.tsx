@@ -397,7 +397,7 @@ export const AplusSystemManual: React.FC<AplusSystemManualProps> = ({
       )}
 
       {sec.table && (
-        <div className="overflow-x-auto rounded-xl border border-slate-300 dark:border-slate-700 mt-2">
+        <div className="table-screen-scroll-compact rounded-xl border border-slate-300 dark:border-slate-700 mt-2">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white border-b border-[#E8ECF4] dark:border-slate-800">
@@ -962,7 +962,7 @@ export const AplusSystemManual: React.FC<AplusSystemManualProps> = ({
               </div>
 
               {/* Document Control Box */}
-              <div className="max-w-2xl mx-auto pt-6">
+              <div className="max-w-2xl mx-auto pt-6 table-screen-scroll-compact">
                 <table className="w-full text-left border-collapse border border-slate-300 dark:border-slate-700 text-xs">
                   <tbody>
                     <tr className="border-b border-slate-200 dark:border-slate-800">
@@ -1294,6 +1294,7 @@ export const AplusSystemManual: React.FC<AplusSystemManualProps> = ({
                 <div className="p-3 bg-white dark:bg-slate-900 text-slate-900 dark:text-white border-b border-[#E8ECF4] dark:border-slate-800 rounded-xl font-mono text-xs text-center font-bold">
                   Opening Balance + Cash Received − Cash Spent = Closing Balance
                 </div>
+                <div className="table-screen-scroll-compact">
                 <table className="w-full text-xs border border-slate-300 dark:border-slate-700 border-collapse">
                   <tbody>
                     <tr className="border-b border-slate-200 dark:border-slate-800">
@@ -1330,6 +1331,7 @@ export const AplusSystemManual: React.FC<AplusSystemManualProps> = ({
                     </tr>
                   </tbody>
                 </table>
+                </div>
               </div>
 
               {/* Section 19 Physical Reconciliation Comparison */}
@@ -1598,7 +1600,7 @@ export const AplusSystemManual: React.FC<AplusSystemManualProps> = ({
               </div>
             </div>
 
-            <div className="overflow-hidden rounded-xl border border-slate-300 dark:border-slate-700">
+            <div className="table-screen-scroll-compact rounded-xl border border-slate-300 dark:border-slate-700">
               <table className="w-full text-xs border-collapse">
                 <thead>
                   <tr className="bg-slate-100 dark:bg-slate-800 border-b border-slate-300 dark:border-slate-700">

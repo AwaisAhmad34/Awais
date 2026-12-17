@@ -33,6 +33,7 @@ import {
   X,
 } from 'lucide-react';
 import { useAccounting, Campus, Transaction } from '../core/aplusEngine';
+import { kpiTiltHandlers } from '../utils/kpiCardTilt';
 
 export interface CampusMonthlyBudgetExpenditureChartProps {
   campuses?: Campus[];
@@ -132,12 +133,28 @@ export const CampusMonthlyBudgetExpenditureChart: React.FC<CampusMonthlyBudgetEx
 
   const [tempBudgets, setTempBudgets] = useState<Record<string, number>>({});
 
+  useEffect(() => {
+    const syncBudgets = () => {
+      try {
+        const stored = localStorage.getItem(STORAGE_KEY_CAMPUS_BUDGETS);
+        if (stored) {
+          setBudgetLimits({ ...DEFAULT_CAMPUS_MONTHLY_BUDGETS, ...JSON.parse(stored) });
+        }
+      } catch {
+        // ignore
+      }
+    };
+    window.addEventListener('aplus-campus-budgets-updated', syncBudgets);
+    return () => window.removeEventListener('aplus-campus-budgets-updated', syncBudgets);
+  }, []);
+
   // Save updated budget limits
   const handleSaveBudgetLimits = () => {
     const updated = { ...budgetLimits, ...tempBudgets };
     setBudgetLimits(updated);
     try {
       localStorage.setItem(STORAGE_KEY_CAMPUS_BUDGETS, JSON.stringify(updated));
+      window.dispatchEvent(new CustomEvent('aplus-campus-budgets-updated'));
     } catch (e) {
       console.warn('Could not persist budget limits:', e);
     }
@@ -485,11 +502,11 @@ export const CampusMonthlyBudgetExpenditureChart: React.FC<CampusMonthlyBudgetEx
         {/* ================================================================== */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mt-5">
           {/* Card 1: Total Multi-Campus Budget */}
-          <div className="p-3.5 rounded-2xl bg-[#F8FAFC] dark:bg-slate-950 border border-[#E8ECF4] dark:border-slate-800">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+          <div {...kpiTiltHandlers} className="aurora-kpi-card campus-kpi-card aurora-kpi-indigo p-3.5 rounded-2xl bg-[#F8FAFC] dark:bg-slate-950 border border-[#E8ECF4] dark:border-slate-800">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
               Total Budget Limit
             </span>
-            <span className="text-base sm:text-lg font-black text-indigo-600 dark:text-indigo-400 block mt-1">
+            <span className="kpi-metric-value text-base sm:text-lg font-black font-mono tabular-nums text-indigo-600 dark:text-indigo-400 block mt-1">
               {formatCompactPKR(summaryKPIs.totalBudget)}
             </span>
             <span className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">
@@ -498,59 +515,60 @@ export const CampusMonthlyBudgetExpenditureChart: React.FC<CampusMonthlyBudgetEx
           </div>
 
           {/* Card 2: Total Actual Expenditure */}
-          <div className="p-3.5 rounded-2xl bg-[#F8FAFC] dark:bg-slate-950 border border-[#E8ECF4] dark:border-slate-800">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+          <div {...kpiTiltHandlers} className="aurora-kpi-card campus-kpi-card aurora-kpi-violet p-3.5 rounded-2xl bg-[#F8FAFC] dark:bg-slate-950 border border-[#E8ECF4] dark:border-slate-800">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
               Actual Expenditure
             </span>
-            <span className="text-base sm:text-lg font-black text-white block mt-1">
+            <span className="kpi-metric-value text-base sm:text-lg font-black font-mono tabular-nums text-slate-900 dark:text-white block mt-1">
               {formatCompactPKR(summaryKPIs.totalExpenditure)}
             </span>
-            <span className="text-[11px] text-slate-400 block mt-0.5">
+            <span className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">
               CPV, BPV & Expenses
             </span>
           </div>
 
           {/* Card 3: Net Variance (Surplus / Deficit) */}
           <div
-            className={`p-3.5 rounded-2xl border ${
+            {...kpiTiltHandlers}
+            className={`aurora-kpi-card campus-kpi-card p-3.5 rounded-2xl border ${
               summaryKPIs.netVariance >= 0
-                ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800'
-                : 'bg-rose-950/20 border-rose-900/40'
+                ? 'aurora-kpi-emerald bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800'
+                : 'aurora-kpi-rose bg-rose-50 dark:bg-rose-950/30 border-rose-200 dark:border-rose-900/50'
             }`}
           >
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
               Net Surplus / Deficit
             </span>
             <span
-              className={`text-base sm:text-lg font-black block mt-1 ${
-                summaryKPIs.netVariance >= 0 ? 'text-emerald-400' : 'text-rose-400'
+              className={`kpi-metric-value text-base sm:text-lg font-black font-mono tabular-nums block mt-1 ${
+                summaryKPIs.netVariance >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'
               }`}
             >
               {summaryKPIs.netVariance >= 0 ? '+' : ''}
               {formatCompactPKR(summaryKPIs.netVariance)}
             </span>
-            <span className="text-[11px] text-slate-400 block mt-0.5">
+            <span className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">
               {summaryKPIs.netVariance >= 0 ? 'Within budget limit' : 'Over allocated budget'}
             </span>
           </div>
 
           {/* Card 4: Overall Burn Rate */}
-          <div className="p-3.5 rounded-2xl bg-[#F8FAFC] dark:bg-slate-950 border border-[#E8ECF4] dark:border-slate-800">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+          <div {...kpiTiltHandlers} className="aurora-kpi-card campus-kpi-card aurora-kpi-amber p-3.5 rounded-2xl bg-[#F8FAFC] dark:bg-slate-950 border border-[#E8ECF4] dark:border-slate-800">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
               Network Burn Rate
             </span>
             <span
-              className={`text-base sm:text-lg font-black block mt-1 ${
+              className={`kpi-metric-value text-base sm:text-lg font-black font-mono tabular-nums block mt-1 ${
                 summaryKPIs.avgUtilization > 100
-                  ? 'text-rose-400'
+                  ? 'text-rose-600 dark:text-rose-400'
                   : summaryKPIs.avgUtilization >= 85
-                  ? 'text-amber-400'
-                  : 'text-indigo-400'
+                  ? 'text-amber-600 dark:text-amber-400'
+                  : 'text-indigo-600 dark:text-indigo-400'
               }`}
             >
               {summaryKPIs.avgUtilization}%
             </span>
-            <div className="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full mt-1.5 overflow-hidden">
+            <div className="w-full h-1.5 bg-slate-200/80 dark:bg-slate-800 rounded-full mt-1.5 overflow-hidden">
               <div
                 className={`h-full rounded-full transition-all ${
                   summaryKPIs.avgUtilization > 100
@@ -565,41 +583,42 @@ export const CampusMonthlyBudgetExpenditureChart: React.FC<CampusMonthlyBudgetEx
           </div>
 
           {/* Card 5: Highest Spender */}
-          <div className="p-3.5 rounded-2xl bg-[#F8FAFC] dark:bg-slate-950 border border-[#E8ECF4] dark:border-slate-800">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+          <div {...kpiTiltHandlers} className="aurora-kpi-card campus-kpi-card aurora-kpi-indigo p-3.5 rounded-2xl bg-[#F8FAFC] dark:bg-slate-950 border border-[#E8ECF4] dark:border-slate-800">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
               Highest Spending Campus
             </span>
-            <span className="text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-200 block mt-1 truncate">
+            <span className="kpi-metric-value text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 block mt-1 truncate">
               {summaryKPIs.highestSpender?.shortName || summaryKPIs.highestSpender?.campusName || 'N/A'}
             </span>
-            <span className="text-[11px] font-mono text-slate-400 block mt-0.5">
+            <span className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400 block mt-0.5">
               {formatCompactPKR(summaryKPIs.highestSpender?.actualExpenditure || 0)}
             </span>
           </div>
 
           {/* Card 6: Over-Budget Alerts */}
           <div
-            className={`p-3.5 rounded-2xl border ${
+            {...kpiTiltHandlers}
+            className={`aurora-kpi-card campus-kpi-card p-3.5 rounded-2xl border ${
               summaryKPIs.overBudgetCount > 0
-                ? 'bg-rose-950/30 border-rose-900/50'
-                : 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800'
+                ? 'aurora-kpi-rose bg-rose-50 dark:bg-rose-950/30 border-rose-200 dark:border-rose-900/50'
+                : 'aurora-kpi-emerald bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800'
             }`}
           >
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
               Compliance Status
             </span>
             <div className="flex items-center gap-1.5 mt-1">
               {summaryKPIs.overBudgetCount > 0 ? (
                 <>
-                  <ShieldAlert className="w-4 h-4 text-rose-400 shrink-0" />
-                  <span className="text-xs font-black text-rose-300">
+                  <ShieldAlert className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 kpi-icon-badge" />
+                  <span className="kpi-metric-value text-xs font-black text-rose-700 dark:text-rose-300">
                     {summaryKPIs.overBudgetCount} Over Budget
                   </span>
                 </>
               ) : (
                 <>
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                  <span className="text-xs font-black text-emerald-600 dark:text-emerald-400">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 kpi-icon-badge" />
+                  <span className="kpi-metric-value text-xs font-black text-emerald-700 dark:text-emerald-400">
                     All Within Cap
                   </span>
                 </>
@@ -627,7 +646,7 @@ export const CampusMonthlyBudgetExpenditureChart: React.FC<CampusMonthlyBudgetEx
                 aria-label="Filter by School Client System"
                 value={selectedClientFilter}
                 onChange={(e) => setSelectedClientFilter(e.target.value)}
-                className="bg-transparent text-white font-bold outline-none cursor-pointer"
+                className="bg-transparent text-slate-900 dark:text-white font-bold outline-none cursor-pointer"
               >
                 <option value="all" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white border-b border-[#E8ECF4] dark:border-slate-800">All Client Networks</option>
                 <option value="client-aplus" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white border-b border-[#E8ECF4] dark:border-slate-800">Aplus School System</option>
@@ -645,7 +664,7 @@ export const CampusMonthlyBudgetExpenditureChart: React.FC<CampusMonthlyBudgetEx
               aria-label="Filter by Budget Utilization Status"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as any)}
-              className="bg-transparent text-white font-bold outline-none cursor-pointer"
+              className="bg-transparent text-slate-900 dark:text-white font-bold outline-none cursor-pointer"
             >
               <option value="all" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white border-b border-[#E8ECF4] dark:border-slate-800">All Campuses</option>
               <option value="over_budget" className="bg-white dark:bg-slate-900 text-rose-400">Over Budget (&gt;100%)</option>
@@ -663,7 +682,7 @@ export const CampusMonthlyBudgetExpenditureChart: React.FC<CampusMonthlyBudgetEx
               aria-label="Sort Campuses By Metric"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as any)}
-              className="bg-transparent text-white font-bold outline-none cursor-pointer"
+              className="bg-transparent text-slate-900 dark:text-white font-bold outline-none cursor-pointer"
             >
               <option value="expenditure_desc" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white border-b border-[#E8ECF4] dark:border-slate-800">Highest Expenditure</option>
               <option value="budget_desc" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white border-b border-[#E8ECF4] dark:border-slate-800">Highest Budget Limit</option>
@@ -800,8 +819,8 @@ export const CampusMonthlyBudgetExpenditureChart: React.FC<CampusMonthlyBudgetEx
                                   </span>
                                 </div>
                                 <div className="flex justify-between">
-                                  <span className="text-slate-400">Actual Expenditure:</span>
-                                  <span className="font-mono font-bold text-white">
+                                  <span className="text-slate-500 dark:text-slate-400">Actual Expenditure:</span>
+                                  <span className="font-mono font-bold text-slate-900 dark:text-white">
                                     {formatPKR(data.actualExpenditure)}
                                   </span>
                                 </div>
@@ -1030,8 +1049,8 @@ export const CampusMonthlyBudgetExpenditureChart: React.FC<CampusMonthlyBudgetEx
       <div className="p-5 sm:p-6 border-t border-[#E8ECF4] dark:border-slate-800 bg-white dark:bg-slate-900">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
           <div>
-            <h4 className="text-sm font-black text-white tracking-tight flex items-center gap-2">
-              <Building2 className="w-4 h-4 text-indigo-400" />
+            <h4 className="text-sm font-black text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
+              <Building2 className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
               <span>Campus Expenditure vs Budget Audit Ledger</span>
             </h4>
             <p className="text-xs text-slate-400 mt-0.5">
@@ -1043,7 +1062,7 @@ export const CampusMonthlyBudgetExpenditureChart: React.FC<CampusMonthlyBudgetEx
           </span>
         </div>
 
-        <div className="overflow-x-auto rounded-2xl border border-[#E8ECF4] dark:border-slate-800">
+        <div className="table-screen-scroll rounded-2xl border border-[#E8ECF4] dark:border-slate-800">
           <table className="w-full text-left text-xs">
             <thead className="bg-[#F8FAFC] dark:bg-slate-950 text-slate-400 font-bold border-b border-[#E8ECF4] dark:border-slate-800">
               <tr>
@@ -1074,7 +1093,7 @@ export const CampusMonthlyBudgetExpenditureChart: React.FC<CampusMonthlyBudgetEx
                     {/* Campus info */}
                     <td className="py-3 px-4">
                       <div className="flex items-center gap-2">
-                        <span className="font-bold text-white">{campus.campusName}</span>
+                        <span className="font-bold text-slate-900 dark:text-white">{campus.campusName}</span>
                         {campus.isMainCampus && (
                           <span className="px-2 py-0.5 rounded-full text-[9px] bg-purple-500/20 text-violet-600 dark:text-violet-400 font-bold border border-purple-500/30">
                             Main Branch
@@ -1092,7 +1111,7 @@ export const CampusMonthlyBudgetExpenditureChart: React.FC<CampusMonthlyBudgetEx
                     </td>
 
                     {/* Actual Expenditure */}
-                    <td className="py-3 px-4 font-mono font-bold text-white">
+                    <td className="py-3 px-4 font-mono font-bold text-slate-900 dark:text-white">
                       {formatPKR(campus.actualExpenditure)}
                     </td>
 
@@ -1174,7 +1193,7 @@ export const CampusMonthlyBudgetExpenditureChart: React.FC<CampusMonthlyBudgetEx
           <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div className="flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-indigo-400" />
-              <h4 className="text-sm font-black text-white">
+              <h4 className="text-sm font-black text-slate-900 dark:text-white">
                 Detailed Spend Drilldown: <span className="text-indigo-600 dark:text-indigo-400">{activeDrilldown.campusName}</span> ({activeDrilldown.campusCode})
               </h4>
             </div>
@@ -1191,14 +1210,14 @@ export const CampusMonthlyBudgetExpenditureChart: React.FC<CampusMonthlyBudgetEx
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
             <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-[#E8ECF4] dark:border-slate-800 space-y-1">
-              <span className="text-[10px] font-bold text-slate-400 uppercase">Monthly Budget Allocation</span>
-              <p className="text-base font-black text-indigo-400 font-mono">{formatPKR(activeDrilldown.monthlyBudget)}</p>
+              <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase">Monthly Budget Allocation</span>
+              <p className="text-base font-black text-indigo-600 dark:text-indigo-400 font-mono">{formatPKR(activeDrilldown.monthlyBudget)}</p>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">Configured operational threshold</p>
             </div>
 
             <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-[#E8ECF4] dark:border-slate-800 space-y-1">
-              <span className="text-[10px] font-bold text-slate-400 uppercase">Month Total Expenditure</span>
-              <p className="text-base font-black text-white font-mono">{formatPKR(activeDrilldown.actualExpenditure)}</p>
+              <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase">Month Total Expenditure</span>
+              <p className="text-base font-black text-slate-900 dark:text-white font-mono">{formatPKR(activeDrilldown.actualExpenditure)}</p>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">From {activeDrilldown.voucherCount} posted vouchers</p>
             </div>
 
@@ -1236,8 +1255,8 @@ export const CampusMonthlyBudgetExpenditureChart: React.FC<CampusMonthlyBudgetEx
           <div className="bg-white dark:bg-slate-900 border border-[#E8ECF4] dark:border-slate-800 rounded-3xl max-w-xl w-full p-6 shadow-2xl space-y-5">
             <div className="flex items-center justify-between border-b border-[#E8ECF4] dark:border-slate-800 pb-4">
               <div className="flex items-center gap-2.5">
-                <SlidersHorizontal className="w-5 h-5 text-indigo-400" />
-                <h3 className="text-base font-black text-white tracking-tight">
+                <SlidersHorizontal className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+                <h3 className="text-base font-black text-slate-900 dark:text-white tracking-tight">
                   Configure Campus Monthly Budget Limits
                 </h3>
               </div>
@@ -1251,7 +1270,7 @@ export const CampusMonthlyBudgetExpenditureChart: React.FC<CampusMonthlyBudgetEx
               </button>
             </div>
 
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-slate-600 dark:text-slate-400">
               Set the monthly expense ceiling (in PKR) for each campus. These thresholds dynamically drive the comparative Recharts bar chart, burn rate calculations, and automated over-budget alerts.
             </p>
 
@@ -1268,7 +1287,7 @@ export const CampusMonthlyBudgetExpenditureChart: React.FC<CampusMonthlyBudgetEx
                     className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-[#F8FAFC] dark:bg-slate-950 border border-[#E8ECF4] dark:border-slate-800"
                   >
                     <div>
-                      <span className="font-bold text-xs text-white block">
+                      <span className="font-bold text-xs text-slate-900 dark:text-white block">
                         {campus.name}
                       </span>
                       <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">

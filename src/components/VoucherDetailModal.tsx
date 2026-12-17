@@ -97,7 +97,7 @@ export const VoucherDetailModal: React.FC<VoucherDetailModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="voucher-detail-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-900/35 backdrop-blur-xs animate-in fade-in duration-150 print:p-0 print:bg-white dark:bg-slate-900 voucher-print-modal-backdrop"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-900/45 dark:bg-slate-950/75 backdrop-blur-xs animate-in fade-in duration-150 print:p-0 print:bg-white voucher-print-modal-backdrop"
     >
       <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden text-slate-800 dark:text-slate-100 print:shadow-none print:border-none print:max-w-full voucher-print-modal-card">
         {/* Modal Header */}
@@ -170,7 +170,7 @@ export const VoucherDetailModal: React.FC<VoucherDetailModalProps> = ({
               id="printable-voucher-document"
               data-voucher-campus-name={campusInfo.campusDisplayLabel}
               data-print-timestamp={printTimestamp}
-              className="official-voucher-document bg-white text-black"
+              className="official-voucher-document bg-white text-black rounded-xl p-4 sm:p-5 border border-slate-200 dark:border-slate-700 shadow-xs"
             >
               <table className="voucher-print-table-wrapper w-full border-collapse">
                 <thead className="voucher-print-thead">
@@ -244,7 +244,7 @@ export const VoucherDetailModal: React.FC<VoucherDetailModalProps> = ({
                       )}
 
                       {/* Debit & Credit Ledger Entries Table */}
-                      <div className="border border-slate-200 rounded-xl overflow-hidden my-4">
+                      <div className="border border-slate-200 rounded-xl table-screen-scroll-compact my-4">
                         <table className="w-full table-fixed text-xs border-collapse">
                           <thead>
                             <tr className="bg-slate-100 text-slate-700 font-bold uppercase text-[10px] border-b border-slate-200">
@@ -343,7 +343,7 @@ export const VoucherDetailModal: React.FC<VoucherDetailModalProps> = ({
                   onNavigateToLedger(voucher.voucherNo);
                   onClose();
                 }}
-                className="px-3 py-1.5 rounded-xl bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 text-slate-800 dark:text-slate-100 font-bold transition-colors cursor-pointer flex items-center gap-1.5"
+                className="px-3 py-1.5 rounded-xl bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-800 dark:text-slate-100 font-bold transition-colors cursor-pointer flex items-center gap-1.5"
               >
                 <ExternalLink className="w-3.5 h-3.5 text-slate-600 dark:text-slate-300" />
                 <span>Open in Ledger</span>

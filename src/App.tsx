@@ -37,7 +37,21 @@ import { PermissionEngine } from './components/PermissionEngine';
 import { PlatformSiteAdminHub } from './components/PlatformSiteAdminHub';
 import { ClientOwnerManagementHub } from './components/ClientOwnerManagementHub';
 import { CampusMonthlyBudgetExpenditureChart } from './components/CampusMonthlyBudgetExpenditureChart';
+import { CampusFiscalExpenditureLineChart } from './components/CampusFiscalExpenditureLineChart';
 import { ChartOfAccountsManager } from './components/ChartOfAccountsManager';
+import { FiscalDateRangePicker } from './components/FiscalDateRangePicker';
+import { LedgerExportToolbarButton } from './components/LedgerExportToolbarButton';
+import {
+  exportLedgerAuditCsv,
+  exportLedgerLineItemsCsv,
+  exportLedgerAuditXlsx,
+  exportPettyCashAuditCsv,
+  exportPettyCashAuditXlsx,
+} from './utils/ledgerAuditExport';
+import {
+  isDateWithinRange,
+  normalizeDateBounds,
+} from './utils/fiscalPeriodDateRange';
 import {
   initFirebaseCloudSync,
 } from './services/firebaseSync';
@@ -57,6 +71,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { TenantAuthProvider } from './context/TenantAuthContext';
 import { ThemeProvider, ThemeToggleButton } from './context/ThemeContext';
 import { FloatingQuickActionMenu } from './components/FloatingQuickActionMenu';
+import { FloatingAccountantNotesWidget } from './components/FloatingAccountantNotesWidget';
 import {
   installWindowRouteBridge,
   isOwnerSetupLocation,
@@ -64,6 +79,7 @@ import {
 } from './utils/appRoutes';
 
 import { filterCampusesForUser } from './services/multiTenantDataService';
+import { kpiTiltHandlers } from './utils/kpiCardTilt';
 
 // ----------------------------------------------------------------------------
 // DEFENSIVE DATA SANITIZATION: Clean duplicate user records from localStorage
@@ -164,7 +180,22 @@ window.__APLUS_PERMISSION_ENGINE__ = PermissionEngine;
 window.__APLUS_TOP_BAR__ = AplusTopBar;
 window.__APLUS_COA_MANAGER__ = ChartOfAccountsManager;
 window.__APLUS_DASHBOARD_NOTIFICATIONS__ = DashboardNotificationCenter;
+window.__APLUS_FISCAL_DATE_PICKER__ = FiscalDateRangePicker;
+window.__APLUS_FISCAL_DATE_UTILS__ = {
+  isDateWithinRange,
+  normalizeDateBounds,
+};
 (window as any).__APLUS_CAMPUS_BUDGET_COMPARISON_CHART__ = CampusMonthlyBudgetExpenditureChart;
+window.__APLUS_CAMPUS_FISCAL_LINE_CHART__ = CampusFiscalExpenditureLineChart;
+window.__APLUS_LEDGER_EXPORT_CONTROL__ = LedgerExportToolbarButton;
+window.__APLUS_LEDGER_EXPORT_UTILS__ = {
+  exportLedgerAuditCsv,
+  exportLedgerLineItemsCsv,
+  exportLedgerAuditXlsx,
+  exportPettyCashAuditCsv,
+  exportPettyCashAuditXlsx,
+};
+window.__APLUS_KPI_TILT__ = kpiTiltHandlers;
 
 function InnerApp() {
   const {
@@ -463,6 +494,7 @@ function InnerApp() {
             pushBrowserPath('/dashboard');
           }}
         />
+        <FloatingAccountantNotesWidget />
       </div>
     );
   }
@@ -470,15 +502,18 @@ function InnerApp() {
   // Dedicated Client Owner Management Panel (Level 2)
   if (isClientOwnerMainAdmin && clientViewMode === 'client_hub') {
     return (
-      <ClientOwnerManagementHub
-        onSwitchToCampusOperationalView={(campusId) => {
-          if (campusId && setCurrentCampusId) {
-            setCurrentCampusId(campusId);
-          }
-          setClientViewMode('campus_operations');
-          pushBrowserPath('/dashboard');
-        }}
-      />
+      <>
+        <ClientOwnerManagementHub
+          onSwitchToCampusOperationalView={(campusId) => {
+            if (campusId && setCurrentCampusId) {
+              setCurrentCampusId(campusId);
+            }
+            setClientViewMode('campus_operations');
+            pushBrowserPath('/dashboard');
+          }}
+        />
+        <FloatingAccountantNotesWidget />
+      </>
     );
   }
 
@@ -621,6 +656,9 @@ function InnerApp() {
         }}
       />
 
+      {/* Floating Quick Notes Widget for voucher reminders & reconciliation notes */}
+      <FloatingAccountantNotesWidget />
+
       <MainApp />
     </div>
   );
@@ -648,7 +686,14 @@ export default function App() {
     window.__APLUS_TOP_BAR__ = AplusTopBar;
     window.__APLUS_COA_MANAGER__ = ChartOfAccountsManager;
     window.__APLUS_DASHBOARD_NOTIFICATIONS__ = DashboardNotificationCenter;
+    window.__APLUS_FISCAL_DATE_PICKER__ = FiscalDateRangePicker;
+    window.__APLUS_FISCAL_DATE_UTILS__ = {
+      isDateWithinRange,
+      normalizeDateBounds,
+    };
     (window as any).__APLUS_CAMPUS_BUDGET_COMPARISON_CHART__ = CampusMonthlyBudgetExpenditureChart;
+    window.__APLUS_CAMPUS_FISCAL_LINE_CHART__ = CampusFiscalExpenditureLineChart;
+    window.__APLUS_KPI_TILT__ = kpiTiltHandlers;
     (window as any).__APLUS_LOGOUT__ = () => {
       logoutAccount().catch(() => {});
     };

@@ -60,7 +60,9 @@ import {
   filterPettyCashForUser,
   validateCampusCreationLimit,
 } from '../services/multiTenantDataService';
+import { kpiTiltHandlers } from '../utils/kpiCardTilt';
 import { CampusMonthlyBudgetExpenditureChart } from './CampusMonthlyBudgetExpenditureChart';
+import { CampusFiscalExpenditureLineChart } from './CampusFiscalExpenditureLineChart';
 import { DeploymentReadinessHub } from './DeploymentReadinessHub';
 import {
   provisionGlobalUserAccount,
@@ -1424,10 +1426,10 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
 
             {/* Metric KPI Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="aurora-kpi-card aurora-kpi-violet p-5">
+              <div {...kpiTiltHandlers} className="aurora-kpi-card campus-kpi-card aurora-kpi-violet p-5">
                 <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs mb-2 font-medium">
                   <span>Registered Campuses</span>
-                  <Building2 className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                  <Building2 className="w-4 h-4 text-indigo-600 dark:text-indigo-400 kpi-icon-badge" />
                 </div>
                 <div className="text-2xl font-black text-slate-900 dark:text-white">
                   {myCampuses.length}{' '}
@@ -1439,10 +1441,10 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
                 </div>
               </div>
 
-              <div className="aurora-kpi-card aurora-kpi-amber p-5">
+              <div {...kpiTiltHandlers} className="aurora-kpi-card campus-kpi-card aurora-kpi-amber p-5">
                 <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs mb-2 font-medium">
                   <span>Subscription Plan</span>
-                  <Sparkles className="w-4 h-4 text-purple-600" />
+                  <Sparkles className="w-4 h-4 text-purple-600 kpi-icon-badge" />
                 </div>
                 <div className="text-2xl font-black text-slate-900 dark:text-white">{clientInfo.tier}</div>
                 <div className="mt-2 text-[11px] text-purple-600 font-medium">
@@ -1450,10 +1452,10 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
                 </div>
               </div>
 
-              <div className="aurora-kpi-card aurora-kpi-emerald p-5">
+              <div {...kpiTiltHandlers} className="aurora-kpi-card campus-kpi-card aurora-kpi-emerald p-5">
                 <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs mb-2 font-medium">
                   <span>Latest Monthly Invoice</span>
-                  <CreditCard className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                  <CreditCard className="w-4 h-4 text-emerald-600 dark:text-emerald-400 kpi-icon-badge" />
                 </div>
                 <div className="text-2xl font-black text-slate-900 dark:text-white">
                   PKR {(billingSummary.latestInvoice?.grandTotal || 0).toLocaleString()}
@@ -1463,10 +1465,10 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
                 </div>
               </div>
 
-              <div className="aurora-kpi-card aurora-kpi-rose p-5">
+              <div {...kpiTiltHandlers} className="aurora-kpi-card campus-kpi-card aurora-kpi-rose p-5">
                 <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs mb-2 font-medium">
                   <span>Outstanding Balance</span>
-                  <DollarSign className="w-4 h-4 text-amber-600" />
+                  <DollarSign className="w-4 h-4 text-amber-600 kpi-icon-badge" />
                 </div>
                 <div className="text-2xl font-black text-amber-700 dark:text-amber-300">
                   PKR {billingSummary.outstandingBalance.toLocaleString()}
@@ -1476,6 +1478,15 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
                 </div>
               </div>
             </div>
+
+            {/* Comparative Fiscal Year Line Chart: Monthly Expenditure & Budget Utilization Trends */}
+            <CampusFiscalExpenditureLineChart
+              campuses={myCampuses}
+              transactions={transactions}
+              onCampusSelect={(campusId) => {
+                onSwitchToCampusOperationalView(campusId);
+              }}
+            />
 
             {/* Comparative Bar Chart: Monthly Expenditures vs Budget Limits */}
             <CampusMonthlyBudgetExpenditureChart
@@ -1691,7 +1702,7 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
                 </button>
               </div>
 
-              <div className="rounded-xl border border-[#E8ECF4] dark:border-slate-800 overflow-hidden">
+              <div className="rounded-xl border border-[#E8ECF4] dark:border-slate-800 table-screen-scroll">
                 <table className="w-full text-left text-xs">
                   <thead className="bg-[#F8FAFC] dark:bg-slate-950 text-slate-600 dark:text-slate-300 uppercase tracking-wider text-[11px]">
                     <tr>
@@ -1806,7 +1817,7 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
               </button>
             </div>
 
-            <div className="rounded-xl border border-[#E8ECF4] dark:border-slate-800 overflow-hidden">
+            <div className="rounded-xl border border-[#E8ECF4] dark:border-slate-800 table-screen-scroll">
               <table className="w-full text-left text-xs">
                 <thead className="bg-[#F8FAFC] dark:bg-slate-950 text-slate-600 dark:text-slate-300 uppercase tracking-wider text-[11px]">
                   <tr>
@@ -1922,7 +1933,7 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
                 </button>
               </div>
 
-              <div className="rounded-xl border border-[#E8ECF4] dark:border-slate-800 overflow-x-auto">
+              <div className="rounded-xl border border-[#E8ECF4] dark:border-slate-800 table-screen-scroll">
                 <table className="w-full text-left text-xs min-w-[680px]">
                   <thead className="bg-[#F8FAFC] dark:bg-slate-950 text-slate-600 dark:text-slate-300 uppercase tracking-wider text-[10px]">
                     <tr>
@@ -2039,7 +2050,7 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
             </div>
 
             {/* Matrix Table */}
-            <div className="rounded-xl border border-[#E8ECF4] dark:border-slate-800 overflow-hidden">
+            <div className="rounded-xl border border-[#E8ECF4] dark:border-slate-800 table-screen-scroll">
               <table className="w-full text-left text-xs">
                 <thead className="bg-[#F8FAFC] dark:bg-slate-950 text-slate-600 dark:text-slate-300 uppercase tracking-wider text-[11px]">
                   <tr>
@@ -2180,7 +2191,7 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
                 Monthly Subscription Invoice History
               </h4>
 
-              <div className="rounded-xl border border-[#E8ECF4] dark:border-slate-800 overflow-hidden">
+              <div className="rounded-xl border border-[#E8ECF4] dark:border-slate-800 table-screen-scroll">
                 <table className="w-full text-left text-xs">
                   <thead className="bg-[#F8FAFC] dark:bg-slate-950 text-slate-600 dark:text-slate-300 uppercase tracking-wider text-[11px]">
                     <tr>
@@ -2634,7 +2645,7 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
               </div>
             </div>
 
-            <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden text-xs">
+            <div className="border border-slate-200 dark:border-slate-800 rounded-xl table-screen-scroll-compact text-xs">
               <table className="w-full text-left">
                 <thead className="bg-slate-100 dark:bg-slate-800 font-bold uppercase text-[10px] text-slate-600 dark:text-slate-300">
                   <tr>

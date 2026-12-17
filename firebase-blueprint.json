@@ -176,6 +176,30 @@
         "updatedAt": { "type": "string" }
       },
       "required": ["username", "email"]
+    },
+    "AccountantQuickNote": {
+      "title": "AccountantQuickNote",
+      "description": "Campus accountant reminder and reconciliation sticky note scoped to client organization and campus",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "clientId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "campusId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "campusName": { "type": "string", "maxLength": 120 },
+        "authorId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "maxLength": 100 },
+        "category": { "type": "string", "enum": ["voucher_reminder", "reconciliation", "audit_followup", "general"] },
+        "priority": { "type": "string", "enum": ["high", "medium", "low"] },
+        "text": { "type": "string", "maxLength": 600 },
+        "voucherRef": { "type": "string", "maxLength": 48 },
+        "amount": { "type": "number" },
+        "pinned": { "type": "boolean" },
+        "completed": { "type": "boolean" },
+        "completedAt": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "clientId", "campusId", "category", "priority", "text", "pinned", "completed", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -226,6 +250,10 @@
     "/cash_reconciliations/{recId}": {
       "schema": { "$ref": "#/entities/SystemSnapshot" },
       "description": "Physical cash denomination count reconciliation certificates"
+    },
+    "/organizations/{clientId}/accountant_notes/{noteId}": {
+      "schema": { "$ref": "#/entities/AccountantQuickNote" },
+      "description": "Campus accountant quick reminder and reconciliation notes scoped to each organization"
     }
   }
 }

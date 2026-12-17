@@ -557,7 +557,7 @@ export const SystemUserActivityWidget: React.FC<SystemUserActivityWidgetProps> =
 
           {/* Detailed Campus Breakdown Table */}
           <div className="rounded-2xl border border-[#E8ECF4] dark:border-slate-800 overflow-hidden bg-white dark:bg-slate-900">
-            <div className="overflow-x-auto">
+            <div className="table-screen-scroll">
               <table className="w-full text-left text-xs">
                 <thead className="bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-400 uppercase tracking-wider text-[10px] font-bold border-b border-[#E8ECF4] dark:border-slate-800">
                   <tr>

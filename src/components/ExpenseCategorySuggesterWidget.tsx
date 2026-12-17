@@ -676,7 +676,7 @@ export const ExpenseCategorySuggesterWidget: React.FC<ExpenseCategorySuggesterWi
                 </p>
               </div>
             ) : (
-              <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+              <div className="table-screen-scroll rounded-xl border border-slate-200 dark:border-slate-800">
                 <table className="w-full text-left text-xs">
                   <thead className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white border-b border-[#E8ECF4] dark:border-slate-800 font-bold uppercase tracking-wider text-[11px]">
                     <tr>

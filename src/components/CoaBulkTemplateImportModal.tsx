@@ -735,7 +735,7 @@ export const CoaBulkTemplateImportModal: React.FC<CoaBulkTemplateImportModalProp
                 </div>
               </div>
 
-              <div className="max-h-64 overflow-y-auto">
+              <div className="table-screen-scroll-compact">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800/70 border-b border-[#E8ECF4] dark:border-slate-800 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 z-10">
                     <tr>

@@ -528,7 +528,7 @@ export const GlobalRecycleBinModule: React.FC<GlobalRecycleBinModuleProps> = ({
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="table-screen-scroll">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-[#E8ECF4] dark:border-slate-800 text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider bg-white dark:bg-slate-900">

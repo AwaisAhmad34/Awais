@@ -639,7 +639,7 @@ export const BudgetVarianceWidget: React.FC<{
         )}
 
         {/* Departmental Variance Table */}
-        <div className="overflow-x-auto">
+        <div className="table-screen-scroll">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold border-b border-slate-300 dark:border-slate-700 text-[11px] divide-x divide-slate-200 dark:divide-slate-800">

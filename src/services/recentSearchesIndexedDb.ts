@@ -12,6 +12,8 @@ export interface RecentVoucherSearch {
   campusId?: string;
   voucherType?: string;
   dateFilter?: string;
+  startDate?: string;
+  endDate?: string;
 }
 
 const DB_NAME = 'AplusVoucherSearchesDB_v1';

@@ -680,7 +680,7 @@ export const FullTransactionLedgerPdfExport: React.FC<FullTransactionLedgerPdfEx
           </div>
 
           {/* 3. TRANSACTION LEDGER DATA TABLE */}
-          <div className="overflow-x-auto rounded-lg border border-slate-300 mb-6">
+          <div className="table-screen-scroll rounded-lg border border-slate-300 mb-6">
             <table className="w-full text-left text-[11px] divide-y divide-slate-200">
               <thead className="bg-slate-900 text-white font-bold uppercase tracking-wider text-[10px]">
                 <tr>
