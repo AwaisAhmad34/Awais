@@ -1034,13 +1034,35 @@ async function pullDeltaCloudUpdate(): Promise<void> {
           Array.isArray(data.accountHeads) && data.accountHeads.length > 0
             ? data.accountHeads
             : cur.accountHeads;
+        const incomingCampuses =
+          Array.isArray(data.campuses) && data.campuses.length > 0
+            ? data.campuses
+            : cur.campuses || [];
+        const normCampusRef = <T extends Record<string, any>>(item: T): T => {
+          if (!item || !item.campusId || incomingCampuses.length === 0) return item;
+          const canon = resolveCanonicalCampusId(String(item.campusId), incomingCampuses);
+          return canon && canon !== item.campusId ? { ...item, campusId: canon } : item;
+        };
+        const nextTransactions = hasNewResetEpoch
+          ? []
+          : Array.isArray(data.transactions) && data.transactions.length > 0
+          ? sortRecordsByDateDesc(
+              mergeCloudCollections(cur.transactions || [], data.transactions, activeTrashIds)
+            ).map(normCampusRef)
+          : (cur.transactions || []).map(normCampusRef);
+        const nextPettyCash = hasNewResetEpoch
+          ? []
+          : Array.isArray(data.pettyCashTransactions) && data.pettyCashTransactions.length > 0
+          ? sortRecordsByDateDesc(
+              mergeCloudCollections(cur.pettyCashTransactions || [], data.pettyCashTransactions, activeTrashIds)
+            ).map(normCampusRef)
+          : (cur.pettyCashTransactions || []).map(normCampusRef);
+
         const hydrated = {
           ...cur,
-          transactions: Array.isArray(data.transactions) ? data.transactions : cur.transactions,
-          campuses: Array.isArray(data.campuses) ? data.campuses : cur.campuses,
-          pettyCashTransactions: Array.isArray(data.pettyCashTransactions)
-            ? data.pettyCashTransactions
-            : cur.pettyCashTransactions,
+          transactions: nextTransactions,
+          campuses: incomingCampuses,
+          pettyCashTransactions: nextPettyCash,
           accountHeads: mergeOfficial157ChartOfAccounts(rawIncomingHeads).merged,
           activityLogs: Array.isArray(data.activityLogs) ? data.activityLogs : cur.activityLogs,
           reconciledBankTxIds:

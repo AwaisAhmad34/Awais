@@ -1,3 +1,5 @@
+import { resolveCanonicalCampusId } from './campusBinding';
+
 export function parseEpochMs(value: any): number {
   if (!value) return 0;
   const ms = Date.parse(String(value));
@@ -80,28 +82,35 @@ export function buildOrgScopedStateSlices(
   const allTransactions = Array.isArray(state?.transactions) ? state.transactions : [];
   const allPettyCash = Array.isArray(state?.pettyCashTransactions) ? state.pettyCashTransactions : [];
 
+  const canonicalizeRec = <T extends Record<string, any>>(rec: T, orgId: string, campusPool: any[]): T => {
+    const rawCid = rec?.campusId ? String(rec.campusId).trim() : '';
+    const canonCid = rawCid && campusPool.length > 0 ? resolveCanonicalCampusId(rawCid, campusPool) : rawCid;
+    return {
+      ...rec,
+      ...(canonCid ? { campusId: canonCid } : {}),
+      clientId: rec?.clientId || orgId,
+    };
+  };
+
   if (!isSuperAdminSession) {
     const orgCampuses = allCampuses.filter(
       (c: any) => !c?.clientId || c.clientId === primaryClientId
     );
-    const orgCampusIds = new Set(orgCampuses.map((c: any) => c.id));
+    const orgCampusIds = new Set(orgCampuses.map((c: any) => String(c.id)));
+    const matchesOrgCampus = (rec: any): boolean => {
+      if (!rec?.campusId || orgCampusIds.size === 0) return true;
+      const canon = resolveCanonicalCampusId(String(rec.campusId), orgCampuses);
+      return orgCampusIds.has(String(canon));
+    };
     result.set(primaryClientId, {
       ...state,
       campuses: orgCampuses.map((c: any) => ({ ...c, clientId: c.clientId || primaryClientId })),
       transactions: allTransactions
-        .filter(
-          (t: any) =>
-            (!t?.clientId || t.clientId === primaryClientId) &&
-            (!t?.campusId || orgCampusIds.has(t.campusId) || orgCampusIds.size === 0)
-        )
-        .map((t: any) => ({ ...t, clientId: t.clientId || primaryClientId })),
+        .filter((t: any) => (!t?.clientId || t.clientId === primaryClientId) && matchesOrgCampus(t))
+        .map((t: any) => canonicalizeRec(t, primaryClientId, orgCampuses)),
       pettyCashTransactions: allPettyCash
-        .filter(
-          (p: any) =>
-            (!p?.clientId || p.clientId === primaryClientId) &&
-            (!p?.campusId || orgCampusIds.has(p.campusId) || orgCampusIds.size === 0)
-        )
-        .map((p: any) => ({ ...p, clientId: p.clientId || primaryClientId })),
+        .filter((p: any) => (!p?.clientId || p.clientId === primaryClientId) && matchesOrgCampus(p))
+        .map((p: any) => canonicalizeRec(p, primaryClientId, orgCampuses)),
     });
     return result;
   }
@@ -128,21 +137,23 @@ export function buildOrgScopedStateSlices(
     const orgCampusIds = new Set(orgCampuses.map((c: any) => String(c.id)));
 
     const orgTx = allTransactions.filter((tx: any) => {
-      const txOrg = tx?.clientId || campusClientMap.get(String(tx?.campusId || '')) || primaryClientId;
-      return txOrg === orgId || (orgId === primaryClientId && orgCampusIds.has(String(tx?.campusId || '')));
+      const canonCid = tx?.campusId ? resolveCanonicalCampusId(String(tx.campusId), allCampuses) : '';
+      const txOrg = tx?.clientId || campusClientMap.get(String(canonCid)) || primaryClientId;
+      return txOrg === orgId || (orgId === primaryClientId && orgCampusIds.has(String(canonCid)));
     });
 
     const orgPetty = allPettyCash.filter((pc: any) => {
-      const pcOrg = pc?.clientId || campusClientMap.get(String(pc?.campusId || '')) || primaryClientId;
-      return pcOrg === orgId || (orgId === primaryClientId && orgCampusIds.has(String(pc?.campusId || '')));
+      const canonCid = pc?.campusId ? resolveCanonicalCampusId(String(pc.campusId), allCampuses) : '';
+      const pcOrg = pc?.clientId || campusClientMap.get(String(canonCid)) || primaryClientId;
+      return pcOrg === orgId || (orgId === primaryClientId && orgCampusIds.has(String(canonCid)));
     });
 
     if (orgId === primaryClientId || orgCampuses.length > 0 || orgTx.length > 0 || orgPetty.length > 0) {
       result.set(orgId, {
         ...state,
         campuses: orgCampuses.map((c: any) => ({ ...c, clientId: c.clientId || orgId })),
-        transactions: orgTx.map((t: any) => ({ ...t, clientId: t.clientId || orgId })),
-        pettyCashTransactions: orgPetty.map((p: any) => ({ ...p, clientId: p.clientId || orgId })),
+        transactions: orgTx.map((t: any) => canonicalizeRec(t, orgId, allCampuses)),
+        pettyCashTransactions: orgPetty.map((p: any) => canonicalizeRec(p, orgId, allCampuses)),
       });
     }
   }

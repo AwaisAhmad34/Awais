@@ -32,6 +32,10 @@ import {
   ChevronUp,
 } from 'lucide-react';
 import { useAccounting, PettyCashTransaction } from '../core/aplusEngine';
+import {
+  doesRecordMatchCampus,
+  resolveEffectiveCampusScope,
+} from '../utils/campusBinding';
 
 export interface PettyCashCategoryMeta {
   key: string;
@@ -257,10 +261,23 @@ export const PettyCashCategoryAnalytics: React.FC<{
     campuses,
     currentCampusId,
     setCurrentCampusId,
+    currentUser,
+    isSuperAdmin,
     addPettyCashTransaction,
     getNextPettyCashNumber,
     logActivity,
   } = useAccounting();
+
+  const campusScope = useMemo(
+    () =>
+      resolveEffectiveCampusScope({
+        campuses,
+        currentUser,
+        isSuperAdmin: Boolean(isSuperAdmin),
+        currentCampusId,
+      }),
+    [campuses, currentUser, isSuperAdmin, currentCampusId]
+  );
 
   const [isCollapsed, setIsCollapsed] = useState<boolean>(defaultCollapsed);
   const [chartType, setChartType] = useState<'stacked' | 'donut' | 'trend'>('stacked');
@@ -276,15 +293,21 @@ export const PettyCashCategoryAnalytics: React.FC<{
   const [quickAmount, setQuickAmount] = useState<string>('');
   const [quickNarration, setQuickNarration] = useState<string>('');
 
-  // Filter transactions by active campus scope
+  // Filter transactions by active campus scope (alias-aware across id/code/name)
   const scopedTransactions = useMemo(() => {
+    const activeCid = campusScope.activeCampusId || currentCampusId;
     return (pettyCashTransactions || []).filter((tx) => {
-      if (currentCampusId !== 'all' && tx.campusId !== currentCampusId) {
-        return false;
+      if (activeCid && activeCid !== 'all') {
+        return doesRecordMatchCampus(tx.campusId, activeCid, campuses);
+      }
+      if (!campusScope.isSuperAdmin && campusScope.allowedCampusIds.size > 0) {
+        return campusScope.authorizedCampuses.some((c) =>
+          doesRecordMatchCampus(tx.campusId, c.id, campuses)
+        );
       }
       return true;
     });
-  }, [pettyCashTransactions, currentCampusId]);
+  }, [pettyCashTransactions, currentCampusId, campusScope, campuses]);
 
   const disbursements = useMemo(
     () => scopedTransactions.filter((tx) => tx.type === 'Disbursement' && Number(tx.amount) > 0),

@@ -23,6 +23,7 @@ import { PrintableVoucherA4Layout } from './components/PrintableVoucherA4Layout'
 import { PhysicalCashReconciliation } from './components/PhysicalCashReconciliation';
 import { BudgetVarianceWidget } from './components/BudgetVarianceWidget';
 import { PettyCashCategoryAnalytics } from './components/PettyCashCategoryAnalytics';
+import { PettyCashCampusAllotmentPanel } from './components/PettyCashCampusAllotmentPanel';
 import { ModernErpSuite } from './components/ModernErpSuite';
 import {
   BulkVoucherAndAccessManager,
@@ -72,6 +73,7 @@ window.__APLUS_VOUCHER_PRINT_LAYOUT__ = PrintableVoucherA4Layout;
 window.__APLUS_CASH_RECONCILIATION__ = PhysicalCashReconciliation;
 window.__APLUS_BUDGET_VARIANCE_WIDGET__ = BudgetVarianceWidget;
 window.__APLUS_PETTY_CASH_CHART__ = PettyCashCategoryAnalytics;
+(window as any).__APLUS_PETTY_CASH_ALLOTMENT_PANEL__ = PettyCashCampusAllotmentPanel;
 window.__APLUS_MODERN_ERP__ = ModernErpSuite;
 window.__APLUS_BULK_VOUCHER_HUB__ = BulkVoucherAndAccessManager;
 window.__APLUS_SUGGESTIONS_HUB__ = FinancialHealthAndSuggestions;

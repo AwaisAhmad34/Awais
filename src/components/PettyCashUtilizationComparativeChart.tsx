@@ -25,6 +25,7 @@ import {
   Percent,
 } from 'lucide-react';
 import { Campus, PettyCashTransaction } from '../core/aplusEngine';
+import { doesRecordMatchCampus } from '../utils/campusBinding';
 
 export interface PettyCashUtilizationComparativeChartProps {
   campuses: Campus[];
@@ -69,7 +70,9 @@ export const PettyCashUtilizationComparativeChart: React.FC<
   // Calculate detailed comparative metrics for all campuses
   const metrics = useMemo<CampusUtilizationMetric[]>(() => {
     return campuses.map((campus) => {
-      const campusTx = pettyCashTransactions.filter((tx) => tx.campusId === campus.id);
+      const campusTx = pettyCashTransactions.filter((tx) =>
+        doesRecordMatchCampus(tx.campusId, campus.id, campuses)
+      );
 
       const totalDisbursed = campusTx
         .filter((tx) => tx.type === 'Disbursement')

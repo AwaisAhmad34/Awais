@@ -5610,6 +5610,58 @@ test('Update 43: canonical campus-alias matching, login binding, and bulk campus
   assert.ok(hubSrc.includes('doesRecordMatchCampus'));
 });
 
+test('Update 44: petty cash alias filtering, sync safety, and bulk campus allotment panel', () => {
+  // 1. buildOrgScopedStateSlices preserves & canonicalizes alias-tagged entries for non-super-admin sessions
+  const state = {
+    campuses: [
+      { id: 'campus-khl', code: 'ASS-KH-01', name: 'A + School System Khiali', clientId: 'client-aplus' },
+    ],
+    transactions: [
+      { id: 'v-alias', campusId: 'ASS-KH-01', clientId: 'client-aplus', voucherNo: 'CPV-10' },
+    ],
+    pettyCashTransactions: [
+      { id: 'pc-alias', campusId: 'a + school system khiali', clientId: 'client-aplus', amount: 1160 },
+      { id: 'pc-code', campusId: 'ass-kh-01', clientId: 'client-aplus', amount: 300 },
+    ],
+  };
+  const slices = buildOrgScopedStateSlices(state, 'client-aplus', false, []);
+  const orgSlice = slices.get('client-aplus');
+  assert.ok(orgSlice);
+  assert.equal(orgSlice.transactions.length, 1);
+  assert.equal(orgSlice.transactions[0].campusId, 'campus-khl');
+  assert.equal(orgSlice.pettyCashTransactions.length, 2);
+  assert.equal(orgSlice.pettyCashTransactions[0].campusId, 'campus-khl');
+  assert.equal(orgSlice.pettyCashTransactions[1].campusId, 'campus-khl');
+
+  // 2. Core engine parses cleanly and wires alias-aware matching across Nw, Pw, lt, Be, sT, ete
+  const engineSrc = readSource('src/core/aplusEngine.js');
+  parseAst(engineSrc);
+  assert.ok(engineSrc.includes('__doesRecordMatchCampus(tx.campusId,o,t)'));
+  assert.ok(engineSrc.includes('__doesRecordMatchCampus(e.campusId,g,_pwAllCampuses)'));
+  assert.ok(engineSrc.includes('__doesRecordMatchCampus(x.campusId,g,_pwAllCampuses)'));
+  assert.ok(engineSrc.includes('__doesRecordMatchCampus(tx.campusId,e.id,_eteOwnCampuses)'));
+  assert.ok(engineSrc.includes('__doesRecordMatchCampus(tx.campusId,t.id,_stCampuses)'));
+  assert.ok(engineSrc.includes('__APLUS_PETTY_CASH_ALLOTMENT_PANEL__'));
+
+  // 3. PettyCashCampusAllotmentPanel & analytics clean-code guardrails
+  const panelSrc = readSource('src/components/PettyCashCampusAllotmentPanel.tsx');
+  assert.ok(panelSrc.includes('Allot Entries to Campus'));
+  assert.ok(panelSrc.includes('syncPettyCashBatch'));
+  assert.ok(panelSrc.includes('doesRecordMatchCampus'));
+  assert.equal(panelSrc.includes('style={{'), false);
+  assert.equal(panelSrc.includes('window.alert'), false);
+
+  const catSrc = readSource('src/components/PettyCashCategoryAnalytics.tsx');
+  assert.ok(catSrc.includes('doesRecordMatchCampus'));
+  const compSrc = readSource('src/components/PettyCashUtilizationComparativeChart.tsx');
+  assert.ok(compSrc.includes('doesRecordMatchCampus'));
+
+  // 4. firebaseSync delta pull preserves existing records when remote arrays are empty without reset epoch
+  const syncSrc = readSource('src/services/firebaseSync.ts');
+  assert.ok(syncSrc.includes('const nextPettyCash = hasNewResetEpoch'));
+  assert.ok(syncSrc.includes('const nextTransactions = hasNewResetEpoch'));
+});
+
 
 
 
