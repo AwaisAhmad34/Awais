@@ -30,6 +30,10 @@ import {
 import { formatAccountingInteger } from '../utils/accountingFormat';
 import { useTenantAuth } from '../context/TenantAuthContext';
 import { resolveOrganizationBrand } from '../utils/organizationBrand';
+import {
+  doesRecordMatchCampus,
+  resolveCanonicalCampusId,
+} from '../utils/campusBinding';
 
 interface FullTransactionLedgerPdfExportProps {
   onClose?: () => void;
@@ -151,9 +155,9 @@ export const FullTransactionLedgerPdfExport: React.FC<FullTransactionLedgerPdfEx
   const filteredLedgerRows = useMemo(() => {
     return (transactions || []).filter((tx) => {
       if (selectedCampusId !== 'all') {
-        if (tx.campusId !== selectedCampusId) return false;
+        if (!doesRecordMatchCampus(tx.campusId, selectedCampusId, campuses)) return false;
       } else if (!isSuperAdmin && authorizedCampusIdSet.size > 0) {
-        if (!authorizedCampusIdSet.has(tx.campusId)) return false;
+        if (!authorizedCampusIdSet.has(resolveCanonicalCampusId(tx.campusId, campuses))) return false;
       }
       if (voucherTypeFilter !== 'ALL' && tx.voucherType !== voucherTypeFilter) return false;
 

@@ -378,9 +378,12 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
 
     (transactions || []).forEach((tx) => {
       if (selectedCampus !== 'all') {
-        if (tx.campusId !== selectedCampus) return;
+        if (!doesRecordMatchCampus(tx.campusId, selectedCampus, campuses)) return;
       } else if (!isTenantSuperAdmin && !isSuperAdmin && authorizedCampusIdSet.size > 0) {
-        if (!authorizedCampusIdSet.has(tx.campusId)) return;
+        const matchesAny = Array.from(authorizedCampusIdSet).some((cid) =>
+          doesRecordMatchCampus(tx.campusId, cid, campuses)
+        );
+        if (!matchesAny) return;
       }
       const st = getNormalizedStatus(tx.status);
       if (st === 'Pending') pending++;
@@ -394,7 +397,7 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
       rejected,
       all: pending + approved + rejected,
     };
-  }, [transactions, selectedCampus, isTenantSuperAdmin, isSuperAdmin, authorizedCampusIdSet]);
+  }, [transactions, campuses, selectedCampus, isTenantSuperAdmin, isSuperAdmin, authorizedCampusIdSet]);
 
   // Selected vouchers details
   const selectedVouchers = useMemo(() => {

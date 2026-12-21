@@ -3,6 +3,7 @@ import {
   resolveCashInHandAccountHeadFromList,
   resolveEffectiveAccountOpeningDrCr,
 } from './campusOpeningBalance';
+import { doesRecordMatchCampus } from './campusBinding';
 
 export interface CampusOverviewMetric {
   campusId: string;
@@ -94,7 +95,7 @@ export function computeCampusCashLedgerBalance(
 
   let ledgerNet = 0;
   for (const tx of transactions) {
-    if (tx.campusId !== campusId) continue;
+    if (!doesRecordMatchCampus(tx.campusId, campusId, campuses)) continue;
     for (const entry of tx.entries || []) {
       if (isCashInHandEntry(entry, cashInHandHead)) {
         ledgerNet += (Number(entry.debit) || 0) - (Number(entry.credit) || 0);
@@ -146,7 +147,7 @@ export function computeCampusOverviewMetrics({
     let todayVoucherCount = 0;
     let todayPendingCount = 0;
     for (const tx of transactions) {
-      if (tx.campusId !== campus.id) continue;
+      if (!doesRecordMatchCampus(tx.campusId, campus.id, campuses)) continue;
       const txDate = String(tx.date || '').slice(0, 10);
       if (txDate !== todayIso) continue;
       todayVoucherCount += 1;

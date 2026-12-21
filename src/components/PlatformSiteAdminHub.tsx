@@ -57,6 +57,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useAccounting, Campus, AccountHead, Transaction } from '../core/aplusEngine';
+import { doesRecordMatchCampus } from '../utils/campusBinding';
 import {
   SchoolClientOrganization,
   ExtendedCampusNode,
@@ -598,16 +599,23 @@ export const PlatformSiteAdminHub: React.FC<{
   );
 
   const scopedTransactions = useMemo(
-    () => (isConsolidatedCampusView ? transactions : transactions.filter((t) => t.campusId === currentCampusId)),
-    [transactions, currentCampusId, isConsolidatedCampusView]
+    () =>
+      isConsolidatedCampusView
+        ? transactions
+        : transactions.filter((t) =>
+            doesRecordMatchCampus(t.campusId, currentCampusId, campuses)
+          ),
+    [transactions, currentCampusId, isConsolidatedCampusView, campuses]
   );
 
   const scopedPettyCash = useMemo(
     () =>
       isConsolidatedCampusView
         ? pettyCashTransactions
-        : pettyCashTransactions.filter((p) => p.campusId === currentCampusId),
-    [pettyCashTransactions, currentCampusId, isConsolidatedCampusView]
+        : pettyCashTransactions.filter((p) =>
+            doesRecordMatchCampus(p.campusId, currentCampusId, campuses)
+          ),
+    [pettyCashTransactions, currentCampusId, isConsolidatedCampusView, campuses]
   );
 
   const dashboardStats = useMemo(() => {
@@ -1060,9 +1068,15 @@ export const PlatformSiteAdminHub: React.FC<{
 
   const handleDownloadCampusBackend = (campus: ExtendedCampusNode) => {
     try {
-      const campusVouchers = (transactions || []).filter((tx) => tx.campusId === campus.id);
-      const campusPetty = (pettyCashTransactions || []).filter((pt) => pt.campusId === campus.id);
-      const campusUsers = (users || []).filter((u) => u.campusId === campus.id);
+      const campusVouchers = (transactions || []).filter((tx) =>
+        doesRecordMatchCampus(tx.campusId, campus.id, campuses)
+      );
+      const campusPetty = (pettyCashTransactions || []).filter((pt) =>
+        doesRecordMatchCampus(pt.campusId, campus.id, campuses)
+      );
+      const campusUsers = (users || []).filter((u) =>
+        doesRecordMatchCampus(u.campusId, campus.id, campuses)
+      );
       const subCampuses = (campuses || []).filter((c: any) => c.parentCampusId === campus.id);
 
       const backendPayload = {
@@ -5552,7 +5566,9 @@ export const PlatformSiteAdminHub: React.FC<{
             {/* Check child sub-campuses */}
             {(() => {
               const childSubs = campuses.filter((c: any) => c.parentCampusId === deletingCampus.id);
-              const branchTxCount = transactions.filter((t) => t.campusId === deletingCampus.id).length;
+              const branchTxCount = transactions.filter((t) =>
+                doesRecordMatchCampus(t.campusId, deletingCampus.id, campuses)
+              ).length;
 
               return (
                 <div className="space-y-2.5 p-3 rounded-2xl bg-[#F8FAFC] dark:bg-slate-950 border border-[#E8ECF4] dark:border-slate-800 text-xs">

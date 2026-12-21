@@ -33,6 +33,7 @@ import {
   X,
 } from 'lucide-react';
 import { useAccounting, Campus, Transaction } from '../core/aplusEngine';
+import { doesRecordMatchCampus } from '../utils/campusBinding';
 import { kpiTiltHandlers } from '../utils/kpiCardTilt';
 
 export interface CampusMonthlyBudgetExpenditureChartProps {
@@ -183,7 +184,7 @@ export const CampusMonthlyBudgetExpenditureChart: React.FC<CampusMonthlyBudgetEx
     return campuses.map((campus) => {
       // Find campus transactions in selected month
       const campusMonthTx = transactions.filter((tx) => {
-        if (tx.campusId !== campus.id) return false;
+        if (!doesRecordMatchCampus(tx.campusId, campus.id, campuses)) return false;
         if (selectedMonth !== 'all' && (!tx.date || !tx.date.startsWith(selectedMonth))) {
           return false;
         }
@@ -232,7 +233,7 @@ export const CampusMonthlyBudgetExpenditureChart: React.FC<CampusMonthlyBudgetEx
       // Include petty cash disbursements if toggled on
       if (includePettyCash) {
         const campusPetty = pettyCashTransactions.filter((pt) => {
-          if (pt.campusId !== campus.id) return false;
+          if (!doesRecordMatchCampus(pt.campusId, campus.id, campuses)) return false;
           if (pt.type !== 'Disbursement') return false;
           if (selectedMonth !== 'all' && (!pt.date || !pt.date.startsWith(selectedMonth))) {
             return false;

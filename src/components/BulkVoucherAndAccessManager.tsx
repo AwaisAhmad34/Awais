@@ -35,11 +35,13 @@ import {
   ArrowUp,
   ArrowDown,
   ArrowUpDown,
+  RefreshCw,
 } from 'lucide-react';
 import { useAccounting } from '../core/aplusEngine';
 import {
   saveVisibilityConfigToCloud,
   loadVisibilityConfigFromCloud,
+  syncAllRemainingSubCampusData,
 } from '../services/firebaseSync';
 import { softDeleteRecord } from '../services/globalRecoveryService';
 import { VoucherEditingModal } from './VoucherEditingModal';
@@ -521,6 +523,7 @@ export const BulkVoucherAndAccessManager: React.FC<{
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [showUnassignedOnly, setShowUnassignedOnly] = useState<boolean>(false);
   const [allotTargetCampusId, setAllotTargetCampusId] = useState<string>('');
+  const [isSyncingSubCampuses, setIsSyncingSubCampuses] = useState<boolean>(false);
 
   const handleToggleSort = (column: LedgerSortKey) => {
     setSortState((prev) => nextLedgerSortState(prev, column));
@@ -964,6 +967,30 @@ export const BulkVoucherAndAccessManager: React.FC<{
   const showToast = (type: 'approve' | 'reject' | 'info', text: string) => {
     setToastBanner({ type, text });
     setTimeout(() => setToastBanner(null), 5000);
+  };
+
+  const handleSyncAllSubCampuses = async () => {
+    setIsSyncingSubCampuses(true);
+    try {
+      const summary = await syncAllRemainingSubCampusData();
+      const unassignedTotal = summary.unassignedVouchers + summary.unassignedPettyCash;
+      showToast(
+        unassignedTotal > 0 ? 'info' : 'approve',
+        `Synced ${summary.orgsSynced} org${summary.orgsSynced === 1 ? '' : 's'}, ${
+          summary.campusesSynced
+        } campuses, ${summary.vouchersSynced} vouchers & ${
+          summary.pettyCashSynced
+        } petty cash slips (${summary.repairedCampusLinks} links repaired, ${
+          summary.pushedBackToCloud
+        } pushed to cloud${
+          unassignedTotal > 0 ? `, ${unassignedTotal} unassigned remaining` : ''
+        }).`
+      );
+    } catch (err: any) {
+      showToast('reject', err?.message || 'Unable to sync remaining sub-campus data.');
+    } finally {
+      setIsSyncingSubCampuses(false);
+    }
   };
 
   const toggleSelectOne = (id: string) => {
@@ -1894,6 +1921,17 @@ export const BulkVoucherAndAccessManager: React.FC<{
                       <span>{showUnassignedOnly ? 'Showing Unassigned' : 'Unassigned Entries'}</span>
                     </button>
                   )}
+
+                  <button
+                    type="button"
+                    disabled={isSyncingSubCampuses}
+                    onClick={() => void handleSyncAllSubCampuses()}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold border border-indigo-200 dark:border-indigo-800 bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-200 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 disabled:opacity-50 transition-colors cursor-pointer"
+                    title="Pull, canonicalize, and push remaining entries across all authorized sub-campuses"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${isSyncingSubCampuses ? 'animate-spin' : ''}`} />
+                    <span>{isSyncingSubCampuses ? 'Syncing...' : 'Sync All Sub-Campuses'}</span>
+                  </button>
 
                   <div className="flex flex-wrap items-center gap-1">
                     {(['ALL', 'BPV', 'BRV', 'CPV', 'CRV', 'JV'] as const).map((vt) => (

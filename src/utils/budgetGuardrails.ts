@@ -1,6 +1,7 @@
 import type { AccountHead, Campus, PettyCashTransaction, Transaction } from '../core/aplusEngine';
 import { formatAccountingInteger } from './accountingFormat';
 import type { AccountantQuickNote } from './accountantQuickNotes';
+import { doesRecordMatchCampus } from './campusBinding';
 
 export const DEPARTMENT_BUDGET_STORAGE_KEY = 'aplus_department_budgets_v1';
 export const DEPARTMENT_BUDGETS_UPDATED_EVENT = 'aplus-department-budgets-updated';
@@ -246,7 +247,7 @@ export function evaluateVoucherBudgetImpact(params: {
     if (excludeVoucherId && tx.id === excludeVoucherId) continue;
     const st = String(tx.status || '').toLowerCase();
     if (st.includes('reject') || st.includes('cancel')) continue;
-    if (!isAll && tx.campusId && tx.campusId !== campusId) continue;
+    if (!isAll && tx.campusId && !doesRecordMatchCampus(tx.campusId, campusId, campuses)) continue;
 
     for (const ent of tx.entries || []) {
       const matched =
@@ -264,7 +265,7 @@ export function evaluateVoucherBudgetImpact(params: {
 
   for (const pc of pettyCashTransactions || []) {
     if (!pc || pc.type !== 'Disbursement') continue;
-    if (!isAll && pc.campusId && pc.campusId !== campusId) continue;
+    if (!isAll && pc.campusId && !doesRecordMatchCampus(pc.campusId, campusId, campuses)) continue;
     const matched =
       (pc.accountId ? headByKey.get(pc.accountId) : undefined) ||
       (pc.accountCode ? headByKey.get(pc.accountCode) : undefined);

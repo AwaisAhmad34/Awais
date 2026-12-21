@@ -26,6 +26,7 @@ import {
   resolveEffectiveCampusScope,
   filterRecordsByCampusScope,
   sortRecentRecordsDesc,
+  doesRecordMatchCampus,
 } from '../utils/campusBinding';
 
 interface SmartCommandBarProps {
@@ -108,10 +109,10 @@ export const SmartCommandBar: React.FC<SmartCommandBarProps> = ({
       const filtered = list.filter((rec) => {
         if (!rec.campusId) return !campusScope.isBranchLocked;
         if (campusScope.isBranchLocked) {
-          return rec.campusId === campusScope.lockedCampusId;
+          return doesRecordMatchCampus(rec.campusId, campusScope.lockedCampusId, campuses);
         }
         if (campusScope.activeCampusId !== 'all') {
-          return rec.campusId === campusScope.activeCampusId;
+          return doesRecordMatchCampus(rec.campusId, campusScope.activeCampusId, campuses);
         }
         return (
           rec.campusId === 'all' ||
@@ -121,7 +122,7 @@ export const SmartCommandBar: React.FC<SmartCommandBarProps> = ({
       });
       setRecentSearches(filtered);
     });
-  }, [isOpen, campusScope]);
+  }, [isOpen, campusScope, campuses]);
 
   // Persist search query to IndexedDB on debounce
   useEffect(() => {
@@ -133,10 +134,10 @@ export const SmartCommandBar: React.FC<SmartCommandBarProps> = ({
       }).then((updated) => {
         const filtered = updated.filter((rec) => {
           if (campusScope.isBranchLocked) {
-            return rec.campusId === campusScope.lockedCampusId;
+            return doesRecordMatchCampus(rec.campusId, campusScope.lockedCampusId, campuses);
           }
           if (campusScope.activeCampusId !== 'all') {
-            return rec.campusId === campusScope.activeCampusId;
+            return doesRecordMatchCampus(rec.campusId, campusScope.activeCampusId, campuses);
           }
           return (
             !rec.campusId ||
@@ -149,7 +150,7 @@ export const SmartCommandBar: React.FC<SmartCommandBarProps> = ({
       });
     }, 700);
     return () => clearTimeout(timer);
-  }, [query, activeScopeKey, campusScope]);
+  }, [query, activeScopeKey, campusScope, campuses]);
 
   // Global keyboard shortcut: Ctrl+K or Cmd+K to focus command bar, or custom event
   useEffect(() => {

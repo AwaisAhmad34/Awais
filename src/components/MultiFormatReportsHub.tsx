@@ -28,6 +28,10 @@ import { formatAccountingInteger } from '../utils/accountingFormat';
 import { resolveEffectiveAccountOpeningDrCr } from '../utils/campusOpeningBalance';
 import { resolveOrganizationBrand } from '../utils/organizationBrand';
 import {
+  doesRecordMatchCampus,
+  resolveCanonicalCampusId,
+} from '../utils/campusBinding';
+import {
   validateClientReportAccess,
   getStoredClientReportPermissions,
 } from '../services/tenantIsolationService';
@@ -389,17 +393,17 @@ export const MultiFormatReportsHub: React.FC<{
     return (transactions || [])
       .filter((tx) => {
         if (isCampusAdmin) {
-          if (tx.campusId !== activeCampusId) return false;
+          if (!doesRecordMatchCampus(tx.campusId, activeCampusId, campuses)) return false;
         } else if (currentCampusId === 'all') {
           if (
             isClientOwner &&
             !isTenantSuperAdmin &&
             authorizedCampusIdSet.size > 0 &&
-            !authorizedCampusIdSet.has(tx.campusId)
+            !authorizedCampusIdSet.has(resolveCanonicalCampusId(tx.campusId, campuses))
           ) {
             return false;
           }
-        } else if (tx.campusId !== currentCampusId) {
+        } else if (!doesRecordMatchCampus(tx.campusId, currentCampusId, campuses)) {
           return false;
         }
         const d = (tx.date || '').slice(0, 10);
@@ -410,6 +414,7 @@ export const MultiFormatReportsHub: React.FC<{
       .sort((a, b) => (a.date || '').localeCompare(b.date || ''));
   }, [
     transactions,
+    campuses,
     currentCampusId,
     isCampusAdmin,
     activeCampusId,
@@ -2041,7 +2046,11 @@ export const MultiFormatReportsHub: React.FC<{
                           scopedCampusList.map((c) => {
                             let cBal = 0;
                             (transactions || [])
-                              .filter((tx) => tx.campusId === c.id && tx.status !== 'Rejected')
+                              .filter(
+                                (tx) =>
+                                  doesRecordMatchCampus(tx.campusId, c.id, campuses) &&
+                                  tx.status !== 'Rejected'
+                              )
                               .forEach((tx) => {
                                 (tx.entries || []).forEach((ent) => {
                                   if (

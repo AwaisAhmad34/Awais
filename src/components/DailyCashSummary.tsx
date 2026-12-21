@@ -43,6 +43,7 @@ import {
   Cell,
 } from 'recharts';
 import { useAccounting } from '../core/aplusEngine';
+import { doesRecordMatchCampus } from '../utils/campusBinding';
 
 export interface DailyCashRecordItem {
   id: string;
@@ -354,7 +355,9 @@ export const DailyCashSummary: React.FC<{
 
     // 3. Compute per-campus summaries
     const summaries: CampusDailyCashSummaryData[] = campuses.map((campus) => {
-      const campusRecords = records.filter((r) => r.campusId === campus.id);
+      const campusRecords = records.filter((r) =>
+        doesRecordMatchCampus(r.campusId, campus.id, campuses)
+      );
       let inflowTotal = 0;
       let outflowTotal = 0;
       let crvAmount = 0;
@@ -444,8 +447,10 @@ export const DailyCashSummary: React.FC<{
   // Filtered campuses for view
   const displayedCampuses = useMemo(() => {
     if (activeCampusFilter === 'all') return campusSummaries;
-    return campusSummaries.filter((c) => c.campusId === activeCampusFilter);
-  }, [campusSummaries, activeCampusFilter]);
+    return campusSummaries.filter((c) =>
+      doesRecordMatchCampus(c.campusId, activeCampusFilter, campuses)
+    );
+  }, [campusSummaries, activeCampusFilter, campuses]);
 
   // Chart data for Recharts comparison
   const chartData = useMemo(() => {
@@ -461,7 +466,12 @@ export const DailyCashSummary: React.FC<{
   // Filtered items list
   const filteredRecordsList = useMemo(() => {
     return allDailyRecords.filter((rec) => {
-      if (activeCampusFilter !== 'all' && rec.campusId !== activeCampusFilter) return false;
+      if (
+        activeCampusFilter !== 'all' &&
+        !doesRecordMatchCampus(rec.campusId, activeCampusFilter, campuses)
+      ) {
+        return false;
+      }
       if (recordFilter !== 'all' && rec.category !== recordFilter) return false;
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();

@@ -6,6 +6,7 @@ import type {
 } from '../core/aplusEngine';
 import {
   resolveEffectiveCampusScope,
+  doesRecordMatchCampus,
   type EffectiveCampusScope,
 } from './campusBinding';
 
@@ -161,7 +162,11 @@ export function evaluateLowPettyCashAlert(params: {
   const pettyCashFloat = Number.isFinite(rawFloat) && rawFloat > 0 ? rawFloat : 0;
 
   const unreplenishedDisbursements = pettyCashTransactions
-    .filter((pc) => pc.campusId === campus.id && pc.type === 'Disbursement')
+    .filter(
+      (pc) =>
+        doesRecordMatchCampus(pc.campusId, campus.id, [campus]) &&
+        pc.type === 'Disbursement'
+    )
     .reduce((sum, pc) => sum + (Number(pc.amount) || 0), 0);
 
   // Case 1: Float configured (> 0)
@@ -274,10 +279,14 @@ export function evaluatePendingApprovalAlert(params: {
   const { campus, transactions, canApprove, now, readMap } = params;
 
   const campusPending = transactions.filter(
-    (tx) => tx.campusId === campus.id && tx.status === 'Pending'
+    (tx) =>
+      doesRecordMatchCampus(tx.campusId, campus.id, [campus]) &&
+      tx.status === 'Pending'
   );
   const campusDrafts = transactions.filter(
-    (tx) => tx.campusId === campus.id && tx.status === 'Draft'
+    (tx) =>
+      doesRecordMatchCampus(tx.campusId, campus.id, [campus]) &&
+      tx.status === 'Draft'
   );
 
   const pendingCount = campusPending.length;
@@ -375,7 +384,7 @@ export function evaluateUnreconciledBankAlert(params: {
 
   const unreconciled = transactions.filter(
     (tx) =>
-      tx.campusId === campus.id &&
+      doesRecordMatchCampus(tx.campusId, campus.id, [campus]) &&
       (tx.voucherType === 'BPV' || tx.voucherType === 'BRV') &&
       tx.status !== 'Rejected' &&
       tx.status !== 'Cancelled' &&
@@ -439,7 +448,12 @@ export function evaluateOverdueCashCountAlert(params: {
   if (campus.status === 'inactive') return null;
 
   const scopedRecords = (cashRecords || [])
-    .filter((r) => r && (r.campusId === campus.id || r.campusId === 'all'))
+    .filter(
+      (r) =>
+        r &&
+        (doesRecordMatchCampus(r.campusId, campus.id, [campus]) ||
+          r.campusId === 'all')
+    )
     .sort((a, b) => {
       const tA = Date.parse(a.createdAt || a.date || '') || 0;
       const tB = Date.parse(b.createdAt || b.date || '') || 0;
@@ -454,7 +468,7 @@ export function evaluateOverdueCashCountAlert(params: {
   if (!latest) {
     const hasCashTx = (transactions || []).some(
       (tx) =>
-        tx.campusId === campus.id &&
+        doesRecordMatchCampus(tx.campusId, campus.id, [campus]) &&
         (tx.voucherType === 'CPV' || tx.voucherType === 'CRV')
     );
     if (!hasCashTx) return null;
@@ -538,7 +552,7 @@ export function evaluateMonthClosePendingAlert(params: {
   }
 
   const prevMonthVouchers = (transactions || []).filter((tx) => {
-    if (tx.campusId !== campus.id) return false;
+    if (!doesRecordMatchCampus(tx.campusId, campus.id, [campus])) return false;
     const d = String(tx.date || '').slice(0, 10);
     return Boolean(d && d >= prevBounds.startDate && d <= prevBounds.endDate);
   });

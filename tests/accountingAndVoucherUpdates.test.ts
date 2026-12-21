@@ -574,7 +574,7 @@ test('Update 14: Level 2 Organization Owner can switch own campuses and open Con
   // 3. MultiFormatReportsHub isolates Consolidated Reports to authorizedCampusIdSet for Level 2 owners
   assert.ok(reportsHub.includes('isClientOwner &&'));
   assert.ok(reportsHub.includes('authorizedCampusIdSet.size > 0'));
-  assert.ok(reportsHub.includes('!authorizedCampusIdSet.has(tx.campusId)'));
+  assert.ok(reportsHub.includes('!authorizedCampusIdSet.has(resolveCanonicalCampusId(tx.campusId, campuses))'));
 
   // 4. aplusEngine.js enables multi-campus switching & Consolidated Reports for Level 2 in header, sidebar, dashboard, and reports
   assert.ok(engine.includes('aplus-navigate-tab'));
@@ -5660,6 +5660,50 @@ test('Update 44: petty cash alias filtering, sync safety, and bulk campus allotm
   const syncSrc = readSource('src/services/firebaseSync.ts');
   assert.ok(syncSrc.includes('const nextPettyCash = hasNewResetEpoch'));
   assert.ok(syncSrc.includes('const nextTransactions = hasNewResetEpoch'));
+});
+
+test('Update 45: full multi-org sub-campus sync engine, cloud batch binding, and remaining alias-aware filters', () => {
+  // 1. firebaseSync exports & registers syncAllRemainingSubCampusData and attaches multi-org listeners
+  const syncSrc = readSource('src/services/firebaseSync.ts');
+  assert.ok(syncSrc.includes('export async function syncAllRemainingSubCampusData'));
+  assert.ok(syncSrc.includes('syncAllRemainingSubCampusData,'));
+  assert.ok(syncSrc.includes('collectAuthorizedOrgIds'));
+  assert.ok(syncSrc.includes('const allDatasets = [primaryOrgData, ...extraOrgDatasets]'));
+  assert.ok(syncSrc.includes('for (const listenOrgId of listenOrgIds)'));
+  assert.ok(syncSrc.includes('normalizeListenerItem'));
+  assert.ok(syncSrc.includes('normMasterRef'));
+  assert.ok(syncSrc.includes('aplus-subcampus-sync-complete'));
+
+  // 2. PettyCashCampusAllotmentPanel uses window.__APLUS_CLOUD_SYNC__ (not __APLUS_FIRESTORE_API__) and exposes Sync All Sub-Campuses
+  const panelSrc = readSource('src/components/PettyCashCampusAllotmentPanel.tsx');
+  assert.equal(panelSrc.includes('__APLUS_FIRESTORE_API__'), false);
+  assert.ok(panelSrc.includes('__APLUS_CLOUD_SYNC__'));
+  assert.ok(panelSrc.includes('syncPettyCashBatch'));
+  assert.ok(panelSrc.includes('syncAllRemainingSubCampusData'));
+  assert.ok(panelSrc.includes('Sync All Sub-Campuses'));
+
+  // 3. BulkVoucherAndAccessManager exposes Sync All Sub-Campuses
+  const bulkSrc = readSource('src/components/BulkVoucherAndAccessManager.tsx');
+  assert.ok(bulkSrc.includes('syncAllRemainingSubCampusData'));
+  assert.ok(bulkSrc.includes('handleSyncAllSubCampuses'));
+  assert.ok(bulkSrc.includes('Sync All Sub-Campuses'));
+
+  // 4. All remaining reporting, dashboard, approval, and utility modules use doesRecordMatchCampus
+  for (const relPath of [
+    'src/components/MultiFormatReportsHub.tsx',
+    'src/components/FullTransactionLedgerPdfExport.tsx',
+    'src/components/DailyCashSummary.tsx',
+    'src/components/PlatformSiteAdminHub.tsx',
+    'src/components/BulkVoucherApprovalHub.tsx',
+    'src/components/CampusMonthlyBudgetExpenditureChart.tsx',
+    'src/components/SmartCommandBar.tsx',
+    'src/utils/campusOverviewMetrics.ts',
+    'src/utils/budgetGuardrails.ts',
+    'src/utils/campusNotifications.ts',
+  ]) {
+    const src = readSource(relPath);
+    assert.ok(src.includes('doesRecordMatchCampus'), `${relPath} must use doesRecordMatchCampus`);
+  }
 });
 
 

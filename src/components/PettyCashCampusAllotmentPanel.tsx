@@ -4,11 +4,13 @@ import {
   Building2,
   CheckCircle2,
   CheckSquare,
+  RefreshCw,
   Search,
   Square,
   X,
 } from 'lucide-react';
 import { useAccounting, type PettyCashTransaction } from '../core/aplusEngine';
+import { syncAllRemainingSubCampusData } from '../services/firebaseSync';
 import {
   doesRecordMatchCampus,
   resolveCanonicalCampusId,
@@ -52,6 +54,7 @@ export const PettyCashCampusAllotmentPanel: React.FC<
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [targetCampusId, setTargetCampusId] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+  const [isSyncingAll, setIsSyncingAll] = useState(false);
   const [notice, setNotice] = useState<{ type: 'success' | 'warning'; text: string } | null>(
     null
   );
@@ -237,9 +240,9 @@ export const PettyCashCampusAllotmentPanel: React.FC<
         updatedPayloads.push({ ...pc, ...patch });
       }
 
-      const firestoreApi = (window as any).__APLUS_FIRESTORE_API__;
-      if (typeof firestoreApi?.syncPettyCashBatch === 'function') {
-        await firestoreApi.syncPettyCashBatch(updatedPayloads);
+      const cloudSyncApi = (window as any).__APLUS_CLOUD_SYNC__;
+      if (typeof cloudSyncApi?.syncPettyCashBatch === 'function') {
+        await cloudSyncApi.syncPettyCashBatch(updatedPayloads);
       }
 
       if (typeof logActivity === 'function') {
@@ -281,6 +284,34 @@ export const PettyCashCampusAllotmentPanel: React.FC<
     }
   };
 
+  const handleSyncAllSubCampuses = async () => {
+    setIsSyncingAll(true);
+    setNotice(null);
+    try {
+      const summary = await syncAllRemainingSubCampusData();
+      const unassignedTotal = summary.unassignedVouchers + summary.unassignedPettyCash;
+      setNotice({
+        type: unassignedTotal > 0 ? 'warning' : 'success',
+        text: `Synced ${summary.orgsSynced} org${summary.orgsSynced === 1 ? '' : 's'}, ${
+          summary.campusesSynced
+        } campuses, ${summary.vouchersSynced} vouchers & ${
+          summary.pettyCashSynced
+        } petty cash slips (${summary.repairedCampusLinks} links repaired, ${
+          summary.pushedBackToCloud
+        } pushed to cloud${
+          unassignedTotal > 0 ? `, ${unassignedTotal} still unassigned` : ''
+        }).`,
+      });
+    } catch (err: any) {
+      setNotice({
+        type: 'warning',
+        text: err?.message || 'Unable to complete full sub-campus sync right now.',
+      });
+    } finally {
+      setIsSyncingAll(false);
+    }
+  };
+
   const activeCampusObj = campuses.find((c) => c.id === effectiveCampusForDefault);
   const currentCampusSlipCount = effectiveCampusForDefault
     ? campusCountMap.get(effectiveCampusForDefault) || 0
@@ -319,21 +350,50 @@ export const PettyCashCampusAllotmentPanel: React.FC<
           )}
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            setNotice(null);
-            if (needsAttentionCount > 0 && unassignedSlips.length > 0) {
-              setFilterMode('unassigned');
-            }
-            setIsOpen(true);
-          }}
-          className="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
-        >
-          <Building2 className="w-3.5 h-3.5" />
-          <span>Allot Entries to Campus</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={isSyncingAll}
+            onClick={() => void handleSyncAllSubCampuses()}
+            className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 disabled:opacity-50 text-slate-800 dark:text-slate-100 border border-slate-300 dark:border-slate-700 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${isSyncingAll ? 'animate-spin' : ''}`} />
+            <span>{isSyncingAll ? 'Syncing...' : 'Sync All Sub-Campuses'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setNotice(null);
+              if (needsAttentionCount > 0 && unassignedSlips.length > 0) {
+                setFilterMode('unassigned');
+              }
+              setIsOpen(true);
+            }}
+            className="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
+          >
+            <Building2 className="w-3.5 h-3.5" />
+            <span>Allot Entries to Campus</span>
+          </button>
+        </div>
       </div>
+
+      {!isOpen && notice && (
+        <div
+          className={`mt-2 px-3.5 py-2 rounded-lg border text-xs font-semibold flex items-center gap-2 ${
+            notice.type === 'success'
+              ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200'
+              : 'bg-amber-50 dark:bg-amber-950/50 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200'
+          }`}
+        >
+          {notice.type === 'success' ? (
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+          ) : (
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+          )}
+          <span>{notice.text}</span>
+        </div>
+      )}
 
       {isOpen && (
         <div
@@ -357,14 +417,25 @@ export const PettyCashCampusAllotmentPanel: React.FC<
                   Assign slips to a campus&apos;s canonical ID and tenant organization so campus logins see every entry immediately.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setIsOpen(false)}
-                className="p-2 rounded-lg text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                aria-label="Close modal"
-              >
-                <X className="w-4 h-4" />
-              </button>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  disabled={isSyncingAll}
+                  onClick={() => void handleSyncAllSubCampuses()}
+                  className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 disabled:opacity-50 text-slate-800 dark:text-slate-100 border border-slate-300 dark:border-slate-700 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${isSyncingAll ? 'animate-spin' : ''}`} />
+                  <span>{isSyncingAll ? 'Syncing...' : 'Sync All Sub-Campuses'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsOpen(false)}
+                  className="p-2 rounded-lg text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                  aria-label="Close modal"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
             </div>
 
             {/* Notice banner */}

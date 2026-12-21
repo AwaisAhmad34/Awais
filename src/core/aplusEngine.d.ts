@@ -413,6 +413,7 @@ declare global {
       syncActivityLog?: (log: any) => Promise<void>;
       seedAll?: (campuses: any[], vouchers: any[], pettyCash: any[]) => Promise<void>;
       autoSaveMasterState?: (state: any) => void;
+      syncAllRemainingSubCampusData?: () => Promise<any>;
     };
     __APLUS_HYDRATE_FROM_CLOUD__?: (cloudData: any) => void;
     __APLUS_GET_CURRENT_STATE__?: () => any;
