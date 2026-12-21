@@ -7,6 +7,7 @@ import {
   RefreshCw,
   Search,
   Square,
+  Wallet,
   X,
 } from 'lucide-react';
 import { useAccounting, type PettyCashTransaction } from '../core/aplusEngine';
@@ -17,6 +18,7 @@ import {
   resolveEffectiveCampusScope,
 } from '../utils/campusBinding';
 import { formatAccountingNumber } from '../utils/accountingFormat';
+import { openPettyCashReplenishmentModal } from '../utils/pettyCashReplenishment';
 
 interface PettyCashCampusAllotmentPanelProps {
   activeCampusId?: string;
@@ -351,6 +353,15 @@ export const PettyCashCampusAllotmentPanel: React.FC<
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => openPettyCashReplenishmentModal(effectiveCampusForDefault)}
+            className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
+          >
+            <Wallet className="w-3.5 h-3.5" />
+            <span>Replenish Float</span>
+          </button>
+
           <button
             type="button"
             disabled={isSyncingAll}

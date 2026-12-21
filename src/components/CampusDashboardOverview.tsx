@@ -6,6 +6,7 @@ import {
   formatPkrAmount,
 } from '../utils/campusOverviewMetrics';
 import { kpiTiltHandlers } from '../utils/kpiCardTilt';
+import { PettyCashReplenishmentCard } from './PettyCashReplenishmentCard';
 
 export {
   computeCampusCashLedgerBalance,
@@ -211,6 +212,9 @@ export const CampusDashboardOverview: React.FC<CampusDashboardOverviewProps> = (
           })}
         </div>
       )}
+
+      {/* Petty Cash Imprest Replenishment Summary Card */}
+      <PettyCashReplenishmentCard />
     </section>
   );
 };

@@ -15,6 +15,15 @@ import {
 } from '../src/utils/budgetGuardrails';
 import { buildBudgetVariancePdfFilename } from '../src/utils/budgetVariancePdfExport';
 import {
+  buildReplenishmentVoucherPayload,
+  canUserApproveReplenishment,
+  computeCampusReplenishmentSnapshot,
+  computeNetworkReplenishmentSummary,
+  generateReplenishmentVoucherNo,
+  isReplenishmentVoucher,
+} from '../src/utils/pettyCashReplenishment';
+import { buildReplenishmentPdfFilename } from '../src/utils/pettyCashReplenishmentPdfExport';
+import {
   LedgerSortState,
   nextLedgerSortState,
   sortLedgerTransactions,
@@ -5704,6 +5713,130 @@ test('Update 45: full multi-org sub-campus sync engine, cloud batch binding, and
     const src = readSource(relPath);
     assert.ok(src.includes('doesRecordMatchCampus'), `${relPath} must use doesRecordMatchCampus`);
   }
+});
+
+test('Update 46: one-click petty cash replenishment vouchers, controller approval governance, PDF export, and all UI surfaces', () => {
+  const campuses: any[] = [
+    {
+      id: 'campus-khl',
+      code: 'ASS-KH-01',
+      name: 'A + School System Khiali',
+      clientId: 'client-aplus',
+      pettyCashFloat: 80000,
+      currentPettyCash: 5590,
+      status: 'active',
+    },
+  ];
+  const slips: any[] = [
+    {
+      id: 'pc-1',
+      trNo: '9',
+      date: '2026-12-07',
+      campusId: 'ASS-KH-01', // alias matched
+      type: 'Disbursement',
+      category: 'Entertainment Expense',
+      narration: 'Coordinator Lunch',
+      amount: 1160,
+    },
+    {
+      id: 'pc-2',
+      trNo: '16',
+      date: '2026-12-14',
+      campusId: 'campus-khl',
+      type: 'Disbursement',
+      category: 'Sports Gala Expenses',
+      narration: 'Medals',
+      amount: 35000,
+    },
+    {
+      id: 'pc-3',
+      trNo: '19',
+      date: '2026-12-15',
+      campusId: 'campus-khl',
+      type: 'Disbursement',
+      category: 'R & M Building Expense',
+      narration: 'Bath Taps',
+      amount: 500,
+      replenishmentStatus: 'replenished',
+    },
+  ];
+
+  // 1. Snapshot groups unreplenished slips (alias-aware) and excludes already replenished slips
+  const snap = computeCampusReplenishmentSnapshot({
+    campus: campuses[0],
+    allCampuses: campuses,
+    pettyCashTransactions: slips,
+    transactions: [],
+  });
+  assert.equal(snap.unreplenishedSlips.length, 2);
+  assert.equal(snap.unreplenishedTotal, 36160);
+  assert.equal(snap.health, 'critical');
+  assert.equal(snap.categoryBreakdown[0].category, 'Sports Gala Expenses');
+  assert.equal(snap.categoryBreakdown[0].amount, 35000);
+
+  // 2. Balanced double-entry voucher builder always enters Pending status for controller approval
+  const payload = buildReplenishmentVoucherPayload({
+    campus: campuses[0],
+    allCampuses: campuses,
+    selectedSlips: snap.unreplenishedSlips,
+    fundingSource: 'BPV',
+    debitAccount: { id: 'acc-pc', code: '100-4-02', name: 'Petty Cash Imprest', category: 'Asset' },
+    creditAccount: { id: 'acc-bk', code: '100-3-01', name: 'Main Bank Account', category: 'Asset' },
+    voucherDate: '2026-12-20',
+    chequeNo: 'CHQ-4041',
+    remarks: 'December sports gala & admin refill',
+    requestedBy: 'Khiali Accountant',
+    existingTransactions: [],
+  });
+  assert.equal(payload.status, 'Pending');
+  assert.equal(payload.voucherType, 'BPV');
+  assert.equal(payload.campusId, 'campus-khl');
+  assert.equal(payload.totalDebit, 36160);
+  assert.equal(payload.totalCredit, 36160);
+  assert.equal(payload.entries.length, 2);
+  assert.equal(isReplenishmentVoucher(payload as any), true);
+  assert.deepEqual(payload.metadata.coveredSlipIds, ['pc-1', 'pc-2']);
+  assert.equal(
+    generateReplenishmentVoucherNo('ASS-KH-01', '2026-12-20', [payload as any]),
+    'PC-REP-ASSKH0-20261220-002'
+  );
+
+  // 3. Once Pending voucher exists, covered slips move from unreplenished -> pending
+  const afterSubmit = computeNetworkReplenishmentSummary({
+    campuses,
+    pettyCashTransactions: slips,
+    transactions: [payload as any],
+  });
+  assert.equal(afterSubmit.totalUnreplenishedSlips, 0);
+  assert.equal(afterSubmit.totalPendingVouchers, 1);
+  assert.equal(afterSubmit.totalPendingAmount, 36160);
+
+  // 4. Controller approval permission gating
+  assert.equal(canUserApproveReplenishment({ role: 'campus_accountant', permissionLevel: 'level_4_branch_user' } as any, false), false);
+  assert.equal(canUserApproveReplenishment({ role: 'read_only', readOnly: true } as any, false), false);
+  assert.equal(canUserApproveReplenishment({ role: 'finance_controller', permissionLevel: 'level_3_main_campus_admin' } as any, false), true);
+  assert.equal(canUserApproveReplenishment({ role: 'level_2_client_super_admin' } as any, false), true);
+  assert.equal(canUserApproveReplenishment({ role: 'campus_accountant' } as any, true), true);
+
+  // 5. PDF filename builder
+  assert.equal(
+    buildReplenishmentPdfFilename('ASS-KH-01', '2026-12-20'),
+    'Petty_Cash_Replenishment_ASS-KH-01_2026-12-20.pdf'
+  );
+
+  // 6. All 4 UI surfaces wired cleanly with zero style={{}} or window.alert
+  for (const relPath of [
+    'src/components/PettyCashReplenishmentModal.tsx',
+    'src/components/PettyCashReplenishmentCard.tsx',
+  ]) {
+    const src = readSource(relPath);
+    assert.equal(src.includes('style={{'), false, `${relPath} must avoid inline styles`);
+    assert.equal(src.includes('window.alert'), false, `${relPath} must avoid window.alert`);
+  }
+  assert.ok(readSource('src/LegacyApp.tsx').includes('<PettyCashReplenishmentModal globalListener />'));
+  assert.ok(readSource('src/components/PettyCashCampusAllotmentPanel.tsx').includes('Replenish Float'));
+  assert.ok(readSource('src/components/CampusDashboardOverview.tsx').includes('<PettyCashReplenishmentCard />'));
+  assert.ok(readSource('src/components/AplusTopBar.tsx').includes('openPettyCashReplenishmentModal'));
 });
 
 

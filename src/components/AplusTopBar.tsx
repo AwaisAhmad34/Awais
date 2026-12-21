@@ -18,6 +18,7 @@ import {
   Zap,
   Banknote,
   Lock,
+  Wallet,
 } from 'lucide-react';
 import { useAccounting, ImportCategoryTab, Transaction } from '../core/aplusEngine';
 import { restoreLastDeletedAccount } from '../services/chartOfAccountsRecovery';
@@ -75,6 +76,10 @@ import {
   sortRecentRecordsDesc,
   doesRecordMatchCampus,
 } from '../utils/campusBinding';
+import {
+  computeNetworkReplenishmentSummary,
+  openPettyCashReplenishmentModal,
+} from '../utils/pettyCashReplenishment';
 
 interface AplusTopBarProps {
   activeTab: string;
@@ -506,6 +511,20 @@ export const AplusTopBar: React.FC<AplusTopBarProps> = ({
     [transactions, effectivePendingScope, isSuperAdmin, authorizedCampusIdSet, campuses]
   );
 
+  const replenishmentSummary = useMemo(
+    () =>
+      computeNetworkReplenishmentSummary({
+        campuses: searchCampusScope.authorizedCampuses,
+        pettyCashTransactions: pettyCashTransactions || [],
+        transactions: transactions || [],
+      }),
+    [searchCampusScope.authorizedCampuses, pettyCashTransactions, transactions]
+  );
+  const replenishmentBadgeCount =
+    replenishmentSummary.totalPendingVouchers > 0
+      ? replenishmentSummary.totalPendingVouchers
+      : replenishmentSummary.campusesCriticalCount;
+
   useEffect(() => {
     window.__OPEN_SUPER_ADMIN_IMPORT__ = (tab?: ImportCategoryTab) => {
       if (!isSuperAdmin) return;
@@ -775,6 +794,28 @@ export const AplusTopBar: React.FC<AplusTopBarProps> = ({
             <Search className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
             <span className="hidden sm:inline">Shortcuts</span>
           </button>
+
+          {!isReadOnlyRole && isModuleAllowed('pettycash') && (
+            <button
+              type="button"
+              onClick={() =>
+                openPettyCashReplenishmentModal(
+                  currentCampusId && currentCampusId !== 'all' ? currentCampusId : undefined,
+                  replenishmentSummary.totalPendingVouchers > 0 ? 'approvals' : 'request'
+                )
+              }
+              className="px-2.5 py-1.5 rounded-lg bg-[#F8FAFC] dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 border border-[#E8ECF4] dark:border-slate-700 text-emerald-700 dark:text-emerald-300 font-semibold text-[11px] flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+              title="One-click Petty Cash Replenishment Vouchers & Controller Approvals"
+            >
+              <Wallet className="w-3.5 h-3.5" />
+              <span className="hidden md:inline">Replenish</span>
+              {replenishmentBadgeCount > 0 && (
+                <span className="font-mono tabular-nums font-extrabold text-[10px] text-amber-700 dark:text-amber-300">
+                  ({replenishmentBadgeCount})
+                </span>
+              )}
+            </button>
+          )}
 
           {!isReadOnlyRole && isModuleAllowed('transaction') && (
             <button

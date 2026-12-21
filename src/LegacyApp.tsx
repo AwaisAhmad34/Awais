@@ -24,6 +24,7 @@ import { PhysicalCashReconciliation } from './components/PhysicalCashReconciliat
 import { BudgetVarianceWidget } from './components/BudgetVarianceWidget';
 import { PettyCashCategoryAnalytics } from './components/PettyCashCategoryAnalytics';
 import { PettyCashCampusAllotmentPanel } from './components/PettyCashCampusAllotmentPanel';
+import { PettyCashReplenishmentModal } from './components/PettyCashReplenishmentModal';
 import { ModernErpSuite } from './components/ModernErpSuite';
 import {
   BulkVoucherAndAccessManager,
@@ -273,6 +274,7 @@ function InnerApp() {
           onSwitchToCampusView={() => setAdminViewMode('campus_operations')}
         />
         <FloatingAccountantNotesWidget />
+        <PettyCashReplenishmentModal globalListener />
       </div>
     );
   }
@@ -290,6 +292,7 @@ function InnerApp() {
           }}
         />
         <FloatingAccountantNotesWidget />
+        <PettyCashReplenishmentModal globalListener />
       </>
     );
   }
@@ -330,6 +333,7 @@ function InnerApp() {
       )}
 
       <FloatingAccountantNotesWidget />
+      <PettyCashReplenishmentModal globalListener />
       <MainApp />
     </div>
   );
