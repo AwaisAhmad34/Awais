@@ -9,6 +9,7 @@ import {
   Printer,
   Check,
   X,
+  StickyNote,
 } from 'lucide-react';
 
 export interface LedgerDetailAuditLog {
@@ -57,15 +58,26 @@ export interface LedgerDetailTransaction {
   auditLogs?: LedgerDetailAuditLog[];
 }
 
+export interface LedgerRowApprovalAuth {
+  isAuthorized: boolean;
+  requiresDualApproval: boolean;
+  requiresEscalation: boolean;
+  escalationTarget?: string;
+  reason: string;
+  maxAuthorizedAmount: number;
+}
+
 export interface LedgerRowDetailPanelProps {
   transaction: LedgerDetailTransaction;
   campusLabel?: string;
   formatAmount?: (amount: number) => string;
   isReadOnly?: boolean;
+  approvalAuth?: LedgerRowApprovalAuth;
   onApprove?: () => void;
   onReject?: () => void;
   onInspect?: () => void;
   onPrint?: () => void;
+  onAddNote?: () => void;
 }
 
 function normalizeApprovalStatus(status?: string): 'Approved' | 'Rejected' | 'Pending' {
@@ -100,10 +112,12 @@ export const LedgerRowDetailPanel: React.FC<LedgerRowDetailPanelProps> = ({
   campusLabel,
   formatAmount = defaultFormatAmount,
   isReadOnly = false,
+  approvalAuth,
   onApprove,
   onReject,
   onInspect,
   onPrint,
+  onAddNote,
 }) => {
   const entries = transaction.entries || [];
   const totalDebit = Number(transaction.totalDebit) || entries.reduce((s, e) => s + (Number(e.debit) || 0), 0);
@@ -153,8 +167,10 @@ export const LedgerRowDetailPanel: React.FC<LedgerRowDetailPanelProps> = ({
           {!isReadOnly && onApprove && normStatus !== 'Approved' && (
             <button
               type="button"
+              disabled={approvalAuth ? !approvalAuth.isAuthorized : false}
+              title={approvalAuth && !approvalAuth.isAuthorized ? approvalAuth.reason : 'Approve this voucher'}
               onClick={onApprove}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-45 disabled:cursor-not-allowed text-white text-[11px] font-bold transition-colors cursor-pointer"
             >
               <Check className="w-3 h-3 stroke-[2.5]" />
               <span>Approve</span>
@@ -168,6 +184,17 @@ export const LedgerRowDetailPanel: React.FC<LedgerRowDetailPanelProps> = ({
             >
               <X className="w-3 h-3 stroke-[2.5]" />
               <span>Reject</span>
+            </button>
+          )}
+          {onAddNote && (
+            <button
+              type="button"
+              data-testid={`ledger-row-add-note-${transaction.id}`}
+              onClick={onAddNote}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-950/70 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800/60 text-[11px] font-semibold transition-colors cursor-pointer"
+            >
+              <StickyNote className="w-3 h-3" />
+              <span>Quick Note</span>
             </button>
           )}
           {onInspect && (
@@ -336,6 +363,21 @@ export const LedgerRowDetailPanel: React.FC<LedgerRowDetailPanelProps> = ({
               </div>
             )}
           </dl>
+
+          {approvalAuth && normStatus === 'Pending' && (
+            <div
+              className={`rounded-md border p-2 text-[11px] leading-snug ${
+                !approvalAuth.isAuthorized
+                  ? 'bg-rose-50/80 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800/60 text-rose-800 dark:text-rose-200'
+                  : approvalAuth.requiresDualApproval
+                  ? 'bg-amber-50/80 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800/60 text-amber-900 dark:text-amber-200'
+                  : 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800/60 text-emerald-800 dark:text-emerald-200'
+              }`}
+            >
+              <span className="font-bold">Matrix Policy: </span>
+              <span>{approvalAuth.reason}</span>
+            </div>
+          )}
 
           {(transaction.rejectionReason || transaction.approvalRemarks) && (
             <div

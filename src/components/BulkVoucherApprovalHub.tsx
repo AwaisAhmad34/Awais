@@ -54,6 +54,20 @@ import {
 import { LedgerRowDetailPanel } from './LedgerRowDetailPanel';
 import { LedgerExportToolbarButton } from './LedgerExportToolbarButton';
 import { resolveOrganizationBrand } from '../utils/organizationBrand';
+import {
+  LEDGER_SEARCH_EVENT,
+  buildVoucherQuickNotePrefill,
+  consumePendingLedgerSearch,
+  dispatchOpenQuickNotesWithPrefill,
+} from '../utils/accountantQuickNotes';
+import {
+  evaluateVoucherApprovalAuthorization,
+  subscribeApprovalMatrixConfig,
+  type ApprovalMatrixConfig,
+  type EvaluationResult,
+  type VoucherTypeCode,
+} from '../services/approvalMatrixService';
+import { ShieldAlert } from 'lucide-react';
 
 interface BulkVoucherApprovalHubProps {
   onNavigate?: (tab: string) => void;
@@ -133,6 +147,29 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
   }, [canSwitchCampuses, resolveBranchCampusId, currentCampusId]);
   const [voucherTypeFilter, setVoucherTypeFilter] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState<string>('');
+
+  React.useEffect(() => {
+    const applySearch = (payload: { query?: string; campusId?: string } | null | undefined) => {
+      const q = String(payload?.query || '').trim();
+      if (q) {
+        setSearchQuery(q);
+        setActiveQueue('ALL');
+      }
+      const cId = payload?.campusId;
+      if (canSwitchCampuses && cId && (cId === 'all' || authorizedCampusIdSet.has(cId))) {
+        setSelectedCampus(cId);
+      }
+    };
+    const pending = consumePendingLedgerSearch();
+    if (pending) {
+      applySearch(pending);
+    }
+    const handleLedgerSearch = (ev: Event) => {
+      applySearch((ev as CustomEvent<{ query?: string; campusId?: string }>)?.detail);
+    };
+    window.addEventListener(LEDGER_SEARCH_EVENT, handleLedgerSearch);
+    return () => window.removeEventListener(LEDGER_SEARCH_EVENT, handleLedgerSearch);
+  }, [canSwitchCampuses, authorizedCampusIdSet]);
   const [dateFilter, setDateFilter] = useState<'ALL' | 'TODAY' | 'WEEK' | 'MONTH' | 'CUSTOM'>('ALL');
   const [dateFrom, setDateFrom] = useState<string>('');
   const [dateTo, setDateTo] = useState<string>('');
@@ -213,12 +250,49 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
   // Detail & Edit Modal inspection
   const [inspectVoucher, setInspectVoucher] = useState<Transaction | null>(null);
   const [editingVoucher, setEditingVoucher] = useState<Transaction | null>(null);
+  const [rejectionPromptState, setRejectionPromptState] = useState<{
+    targets: Transaction[];
+    reason: string;
+    error?: string;
+  } | null>(null);
+  const [approvalMatrix, setApprovalMatrix] = useState<ApprovalMatrixConfig | null>(null);
+
+  React.useEffect(() => {
+    return subscribeApprovalMatrixConfig((cfg) => setApprovalMatrix(cfg));
+  }, []);
 
   const isReadOnlyUser = Boolean(
     (currentUser as any)?.readOnly === true ||
       ['auditor', 'viewer', 'viewer_auditor', 'read_only'].includes(
         String(currentUser?.role || '').toLowerCase()
       )
+  );
+
+  const evaluateTxAuth = React.useCallback(
+    (tx: Transaction): EvaluationResult => {
+      if (isReadOnlyUser) {
+        return {
+          isAuthorized: false,
+          requiresDualApproval: false,
+          requiresEscalation: false,
+          reason: 'Read-only auditor profile cannot approve vouchers.',
+          maxAuthorizedAmount: 0,
+          excessAmount: Number(tx.totalDebit) || Number(tx.totalCredit) || 0,
+        };
+      }
+      const campusMeta = campuses.find((c) => c.id === tx.campusId);
+      return evaluateVoucherApprovalAuthorization({
+        amount: Number(tx.totalDebit) || Number(tx.totalCredit) || 0,
+        voucherType: (tx.voucherType || 'JV') as VoucherTypeCode,
+        userRole: currentUser?.role || (currentUser as any)?.designation || 'Accountant',
+        permissionLevel: (currentUser as any)?.permissionLevel,
+        isSuperAdmin,
+        voucherCreator: tx.preparedBy,
+        currentUserUsername: currentUser?.name || currentUser?.username,
+        isMainCampus: Boolean((campusMeta as any)?.isMainCampus),
+      });
+    },
+    [isReadOnlyUser, campuses, currentUser, isSuperAdmin, approvalMatrix]
   );
 
   // Normalize status
@@ -359,29 +433,59 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
     );
   };
 
-  // Execute Batch Approval or Rejection with Automatic Cloud Sync
-  const handleExecuteBulkAction = async (newStatus: 'Approved' | 'Rejected' | 'Pending') => {
-    if (selectedVouchers.length === 0) return;
+  // Execute Batch Approval or Rejection with Automatic Cloud Sync & Approval Matrix Enforcement
+  const handleExecuteBulkAction = async (
+    newStatus: 'Approved' | 'Rejected' | 'Pending',
+    explicitTargets?: Transaction[],
+    explicitRemarks?: string
+  ) => {
+    const rawTargets = explicitTargets && explicitTargets.length > 0 ? explicitTargets : selectedVouchers;
+    if (rawTargets.length === 0) return;
 
-    if (newStatus === 'Rejected' && !batchRemarks.trim()) {
-      const reason = window.prompt('Please enter a rejection reason for the selected voucher(s):');
-      if (reason === null) return; // user cancelled
-      if (!reason.trim()) {
-        alert('A rejection reason is required to reject vouchers.');
+    const effectiveRemarks = (explicitRemarks !== undefined ? explicitRemarks : batchRemarks).trim();
+
+    if (newStatus === 'Rejected' && !effectiveRemarks) {
+      setRejectionPromptState({ targets: rawTargets, reason: '' });
+      return;
+    }
+
+    let targetsToProcess = rawTargets;
+    let skippedCount = 0;
+    let firstBlockedReason = '';
+
+    if (newStatus === 'Approved') {
+      const authorized: Transaction[] = [];
+      for (const tx of rawTargets) {
+        const auth = evaluateTxAuth(tx);
+        if (auth.isAuthorized) {
+          authorized.push(tx);
+        } else {
+          skippedCount += 1;
+          if (!firstBlockedReason) firstBlockedReason = auth.reason;
+        }
+      }
+      if (authorized.length === 0) {
+        setToastMessage({
+          type: 'error',
+          text:
+            firstBlockedReason ||
+            'Approval blocked by multi-tier authorization policy. Escalate to higher controller.',
+        });
+        setTimeout(() => setToastMessage(null), 6500);
         return;
       }
-      setBatchRemarks(reason.trim());
+      targetsToProcess = authorized;
     }
 
     setIsProcessing(true);
-    const count = selectedVouchers.length;
+    const count = targetsToProcess.length;
     const approverName = currentUser?.name || currentUser?.username || 'Campus Administrator';
     const approverRole = currentUser?.role || 'Campus Admin';
-    const remarks = batchRemarks.trim() || `Bulk ${newStatus.toLowerCase()} execution`;
+    const remarks = effectiveRemarks || `Bulk ${newStatus.toLowerCase()} execution`;
 
     try {
       // 1. Update in-memory state and log activity
-      selectedVouchers.forEach((voucher) => {
+      targetsToProcess.forEach((voucher) => {
         if (updateVoucherStatus) {
           updateVoucherStatus(voucher.id, newStatus, approverName, approverRole, remarks);
         }
@@ -397,7 +501,7 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
           );
         }
 
-        // 2. Direct automatic Firestore sync for each voucher (No manual backup needed)
+        // 2. Direct automatic Firestore sync for each voucher
         const updatedVoucher = {
           ...voucher,
           status: newStatus,
@@ -418,14 +522,18 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
       }
 
       // 4. Feedback
+      const skippedNotice =
+        skippedCount > 0
+          ? ` Skipped ${skippedCount} voucher(s) exceeding your authorization limit (${firstBlockedReason}).`
+          : '';
       setToastMessage({
-        type: newStatus === 'Approved' ? 'success' : newStatus === 'Rejected' ? 'error' : 'info',
-        text: `✓ Successfully ${newStatus.toLowerCase()} ${count} voucher(s). All records automatically synchronized to Cloud datastore (no manual backup required).`,
+        type: skippedCount > 0 ? 'info' : newStatus === 'Approved' ? 'success' : newStatus === 'Rejected' ? 'error' : 'info',
+        text: `${newStatus} ${count} voucher(s) and synced to Cloud datastore.${skippedNotice}`,
       });
 
       setSelectedIds([]);
       setBatchRemarks('');
-      setTimeout(() => setToastMessage(null), 5000);
+      setTimeout(() => setToastMessage(null), 6000);
     } catch (err: any) {
       console.error('Bulk action error:', err);
       setToastMessage({
@@ -1199,6 +1307,7 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
                   const campusObj = campuses.find((c) => c.id === tx.campusId);
                   const badge = getVoucherTypeBadge(tx.voucherType);
                   const st = getNormalizedStatus(tx.status);
+                  const rowAuth = st === 'Pending' ? evaluateTxAuth(tx) : undefined;
 
                   return (
                     <React.Fragment key={tx.id}>
@@ -1254,8 +1363,18 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
                           </span>
                         </td>
 
-                        <td className="py-3 px-3 max-w-xs truncate text-slate-700 dark:text-slate-300 font-medium" title={tx.narration}>
-                          {tx.narration || '—'}
+                        <td className="py-3 px-3 max-w-xs text-slate-700 dark:text-slate-300 font-medium" title={tx.narration}>
+                          <div className="truncate">{tx.narration || '—'}</div>
+                          {rowAuth && !rowAuth.isAuthorized && (
+                            <div className="text-[10px] font-semibold text-rose-700 dark:text-rose-400 truncate">
+                              Blocked · Escalates to {rowAuth.escalationTarget || 'Senior Approver'}
+                            </div>
+                          )}
+                          {rowAuth && rowAuth.isAuthorized && rowAuth.requiresDualApproval && (
+                            <div className="text-[10px] font-semibold text-amber-700 dark:text-amber-400 truncate">
+                              Dual Sign-off Required (&gt; Rs. {(approvalMatrix?.dualApprovalThreshold || 50000).toLocaleString('en-PK')})
+                            </div>
+                          )}
                         </td>
 
                         <td className="py-3 px-3 text-right font-mono font-bold text-slate-900 dark:text-white tabular-nums">
@@ -1303,29 +1422,48 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
                               {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                             </button>
 
-                            {/* Row-level approve */}
+                            {/* Row-level approve / escalate */}
                             {st !== 'Approved' && (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setSelectedIds([tx.id]);
-                                  handleExecuteBulkAction('Approved');
-                                }}
-                                className="px-2 py-1 rounded-md bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700/60 font-bold text-[10px] cursor-pointer"
-                                title="Approve this voucher immediately"
-                              >
-                                Approve
-                              </button>
+                              rowAuth && !rowAuth.isAuthorized ? (
+                                <button
+                                  type="button"
+                                  data-testid={`escalate-btn-${tx.id}`}
+                                  onClick={() =>
+                                    dispatchOpenQuickNotesWithPrefill({
+                                      campusId: tx.campusId || 'all',
+                                      campusName: campusObj?.name,
+                                      category: 'audit_followup',
+                                      priority: 'high',
+                                      voucherRef: tx.voucherNo,
+                                      voucherId: tx.id,
+                                      amount: Number(tx.totalDebit) || Number(tx.totalCredit) || undefined,
+                                      text: `[Escalation -> ${rowAuth.escalationTarget || 'Controller'}] Voucher #${tx.voucherNo}: ${rowAuth.reason}`.slice(0, 590),
+                                    })
+                                  }
+                                  className="px-2 py-1 rounded-md bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-rose-700 dark:text-rose-300 border border-rose-300 dark:border-rose-700/60 font-bold text-[10px] inline-flex items-center gap-1 cursor-pointer"
+                                  title={rowAuth.reason}
+                                >
+                                  <ShieldAlert className="w-3 h-3" />
+                                  <span>Escalate</span>
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  disabled={isReadOnlyUser}
+                                  onClick={() => handleExecuteBulkAction('Approved', [tx])}
+                                  className="px-2 py-1 rounded-md bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 disabled:opacity-45 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700/60 font-bold text-[10px] cursor-pointer"
+                                  title={rowAuth?.reason || 'Approve this voucher immediately'}
+                                >
+                                  Approve
+                                </button>
+                              )
                             )}
 
                             {/* Row-level reject */}
-                            {st !== 'Rejected' && (
+                            {st !== 'Rejected' && !isReadOnlyUser && (
                               <button
                                 type="button"
-                                onClick={() => {
-                                  setSelectedIds([tx.id]);
-                                  handleExecuteBulkAction('Rejected');
-                                }}
+                                onClick={() => handleExecuteBulkAction('Rejected', [tx])}
                                 className="px-2 py-1 rounded-md bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-rose-700 dark:text-rose-300 border border-rose-300 dark:border-rose-700/60 font-bold text-[10px] cursor-pointer"
                                 title="Reject this voucher"
                               >
@@ -1368,24 +1506,27 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
                               campusLabel={campusObj ? `${campusObj.code} — ${campusObj.name}` : undefined}
                               formatAmount={formatPKR}
                               isReadOnly={isReadOnlyUser}
+                              approvalAuth={rowAuth}
                               onApprove={
                                 isReadOnlyUser
                                   ? undefined
-                                  : () => {
-                                      setSelectedIds([tx.id]);
-                                      handleExecuteBulkAction('Approved');
-                                    }
+                                  : () => handleExecuteBulkAction('Approved', [tx])
                               }
                               onReject={
                                 isReadOnlyUser
                                   ? undefined
-                                  : () => {
-                                      setSelectedIds([tx.id]);
-                                      handleExecuteBulkAction('Rejected');
-                                    }
+                                  : () => handleExecuteBulkAction('Rejected', [tx])
                               }
                               onInspect={() => setInspectVoucher(tx)}
                               onPrint={() => setInspectVoucher(tx)}
+                              onAddNote={() =>
+                                dispatchOpenQuickNotesWithPrefill(
+                                  buildVoucherQuickNotePrefill(
+                                    tx,
+                                    campusObj ? `${campusObj.code} — ${campusObj.name}` : undefined
+                                  )
+                                )
+                              }
                             />
                           </td>
                         </tr>
@@ -1398,6 +1539,71 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
           </table>
         </div>
       </div>
+
+      {/* Inline Rejection Reason Modal */}
+      {rejectionPromptState && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="reject-voucher-modal-title"
+          className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-slate-900/55 backdrop-blur-xs"
+        >
+          <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-[#E8ECF4] dark:border-slate-800 rounded-2xl shadow-2xl p-5 space-y-4">
+            <div>
+              <h3 id="reject-voucher-modal-title" className="text-sm font-black text-slate-900 dark:text-white">
+                Reject {rejectionPromptState.targets.length} Selected Voucher(s)
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                Provide a clear audit reason so the preparer can correct and resubmit.
+              </p>
+            </div>
+            <textarea
+              rows={3}
+              autoFocus
+              value={rejectionPromptState.reason}
+              onChange={(e) =>
+                setRejectionPromptState((prev) =>
+                  prev ? { ...prev, reason: e.target.value, error: undefined } : prev
+                )
+              }
+              placeholder="e.g. Missing supporting supplier invoice or incorrect GL head..."
+              className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-[#E2E8F0] dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-rose-500"
+            />
+            {rejectionPromptState.error && (
+              <p className="text-xs font-semibold text-rose-600 dark:text-rose-400">
+                {rejectionPromptState.error}
+              </p>
+            )}
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setRejectionPromptState(null)}
+                className="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const reason = rejectionPromptState.reason.trim();
+                  if (!reason) {
+                    setRejectionPromptState((prev) =>
+                      prev ? { ...prev, error: 'A rejection reason is required.' } : prev
+                    );
+                    return;
+                  }
+                  const targets = rejectionPromptState.targets;
+                  setRejectionPromptState(null);
+                  handleExecuteBulkAction('Rejected', targets, reason);
+                }}
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer"
+              >
+                Confirm Rejection
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Voucher Detail Modal */}
       <VoucherDetailModal

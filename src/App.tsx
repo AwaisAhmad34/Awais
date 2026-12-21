@@ -80,6 +80,9 @@ import {
 
 import { filterCampusesForUser } from './services/multiTenantDataService';
 import { kpiTiltHandlers } from './utils/kpiCardTilt';
+import { FiscalPeriodClosingHub } from './components/FiscalPeriodClosingHub';
+import { BankReconciliationHub } from './components/BankReconciliationHub';
+import { isTransactionDateLockedByPolicy } from './utils/fiscalPeriodClosing';
 
 // ----------------------------------------------------------------------------
 // DEFENSIVE DATA SANITIZATION: Clean duplicate user records from localStorage
@@ -196,6 +199,10 @@ window.__APLUS_LEDGER_EXPORT_UTILS__ = {
   exportPettyCashAuditXlsx,
 };
 window.__APLUS_KPI_TILT__ = kpiTiltHandlers;
+window.__APLUS_FISCAL_PERIODS__ = FiscalPeriodClosingHub;
+window.__APLUS_BANK_RECONCILIATION__ = BankReconciliationHub;
+window.__APLUS_IS_DATE_LOCKED__ = (date?: string | null, campusId?: string | null) =>
+  isTransactionDateLockedByPolicy({ date, campusId });
 
 function InnerApp() {
   const {
@@ -694,6 +701,10 @@ export default function App() {
     (window as any).__APLUS_CAMPUS_BUDGET_COMPARISON_CHART__ = CampusMonthlyBudgetExpenditureChart;
     window.__APLUS_CAMPUS_FISCAL_LINE_CHART__ = CampusFiscalExpenditureLineChart;
     window.__APLUS_KPI_TILT__ = kpiTiltHandlers;
+    window.__APLUS_FISCAL_PERIODS__ = FiscalPeriodClosingHub;
+    window.__APLUS_BANK_RECONCILIATION__ = BankReconciliationHub;
+    window.__APLUS_IS_DATE_LOCKED__ = (date?: string | null, campusId?: string | null) =>
+      isTransactionDateLockedByPolicy({ date, campusId });
     (window as any).__APLUS_LOGOUT__ = () => {
       logoutAccount().catch(() => {});
     };

@@ -244,6 +244,23 @@ export interface AccountingContextType {
   updateUserModules?: (userId: string, modules: string[]) => void;
   activePeriod: any;
   periods: any[];
+  setActivePeriod?: (periodId: string) => void;
+  getPeriodForDate?: (date: string) => any;
+  getDatePeriodStatus?: (date: string) => {
+    period: any;
+    isClosed: boolean;
+    isCurrentActive: boolean;
+    formattedMonthYear: string;
+    fiscalYear: string;
+  };
+  addPeriod?: (period: any) => any;
+  updatePeriod?: (id: string, updates: any) => void;
+  closePeriod?: (id: string) => void;
+  reopenPeriod?: (id: string) => void;
+  reconciledBankTxIds?: Record<string, boolean>;
+  toggleBankTxReconciled?: (txId: string) => void;
+  setMultipleBankTxReconciled?: (map: Record<string, boolean>) => void;
+  resetAllBankTxReconciled?: () => void;
   addTransaction: (tx: any) => Transaction;
   addTransactionsBatch?: (
     txs: any[],
@@ -468,6 +485,18 @@ declare global {
       onMouseMove: (event: React.MouseEvent<HTMLElement>) => void;
       onMouseLeave: (event: React.MouseEvent<HTMLElement>) => void;
     };
+    __APLUS_FISCAL_PERIODS__?: React.ComponentType<{
+      LegacyPeriodsHub?: React.ComponentType<any>;
+      onNavigate?: (tab: string) => void;
+    }>;
+    __APLUS_BANK_RECONCILIATION__?: React.ComponentType<{
+      LegacyBankReconciliation?: React.ComponentType<any>;
+      onNavigate?: (tab: string) => void;
+    }>;
+    __APLUS_IS_DATE_LOCKED__?: (
+      date?: string | null,
+      campusId?: string | null
+    ) => { locked: boolean; reason?: string };
     __OPEN_SUPER_ADMIN_IMPORT__?: (initialTab?: ImportCategoryTab) => void;
   }
 }

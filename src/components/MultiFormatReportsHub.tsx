@@ -42,6 +42,10 @@ import {
   ExtendedReportId,
 } from './ExtendedLedgerAndTrialBalanceTemplates';
 import { generateAndDownloadReportPdf } from '../services/financialReportPdfGenerator';
+import {
+  ReportAccountDrilldownModal,
+  type DrilldownAccountRow,
+} from './ReportAccountDrilldownModal';
 
 export type ReportFormatId =
   | 'format_1_main'
@@ -330,6 +334,7 @@ export const MultiFormatReportsHub: React.FC<{
   const [selectedTAccountId, setSelectedTAccountId] = useState<string>('ALL');
   const [tAccountSearch, setTAccountSearch] = useState<string>('');
   const [isExporting, setIsExporting] = useState(false);
+  const [drilldownAccountRow, setDrilldownAccountRow] = useState<DrilldownAccountRow | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
   const printRef = useRef<HTMLDivElement>(null);
@@ -1195,10 +1200,12 @@ export const MultiFormatReportsHub: React.FC<{
                             trialBalanceFilteredRows.map((r, idx) => (
                               <tr
                                 key={r.head.id || r.head.code}
-                                className={idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/70 hover:bg-slate-100'}
+                                onClick={() => setDrilldownAccountRow(r)}
+                                title="Click to drill down into underlying vouchers for this account"
+                                className={`cursor-pointer transition-colors ${idx % 2 === 0 ? 'bg-white hover:bg-indigo-50/70' : 'bg-slate-50/70 hover:bg-indigo-50/70'}`}
                               >
-                                <td className="border border-slate-300 p-2 font-mono font-bold">{r.head.code}</td>
-                                <td className="border border-slate-300 p-2 font-bold">{r.head.name}</td>
+                                <td className="border border-slate-300 p-2 font-mono font-bold text-indigo-800">{r.head.code}</td>
+                                <td className="border border-slate-300 p-2 font-bold underline decoration-dotted underline-offset-2">{r.head.name}</td>
                                 <td className="border border-slate-300 p-2 font-mono text-[10px] text-slate-600">{r.head.category}</td>
                                 <td className="border border-slate-300 p-2 text-right font-mono tabular-nums">{r.openDr ? formatNum(r.openDr) : '—'}</td>
                                 <td className="border border-slate-300 p-2 text-right font-mono tabular-nums">{r.openCr ? formatNum(r.openCr) : '—'}</td>
@@ -1243,8 +1250,13 @@ export const MultiFormatReportsHub: React.FC<{
                           {activeAccountRows
                             .filter((r) => r.head.category === 'Revenue')
                             .map((r) => (
-                              <div key={r.head.id} className="flex justify-between text-xs py-1 border-b border-slate-200">
-                                <span className="font-medium">{r.head.name} ({r.head.code})</span>
+                              <div
+                                key={r.head.id}
+                                onClick={() => setDrilldownAccountRow(r)}
+                                title="Click to inspect underlying vouchers"
+                                className="flex justify-between text-xs py-1 px-1 -mx-1 rounded border-b border-slate-200 cursor-pointer hover:bg-indigo-50/70 transition-colors"
+                              >
+                                <span className="font-medium underline decoration-dotted underline-offset-2">{r.head.name} ({r.head.code})</span>
                                 <span className="font-mono font-bold">Rs. {formatNum(Math.max(0, r.closingCr - r.closingDr))}</span>
                               </div>
                             ))}
@@ -1265,8 +1277,13 @@ export const MultiFormatReportsHub: React.FC<{
                           {activeAccountRows
                             .filter((r) => r.head.category === 'Expense')
                             .map((r) => (
-                              <div key={r.head.id} className="flex justify-between text-xs py-1 border-b border-slate-200">
-                                <span className="font-medium">{r.head.name} ({r.head.code})</span>
+                              <div
+                                key={r.head.id}
+                                onClick={() => setDrilldownAccountRow(r)}
+                                title="Click to inspect underlying vouchers"
+                                className="flex justify-between text-xs py-1 px-1 -mx-1 rounded border-b border-slate-200 cursor-pointer hover:bg-indigo-50/70 transition-colors"
+                              >
+                                <span className="font-medium underline decoration-dotted underline-offset-2">{r.head.name} ({r.head.code})</span>
                                 <span className="font-mono font-bold">Rs. {formatNum(Math.max(0, r.closingDr - r.closingCr))}</span>
                               </div>
                             ))}
@@ -1307,8 +1324,13 @@ export const MultiFormatReportsHub: React.FC<{
                           {activeAccountRows
                             .filter((r) => r.head.category === 'Asset')
                             .map((r) => (
-                              <div key={r.head.id} className="flex justify-between text-xs py-1 border-b border-slate-200">
-                                <span className="font-medium">{r.head.name} ({r.head.code})</span>
+                              <div
+                                key={r.head.id}
+                                onClick={() => setDrilldownAccountRow(r)}
+                                title="Click to inspect underlying vouchers"
+                                className="flex justify-between text-xs py-1 px-1 -mx-1 rounded border-b border-slate-200 cursor-pointer hover:bg-indigo-50/70 transition-colors"
+                              >
+                                <span className="font-medium underline decoration-dotted underline-offset-2">{r.head.name} ({r.head.code})</span>
                                 <span className="font-mono font-bold">Rs. {formatNum(Math.max(0, r.closingDr - r.closingCr))}</span>
                               </div>
                             ))}
@@ -1330,8 +1352,13 @@ export const MultiFormatReportsHub: React.FC<{
                           {activeAccountRows
                             .filter((r) => r.head.category === 'Liability')
                             .map((r) => (
-                              <div key={r.head.id} className="flex justify-between text-xs py-1 border-b border-slate-200">
-                                <span className="font-medium">{r.head.name} ({r.head.code})</span>
+                              <div
+                                key={r.head.id}
+                                onClick={() => setDrilldownAccountRow(r)}
+                                title="Click to inspect underlying vouchers"
+                                className="flex justify-between text-xs py-1 px-1 -mx-1 rounded border-b border-slate-200 cursor-pointer hover:bg-indigo-50/70 transition-colors"
+                              >
+                                <span className="font-medium underline decoration-dotted underline-offset-2">{r.head.name} ({r.head.code})</span>
                                 <span className="font-mono font-bold">Rs. {formatNum(Math.max(0, r.closingCr - r.closingDr))}</span>
                               </div>
                             ))}
@@ -1339,8 +1366,13 @@ export const MultiFormatReportsHub: React.FC<{
                           {activeAccountRows
                             .filter((r) => r.head.category === 'Equity')
                             .map((r) => (
-                              <div key={r.head.id} className="flex justify-between text-xs py-1 border-b border-slate-200">
-                                <span className="font-medium">{r.head.name} ({r.head.code})</span>
+                              <div
+                                key={r.head.id}
+                                onClick={() => setDrilldownAccountRow(r)}
+                                title="Click to inspect underlying vouchers"
+                                className="flex justify-between text-xs py-1 px-1 -mx-1 rounded border-b border-slate-200 cursor-pointer hover:bg-indigo-50/70 transition-colors"
+                              >
+                                <span className="font-medium underline decoration-dotted underline-offset-2">{r.head.name} ({r.head.code})</span>
                                 <span className="font-mono font-bold">Rs. {formatNum(Math.max(0, r.closingCr - r.closingDr))}</span>
                               </div>
                             ))}
@@ -1378,9 +1410,14 @@ export const MultiFormatReportsHub: React.FC<{
                         </thead>
                         <tbody>
                           {activeAccountRows.map((r, idx) => (
-                            <tr key={r.head.id} className={idx % 2 === 0 ? 'bg-white' : 'bg-slate-50'}>
-                              <td className="border border-slate-300 p-2 font-mono font-bold">{r.head.code}</td>
-                              <td className="border border-slate-300 p-2 font-bold">{r.head.name}</td>
+                            <tr
+                              key={r.head.id}
+                              onClick={() => setDrilldownAccountRow(r)}
+                              title="Click to drill down into underlying vouchers for this account"
+                              className={`cursor-pointer transition-colors ${idx % 2 === 0 ? 'bg-white hover:bg-indigo-50/70' : 'bg-slate-50 hover:bg-indigo-50/70'}`}
+                            >
+                              <td className="border border-slate-300 p-2 font-mono font-bold text-indigo-800">{r.head.code}</td>
+                              <td className="border border-slate-300 p-2 font-bold underline decoration-dotted underline-offset-2">{r.head.name}</td>
                               <td className="border border-slate-300 p-2 font-mono text-[10px] text-slate-600">{r.head.category}</td>
                               <td className="border border-slate-300 p-2 text-right font-mono">{formatNum(r.periodDr)}</td>
                               <td className="border border-slate-300 p-2 text-right font-mono">{formatNum(r.periodCr)}</td>
@@ -1730,9 +1767,14 @@ export const MultiFormatReportsHub: React.FC<{
                   </thead>
                   <tbody>
                     {activeAccountRows.map((r) => (
-                      <tr key={r.head.id} className="border-b border-black font-mono">
-                        <td className="border border-black p-1.5 font-bold">{r.head.code}</td>
-                        <td className="border border-black p-1.5 font-sans font-semibold">
+                      <tr
+                        key={r.head.id}
+                        onClick={() => setDrilldownAccountRow(r)}
+                        title="Click to inspect underlying vouchers"
+                        className="border-b border-black font-mono cursor-pointer hover:bg-indigo-50/70 transition-colors"
+                      >
+                        <td className="border border-black p-1.5 font-bold text-indigo-800">{r.head.code}</td>
+                        <td className="border border-black p-1.5 font-sans font-semibold underline decoration-dotted underline-offset-2">
                           {r.head.name}
                         </td>
                         <td className="border border-black p-1.5 text-right">
@@ -1830,11 +1872,16 @@ export const MultiFormatReportsHub: React.FC<{
                     {activeAccountRows.map((r) => {
                       let rowSum = 0;
                       return (
-                        <tr key={r.head.id} className="border-b border-black">
-                          <td className="border border-black p-2 font-mono font-bold">
+                        <tr
+                          key={r.head.id}
+                          onClick={() => setDrilldownAccountRow(r)}
+                          title="Click to inspect underlying vouchers"
+                          className="border-b border-black cursor-pointer hover:bg-indigo-50/70 transition-colors"
+                        >
+                          <td className="border border-black p-2 font-mono font-bold text-indigo-800">
                             {r.head.code}
                           </td>
-                          <td className="border border-black p-2 font-semibold">{r.head.name}</td>
+                          <td className="border border-black p-2 font-semibold underline decoration-dotted underline-offset-2">{r.head.name}</td>
                           <td className="border border-black p-2 text-center text-[11px]">
                             {r.head.category}
                           </td>
@@ -1977,11 +2024,16 @@ export const MultiFormatReportsHub: React.FC<{
                   </thead>
                   <tbody>
                     {activeAccountRows.map((r) => (
-                      <tr key={r.head.id} className="border-b border-black">
-                        <td className="border border-black p-2 font-mono font-bold">
+                      <tr
+                        key={r.head.id}
+                        onClick={() => setDrilldownAccountRow(r)}
+                        title="Click to inspect underlying vouchers"
+                        className="border-b border-black cursor-pointer hover:bg-indigo-50/70 transition-colors"
+                      >
+                        <td className="border border-black p-2 font-mono font-bold text-indigo-800">
                           {r.head.code}
                         </td>
-                        <td className="border border-black p-2 font-semibold">{r.head.name}</td>
+                        <td className="border border-black p-2 font-semibold underline decoration-dotted underline-offset-2">{r.head.name}</td>
                         <td className="border border-black p-2 text-center">{r.head.category}</td>
                         {scopedCampusList.length === 0 ? (
                           <td className="border border-black p-2 text-center font-mono">0</td>
@@ -2044,11 +2096,16 @@ export const MultiFormatReportsHub: React.FC<{
                         .filter((a) => a.head.category === 'Expense')
                         .slice(0, 25)
                         .map((r) => (
-                          <tr key={r.head.id} className="border-b border-black">
-                            <td className="border border-black p-2 font-mono font-bold">
+                          <tr
+                            key={r.head.id}
+                            onClick={() => setDrilldownAccountRow(r)}
+                            title="Click to inspect underlying vouchers"
+                            className="border-b border-black cursor-pointer hover:bg-indigo-50/70 transition-colors"
+                          >
+                            <td className="border border-black p-2 font-mono font-bold text-indigo-800">
                               {r.head.code}
                             </td>
-                            <td className="border border-black p-2 font-semibold">
+                            <td className="border border-black p-2 font-semibold underline decoration-dotted underline-offset-2">
                               {r.head.name}
                             </td>
                             <td className="border border-black p-2 text-right font-mono">
@@ -2161,6 +2218,18 @@ export const MultiFormatReportsHub: React.FC<{
           </div>
         </div>
       )}
+
+      <ReportAccountDrilldownModal
+        accountRow={drilldownAccountRow}
+        scopedVouchers={scopedVouchers}
+        campuses={campuses}
+        dateFrom={dateFrom}
+        dateTo={dateTo}
+        activeCampusId={isCampusAdmin ? activeCampusId || currentCampusId : currentCampusId}
+        isOpen={Boolean(drilldownAccountRow)}
+        onClose={() => setDrilldownAccountRow(null)}
+      />
     </div>
   );
 };
+

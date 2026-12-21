@@ -12,98 +12,29 @@ import {
   RotateCcw,
   Building2,
   Layers,
+  FileText,
 } from 'lucide-react';
 import { useAccounting } from '../core/aplusEngine';
 import {
   saveDepartmentBudgetsToCloud,
   loadDepartmentBudgetsFromCloud,
 } from '../services/firebaseSync';
+import {
+  BUDGET_DEPARTMENTS_CATALOG,
+  DEPARTMENT_BUDGETS_UPDATED_EVENT,
+  DEPARTMENT_BUDGET_STORAGE_KEY,
+  resolveExpenseDeptGroupCode,
+  type BudgetDeptMeta,
+} from '../utils/budgetGuardrails';
+import { generateBudgetVariancePdf } from '../utils/budgetVariancePdfExport';
+import { loadLocalQuickNotes } from '../services/accountantNotesService';
 
-export interface DepartmentDefinition {
-  deptCode: string;
-  groupCode: string;
-  departmentName: string;
-  groupName: string;
-  headRange: string;
-  defaultAnnualBudget: number;
-}
+export type DepartmentDefinition = BudgetDeptMeta;
 
-export const INSTITUTIONAL_DEPARTMENTS: DepartmentDefinition[] = [
-  {
-    deptCode: 'DEPT-01',
-    groupCode: '500-1',
-    departmentName: 'Human Resources & Faculty Payroll',
-    groupName: 'Salaries & Staff Benefits Expenses',
-    headRange: '5001 – 5004',
-    defaultAnnualBudget: 6500000,
-  },
-  {
-    deptCode: 'DEPT-02',
-    groupCode: '500-2',
-    departmentName: 'Campus Facilities & Utilities',
-    groupName: 'Utilities & Communication Expenses',
-    headRange: '5005 – 5009',
-    defaultAnnualBudget: 1450000,
-  },
-  {
-    deptCode: 'DEPT-03',
-    groupCode: '500-3',
-    departmentName: 'Estates, Building & Campus Leases',
-    groupName: 'Rent, Rates & Building Occupancy',
-    headRange: '5010 – 5012',
-    defaultAnnualBudget: 2400000,
-  },
-  {
-    deptCode: 'DEPT-04',
-    groupCode: '500-4',
-    departmentName: 'Academic Operations & Administration',
-    groupName: 'General Administrative & Operational Expenses',
-    headRange: '5013 – 5030',
-    defaultAnnualBudget: 1850000,
-  },
-  {
-    deptCode: 'DEPT-05',
-    groupCode: '500-5',
-    departmentName: 'Admissions, Marketing & Events',
-    groupName: 'Marketing, Advertising & Student Events',
-    headRange: '5031 – 5042',
-    defaultAnnualBudget: 950000,
-  },
-  {
-    deptCode: 'DEPT-06',
-    groupCode: '500-6',
-    departmentName: 'Maintenance, IT & Transport Fleet',
-    groupName: 'Repairs, Maintenance & Lab Consumables',
-    headRange: '5043 – 5053',
-    defaultAnnualBudget: 1100000,
-  },
-  {
-    deptCode: 'DEPT-07',
-    groupCode: '500-7',
-    departmentName: 'Student Welfare, Financial Aid & Banking',
-    groupName: 'Financial, Fee Concessions & Welfare Charges',
-    headRange: '5054 – 5058',
-    defaultAnnualBudget: 650000,
-  },
-  {
-    deptCode: 'DEPT-08',
-    groupCode: '500-8',
-    departmentName: 'Capital Assets & Depreciation Control',
-    groupName: 'Depreciation & Amortization Expenses',
-    headRange: '5059 – 5063',
-    defaultAnnualBudget: 750000,
-  },
-  {
-    deptCode: 'DEPT-09',
-    groupCode: '500-9',
-    departmentName: 'Taxation, Legal & Statutory Compliance',
-    groupName: 'Taxation & Statutory Levies',
-    headRange: '5064 – 5065',
-    defaultAnnualBudget: 450000,
-  },
-];
+export const INSTITUTIONAL_DEPARTMENTS: DepartmentDefinition[] =
+  BUDGET_DEPARTMENTS_CATALOG;
 
-const STORAGE_KEY = 'aplus_department_budgets_v1';
+const STORAGE_KEY = DEPARTMENT_BUDGET_STORAGE_KEY;
 
 export const BudgetVarianceWidget: React.FC<{
   onNavigate?: (tab: string) => void;
@@ -116,6 +47,7 @@ export const BudgetVarianceWidget: React.FC<{
     currentCampusId,
     currentUser,
     isSuperAdmin,
+    orgSettings,
     logActivity,
   } = useAccounting() as any;
 
@@ -142,6 +74,7 @@ export const BudgetVarianceWidget: React.FC<{
   const [expandedDept, setExpandedDept] = useState<string | null>(null);
   const [isEditingBudgets, setIsEditingBudgets] = useState(false);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
+  const [isExportingPdf, setIsExportingPdf] = useState(false);
 
   const [annualBudgets, setAnnualBudgets] = useState<Record<string, number>>(
     () => {
@@ -173,27 +106,8 @@ export const BudgetVarianceWidget: React.FC<{
     });
   }, []);
 
-  // Map any expense accountHead to one of the 9 Departmental Groups (500-1 .. 500-9)
-  const resolveDeptGroupCode = (head: any): string => {
-    if (head?.groupCode && head.groupCode.startsWith('500-')) {
-      return head.groupCode;
-    }
-    if (head?.code && head.code.startsWith('500-')) {
-      const parts = head.code.split('-');
-      if (parts.length >= 2) return `${parts[0]}-${parts[1]}`;
-    }
-    const numId = parseInt(String(head?.accountId || head?.code || '').replace(/\D/g, ''), 10);
-    if (numId >= 5001 && numId <= 5004) return '500-1';
-    if (numId >= 5005 && numId <= 5009) return '500-2';
-    if (numId >= 5010 && numId <= 5012) return '500-3';
-    if (numId >= 5013 && numId <= 5030) return '500-4';
-    if (numId >= 5031 && numId <= 5042) return '500-5';
-    if (numId >= 5043 && numId <= 5053) return '500-6';
-    if (numId >= 5054 && numId <= 5058) return '500-7';
-    if (numId >= 5059 && numId <= 5063) return '500-8';
-    if (numId >= 5064 && numId <= 5065) return '500-9';
-    return '500-4';
-  };
+  // Delegate group resolution to shared budget guardrails engine
+  const resolveDeptGroupCode = resolveExpenseDeptGroupCode;
 
   // Compute Departmental Actual vs. Budgeted Expenses from the live Ledger
   const departmentRows = useMemo(() => {
@@ -361,6 +275,7 @@ export const BudgetVarianceWidget: React.FC<{
   const handleSaveBudgets = async () => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(annualBudgets));
+      window.dispatchEvent(new CustomEvent(DEPARTMENT_BUDGETS_UPDATED_EVENT));
     } catch {}
     await saveDepartmentBudgetsToCloud(annualBudgets);
     setIsEditingBudgets(false);
@@ -426,6 +341,58 @@ export const BudgetVarianceWidget: React.FC<{
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
+  };
+
+  const handleExportPdf = async () => {
+    setIsExportingPdf(true);
+    try {
+      const selectedCampus = (campuses || []).find((c: any) => c.id === selectedCampusId);
+      const clientId = String(
+        selectedCampus?.clientId || currentUser?.clientId || 'client-aplus'
+      );
+      const allNotes = loadLocalQuickNotes(clientId);
+      const exceptionNotes = allNotes.filter((n) => {
+        if (n.completed) return false;
+        if (selectedCampusId !== 'all' && n.campusId && n.campusId !== selectedCampusId) {
+          return false;
+        }
+        const textLower = String(n.text || '').toLowerCase();
+        return (
+          textLower.includes('budget') ||
+          textLower.includes('overrun') ||
+          n.category === 'audit_followup'
+        );
+      });
+
+      const { fileName } = await generateBudgetVariancePdf({
+        schoolName: orgSettings?.name || 'Institutional Ledger',
+        campusLabel:
+          selectedCampusId === 'all'
+            ? 'ALL CAMPUSES'
+            : `${selectedCampus?.code || selectedCampusId}`,
+        horizon,
+        departmentRows: departmentRows.map((d) => ({
+          deptCode: d.deptCode,
+          groupCode: d.groupCode,
+          departmentName: d.departmentName,
+          budgetedExpense: d.budgetedExpense,
+          actualExpense: d.actualExpense,
+          varianceAmount: d.varianceAmount,
+          utilizationPct: d.utilizationPct,
+          status: d.status,
+        })),
+        totals,
+        exceptionNotes,
+        preparedBy: currentUser?.name || currentUser?.username || 'Campus Accountant',
+      });
+      setSavedNotice(`Exported PDF summary: ${fileName}`);
+      setTimeout(() => setSavedNotice(null), 4000);
+    } catch {
+      setSavedNotice('Could not generate the budget variance PDF. Please try again.');
+      setTimeout(() => setSavedNotice(null), 4000);
+    } finally {
+      setIsExportingPdf(false);
+    }
   };
 
   return (
@@ -502,6 +469,16 @@ export const BudgetVarianceWidget: React.FC<{
             >
               <Download className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
               <span>Export CSV</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleExportPdf}
+              disabled={isExportingPdf}
+              className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60"
+            >
+              <FileText className="w-3.5 h-3.5" />
+              <span>{isExportingPdf ? 'Exporting...' : 'Export PDF'}</span>
             </button>
           </div>
         </div>

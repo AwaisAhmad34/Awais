@@ -328,11 +328,13 @@ export function evaluateVoucherApprovalAuthorization(params: {
   }
 
   // Check Self-Approval prevention
+  const creatorNorm = String(voucherCreator || '').trim().toLowerCase();
+  const actorUsernameNorm = String(currentUserUsername || '').trim().toLowerCase();
   if (
     matrix.preventSelfApproval &&
-    voucherCreator &&
-    currentUserUsername &&
-    voucherCreator.toLowerCase() === currentUserUsername.toLowerCase()
+    creatorNorm &&
+    actorUsernameNorm &&
+    creatorNorm === actorUsernameNorm
   ) {
     return {
       isAuthorized: false,
@@ -344,13 +346,15 @@ export function evaluateVoucherApprovalAuthorization(params: {
     };
   }
 
-  // Determine Hierarchy Limit based on campus level
+  // Determine Hierarchy Limit based on campus level & permissionLevel aliases
+  const permNorm = String(permissionLevel || '').toLowerCase();
+  const roleNorm = String(userRole || '').toLowerCase();
   const effectiveTier: CampusHierarchyTier =
-    permissionLevel === 'level_2_client_admin'
+    permNorm === 'level_2_client_admin' || permNorm === 'level_2_client_super_admin' || roleNorm.includes('client_super_admin')
       ? 'level_2_client_admin'
-      : permissionLevel === 'level_3_main_campus_admin' || isMainCampus
+      : permNorm === 'level_3_main_campus_admin' || permNorm === 'level_3_main_campus' || isMainCampus
       ? 'level_3_main_campus'
-      : permissionLevel === 'level_4_sub_campus_admin'
+      : permNorm === 'level_4_sub_campus_admin' || permNorm === 'level_4_sub_campus'
       ? 'level_4_sub_campus'
       : 'level_5_departmental';
 
@@ -360,12 +364,12 @@ export function evaluateVoucherApprovalAuthorization(params: {
   const matchedRole = matrix.roleThresholds.find((r) => {
     const roleId = r.roleId.toLowerCase();
     const roleName = r.roleName.toLowerCase();
-    const target = userRole.toLowerCase();
+    const target = roleNorm;
     return roleId.includes(target) || roleName.includes(target) || target.includes(r.roleName.toLowerCase());
   }) || matrix.roleThresholds.find((r) => r.hierarchyTier === effectiveTier) || matrix.roleThresholds[4];
 
   // Specific voucher type check
-  if (!matchedRole.allowedVoucherTypes.includes(voucherType)) {
+  if (matrix.enforceStrictLimits !== false && !matchedRole.allowedVoucherTypes.includes(voucherType)) {
     return {
       isAuthorized: false,
       requiresDualApproval: false,
@@ -380,11 +384,15 @@ export function evaluateVoucherApprovalAuthorization(params: {
   const effectiveMaxLimit = Math.min(tierMax, matchedRole.maxVoucherAmount);
   const requiresDual = amount > matrix.dualApprovalThreshold && !matchedRole.canAuthorizeWithoutDualApproval;
 
-  if (amount > effectiveMaxLimit) {
+  if (matrix.enforceStrictLimits !== false && amount > effectiveMaxLimit) {
     const excess = amount - effectiveMaxLimit;
     const escalationTarget =
-      effectiveTier === 'level_4_sub_campus'
+      effectiveTier === 'level_5_departmental'
+        ? 'Campus Principal / Admin'
+        : effectiveTier === 'level_4_sub_campus'
         ? 'Main Campus Administrator'
+        : effectiveTier === 'level_3_main_campus'
+        ? 'Organization Owner'
         : 'Platform Super Administrator';
 
     return {
@@ -392,7 +400,7 @@ export function evaluateVoucherApprovalAuthorization(params: {
       requiresDualApproval: requiresDual,
       requiresEscalation: true,
       escalationTarget,
-      reason: `Threshold Exceeded: Voucher amount (Rs. ${amount.toLocaleString()}) exceeds your authorized limit of Rs. ${effectiveMaxLimit.toLocaleString()}. Escalated to ${escalationTarget}.`,
+      reason: `Threshold Exceeded: Voucher amount (Rs. ${amount.toLocaleString('en-PK')}) exceeds your authorized limit of Rs. ${effectiveMaxLimit.toLocaleString('en-PK')}. Escalates to ${escalationTarget}.`,
       maxAuthorizedAmount: effectiveMaxLimit,
       excessAmount: excess,
     };
@@ -403,8 +411,8 @@ export function evaluateVoucherApprovalAuthorization(params: {
     requiresDualApproval: requiresDual,
     requiresEscalation: false,
     reason: requiresDual
-      ? `Authorized with Dual Sign-off: Amount exceeds Rs. ${matrix.dualApprovalThreshold.toLocaleString()}. Requires countersignature by Campus Principal/Director.`
-      : `Authorized: Voucher amount within authorized clearance limit of Rs. ${effectiveMaxLimit.toLocaleString()}.`,
+      ? `Authorized with Dual Sign-off: Amount exceeds Rs. ${matrix.dualApprovalThreshold.toLocaleString('en-PK')}. Requires countersignature by Campus Principal/Director.`
+      : `Authorized: Voucher amount within authorized clearance limit of Rs. ${effectiveMaxLimit.toLocaleString('en-PK')}.`,
     maxAuthorizedAmount: effectiveMaxLimit,
     excessAmount: 0,
   };

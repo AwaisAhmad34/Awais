@@ -10,6 +10,7 @@ import {
   ChevronUp,
   ClipboardCheck,
   Landmark,
+  Lock,
   RotateCcw,
   Wallet,
   X,
@@ -22,11 +23,16 @@ import {
   type ProactiveDashboardAlert,
 } from '../utils/campusNotifications';
 import { safeLocalStorageSet } from '../utils/safeStorage';
+import { getStoredCashReconciliations } from './PhysicalCashReconciliation';
+import {
+  PERIOD_LOCKS_UPDATED_EVENT,
+  readStoredPeriodLocks,
+} from '../utils/fiscalPeriodClosing';
 
 const READ_NOTIF_KEY = 'ams_read_notifications_v5';
 const DISMISSED_NOTIF_KEY = 'ams_dismissed_notifications_v5';
 
-type FilterTab = 'all' | 'petty_cash' | 'approvals' | 'bank';
+type FilterTab = 'all' | 'petty_cash' | 'approvals' | 'bank' | 'cash_close';
 
 function readJsonMap(key: string): Record<string, boolean> {
   if (typeof window === 'undefined') return {};
@@ -76,20 +82,26 @@ export const DashboardNotificationCenter: React.FC<DashboardNotificationCenterPr
   const [dismissedMap, setDismissedMap] = useState<Record<string, boolean>>(() =>
     readJsonMap(DISMISSED_NOTIF_KEY)
   );
+  const [cashRecords, setCashRecords] = useState(() => getStoredCashReconciliations());
+  const [periodLocks, setPeriodLocks] = useState(() => readStoredPeriodLocks());
   const [activeFilter, setActiveFilter] = useState<FilterTab>('all');
   const [isCollapsed, setIsCollapsed] = useState<boolean>(false);
 
-  // Synchronize read/dismissed changes if the slide-over Alert Center updates localStorage
+  // Synchronize read/dismissed/lock/cash changes
   useEffect(() => {
     const syncStorage = () => {
       setReadMap(readJsonMap(READ_NOTIF_KEY));
       setDismissedMap(readJsonMap(DISMISSED_NOTIF_KEY));
+      setCashRecords(getStoredCashReconciliations());
+      setPeriodLocks(readStoredPeriodLocks());
     };
     window.addEventListener('storage', syncStorage);
     window.addEventListener('aplus-notifications-updated', syncStorage);
+    window.addEventListener(PERIOD_LOCKS_UPDATED_EVENT, syncStorage);
     return () => {
       window.removeEventListener('storage', syncStorage);
       window.removeEventListener('aplus-notifications-updated', syncStorage);
+      window.removeEventListener(PERIOD_LOCKS_UPDATED_EVENT, syncStorage);
     };
   }, []);
 
@@ -103,6 +115,8 @@ export const DashboardNotificationCenter: React.FC<DashboardNotificationCenterPr
         isSuperAdmin,
         currentCampusId: effectiveCampusId,
         reconciledBankTxIds,
+        cashReconciliationRecords: cashRecords,
+        periodLocks,
         readMap,
         dismissedMap,
       }),
@@ -114,6 +128,8 @@ export const DashboardNotificationCenter: React.FC<DashboardNotificationCenterPr
       isSuperAdmin,
       effectiveCampusId,
       reconciledBankTxIds,
+      cashRecords,
+      periodLocks,
       readMap,
       dismissedMap,
     ]
@@ -136,6 +152,12 @@ export const DashboardNotificationCenter: React.FC<DashboardNotificationCenterPr
     } else if (
       activeFilter === 'bank' &&
       summary.unreconciledBankAlertCount === 0 &&
+      summary.alerts.length > 0
+    ) {
+      setActiveFilter('all');
+    } else if (
+      activeFilter === 'cash_close' &&
+      summary.cashAndCloseAlertCount === 0 &&
       summary.alerts.length > 0
     ) {
       setActiveFilter('all');
@@ -214,6 +236,7 @@ export const DashboardNotificationCenter: React.FC<DashboardNotificationCenterPr
   const getCategoryIcon = (category: ProactiveAlertCategory) => {
     if (category === 'petty_cash') return Wallet;
     if (category === 'approvals') return ClipboardCheck;
+    if (category === 'cash_close') return Lock;
     return Landmark;
   };
 
@@ -381,6 +404,22 @@ export const DashboardNotificationCenter: React.FC<DashboardNotificationCenterPr
                 }`}
               >
                 Bank ({summary.unreconciledBankAlertCount})
+              </button>
+            )}
+
+            {summary.cashAndCloseAlertCount > 0 && (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeFilter === 'cash_close'}
+                onClick={() => setActiveFilter('cash_close')}
+                className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                  activeFilter === 'cash_close'
+                    ? 'bg-white dark:bg-slate-900 text-violet-700 dark:text-violet-300 shadow-2xs'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                Cash & Close ({summary.cashAndCloseAlertCount})
               </button>
             )}
           </div>

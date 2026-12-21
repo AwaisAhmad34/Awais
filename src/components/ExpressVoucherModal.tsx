@@ -26,6 +26,15 @@ import { usePrintRequestTimestamp } from '../utils/voucherPrintUtils';
 import { resolveEffectiveCampusScope } from '../utils/campusBinding';
 import { resolveChartOfAccountsAccess } from '../utils/coaPermissions';
 import { formatAccountingNumber } from '../utils/accountingFormat';
+import {
+  DEPARTMENT_BUDGETS_UPDATED_EVENT,
+  buildBudgetExceptionQuickNotePayload,
+  evaluateVoucherBudgetImpact,
+} from '../utils/budgetGuardrails';
+import {
+  loadLocalQuickNotes,
+  saveAccountantQuickNote,
+} from '../services/accountantNotesService';
 
 interface ExpressVoucherModalProps {
   isOpen: boolean;
@@ -59,6 +68,7 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
   onClose,
   onVoucherCreated,
 }) => {
+  const accountingCtx = useAccounting();
   const {
     campuses,
     currentCampusId,
@@ -70,7 +80,8 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
     getNextVoucherNumber,
     addTransaction,
     logActivity,
-  } = useAccounting();
+  } = accountingCtx;
+  const pettyCashTransactions = (accountingCtx as any)?.pettyCashTransactions || [];
 
   const campusScope = useMemo(
     () =>
@@ -122,13 +133,42 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorNotice, setErrorNotice] = useState<string | null>(null);
   const [createdVoucher, setCreatedVoucher] = useState<Transaction | null>(null);
+  const [budgetNoteLoggedMsg, setBudgetNoteLoggedMsg] = useState<string | null>(null);
+  const [budgetVersion, setBudgetVersion] = useState(0);
 
   const printRef = useRef<HTMLDivElement>(null);
   const { printTimestamp, refreshPrintTimestamp } = usePrintRequestTimestamp();
 
+  useEffect(() => {
+    const onBudgetsUpdated = () => setBudgetVersion((v) => v + 1);
+    window.addEventListener(DEPARTMENT_BUDGETS_UPDATED_EVENT, onBudgetsUpdated);
+    return () => window.removeEventListener(DEPARTMENT_BUDGETS_UPDATED_EVENT, onBudgetsUpdated);
+  }, []);
+
   const effectiveCampusId = campusScope.isBranchLocked
     ? campusScope.lockedCampusId || initialCampusId
     : selectedCampusId;
+
+  const budgetImpact = useMemo(() => {
+    if (!isOpen || !effectiveCampusId) {
+      return {
+        campusId: effectiveCampusId || '',
+        affectedDepartments: [],
+        flaggedDepartments: [],
+        hasWarnings: false,
+        hasOverruns: false,
+      };
+    }
+    return evaluateVoucherBudgetImpact({
+      campusId: effectiveCampusId,
+      campuses: campuses || [],
+      accountHeads: accountHeads || [],
+      transactions: transactions || [],
+      pettyCashTransactions: pettyCashTransactions || [],
+      draftLines: lines,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, effectiveCampusId, campuses, accountHeads, transactions, pettyCashTransactions, lines, budgetVersion]);
 
   const cashInHandAccount = useMemo(() => {
     return (
@@ -194,6 +234,7 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
       setDate(new Date().toISOString().slice(0, 10));
       setErrorNotice(null);
       setCreatedVoucher(null);
+      setBudgetNoteLoggedMsg(null);
       setActiveSearchRowId(null);
       setAccountQuery('');
       setLines(buildDefaultLinesForType(voucherType));
@@ -530,6 +571,33 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
 
       const created = addTransaction(newTx);
 
+      if (budgetImpact.hasWarnings) {
+        try {
+          const clientId = String(selectedCampus?.clientId || currentUser?.clientId || 'client-aplus');
+          const notePayload = buildBudgetExceptionQuickNotePayload({
+            clientId,
+            campusId: targetCampusId,
+            campusName: selectedCampus?.name || targetCampusId,
+            voucherId: created?.id,
+            voucherNo: cleanVoucherNo,
+            authorId: currentUser?.id || currentUser?.uid || 'accountant',
+            authorName: currentUser?.name || currentUser?.username || 'Branch Accountant',
+            impact: budgetImpact,
+          });
+          await saveAccountantQuickNote(notePayload, loadLocalQuickNotes(clientId));
+          const label = budgetImpact.hasOverruns ? 'budget overrun' : 'budget threshold';
+          setBudgetNoteLoggedMsg(
+            `Auto-logged a linked ${label} Quick Note for voucher ${cleanVoucherNo} (${budgetImpact.flaggedDepartments
+              .map((d) => `${d.groupCode} ${d.projectedUtilizationPct}%`)
+              .join(', ')}).`
+          );
+        } catch {
+          setBudgetNoteLoggedMsg(null);
+        }
+      } else {
+        setBudgetNoteLoggedMsg(null);
+      }
+
       if (logActivity) {
         logActivity(
           'CREATE_VOUCHER',
@@ -553,6 +621,7 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
 
   const handleResetForAnother = () => {
     setCreatedVoucher(null);
+    setBudgetNoteLoggedMsg(null);
     setNarration('');
     setChequeNo('');
     setErrorNotice(null);
@@ -679,6 +748,13 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
                   <p className="font-mono tabular-nums text-slate-800 dark:text-slate-100 mt-0.5">{createdVoucher.date}</p>
                 </div>
               </div>
+
+              {budgetNoteLoggedMsg && (
+                <div className="rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50/80 dark:bg-amber-950/40 px-3.5 py-2.5 text-left text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2">
+                  <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                  <span>{budgetNoteLoggedMsg}</span>
+                </div>
+              )}
 
               <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
                 <button
@@ -932,6 +1008,46 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
                     </button>
                   </div>
                 </div>
+
+                {budgetImpact.hasWarnings && (
+                  <div
+                    role="status"
+                    className={`mx-3 mt-2.5 mb-1 rounded-xl border px-3.5 py-2.5 text-xs flex items-start gap-2.5 ${
+                      budgetImpact.hasOverruns
+                        ? 'border-rose-300 dark:border-rose-800 bg-rose-50/80 dark:bg-rose-950/40 text-rose-900 dark:text-rose-200'
+                        : 'border-amber-300 dark:border-amber-800 bg-amber-50/80 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200'
+                    }`}
+                  >
+                    <AlertCircle
+                      className={`w-4 h-4 shrink-0 mt-0.5 ${
+                        budgetImpact.hasOverruns
+                          ? 'text-rose-600 dark:text-rose-400'
+                          : 'text-amber-600 dark:text-amber-400'
+                      }`}
+                    />
+                    <div className="space-y-1 min-w-0 flex-1">
+                      <p className="font-bold">
+                        {budgetImpact.hasOverruns
+                          ? 'Live Budget Overrun Notice'
+                          : 'Live Budget Threshold Notice'}{' '}
+                        <span className="font-normal opacity-90">
+                          · Posting remains allowed and will auto-log a linked Quick Note
+                        </span>
+                      </p>
+                      <div className="space-y-0.5 font-mono tabular-nums text-[11px]">
+                        {budgetImpact.flaggedDepartments.map((dept) => (
+                          <p key={dept.groupCode} className="truncate">
+                            {dept.groupCode} · {dept.departmentName} · {dept.projectedUtilizationPct}% of PKR{' '}
+                            {formatAccountingNumber(dept.budgetAmount)}
+                            {dept.overrunAmount > 0
+                              ? ` · Over by PKR ${formatAccountingNumber(dept.overrunAmount)}`
+                              : ` · Remaining PKR ${formatAccountingNumber(Math.max(0, dept.remainingAfter))}`}
+                          </p>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                )}
 
                 <div className="table-screen-scroll-compact">
                   <table className="w-full text-xs text-left border-collapse">

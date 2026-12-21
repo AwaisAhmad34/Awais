@@ -9,12 +9,21 @@ import {
   type EffectiveCampusScope,
 } from './campusBinding';
 
+import {
+  buildPeriodLockKey,
+  getMonthDateBounds,
+  type CampusPeriodLockRecord,
+  type PeriodLockCashRecordLike,
+} from './fiscalPeriodClosing';
+
 export type ProactiveAlertType =
   | 'LOW_PETTY_CASH'
   | 'PENDING_APPROVAL'
-  | 'UNRECONCILED_BANK_TX';
+  | 'UNRECONCILED_BANK_TX'
+  | 'OVERDUE_CASH_COUNT'
+  | 'MONTH_CLOSE_BLOCKER';
 
-export type ProactiveAlertCategory = 'petty_cash' | 'approvals' | 'bank';
+export type ProactiveAlertCategory = 'petty_cash' | 'approvals' | 'bank' | 'cash_close';
 
 export type ProactiveAlertSeverity = 'critical' | 'warning' | 'info';
 
@@ -29,7 +38,7 @@ export interface ProactiveDashboardAlert {
   campusName: string;
   campusCode: string;
   createdAt: string;
-  actionTab: 'pettycash' | 'alltransactions' | 'reconciliation';
+  actionTab: 'pettycash' | 'alltransactions' | 'reconciliation' | 'cashreconciliation' | 'periods';
   actionLabel: string;
   actionPayload: { campusId: string; filterStatus?: 'Pending' };
   read: boolean;
@@ -53,6 +62,11 @@ export interface ProactiveDashboardAlert {
     unreconciledCount?: number;
     unreconciledAmount?: number;
     daysOverdue?: number;
+    // Physical cash & month-end close fields
+    cashVarianceAmount?: number;
+    latestCashCertNo?: string;
+    yearMonth?: string;
+    blockerCount?: number;
   };
 }
 
@@ -69,6 +83,7 @@ export interface ProactiveNotificationSummary {
   lowPettyCashAlertCount: number;
   pendingApprovalAlertCount: number;
   unreconciledBankAlertCount: number;
+  cashAndCloseAlertCount: number;
   totalPendingVoucherCount: number;
   totalPendingVoucherAmount: number;
   totalPettyCashShortfall: number;
@@ -413,6 +428,165 @@ export function evaluateUnreconciledBankAlert(params: {
   };
 }
 
+export function evaluateOverdueCashCountAlert(params: {
+  campus: Campus;
+  transactions: Transaction[];
+  cashRecords: PeriodLockCashRecordLike[];
+  now: Date;
+  readMap: Record<string, boolean>;
+}): ProactiveDashboardAlert | null {
+  const { campus, transactions, cashRecords, now, readMap } = params;
+  if (campus.status === 'inactive') return null;
+
+  const scopedRecords = (cashRecords || [])
+    .filter((r) => r && (r.campusId === campus.id || r.campusId === 'all'))
+    .sort((a, b) => {
+      const tA = Date.parse(a.createdAt || a.date || '') || 0;
+      const tB = Date.parse(b.createdAt || b.date || '') || 0;
+      return tB - tA;
+    });
+
+  const latest = scopedRecords[0] || null;
+  const campusLabel = campus.name || campus.code || 'Campus Branch';
+  const campusCode = campus.code || 'CMP';
+  const id = `notif-cash-7day-${campus.id}`;
+
+  if (!latest) {
+    const hasCashTx = (transactions || []).some(
+      (tx) =>
+        tx.campusId === campus.id &&
+        (tx.voucherType === 'CPV' || tx.voucherType === 'CRV')
+    );
+    if (!hasCashTx) return null;
+
+    return {
+      id,
+      type: 'OVERDUE_CASH_COUNT',
+      category: 'cash_close',
+      severity: 'warning',
+      title: `Physical Cash Safe Count Missing — ${campusLabel}`,
+      message: `Cash transactions exist for ${campusLabel}, but no certified Physical Cash Safe Count is recorded under the 7-day policy.`,
+      campusId: campus.id,
+      campusName: campusLabel,
+      campusCode,
+      createdAt: now.toISOString(),
+      actionTab: 'cashreconciliation',
+      actionLabel: 'Count Safe Cash',
+      actionPayload: { campusId: campus.id },
+      read: Boolean(readMap[id]),
+      metadata: {
+        daysOverdue: 7,
+      },
+    };
+  }
+
+  const latestMs = parseDateMs(latest.createdAt || latest.date);
+  const daysSince = daysBetween(latestMs, now.getTime());
+  const absVar = Math.abs(Math.round(Number(latest.varianceAmount) || 0));
+  const hasVariance = latest.status !== 'Balanced' && absVar > 0;
+  const isOverdue = daysSince >= 7;
+
+  if (!hasVariance && !isOverdue) return null;
+
+  return {
+    id,
+    type: 'OVERDUE_CASH_COUNT',
+    category: 'cash_close',
+    severity: hasVariance || daysSince >= 10 ? 'critical' : 'warning',
+    title: hasVariance
+      ? `Cash Safe ${latest.status} Detected — ${campusLabel}`
+      : `7-Day Physical Cash Count Overdue (${daysSince}d) — ${campusLabel}`,
+    message: hasVariance
+      ? `Certificate ${latest.certificateNo || ''} reported a ${latest.status.toLowerCase()} of ${formatShortPkr(absVar)} (${latest.date}). Review or re-count safe.`
+      : `Last certified count ${latest.certificateNo || ''} was ${daysSince} days ago (${latest.date}). Institutional 7-day safe verification due.`,
+    campusId: campus.id,
+    campusName: campusLabel,
+    campusCode,
+    createdAt: now.toISOString(),
+    actionTab: 'cashreconciliation',
+    actionLabel: 'Verify Safe Cash',
+    actionPayload: { campusId: campus.id },
+    read: Boolean(readMap[id]),
+    metadata: {
+      daysOverdue: daysSince,
+      cashVarianceAmount: absVar,
+      latestCashCertNo: latest.certificateNo,
+    },
+  };
+}
+
+export function evaluateMonthClosePendingAlert(params: {
+  campus: Campus;
+  transactions: Transaction[];
+  reconciledBankTxIds: Record<string, boolean>;
+  periodLocks: Record<string, CampusPeriodLockRecord>;
+  now: Date;
+  readMap: Record<string, boolean>;
+}): ProactiveDashboardAlert | null {
+  const { campus, transactions, reconciledBankTxIds, periodLocks, now, readMap } = params;
+  if (campus.status === 'inactive') return null;
+
+  // Check previous calendar month for unlocked activity
+  const prevMonthDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  const prevYm = `${prevMonthDate.getFullYear()}-${String(prevMonthDate.getMonth() + 1).padStart(2, '0')}`;
+  const prevBounds = getMonthDateBounds(prevYm);
+  const campusLock = periodLocks[buildPeriodLockKey(campus.id, prevYm)];
+  const allLock = periodLocks[buildPeriodLockKey('all', prevYm)];
+
+  if (campusLock?.status === 'Locked' || allLock?.status === 'Locked') {
+    return null;
+  }
+
+  const prevMonthVouchers = (transactions || []).filter((tx) => {
+    if (tx.campusId !== campus.id) return false;
+    const d = String(tx.date || '').slice(0, 10);
+    return Boolean(d && d >= prevBounds.startDate && d <= prevBounds.endDate);
+  });
+
+  if (prevMonthVouchers.length === 0) return null;
+
+  const pendingCount = prevMonthVouchers.filter((t) =>
+    ['pending', 'draft', 'submitted'].some((k) => String(t.status || '').toLowerCase().includes(k))
+  ).length;
+  const unrecBankCount = prevMonthVouchers.filter(
+    (t) =>
+      (t.voucherType === 'BPV' || t.voucherType === 'BRV') &&
+      !String(t.status || '').toLowerCase().includes('reject') &&
+      !reconciledBankTxIds[t.id]
+  ).length;
+
+  const id = `notif-month-close-${campus.id}-${prevYm}`;
+  const campusLabel = campus.name || campus.code || 'Campus Branch';
+  const campusCode = campus.code || 'CMP';
+
+  return {
+    id,
+    type: 'MONTH_CLOSE_BLOCKER',
+    category: 'cash_close',
+    severity: pendingCount > 0 || unrecBankCount > 0 ? 'warning' : 'info',
+    title: `${prevBounds.monthLabel} Period Still Open — ${campusLabel}`,
+    message: `${prevMonthVouchers.length} posted vouchers in ${prevBounds.monthLabel} are not locked yet${
+      pendingCount + unrecBankCount > 0
+        ? ` (${pendingCount} pending approvals, ${unrecBankCount} uncleared bank vouchers).`
+        : '. Ready to close & generate Closing Audit Pack.'
+    }`,
+    campusId: campus.id,
+    campusName: campusLabel,
+    campusCode,
+    createdAt: now.toISOString(),
+    actionTab: 'periods',
+    actionLabel: 'Review Month Close',
+    actionPayload: { campusId: campus.id },
+    read: Boolean(readMap[id]),
+    metadata: {
+      yearMonth: prevYm,
+      pendingCount,
+      unreconciledCount: unrecBankCount,
+      blockerCount: (pendingCount > 0 ? 1 : 0) + (unrecBankCount > 0 ? 1 : 0),
+    },
+  };
+}
+
 const SEVERITY_RANK: Record<ProactiveAlertSeverity, number> = {
   critical: 0,
   warning: 1,
@@ -421,8 +595,9 @@ const SEVERITY_RANK: Record<ProactiveAlertSeverity, number> = {
 
 const CATEGORY_RANK: Record<ProactiveAlertCategory, number> = {
   petty_cash: 0,
-  approvals: 1,
-  bank: 2,
+  cash_close: 1,
+  approvals: 2,
+  bank: 3,
 };
 
 export function computeScopedDashboardNotifications(params: {
@@ -433,6 +608,8 @@ export function computeScopedDashboardNotifications(params: {
   isSuperAdmin?: boolean;
   currentCampusId?: string | null;
   reconciledBankTxIds?: Record<string, boolean>;
+  cashReconciliationRecords?: PeriodLockCashRecordLike[];
+  periodLocks?: Record<string, CampusPeriodLockRecord>;
   readMap?: Record<string, boolean>;
   dismissedMap?: Record<string, boolean>;
   now?: Date;
@@ -445,6 +622,8 @@ export function computeScopedDashboardNotifications(params: {
     isSuperAdmin = false,
     currentCampusId = 'all',
     reconciledBankTxIds = {},
+    cashReconciliationRecords,
+    periodLocks,
     readMap = {},
     dismissedMap = {},
     now = new Date(),
@@ -508,6 +687,29 @@ export function computeScopedDashboardNotifications(params: {
       readMap,
     });
     if (bankAlert) allActiveAlertsBeforeDismiss.push(bankAlert);
+
+    if (cashReconciliationRecords !== undefined) {
+      const cashAlert = evaluateOverdueCashCountAlert({
+        campus,
+        transactions,
+        cashRecords: cashReconciliationRecords,
+        now,
+        readMap,
+      });
+      if (cashAlert) allActiveAlertsBeforeDismiss.push(cashAlert);
+    }
+
+    if (periodLocks !== undefined) {
+      const closeAlert = evaluateMonthClosePendingAlert({
+        campus,
+        transactions,
+        reconciledBankTxIds,
+        periodLocks,
+        now,
+        readMap,
+      });
+      if (closeAlert) allActiveAlertsBeforeDismiss.push(closeAlert);
+    }
   }
 
   allActiveAlertsBeforeDismiss.sort((a, b) => {
@@ -527,6 +729,7 @@ export function computeScopedDashboardNotifications(params: {
   let lowPettyCashAlertCount = 0;
   let pendingApprovalAlertCount = 0;
   let unreconciledBankAlertCount = 0;
+  let cashAndCloseAlertCount = 0;
   let totalPendingVoucherCount = 0;
   let totalPendingVoucherAmount = 0;
   let totalPettyCashShortfall = 0;
@@ -546,6 +749,8 @@ export function computeScopedDashboardNotifications(params: {
       totalPendingVoucherAmount += alert.metadata.totalPendingAmount || 0;
     } else if (alert.category === 'bank') {
       unreconciledBankAlertCount += 1;
+    } else if (alert.category === 'cash_close') {
+      cashAndCloseAlertCount += 1;
     }
   }
 
@@ -562,6 +767,7 @@ export function computeScopedDashboardNotifications(params: {
     lowPettyCashAlertCount,
     pendingApprovalAlertCount,
     unreconciledBankAlertCount,
+    cashAndCloseAlertCount,
     totalPendingVoucherCount,
     totalPendingVoucherAmount,
     totalPettyCashShortfall,

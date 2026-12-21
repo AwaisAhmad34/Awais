@@ -9,6 +9,12 @@ import {
   formatAccountingPKR,
 } from '../src/utils/accountingFormat';
 import {
+  resolveExpenseDeptGroupCode,
+  evaluateVoucherBudgetImpact,
+  buildBudgetExceptionQuickNotePayload,
+} from '../src/utils/budgetGuardrails';
+import { buildBudgetVariancePdfFilename } from '../src/utils/budgetVariancePdfExport';
+import {
   LedgerSortState,
   nextLedgerSortState,
   sortLedgerTransactions,
@@ -127,17 +133,59 @@ import { computeKpiTiltDegrees } from '../src/utils/kpiCardTilt';
 import {
   QUICK_NOTE_LIMITS,
   QUICK_NOTE_PRIORITY_META,
+  buildCashCountQuickNotePrefill,
+  buildVoucherQuickNotePrefill,
+  computeCrossLinkStats,
   countQuickNotesByPriority,
+  filterLinkableCashCounts,
+  filterLinkableVouchers,
   filterQuickNotes,
+  findNotesLinkedToCashCount,
+  findNotesLinkedToVoucher,
   getNextQuickNotePriority,
+  isCashCountQuickNote,
   mergeQuickNotesLists,
   normalizeQuickNotePriority,
+  resolveLinkedCashCountForNote,
+  resolveLinkedVoucherForNote,
   resolveTargetCampusSelection,
   sanitizeQuickNotePayload,
   sortQuickNotes,
   splitTextByKeywords,
   summarizeQuickNotes,
 } from '../src/utils/accountantQuickNotes';
+import {
+  buildAccountantNotesExportFilename,
+  buildAccountantNotesPdfDocument,
+  buildAccountantNotesSummaryMeta,
+} from '../src/utils/accountantNotesExport';
+import {
+  buildBlockerAuditNotePrefills,
+  buildPeriodLockKey,
+  canOverridePeriodCloseBlockers,
+  evaluateMonthClosingReadiness,
+  getMonthDateBounds,
+  isTransactionDateLockedByPolicy,
+  listMonthsForFiscalPeriod,
+  type CampusPeriodLockRecord,
+} from '../src/utils/fiscalPeriodClosing';
+import {
+  buildBankDiscrepancyQuickNotePrefill,
+  matchBankStatementLines,
+  normalizeBankStatementDate,
+  parseBankStatementCsv,
+} from '../src/utils/bankStatementAutoMatch';
+import { evaluateVoucherApprovalAuthorization } from '../src/services/approvalMatrixService';
+import {
+  evaluateMonthClosePendingAlert,
+  evaluateOverdueCashCountAlert,
+} from '../src/utils/campusNotifications';
+import {
+  computeYearEndRolloverPreview,
+  evaluateFiscalYearClosingReadiness,
+  findRetainedEarningsAccount,
+  resolveNextFiscalPeriodDates,
+} from '../src/utils/fiscalYearClosing';
 
 const ROOT = process.cwd();
 const readSource = (relPath: string) =>
@@ -4153,4 +4201,1345 @@ test('Update 36: Floating accountant quick notes enforce tenant/campus scoping, 
   assert.equal(branchLockedSelection.effectiveTargetCampusId, 'campus-south');
   assert.equal(branchLockedSelection.effectiveTargetCampusName, 'South Campus');
 });
+
+// ----------------------------------------------------------------------------
+// UPDATE 37: Formatted PDF Export & Printable Audit Summary for Quick Notes
+// ----------------------------------------------------------------------------
+
+test('Update 37: Quick notes export builds formatted multi-page A4 PDF, summary totals, and isolated printable view', () => {
+  const sampleDate = new Date(2026, 11, 16, 14, 30, 0);
+  const filename = buildAccountantNotesExportFilename('Main Campus (KHL)', sampleDate);
+  assert.equal(filename, 'campus-reminders-summary-main-campus-khl-20261216-1430.pdf');
+
+  // Create 26 notes to verify multi-page A4 pagination and priority/PKR totaling
+  const sampleNotes = Array.from({ length: 26 }, (_, idx) =>
+    sanitizeQuickNotePayload({
+      id: `audit-note-${idx + 1}`,
+      clientId: 'client-al-noor',
+      campusId: 'campus-main',
+      campusName: 'Al-Noor Main Campus',
+      authorId: 'u-acc-1',
+      authorName: 'Tariq Mahmood',
+      category: idx % 2 === 0 ? 'voucher_reminder' : 'reconciliation',
+      priority: idx % 3 === 0 ? 'high' : idx % 3 === 1 ? 'medium' : 'low',
+      text: `Verify pending audit evidence and bank clearance batch #${idx + 1} for monthly closing reconciliation`,
+      voucherRef: `BPV-2026-${String(idx + 101)}`,
+      amount: 1500 + idx * 100,
+      pinned: idx === 0,
+      completed: idx === 25,
+      updatedAt: '2026-12-16T10:00:00.000Z',
+    })
+  );
+
+  const meta = buildAccountantNotesSummaryMeta({
+    notes: sampleNotes,
+    schoolName: 'Al-Noor Grammar School',
+    campusScopeLabel: 'Al-Noor Main Campus (KHL)',
+    statusFilterLabel: 'All Statuses',
+    priorityFilterLabel: 'All Priorities',
+    categoryFilterLabel: 'All Types',
+    searchQuery: 'batch',
+    exportedBy: 'Tariq Mahmood',
+    generatedAt: sampleDate,
+  });
+
+  assert.equal(meta.totalCount, 26);
+  assert.equal(meta.openCount, 25);
+  assert.equal(meta.completedCount, 1);
+  assert.equal(meta.pinnedCount, 1);
+  assert.equal(meta.highCount, 9);
+  assert.equal(meta.mediumCount, 9);
+  assert.equal(meta.lowCount, 8);
+  assert.equal(meta.totalFlaggedAmount, 26 * 1500 + ((25 * 26) / 2) * 100);
+
+  const pdfResult = buildAccountantNotesPdfDocument({
+    notes: sampleNotes,
+    schoolName: 'Al-Noor Grammar School',
+    campusScopeLabel: 'Al-Noor Main Campus (KHL)',
+    statusFilterLabel: 'Open Pending',
+    priorityFilterLabel: 'High Priority',
+    categoryFilterLabel: 'Pending Voucher',
+    searchQuery: 'batch',
+    exportedBy: 'Tariq Mahmood',
+    generatedAt: sampleDate,
+  });
+
+  assert.ok(pdfResult.doc.getNumberOfPages() >= 2);
+  const bytes = new Uint8Array(pdfResult.doc.output('arraybuffer'));
+  const pdfMagic = String.fromCharCode(...bytes.slice(0, 5));
+  assert.equal(pdfMagic, '%PDF-');
+
+  // Verify printable summary CSS isolation & widget UI wiring
+  const indexCssSrc = readSource('src/index.css');
+  assert.ok(indexCssSrc.includes('#printable-quick-notes-summary'));
+  assert.ok(
+    indexCssSrc.includes('body:has(#printable-quick-notes-summary) #root > div > *:not(:has(#printable-quick-notes-summary))')
+  );
+
+  const widgetSrc = readSource('src/components/FloatingAccountantNotesWidget.tsx');
+  assert.ok(widgetSrc.includes('data-testid="quick-notes-export-pdf-btn"'));
+  assert.ok(widgetSrc.includes('data-testid="quick-notes-print-summary-btn"'));
+  assert.ok(widgetSrc.includes('data-testid="quick-notes-print-modal"'));
+  assert.ok(widgetSrc.includes('id="printable-quick-notes-summary"'));
+  assert.ok(widgetSrc.includes('exportAccountantNotesPdf'));
+  assert.ok(widgetSrc.includes('window.print()'));
+  assert.equal(widgetSrc.includes('window.open'), false);
+  assert.equal(widgetSrc.includes('style={{'), false);
+});
+
+// ----------------------------------------------------------------------------
+// UPDATE 38: Quick Notes Voucher/Cash Cross-Linking & Firestore Tenant Isolation
+// ----------------------------------------------------------------------------
+
+test('Update 38: Quick notes cross-link vouchers & cash counts accurately and Firestore rules enforce multi-tenant isolation', () => {
+  // 1. Voucher resolution by explicit voucherId and voucherNo with campus preference
+  const sampleVouchers = [
+    {
+      id: 'tx-main-1',
+      voucherNo: 'BPV-101',
+      voucherType: 'BPV',
+      campusId: 'campus-main',
+      status: 'Pending',
+      totalDebit: 42500,
+      narration: 'Electricity bill WAPDA feeder #4',
+    },
+    {
+      id: 'tx-south-1',
+      voucherNo: 'BPV-101',
+      voucherType: 'BPV',
+      campusId: 'campus-south',
+      status: 'Rejected',
+      totalDebit: 18000,
+      narration: 'Generator diesel refill',
+    },
+    {
+      id: 'tx-main-2',
+      voucherNo: 'CPV-209',
+      voucherType: 'CPV',
+      campusId: 'campus-main',
+      status: 'Approved',
+      totalDebit: 9500,
+      narration: 'Lab glassware purchase',
+    },
+  ];
+
+  // Explicit voucherId takes precedence
+  const byId = resolveLinkedVoucherForNote(
+    { voucherId: 'tx-south-1', voucherRef: 'BPV-101', campusId: 'campus-main' },
+    sampleVouchers
+  );
+  assert.equal(byId?.id, 'tx-south-1');
+
+  // When resolved by voucherNo, matching campus is preferred
+  const byCampusRef = resolveLinkedVoucherForNote(
+    { voucherRef: '#BPV-101', campusId: 'campus-south' },
+    sampleVouchers
+  );
+  assert.equal(byCampusRef?.id, 'tx-south-1');
+
+  // CSH- cash certificates should never resolve as vouchers
+  const cashCertIgnored = resolveLinkedVoucherForNote(
+    { voucherRef: 'CSH-2026-009', campusId: 'campus-main' },
+    sampleVouchers
+  );
+  assert.equal(cashCertIgnored, null);
+
+  // 2. Cash count resolution & detection
+  const cashNote = sanitizeQuickNotePayload({
+    id: 'note-cash-1',
+    clientId: 'client-al-noor',
+    campusId: 'campus-main',
+    category: 'reconciliation',
+    priority: 'high',
+    text: 'Check shortage on safe drawer',
+    voucherRef: 'CSH-2026-014',
+    cashCountCertNo: 'CSH-2026-014',
+    voucherId: 'invalid id with spaces', // rejected by idPattern sanitization
+  });
+  assert.equal(cashNote.cashCountCertNo, 'CSH-2026-014');
+  assert.equal(cashNote.voucherId, undefined);
+  assert.equal(isCashCountQuickNote(cashNote), true);
+
+  const voucherOnlyNote = sanitizeQuickNotePayload({
+    id: 'note-v-1',
+    clientId: 'client-al-noor',
+    campusId: 'campus-main',
+    category: 'voucher_reminder',
+    priority: 'medium',
+    text: 'Follow up signoff',
+    voucherRef: 'CPV-209',
+    voucherId: 'tx-main-2',
+  });
+  assert.equal(voucherOnlyNote.voucherId, 'tx-main-2');
+  assert.equal(isCashCountQuickNote(voucherOnlyNote), false);
+
+  // Keyword filter matches cashCountCertNo
+  const filteredCash = filterQuickNotes({
+    notes: [cashNote, voucherOnlyNote],
+    searchQuery: 'csh-2026-014',
+  });
+  assert.equal(filteredCash.length, 1);
+  assert.equal(filteredCash[0].id, 'note-cash-1');
+
+  const cashCounts = [
+    {
+      id: 'cc-1',
+      certificateNo: 'CSH-2026-010',
+      campusId: 'campus-south',
+      campusName: 'South Campus',
+      status: 'Balanced' as const,
+      varianceAmount: 0,
+    },
+    {
+      id: 'cc-2',
+      certificateNo: 'CSH-2026-014',
+      campusId: 'campus-main',
+      campusName: 'Main Campus',
+      status: 'Shortage' as const,
+      varianceAmount: -2500,
+    },
+  ];
+  assert.equal(resolveLinkedCashCountForNote(cashNote, cashCounts)?.id, 'cc-2');
+
+  // 3. Prefill builders map statuses and variances properly
+  const pendingPrefill = buildVoucherQuickNotePrefill(sampleVouchers[0], 'Main Campus');
+  assert.equal(pendingPrefill.category, 'voucher_reminder');
+  assert.equal(pendingPrefill.priority, 'medium');
+  assert.equal(pendingPrefill.voucherId, 'tx-main-1');
+  assert.equal(pendingPrefill.voucherRef, 'BPV-101');
+  assert.equal(pendingPrefill.amount, 42500);
+
+  const rejectedPrefill = buildVoucherQuickNotePrefill(sampleVouchers[1], 'South Campus');
+  assert.equal(rejectedPrefill.category, 'audit_followup');
+  assert.equal(rejectedPrefill.priority, 'high');
+
+  const approvedPrefill = buildVoucherQuickNotePrefill(sampleVouchers[2], 'Main Campus');
+  assert.equal(approvedPrefill.priority, 'low');
+
+  const shortagePrefill = buildCashCountQuickNotePrefill({
+    certificateNo: 'CSH-2026-014',
+    campusId: 'campus-main',
+    campusName: 'Main Campus',
+    status: 'Shortage',
+    varianceAmount: -2500,
+    targetBookLabel: 'Petty Cash Safe',
+    date: '2026-12-17',
+  });
+  assert.equal(shortagePrefill.category, 'reconciliation');
+  assert.equal(shortagePrefill.priority, 'high');
+  assert.equal(shortagePrefill.cashCountCertNo, 'CSH-2026-014');
+  assert.equal(shortagePrefill.amount, 2500);
+  assert.ok((shortagePrefill.text || '').includes('shortage'));
+
+  // 4. Component cross-linking wiring checks
+  const widgetSrc = readSource('src/components/FloatingAccountantNotesWidget.tsx');
+  assert.ok(widgetSrc.includes('QUICK_NOTES_OPEN_EVENT'));
+  assert.ok(widgetSrc.includes('dispatchLoadCashCountEvent'));
+  assert.ok(widgetSrc.includes('dispatchLedgerSearchEvent'));
+  assert.ok(widgetSrc.includes('<VoucherDetailModal'));
+  assert.ok(widgetSrc.includes('<VoucherEditModal'));
+  assert.ok(widgetSrc.includes('data-testid={`quick-note-open-voucher-'));
+  assert.ok(widgetSrc.includes('data-testid={`quick-note-open-cash-'));
+  assert.equal(widgetSrc.includes('style={{'), false);
+
+  const modalSrc = readSource('src/components/VoucherDetailModal.tsx');
+  assert.ok(modalSrc.includes('data-testid="voucher-modal-add-note-btn"'));
+  assert.ok(modalSrc.includes('buildVoucherQuickNotePrefill'));
+  assert.ok(modalSrc.includes('dispatchOpenQuickNotesWithPrefill'));
+
+  const rowPanelSrc = readSource('src/components/LedgerRowDetailPanel.tsx');
+  assert.ok(rowPanelSrc.includes('data-testid={`ledger-row-add-note-'));
+  assert.ok(rowPanelSrc.includes('onAddNote'));
+
+  const hubSrc = readSource('src/components/BulkVoucherApprovalHub.tsx');
+  assert.ok(hubSrc.includes('consumePendingLedgerSearch'));
+  assert.ok(hubSrc.includes('LEDGER_SEARCH_EVENT'));
+
+  const cashRecSrc = readSource('src/components/PhysicalCashReconciliation.tsx');
+  assert.ok(cashRecSrc.includes('consumePendingCashCountLoad'));
+  assert.ok(cashRecSrc.includes('CASH_COUNT_LOAD_EVENT'));
+  assert.ok(cashRecSrc.includes('data-testid="cash-rec-flag-note-btn"'));
+  assert.ok(cashRecSrc.includes('data-testid={`cash-rec-history-note-'));
+  assert.ok(cashRecSrc.includes('buildCashCountQuickNotePrefill'));
+
+  // 5. Firestore Rules & Blueprint Synchronicity / Tenant Isolation verification
+  const rulesSrc = readSource('firestore.rules');
+  const blueprintSrc = readSource('firebase-blueprint.json');
+  const blueprint = JSON.parse(blueprintSrc);
+
+  // Must have explicit default-deny catch-all and MUST NOT have open wildcard match /{collection}/{id}
+  assert.ok(rulesSrc.includes('match /{document=**} {\n      allow read, write: if false;'));
+  assert.equal(rulesSrc.includes('match /{collection}/{id}'), false);
+
+  // Multi-tenant checks on organizations, accountant_notes, audit, and operational subcollections
+  assert.ok(rulesSrc.includes('function belongsToTenant(clientId)'));
+  assert.ok(rulesSrc.includes('match /organizations/{clientId}'));
+  assert.ok(rulesSrc.includes('match /accountant_notes/{noteId}'));
+  assert.ok(rulesSrc.includes('isValidAccountantQuickNote(incoming(), clientId)'));
+  assert.ok(rulesSrc.includes('allow update, delete: if isValidId(clientId) && isValidId(logId) && isPlatformSuperAdmin();'));
+  assert.ok(rulesSrc.includes('allow update, delete: if false;')); // campus_login_activities immutable
+  assert.ok(rulesSrc.includes('allow list: if isPlatformSuperAdmin();')); // login_directory non-listable
+
+  // Validate blueprint synchronicity with rule constants
+  const noteProps = blueprint.entities.AccountantQuickNote.properties;
+  assert.equal(noteProps.text.maxLength, QUICK_NOTE_LIMITS.textMaxLength);
+  assert.equal(noteProps.voucherRef.maxLength, QUICK_NOTE_LIMITS.voucherRefMaxLength);
+  assert.equal(noteProps.cashCountCertNo.maxLength, QUICK_NOTE_LIMITS.cashCountCertNoMaxLength);
+  assert.ok(rulesSrc.includes(`data.text.size() <= ${noteProps.text.maxLength}`));
+  assert.ok(rulesSrc.includes(`data.voucherRef.size() <= ${noteProps.voucherRef.maxLength}`));
+  assert.ok(rulesSrc.includes(`data.cashCountCertNo.size() <= ${noteProps.cashCountCertNo.maxLength}`));
+});
+
+// ----------------------------------------------------------------------------
+// UPDATE 39: Interactive Cross-Linking Modal (Notes <-> Voucher IDs & Cash Counts)
+// ----------------------------------------------------------------------------
+
+test('Update 39: Interactive cross-linking modal filters vouchers & cash counts, resolves dual-linked notes, and clears removed links cleanly', () => {
+  const vouchers = [
+    {
+      id: 'tx-v1',
+      voucherNo: 'BPV-301',
+      voucherType: 'BPV',
+      date: '2026-12-17',
+      campusId: 'campus-main',
+      status: 'Pending',
+      totalDebit: 55000,
+      narration: 'Petty safe cash replenishment cheque',
+      chequeNo: 'CHQ-9921',
+    },
+    {
+      id: 'tx-v2',
+      voucherNo: 'CPV-402',
+      voucherType: 'CPV',
+      date: '2026-12-15',
+      campusId: 'campus-south',
+      status: 'Rejected',
+      totalDebit: 12000,
+      narration: 'Stationery batch adjustment',
+    },
+    {
+      id: 'tx-v3',
+      voucherNo: 'CRV-115',
+      voucherType: 'CRV',
+      date: '2026-12-16',
+      campusId: 'campus-main',
+      status: 'Approved',
+      totalDebit: 90000,
+      narration: 'Fee counter cash deposit',
+    },
+  ];
+
+  // Filter by campus + status + search keyword (matches chequeNo & ID)
+  const mainPending = filterLinkableVouchers({
+    transactions: vouchers,
+    campusId: 'campus-main',
+    statusFilter: 'pending',
+    searchQuery: 'CHQ-9921',
+  });
+  assert.equal(mainPending.length, 1);
+  assert.equal(mainPending[0].id, 'tx-v1');
+
+  const rejectedAll = filterLinkableVouchers({
+    transactions: vouchers,
+    campusId: 'all',
+    statusFilter: 'rejected',
+  });
+  assert.equal(rejectedAll.length, 1);
+  assert.equal(rejectedAll[0].id, 'tx-v2');
+
+  // Cash reconciliation filtering (variances only + keyword matching)
+  const cashRecords = [
+    {
+      id: 'cash-1',
+      certificateNo: 'CSH-2026-101',
+      campusId: 'campus-main',
+      campusName: 'Main Campus',
+      status: 'Shortage' as const,
+      varianceAmount: -4500,
+      date: '2026-12-17',
+      createdAt: '2026-12-17T10:00:00.000Z',
+      targetBookLabel: 'Petty Cash Safe',
+      custodianName: 'Imran',
+    },
+    {
+      id: 'cash-2',
+      certificateNo: 'CSH-2026-099',
+      campusId: 'campus-main',
+      campusName: 'Main Campus',
+      status: 'Balanced' as const,
+      varianceAmount: 0,
+      date: '2026-12-16',
+      createdAt: '2026-12-16T10:00:00.000Z',
+      targetBookLabel: 'Cash In Hand',
+      custodianName: 'Bilal',
+    },
+    {
+      id: 'cash-3',
+      certificateNo: 'CSH-2026-102',
+      campusId: 'campus-south',
+      campusName: 'South Campus',
+      status: 'Overage' as const,
+      varianceAmount: 1800,
+      date: '2026-12-17',
+      createdAt: '2026-12-17T11:30:00.000Z',
+      targetBookLabel: 'Main Drawer',
+      custodianName: 'Salman',
+    },
+  ];
+
+  const mainVariances = filterLinkableCashCounts({
+    records: cashRecords,
+    campusId: 'campus-main',
+    statusFilter: 'variances',
+    searchQuery: 'imran 4,500',
+  });
+  assert.equal(mainVariances.length, 1);
+  assert.equal(mainVariances[0].certificateNo, 'CSH-2026-101');
+
+  // Dual-linked note + reverse lookup & cross-link coverage stats
+  const dualLinkedNote = sanitizeQuickNotePayload({
+    id: 'qn-dual-1',
+    clientId: 'client-aplus',
+    campusId: 'campus-main',
+    category: 'reconciliation',
+    priority: 'high',
+    text: 'Replenishment voucher BPV-301 clears shortage in safe count CSH-2026-101',
+    voucherId: 'tx-v1',
+    voucherRef: 'BPV-301',
+    cashCountCertNo: 'CSH-2026-101',
+    amount: 4500,
+  });
+  const siblingCashNote = sanitizeQuickNotePayload({
+    id: 'qn-cash-only',
+    clientId: 'client-aplus',
+    campusId: 'campus-main',
+    category: 'reconciliation',
+    priority: 'medium',
+    text: 'Second signoff needed on CSH-2026-101',
+    voucherRef: 'CSH-2026-101',
+    cashCountCertNo: 'CSH-2026-101',
+  });
+  const unlinkedOpenNote = sanitizeQuickNotePayload({
+    id: 'qn-unlinked',
+    clientId: 'client-aplus',
+    campusId: 'campus-main',
+    category: 'general',
+    priority: 'low',
+    text: 'Confirm bank holiday schedule',
+    completed: false,
+  });
+
+  const allNotes = [dualLinkedNote, siblingCashNote, unlinkedOpenNote];
+  const stats = computeCrossLinkStats(allNotes);
+  assert.equal(stats.total, 3);
+  assert.equal(stats.voucherLinked, 1);
+  assert.equal(stats.cashLinked, 2);
+  assert.equal(stats.dualLinked, 1);
+  assert.equal(stats.unlinkedOpen, 1);
+
+  // Reverse lookups exclude current editing note cleanly
+  assert.equal(
+    findNotesLinkedToVoucher(allNotes, vouchers[0], 'qn-dual-1').length,
+    0
+  );
+  assert.equal(
+    findNotesLinkedToCashCount(allNotes, 'CSH-2026-101', 'qn-dual-1').map((n) => n.id).join(','),
+    'qn-cash-only'
+  );
+
+  // Component & Firestore persistence verification
+  const crossLinkModalSrc = readSource('src/components/QuickNoteCrossLinkModal.tsx');
+  assert.ok(crossLinkModalSrc.includes('data-testid="quick-note-crosslink-modal"'));
+  assert.ok(crossLinkModalSrc.includes('data-testid="crosslink-slot-voucher"'));
+  assert.ok(crossLinkModalSrc.includes('data-testid="crosslink-slot-cash"'));
+  assert.ok(crossLinkModalSrc.includes('data-testid="crosslink-tab-vouchers"'));
+  assert.ok(crossLinkModalSrc.includes('data-testid="crosslink-tab-cash-counts"'));
+  assert.ok(crossLinkModalSrc.includes('data-testid="crosslink-save-btn"'));
+  assert.ok(crossLinkModalSrc.includes('fetchCashReconciliationsFromCloud'));
+  assert.equal(crossLinkModalSrc.includes('window.open'), false);
+  assert.equal(crossLinkModalSrc.includes('window.alert'), false);
+  assert.equal(crossLinkModalSrc.includes('style={{'), false);
+
+  const widgetSrc = readSource('src/components/FloatingAccountantNotesWidget.tsx');
+  assert.ok(widgetSrc.includes('<QuickNoteCrossLinkModal'));
+  assert.ok(widgetSrc.includes('data-testid="quick-notes-header-crosslink-btn"'));
+  assert.ok(widgetSrc.includes('data-testid="quick-note-open-crosslink-draft-btn"'));
+  assert.ok(widgetSrc.includes('data-testid={`quick-note-crosslink-'));
+
+  const notesSvcSrc = readSource('src/services/accountantNotesService.ts');
+  assert.equal(notesSvcSrc.includes('{ merge: true }'), false);
+});
+
+test('Update 40A: Month-End Closing readiness evaluator, period lock guard, override roles, and engine AST integrity', () => {
+  // Date bounds & fiscal month listing
+  const decBounds = getMonthDateBounds('2026-12');
+  assert.equal(decBounds.startDate, '2026-12-01');
+  assert.equal(decBounds.endDate, '2026-12-31');
+
+  const fyMonths = listMonthsForFiscalPeriod('2026-07-01', '2026-09-30').map((m) => m.yearMonth);
+  assert.deepEqual(fyMonths, ['2026-07', '2026-08', '2026-09']);
+
+  // Readiness checklist detects all 4 blocker gates
+  const readinessWithBlockers = evaluateMonthClosingReadiness({
+    campusId: 'campus-main',
+    campusName: 'Main Campus',
+    yearMonth: '2026-11',
+    transactions: [
+      {
+        id: 'tx-p1',
+        voucherNo: 'CPV-101',
+        voucherType: 'CPV',
+        campusId: 'campus-main',
+        date: '2026-11-12',
+        status: 'Pending',
+        totalDebit: 5000,
+        totalCredit: 5000,
+      },
+      {
+        id: 'tx-b1',
+        voucherNo: 'BPV-201',
+        voucherType: 'BPV',
+        campusId: 'campus-main',
+        date: '2026-11-18',
+        status: 'Approved',
+        totalDebit: 42000,
+        totalCredit: 42000,
+      },
+    ],
+    reconciledBankTxIds: {},
+    cashReconciliationRecords: [
+      {
+        id: 'cr-1',
+        certificateNo: 'CSH-1101',
+        campusId: 'campus-main',
+        date: '2026-11-10',
+        status: 'Shortage',
+        varianceAmount: -1500,
+      },
+    ],
+    quickNotes: [
+      {
+        id: 'qn-hi',
+        campusId: 'campus-main',
+        category: 'audit',
+        priority: 'high',
+        completed: false,
+        text: 'Investigate cash variance before close',
+      },
+    ],
+    now: new Date('2026-11-30T12:00:00Z'),
+  });
+
+  assert.equal(readinessWithBlockers.readyToClose, false);
+  assert.equal(readinessWithBlockers.totalBlockers, 4);
+  assert.equal(readinessWithBlockers.stats.pendingVouchers, 1);
+  assert.equal(readinessWithBlockers.stats.unreconciledBankCount, 1);
+  assert.equal(readinessWithBlockers.stats.openHighPriorityNotesCount, 1);
+  assert.equal(readinessWithBlockers.stats.cashVarianceAmount, -1500);
+
+  // Auto-logging blocker audit notes creates quick-note prefills for failing operational gates
+  const prefills = buildBlockerAuditNotePrefills(readinessWithBlockers);
+  assert.equal(prefills.length, 3);
+  assert.ok(prefills.every((p) => p.campusId === 'campus-main' && p.priority === 'high'));
+
+  // Clean readiness when all gates pass
+  const cleanReadiness = evaluateMonthClosingReadiness({
+    campusId: 'campus-main',
+    campusName: 'Main Campus',
+    yearMonth: '2026-11',
+    transactions: [
+      {
+        id: 'tx-b2',
+        voucherNo: 'BPV-202',
+        voucherType: 'BPV',
+        campusId: 'campus-main',
+        date: '2026-11-28',
+        status: 'Approved',
+        totalDebit: 18000,
+        totalCredit: 18000,
+      },
+    ],
+    reconciledBankTxIds: { 'tx-b2': true },
+    cashReconciliationRecords: [
+      {
+        id: 'cr-ok',
+        certificateNo: 'CSH-1129',
+        campusId: 'campus-main',
+        date: '2026-11-29',
+        status: 'Balanced',
+        varianceAmount: 0,
+      },
+    ],
+    quickNotes: [],
+    now: new Date('2026-11-30T12:00:00Z'),
+  });
+  assert.equal(cleanReadiness.readyToClose, true);
+  assert.equal(cleanReadiness.totalBlockers, 0);
+
+  // Override permissions
+  assert.equal(canOverridePeriodCloseBlockers({ role: 'accountant' } as any, false), false);
+  assert.equal(
+    canOverridePeriodCloseBlockers({ permissionLevel: 'level_2_client_super_admin' } as any, false),
+    true
+  );
+  assert.equal(canOverridePeriodCloseBlockers({ role: 'user' } as any, true), true);
+
+  // Period lock policy checks (campus lock, 'all' consolidated lock, legacy Closed period)
+  const lockMap: Record<string, CampusPeriodLockRecord> = {
+    [buildPeriodLockKey('campus-main', '2026-10')]: {
+      id: buildPeriodLockKey('campus-main', '2026-10'),
+      key: buildPeriodLockKey('campus-main', '2026-10'),
+      campusId: 'campus-main',
+      campusName: 'Main Campus',
+      yearMonth: '2026-10',
+      monthLabel: 'October 2026',
+      status: 'Locked',
+      lockedBy: 'Controller',
+      updatedAt: '2026-11-02T10:00:00Z',
+    },
+    [buildPeriodLockKey('all', '2026-09')]: {
+      id: buildPeriodLockKey('all', '2026-09'),
+      key: buildPeriodLockKey('all', '2026-09'),
+      campusId: 'all',
+      campusName: 'All Campuses',
+      yearMonth: '2026-09',
+      monthLabel: 'September 2026',
+      status: 'Locked',
+      lockedBy: 'Director',
+      updatedAt: '2026-10-02T10:00:00Z',
+    },
+  };
+
+  const blockedMainOct = isTransactionDateLockedByPolicy({
+    date: '2026-10-15',
+    campusId: 'campus-main',
+    locks: lockMap,
+  });
+  assert.equal(blockedMainOct.locked, true);
+
+  const openSouthOct = isTransactionDateLockedByPolicy({
+    date: '2026-10-15',
+    campusId: 'campus-south',
+    locks: lockMap,
+  });
+  assert.equal(openSouthOct.locked, false);
+
+  const blockedConsolidatedSep = isTransactionDateLockedByPolicy({
+    date: '2026-09-20',
+    campusId: 'campus-south',
+    locks: lockMap,
+  });
+  assert.equal(blockedConsolidatedSep.locked, true);
+
+  const blockedLegacyClosed = isTransactionDateLockedByPolicy({
+    date: '2025-05-10',
+    campusId: 'campus-south',
+    locks: {},
+    periods: [{ id: 'p-1', name: 'FY 2024-25', startDate: '2024-07-01', endDate: '2025-06-30', status: 'Closed' }],
+  });
+  assert.equal(blockedLegacyClosed.locked, true);
+
+  // Engine AST parse & window hooks wiring
+  const engineSrc = readSource('src/core/aplusEngine.js');
+  assert.doesNotThrow(() => parseAst(engineSrc));
+  assert.ok(engineSrc.includes('__APLUS_IS_DATE_LOCKED__'));
+  assert.ok(engineSrc.includes('__APLUS_FISCAL_PERIODS__'));
+  assert.ok(engineSrc.includes('__APLUS_BANK_RECONCILIATION__'));
+
+  const editModalSrc = readSource('src/components/VoucherEditModal.tsx');
+  assert.ok(editModalSrc.includes('isTransactionDateLockedByPolicy'));
+  assert.ok(editModalSrc.includes('isPeriodLocked'));
+  assert.ok(editModalSrc.includes('disabled={isSaving || isReadOnlyUser || isPeriodLocked}'));
+});
+
+test('Update 40B: Bank Statement CSV parser and 1-to-1 greedy auto-matcher against BPV/BRV vouchers', () => {
+  assert.equal(normalizeBankStatementDate('14-Dec-2026'), '2026-12-14');
+  assert.equal(normalizeBankStatementDate('05/12/2026'), '2026-12-05');
+
+  const sampleCsv = [
+    'Date,Description,Reference,Debit,Credit,Balance',
+    '14-Dec-2026,"Cheque Paid Utility Board CHQ-88412",CHQ-88412,"45,000",0,555000',
+    '16-Dec-2026,"Tuition Bank Deposit BRV-502",BRV-502,0,"125,000",680000',
+    '18-Dec-2026,"Unidentified Bank Service Charges",FEE-901,750,0,679250',
+  ].join('\n');
+
+  const { lines: parsed, errors } = parseBankStatementCsv(sampleCsv);
+  assert.equal(errors.length, 0);
+  assert.equal(parsed.length, 3);
+  assert.equal(parsed[0].debit, 45000);
+  assert.equal(parsed[1].credit, 125000);
+  assert.equal(parsed[2].debit, 750);
+
+  const summary = matchBankStatementLines({
+    statementLines: parsed,
+    bookVouchers: [
+      {
+        id: 'tx-bpv-1',
+        voucherNo: 'BPV-410',
+        voucherType: 'BPV',
+        date: '2026-12-13',
+        chequeNo: 'CHQ-88412',
+        narration: 'IESCO Electricity Bill',
+        campusId: 'campus-main',
+        bankAmount: 45000,
+        side: 'payment',
+      },
+      {
+        id: 'tx-brv-1',
+        voucherNo: 'BRV-502',
+        voucherType: 'BRV',
+        date: '2026-12-16',
+        narration: 'Fee Collection Deposit',
+        campusId: 'campus-main',
+        bankAmount: 125000,
+        side: 'receipt',
+      },
+      {
+        id: 'tx-bpv-unpresented',
+        voucherNo: 'BPV-499',
+        voucherType: 'BPV',
+        date: '2026-12-19',
+        chequeNo: 'CHQ-99900',
+        narration: 'Vendor Stationery Payment',
+        campusId: 'campus-main',
+        bankAmount: 12000,
+        side: 'payment',
+      },
+    ],
+    reconciledBankTxIds: {},
+  });
+
+  assert.deepEqual(summary.matchedReadyIds, ['tx-bpv-1', 'tx-brv-1']);
+  assert.equal(summary.unmatchedStatementLines.length, 1);
+  assert.equal(summary.unmatchedStatementLines[0].reference, 'FEE-901');
+  assert.equal(summary.unmatchedBookVouchers.length, 1);
+  assert.equal(summary.unmatchedBookVouchers[0].voucherNo, 'BPV-499');
+  assert.equal(summary.matchedAmountTotal, 170000);
+  assert.equal(summary.unmatchedBankAmountTotal, 750);
+
+  const notePrefill = buildBankDiscrepancyQuickNotePrefill({
+    campusId: 'campus-main',
+    line: summary.unmatchedStatementLines[0],
+  });
+  assert.equal(notePrefill.category, 'reconciliation');
+  assert.equal(notePrefill.priority, 'high');
+  assert.equal(notePrefill.amount, 750);
+
+  const bankHubSrc = readSource('src/components/BankReconciliationHub.tsx');
+  assert.ok(bankHubSrc.includes('matchBankStatementLines'));
+  assert.ok(bankHubSrc.includes('setMultipleBankTxReconciled'));
+  assert.ok(bankHubSrc.includes('saveBankReconciliationBatchesToCloud'));
+  assert.equal(bankHubSrc.includes('style={{'), false);
+});
+
+test('Update 40C: Voucher Approval Matrix enforcement, SoD blocking, and inline rejection UI', () => {
+  // SoD self-approval check
+  const selfEval = evaluateVoucherApprovalAuthorization({
+    amount: 5000,
+    voucherType: 'CPV',
+    userRole: 'Senior Accountant',
+    permissionLevel: 'level_4_sub_campus_admin',
+    voucherCreator: 'ayesha.acc',
+    currentUserUsername: 'ayesha.acc',
+  });
+  assert.equal(selfEval.isAuthorized, false);
+  assert.ok(selfEval.reason.includes('Segregation of Duties'));
+
+  // Sub-campus ceiling (Rs. 150,000) exceeded -> escalates to Main Campus Administrator
+  const subCampusExceeded = evaluateVoucherApprovalAuthorization({
+    amount: 225000,
+    voucherType: 'BPV',
+    userRole: 'Sub-Campus Principal',
+    permissionLevel: 'level_4_sub_campus_admin',
+    voucherCreator: 'cashier1',
+    currentUserUsername: 'principal1',
+  });
+  assert.equal(subCampusExceeded.isAuthorized, false);
+  assert.equal(subCampusExceeded.requiresEscalation, true);
+  assert.equal(subCampusExceeded.escalationTarget, 'Main Campus Administrator');
+
+  // Dual sign-off required when amount > Rs. 50,000 within ceiling
+  const dualRequired = evaluateVoucherApprovalAuthorization({
+    amount: 85000,
+    voucherType: 'BPV',
+    userRole: 'Main Campus Director',
+    permissionLevel: 'level_3_main_campus_admin',
+    voucherCreator: 'accountant1',
+    currentUserUsername: 'director1',
+  });
+  assert.equal(dualRequired.isAuthorized, true);
+  assert.equal(dualRequired.requiresDualApproval, true);
+
+  // Branch Cashier restricted from JV
+  const cashierRestricted = evaluateVoucherApprovalAuthorization({
+    amount: 4000,
+    voucherType: 'JV',
+    userRole: 'Branch Cashier',
+    permissionLevel: 'level_5_departmental',
+    voucherCreator: 'other1',
+    currentUserUsername: 'cashier1',
+  });
+  assert.equal(cashierRestricted.isAuthorized, false);
+
+  const bulkHubSrc = readSource('src/components/BulkVoucherApprovalHub.tsx');
+  assert.ok(bulkHubSrc.includes('evaluateVoucherApprovalAuthorization'));
+  assert.ok(bulkHubSrc.includes('rejectionPromptState'));
+  assert.equal(bulkHubSrc.includes('window.prompt'), false);
+  assert.equal(bulkHubSrc.includes('window.alert'), false);
+
+  const detailModalSrc = readSource('src/components/VoucherDetailModal.tsx');
+  assert.ok(detailModalSrc.includes('data-testid="voucher-detail-approval-auth"'));
+  assert.ok(detailModalSrc.includes('Escalate in Quick Notes'));
+});
+
+test('Update 40D: MultiFormatReportsHub drill-down modal and overdue cash / month-close proactive alerts', () => {
+  const reportsHubSrc = readSource('src/components/MultiFormatReportsHub.tsx');
+  assert.ok(reportsHubSrc.includes('ReportAccountDrilldownModal'));
+  assert.ok(reportsHubSrc.includes('setDrilldownAccountRow'));
+
+  const drilldownSrc = readSource('src/components/ReportAccountDrilldownModal.tsx');
+  assert.ok(drilldownSrc.includes('data-testid="report-account-drilldown-modal"'));
+  assert.ok(drilldownSrc.includes('<VoucherDetailModal'));
+
+  const now = new Date('2026-12-17T10:00:00Z');
+  const campus = {
+    id: 'campus-alpha',
+    name: 'Alpha Campus',
+    code: 'ALP',
+    pettyCashFloat: 50000,
+    currentPettyCash: 45000,
+    status: 'active' as const,
+  };
+
+  // Overdue cash count + shortage alert
+  const cashShortageAlert = evaluateOverdueCashCountAlert({
+    campus,
+    transactions: [],
+    cashRecords: [
+      {
+        id: 'cr-a1',
+        certificateNo: 'CSH-881',
+        campusId: 'campus-alpha',
+        date: '2026-12-05',
+        createdAt: '2026-12-05T09:00:00Z',
+        status: 'Shortage',
+        varianceAmount: -2200,
+      },
+    ],
+    now,
+    readMap: {},
+  });
+  assert.ok(cashShortageAlert);
+  assert.equal(cashShortageAlert?.type, 'OVERDUE_CASH_COUNT');
+  assert.equal(cashShortageAlert?.severity, 'critical');
+
+  // Month-end open previous month alert & suppression when locked
+  const openNovTx = [
+    {
+      id: 'tx-nov-1',
+      voucherNo: 'BPV-901',
+      voucherType: 'BPV' as const,
+      campusId: 'campus-alpha',
+      date: '2026-11-22',
+      narration: 'Vendor Nov',
+      status: 'Pending' as const,
+      totalDebit: 15000,
+      totalCredit: 15000,
+      entries: [],
+      createdBy: 'usr-1',
+      createdAt: '2026-11-22T10:00:00Z',
+    },
+  ];
+  const openMonthAlert = evaluateMonthClosePendingAlert({
+    campus,
+    transactions: openNovTx,
+    reconciledBankTxIds: {},
+    periodLocks: {},
+    now,
+    readMap: {},
+  });
+  assert.ok(openMonthAlert);
+  assert.equal(openMonthAlert?.type, 'MONTH_CLOSE_BLOCKER');
+  assert.equal(openMonthAlert?.metadata.yearMonth, '2026-11');
+
+  const lockedMonthAlert = evaluateMonthClosePendingAlert({
+    campus,
+    transactions: openNovTx,
+    reconciledBankTxIds: {},
+    periodLocks: {
+      [buildPeriodLockKey('campus-alpha', '2026-11')]: {
+        id: buildPeriodLockKey('campus-alpha', '2026-11'),
+        key: buildPeriodLockKey('campus-alpha', '2026-11'),
+        campusId: 'campus-alpha',
+        campusName: 'Alpha Campus',
+        yearMonth: '2026-11',
+        monthLabel: 'November 2026',
+        status: 'Locked',
+        updatedAt: '2026-12-01T10:00:00Z',
+      },
+    },
+    now,
+    readMap: {},
+  });
+  assert.equal(lockedMonthAlert, null);
+});
+
+test('Update 41: Year-End Closing & Balance Rollover engine, Surplus/Deficit JV equilibrium, hard blocks, and focused modal integrity', () => {
+  // Next fiscal period date rollover (July–June and Jan–Dec)
+  const nextPkFy = resolveNextFiscalPeriodDates({
+    id: 'fy-26-27',
+    name: 'FY 2026-27',
+    startDate: '2026-07-01',
+    endDate: '2027-06-30',
+  });
+  assert.deepEqual(nextPkFy, {
+    name: 'FY 2027-28',
+    startDate: '2027-07-01',
+    endDate: '2028-06-30',
+  });
+
+  const nextCalFy = resolveNextFiscalPeriodDates({
+    id: 'fy-2026',
+    name: 'FY 2026',
+    startDate: '2026-01-01',
+    endDate: '2026-12-31',
+  });
+  assert.deepEqual(nextCalFy, {
+    name: 'FY 2027',
+    startDate: '2027-01-01',
+    endDate: '2027-12-31',
+  });
+
+  const campuses: any[] = [
+    { id: 'campus-main', code: 'MAIN', name: 'Main Campus', status: 'active', pettyCashFloat: 50000, currentPettyCash: 50000 },
+    { id: 'campus-west', code: 'WEST', name: 'West Campus', status: 'active', pettyCashFloat: 30000, currentPettyCash: 30000 },
+  ];
+
+  const accountHeads: any[] = [
+    {
+      id: 'acc-cash',
+      code: '100-4-01',
+      name: 'Cash in Hand',
+      category: 'Asset',
+      type: 'Asset',
+      mainCode: '100',
+      mainAccount: 'Assets',
+      groupCode: '100-4',
+      groupName: 'Cash & Bank',
+      balance: 100000,
+      campusDebitBalances: { 'campus-main': 100000, 'campus-west': 50000 },
+      campusCreditBalances: { 'campus-main': 0, 'campus-west': 0 },
+    },
+    {
+      id: 'acc-cap',
+      code: '200-1-01',
+      name: 'Capital Funds',
+      category: 'Equity',
+      type: 'Equity',
+      mainCode: '200',
+      mainAccount: 'Equity',
+      groupCode: '200-1',
+      groupName: 'Capital',
+      balance: 100000,
+      campusDebitBalances: { 'campus-main': 0, 'campus-west': 0 },
+      campusCreditBalances: { 'campus-main': 100000, 'campus-west': 50000 },
+    },
+    {
+      id: 'acc-re',
+      code: '200-1-02',
+      name: 'Retained Earnings / Accumulated Surplus',
+      category: 'Equity',
+      type: 'Equity',
+      mainCode: '200',
+      mainAccount: 'Equity',
+      groupCode: '200-1',
+      groupName: 'Capital',
+      balance: 0,
+      campusDebitBalances: { 'campus-main': 0, 'campus-west': 0 },
+      campusCreditBalances: { 'campus-main': 0, 'campus-west': 0 },
+    },
+    {
+      id: 'acc-rev',
+      code: '400-1-01',
+      name: 'Tuition Fee Income',
+      category: 'Revenue',
+      type: 'Revenue',
+      mainCode: '400',
+      mainAccount: 'Revenue',
+      groupCode: '400-1',
+      groupName: 'Fee Income',
+      balance: 0,
+      campusDebitBalances: { 'campus-main': 0, 'campus-west': 0 },
+      campusCreditBalances: { 'campus-main': 0, 'campus-west': 0 },
+    },
+    {
+      id: 'acc-exp',
+      code: '500-1-01',
+      name: 'Faculty Salaries',
+      category: 'Expense',
+      type: 'Expense',
+      mainCode: '500',
+      mainAccount: 'Expense',
+      groupCode: '500-1',
+      groupName: 'Salaries',
+      balance: 0,
+      campusDebitBalances: { 'campus-main': 0, 'campus-west': 0 },
+      campusCreditBalances: { 'campus-main': 0, 'campus-west': 0 },
+    },
+  ];
+
+  // Auto-selects Retained Earnings over Capital Funds
+  assert.equal(findRetainedEarningsAccount(accountHeads)?.id, 'acc-re');
+
+  const fyPeriod = { id: 'fy-26-27', name: 'FY 2026-27', startDate: '2026-07-01', endDate: '2027-06-30' };
+
+  // 1. Net Surplus Scenario (Main Campus: Revenue 300k - Expense 180k = +120k Surplus)
+  // West Campus transaction should remain completely isolated
+  const surplusTxs: any[] = [
+    {
+      id: 'tx-rev-m',
+      voucherNo: 'BRV-001',
+      voucherType: 'BRV',
+      campusId: 'campus-main',
+      date: '2026-09-10',
+      narration: 'Fee receipts',
+      status: 'Approved',
+      totalDebit: 300000,
+      totalCredit: 300000,
+      entries: [
+        { id: 'e1', accountId: 'acc-cash', accountCode: '100-4-01', accountName: 'Cash in Hand', description: '', debit: 300000, credit: 0 },
+        { id: 'e2', accountId: 'acc-rev', accountCode: '400-1-01', accountName: 'Tuition Fee Income', description: '', debit: 0, credit: 300000 },
+      ],
+    },
+    {
+      id: 'tx-exp-m',
+      voucherNo: 'BPV-002',
+      voucherType: 'BPV',
+      campusId: 'campus-main',
+      date: '2026-10-15',
+      narration: 'Salaries paid',
+      status: 'Pending',
+      totalDebit: 180000,
+      totalCredit: 180000,
+      entries: [
+        { id: 'e3', accountId: 'acc-exp', accountCode: '500-1-01', accountName: 'Faculty Salaries', description: '', debit: 180000, credit: 0 },
+        { id: 'e4', accountId: 'acc-cash', accountCode: '100-4-01', accountName: 'Cash in Hand', description: '', debit: 0, credit: 180000 },
+      ],
+    },
+    {
+      id: 'tx-rev-west',
+      voucherNo: 'BRV-W01',
+      voucherType: 'BRV',
+      campusId: 'campus-west',
+      date: '2026-09-10',
+      narration: 'West campus fee',
+      status: 'Approved',
+      totalDebit: 90000,
+      totalCredit: 90000,
+      entries: [
+        { id: 'e5', accountId: 'acc-cash', accountCode: '100-4-01', accountName: 'Cash in Hand', description: '', debit: 90000, credit: 0 },
+        { id: 'e6', accountId: 'acc-rev', accountCode: '400-1-01', accountName: 'Tuition Fee Income', description: '', debit: 0, credit: 90000 },
+      ],
+    },
+  ];
+
+  const surplusPreview = computeYearEndRolloverPreview({
+    campusId: 'campus-main',
+    campuses,
+    accountHeads,
+    transactions: surplusTxs,
+    period: fyPeriod,
+  });
+
+  assert.equal(surplusPreview.totalRevenue, 300000);
+  assert.equal(surplusPreview.totalExpense, 180000);
+  assert.equal(surplusPreview.netSurplus, 120000);
+  assert.equal(surplusPreview.closingJournalBalanced, true);
+  assert.equal(surplusPreview.closingJournalTotalDr, 300000);
+  assert.equal(surplusPreview.closingJournalTotalCr, 300000);
+  assert.equal(surplusPreview.nextOpeningBalanced, true);
+  assert.equal(surplusPreview.nextOpeningTotalDr, 220000); // Cash: 100k + 300k - 180k = 220k
+  assert.equal(surplusPreview.nextOpeningTotalCr, 220000); // Capital 100k + Retained Earnings 120k
+
+  const reRow = surplusPreview.permanentAccounts.find((r) => r.head.id === 'acc-re');
+  assert.equal(reRow?.nextOpeningCr, 120000);
+  assert.equal(reRow?.nextOpeningDr, 0);
+
+  // Readiness flags unlocked months, pending voucher, unreconciled bank lines, high-priority note
+  const readiness = evaluateFiscalYearClosingReadiness({
+    campusId: 'campus-main',
+    campusName: 'Main Campus',
+    period: fyPeriod,
+    transactions: surplusTxs,
+    reconciledBankTxIds: {},
+    locksMap: {},
+    quickNotes: [
+      { id: 'qn-1', campusId: 'campus-main', category: 'audit_followup', priority: 'high', completed: false, text: 'Audit sign-off pending' },
+    ],
+    preview: surplusPreview,
+  });
+  assert.equal(readiness.readyToClose, false);
+  assert.equal(readiness.hasHardMathBlock, false);
+  assert.equal(readiness.overridableBlockers, 4);
+  assert.equal(readiness.stats.pendingVouchers, 1);
+  assert.equal(readiness.stats.unreconciledBankCount, 2);
+  assert.equal(readiness.stats.openHighNotesCount, 1);
+
+  // 2. Net Deficit Scenario (Expense 140k > Revenue 80k = -60k Deficit)
+  const deficitTxs: any[] = [
+    {
+      id: 'tx-d1',
+      voucherNo: 'CRV-01',
+      voucherType: 'CRV',
+      campusId: 'campus-main',
+      date: '2026-08-01',
+      narration: 'Income',
+      status: 'Approved',
+      totalDebit: 80000,
+      totalCredit: 80000,
+      entries: [
+        { id: 'd1', accountId: 'acc-cash', accountCode: '100-4-01', accountName: 'Cash in Hand', description: '', debit: 80000, credit: 0 },
+        { id: 'd2', accountId: 'acc-rev', accountCode: '400-1-01', accountName: 'Tuition Fee Income', description: '', debit: 0, credit: 80000 },
+      ],
+    },
+    {
+      id: 'tx-d2',
+      voucherNo: 'CPV-01',
+      voucherType: 'CPV',
+      campusId: 'campus-main',
+      date: '2026-09-01',
+      narration: 'Expense',
+      status: 'Approved',
+      totalDebit: 140000,
+      totalCredit: 140000,
+      entries: [
+        { id: 'd3', accountId: 'acc-exp', accountCode: '500-1-01', accountName: 'Faculty Salaries', description: '', debit: 140000, credit: 0 },
+        { id: 'd4', accountId: 'acc-cash', accountCode: '100-4-01', accountName: 'Cash in Hand', description: '', debit: 0, credit: 140000 },
+      ],
+    },
+  ];
+
+  const deficitPreview = computeYearEndRolloverPreview({
+    campusId: 'campus-main',
+    campuses,
+    accountHeads,
+    transactions: deficitTxs,
+    period: fyPeriod,
+  });
+  assert.equal(deficitPreview.netSurplus, -60000);
+  assert.equal(deficitPreview.closingJournalBalanced, true);
+  assert.equal(deficitPreview.nextOpeningBalanced, true);
+  const reDeficitRow = deficitPreview.permanentAccounts.find((r) => r.head.id === 'acc-re');
+  assert.equal(reDeficitRow?.nextOpeningDr, 60000);
+  assert.equal(reDeficitRow?.nextOpeningCr, 0);
+
+  // 3. Hard math block when no Equity head exists
+  const noEquityPreview = computeYearEndRolloverPreview({
+    campusId: 'campus-main',
+    campuses,
+    accountHeads: accountHeads.filter((h) => h.category !== 'Equity'),
+    transactions: surplusTxs,
+    period: fyPeriod,
+  });
+  const blockedReadiness = evaluateFiscalYearClosingReadiness({
+    campusId: 'campus-main',
+    campusName: 'Main Campus',
+    period: fyPeriod,
+    transactions: surplusTxs,
+    reconciledBankTxIds: {},
+    locksMap: {},
+    preview: noEquityPreview,
+  });
+  assert.equal(blockedReadiness.hasHardMathBlock, true);
+
+  // 4. Focused modal & hub integration integrity
+  const modalSrc = readSource('src/components/YearEndClosingModal.tsx');
+  assert.ok(modalSrc.includes('data-testid="year-end-closing-modal"'));
+  assert.ok(modalSrc.includes('data-testid="year-end-override-checkbox"'));
+  assert.ok(modalSrc.includes('data-testid="year-end-override-reason"'));
+  assert.ok(modalSrc.includes('overrideReason.trim().length >= 15'));
+  assert.ok(modalSrc.includes('saveFiscalYearClosingsToCloud'));
+  assert.ok(modalSrc.includes('generateYearEndClosingPdf'));
+  assert.equal(modalSrc.includes('style={{'), false);
+  assert.equal(modalSrc.includes('window.alert'), false);
+  assert.equal(modalSrc.includes('window.prompt'), false);
+
+  const hubSrc = readSource('src/components/FiscalPeriodClosingHub.tsx');
+  assert.ok(hubSrc.includes('data-testid="open-year-end-close-modal-btn"'));
+  assert.ok(hubSrc.includes('<YearEndClosingModal'));
+});
+
+test('Update 42: live 500-series budget guardrails detect near-limit/overruns, avoid double-counting edits, auto-build linked Quick Notes, and wire PDF export', () => {
+  // 1. Group code resolution across COA formats
+  assert.equal(resolveExpenseDeptGroupCode({ groupCode: '500-2' }), '500-2');
+  assert.equal(resolveExpenseDeptGroupCode({ code: '500-5-01' }), '500-5');
+  assert.equal(resolveExpenseDeptGroupCode({ accountId: '5003' }), '500-1');
+  assert.equal(resolveExpenseDeptGroupCode({ accountId: '5008' }), '500-2');
+  assert.equal(resolveExpenseDeptGroupCode({ accountId: '5065' }), '500-9');
+  assert.equal(resolveExpenseDeptGroupCode({ name: 'Misc Expense' }), '500-4');
+
+  const campuses: any[] = [
+    { id: 'c-main', code: 'MAIN', name: 'Main Campus' },
+    { id: 'c-branch', code: 'BR2', name: 'Branch Two' },
+  ];
+  const accountHeads: any[] = [
+    {
+      id: 'exp-util',
+      code: '500-2-01',
+      name: 'Electricity & Utilities',
+      category: 'Expense',
+      mainCode: '500',
+      groupCode: '500-2',
+      balance: 0,
+      campusBalances: { 'c-main': 0, 'c-branch': 0 },
+    },
+    {
+      id: 'exp-mkt',
+      code: '500-5-01',
+      name: 'Admissions Marketing',
+      category: 'Expense',
+      mainCode: '500',
+      groupCode: '500-5',
+      balance: 0,
+      campusBalances: { 'c-main': 0, 'c-branch': 0 },
+    },
+  ];
+  const transactions: any[] = [
+    {
+      id: 'tx-util-1',
+      voucherNo: 'CPV-101',
+      campusId: 'c-main',
+      status: 'Posted',
+      entries: [{ accountId: 'exp-util', accountCode: '500-2-01', debit: 80000, credit: 0 }],
+    },
+    {
+      id: 'tx-util-other-campus',
+      voucherNo: 'CPV-202',
+      campusId: 'c-branch',
+      status: 'Posted',
+      entries: [{ accountId: 'exp-util', accountCode: '500-2-01', debit: 500000, credit: 0 }],
+    },
+  ];
+  // 2 campuses => campusScale = 0.5, so 200,000 annual budget => 100,000 campus budget
+  const annualBudgets = { '500-2': 200000, '500-5': 200000 };
+
+  // 2. OK status (<85%) — ignores other campus spend (500,000)
+  const okImpact = evaluateVoucherBudgetImpact({
+    campusId: 'c-main',
+    campuses,
+    accountHeads,
+    transactions,
+    annualBudgets,
+    draftLines: [{ accountId: 'exp-util', accountCode: '500-2-01', debit: 4000, credit: 0 }],
+  });
+  assert.equal(okImpact.hasWarnings, false);
+  assert.equal(okImpact.hasOverruns, false);
+  assert.equal(okImpact.affectedDepartments[0].currentActual, 80000);
+  assert.equal(okImpact.affectedDepartments[0].projectedUtilizationPct, 84);
+
+  // 3. Near-limit (>=85% and <=100%)
+  const warnImpact = evaluateVoucherBudgetImpact({
+    campusId: 'c-main',
+    campuses,
+    accountHeads,
+    transactions,
+    annualBudgets,
+    draftLines: [{ accountId: 'exp-util', accountCode: '500-2-01', debit: 10000, credit: 0 }],
+  });
+  assert.equal(warnImpact.hasWarnings, true);
+  assert.equal(warnImpact.hasOverruns, false);
+  assert.equal(warnImpact.flaggedDepartments[0].status, 'near_limit');
+  assert.equal(warnImpact.flaggedDepartments[0].projectedUtilizationPct, 90);
+
+  const warnNote = buildBudgetExceptionQuickNotePayload({
+    clientId: 'client-aplus',
+    campusId: 'c-main',
+    campusName: 'Main Campus',
+    voucherId: 'v-warn',
+    voucherNo: 'CPV-102',
+    authorName: 'Ali Raza',
+    impact: warnImpact,
+  });
+  assert.equal(warnNote.category, 'audit_followup');
+  assert.equal(warnNote.priority, 'medium');
+  assert.equal(warnNote.pinned, false);
+  assert.equal(warnNote.voucherId, 'v-warn');
+  assert.equal(warnNote.voucherRef, 'CPV-102');
+  assert.ok(warnNote.text.includes('[Budget Threshold]'));
+
+  // 4. Over budget (>100%)
+  const overImpact = evaluateVoucherBudgetImpact({
+    campusId: 'c-main',
+    campuses,
+    accountHeads,
+    transactions,
+    annualBudgets,
+    draftLines: [{ accountId: 'exp-util', accountCode: '500-2-01', debit: 35000, credit: 0 }],
+  });
+  assert.equal(overImpact.hasWarnings, true);
+  assert.equal(overImpact.hasOverruns, true);
+  assert.equal(overImpact.flaggedDepartments[0].status, 'over_budget');
+  assert.equal(overImpact.flaggedDepartments[0].overrunAmount, 15000);
+
+  const overNote = buildBudgetExceptionQuickNotePayload({
+    clientId: 'client-aplus',
+    campusId: 'c-main',
+    campusName: 'Main Campus',
+    voucherId: 'v-over',
+    voucherNo: 'CPV-103',
+    impact: overImpact,
+  });
+  assert.equal(overNote.priority, 'high');
+  assert.equal(overNote.pinned, true);
+  assert.equal(overNote.amount, 15000);
+  assert.ok(overNote.text.includes('[Budget Overrun]'));
+
+  // 5. Editing existing voucher excludes its own prior spend to avoid double-counting
+  const editImpact = evaluateVoucherBudgetImpact({
+    campusId: 'c-main',
+    campuses,
+    accountHeads,
+    transactions,
+    annualBudgets,
+    draftLines: [{ accountId: 'exp-util', accountCode: '500-2-01', debit: 80000, credit: 0 }],
+    excludeVoucherId: 'tx-util-1',
+  });
+  assert.equal(editImpact.affectedDepartments[0].currentActual, 0);
+  assert.equal(editImpact.affectedDepartments[0].projectedActual, 80000);
+  assert.equal(editImpact.hasWarnings, false);
+
+  // 6. PDF filename formatting
+  const pdfFile = buildBudgetVariancePdfFilename('MAIN CAMPUS', 'quarterly');
+  assert.ok(pdfFile.startsWith('Budget_Variance_Exceptions_MAIN_CAMPUS_QUARTERLY_'));
+  assert.ok(pdfFile.endsWith('.pdf'));
+
+  // 7. UI integration & clean-code guardrails
+  const expressSrc = readSource('src/components/ExpressVoucherModal.tsx');
+  assert.ok(expressSrc.includes('evaluateVoucherBudgetImpact'));
+  assert.ok(expressSrc.includes('buildBudgetExceptionQuickNotePayload'));
+  assert.ok(expressSrc.includes('saveAccountantQuickNote'));
+  assert.ok(expressSrc.includes('Live Budget Overrun Notice'));
+  assert.equal(expressSrc.includes('style={{'), false);
+  assert.equal(expressSrc.includes('window.alert'), false);
+
+  const editSrc = readSource('src/components/VoucherEditModal.tsx');
+  assert.ok(editSrc.includes('evaluateVoucherBudgetImpact'));
+  assert.ok(editSrc.includes('excludeVoucherId: voucher.id'));
+  assert.ok(editSrc.includes('buildBudgetExceptionQuickNotePayload'));
+  assert.ok(editSrc.includes('saveAccountantQuickNote'));
+  assert.equal(editSrc.includes('style={{'), false);
+  assert.equal(editSrc.includes('window.alert'), false);
+
+  const budgetSrc = readSource('src/components/BudgetVarianceWidget.tsx');
+  assert.ok(budgetSrc.includes('export const INSTITUTIONAL_DEPARTMENTS'));
+  assert.ok(budgetSrc.includes('generateBudgetVariancePdf'));
+  assert.ok(budgetSrc.includes('DEPARTMENT_BUDGETS_UPDATED_EVENT'));
+  assert.ok(budgetSrc.includes('Export PDF'));
+  assert.equal(budgetSrc.includes('window.alert'), false);
+});
+
+
+
+
+
 

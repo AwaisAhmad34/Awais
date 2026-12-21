@@ -1,38 +1,70 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Building2,
+  Calculator,
   Check,
   CheckCircle2,
   Circle,
   Edit3,
+  ExternalLink,
+  FileDown,
+  Link2,
   Pin,
   PinOff,
   Plus,
+  Printer,
   Search,
   StickyNote,
   Trash2,
   X,
 } from 'lucide-react';
-import { useAccounting } from '../core/aplusEngine';
+import { type Transaction, useAccounting } from '../core/aplusEngine';
 import { filterCampusesForUser } from '../services/multiTenantDataService';
+import { isUserReadOnlyRole } from '../services/rolePresets';
+import { VoucherDetailModal } from './VoucherDetailModal';
+import { VoucherEditModal } from './VoucherEditModal';
+import {
+  QuickNoteCrossLinkModal,
+  type CrossLinkSavePayload,
+  type QuickNoteCrossLinkDraftContext,
+} from './QuickNoteCrossLinkModal';
+import {
+  type CertifiedCashCountRecord,
+  getStoredCashReconciliations,
+  subscribeCashReconciliationEvents,
+} from './PhysicalCashReconciliation';
 import {
   type AccountantNoteCategory,
   type AccountantNotePriority,
   type AccountantQuickNote,
+  QUICK_NOTES_OPEN_EVENT,
   QUICK_NOTE_CATEGORY_META,
   QUICK_NOTE_LIMITS,
   QUICK_NOTE_PRIORITY_META,
   QUICK_NOTE_PRIORITY_ORDER,
+  type QuickNotePrefillPayload,
+  computeCrossLinkStats,
   countQuickNotesByPriority,
+  dispatchLedgerSearchEvent,
+  dispatchLoadCashCountEvent,
   filterQuickNotes,
   formatShortNoteTimestamp,
   getNextQuickNotePriority,
+  isCashCountQuickNote,
   normalizeQuickNotePriority,
+  resolveLinkedCashCountForNote,
+  resolveLinkedVoucherForNote,
   resolveTargetCampusSelection,
   sortQuickNotes,
   splitTextByKeywords,
   summarizeQuickNotes,
 } from '../utils/accountantQuickNotes';
+import {
+  type AccountantNotesExportContext,
+  buildAccountantNotesSummaryMeta,
+  exportAccountantNotesPdf,
+} from '../utils/accountantNotesExport';
+import { formatAccountingNumber } from '../utils/accountingFormat';
 import {
   clearCompletedAccountantQuickNotes,
   deleteAccountantQuickNote,
@@ -69,10 +101,23 @@ const HighlightedNoteText: React.FC<{ text: string; query: string }> = ({ text, 
 };
 
 export const FloatingAccountantNotesWidget: React.FC = () => {
-  const { campuses, currentCampusId, currentUser, canAccessAllCampuses } = useAccounting();
+  const {
+    campuses,
+    transactions,
+    currentCampusId,
+    setCurrentCampusId,
+    currentUser,
+    canAccessAllCampuses,
+    orgSettings,
+  } = useAccounting();
 
   const effectiveClientId =
     String(currentUser?.clientId || 'client-aplus').trim() || 'client-aplus';
+
+  const isReadOnlyUser = useMemo(
+    () => Boolean(currentUser?.readOnly || isUserReadOnlyRole(currentUser || {})),
+    [currentUser]
+  );
 
   const authorizedCampuses = useMemo(() => {
     const all = Array.isArray(campuses) ? campuses : [];
@@ -84,6 +129,13 @@ export const FloatingAccountantNotesWidget: React.FC = () => {
     () => authorizedCampuses.map((c) => c.id),
     [authorizedCampuses]
   );
+
+  const authorizedTransactions = useMemo(() => {
+    const allTx = Array.isArray(transactions) ? transactions : [];
+    if (canAccessAllCampuses || authorizedCampusIds.length === 0) return allTx;
+    const authSet = new Set(authorizedCampusIds);
+    return allTx.filter((tx) => !tx?.campusId || authSet.has(tx.campusId));
+  }, [transactions, canAccessAllCampuses, authorizedCampusIds]);
 
   const canSelectAllCampuses = useMemo(
     () => Boolean(canAccessAllCampuses || authorizedCampuses.length > 1),
@@ -173,6 +225,8 @@ export const FloatingAccountantNotesWidget: React.FC = () => {
   const [draftCategory, setDraftCategory] = useState<AccountantNoteCategory>('voucher_reminder');
   const [draftPriority, setDraftPriority] = useState<AccountantNotePriority>('medium');
   const [draftVoucherRef, setDraftVoucherRef] = useState('');
+  const [draftVoucherId, setDraftVoucherId] = useState<string | undefined>(undefined);
+  const [draftCashCountCertNo, setDraftCashCountCertNo] = useState<string | undefined>(undefined);
   const [draftAmount, setDraftAmount] = useState('');
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -183,8 +237,37 @@ export const FloatingAccountantNotesWidget: React.FC = () => {
   const [priorityFilter, setPriorityFilter] = useState<AccountantNotePriority | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
+  // Export, Printable Summary, Cross-Linking & Linked Voucher Inspection state
+  const [showPrintPreview, setShowPrintPreview] = useState(false);
+  const [pdfExportFeedback, setPdfExportFeedback] = useState<'idle' | 'exported'>('idle');
+  const [crossLinkTarget, setCrossLinkTarget] = useState<QuickNoteCrossLinkDraftContext | null>(null);
+  const [cashRecords, setCashRecords] = useState<CertifiedCashCountRecord[]>(() =>
+    getStoredCashReconciliations()
+  );
+  const [linkedVoucherModalTarget, setLinkedVoucherModalTarget] = useState<Transaction | null>(null);
+  const [linkedVoucherEditTarget, setLinkedVoucherEditTarget] = useState<Transaction | null>(null);
+  const pdfFeedbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (pdfFeedbackTimerRef.current) {
+        clearTimeout(pdfFeedbackTimerRef.current);
+      }
+    };
+  }, []);
+
+  // Subscribe to physical cash reconciliation events for live badge & certificate previews
+  useEffect(() => {
+    setCashRecords(getStoredCashReconciliations());
+    return subscribeCashReconciliationEvents((nextRecords) => {
+      if (Array.isArray(nextRecords)) {
+        setCashRecords(nextRecords);
+      }
+    });
+  }, []);
 
   // Subscribe to tenant-scoped local + Firestore quick notes
   useEffect(() => {
@@ -197,25 +280,70 @@ export const FloatingAccountantNotesWidget: React.FC = () => {
     return unsubscribe;
   }, [effectiveClientId]);
 
-  // Listen for Alt+M shortcut, Escape to close, and custom window open event
+  // Listen for Alt+M shortcut, Escape to close, and custom window open/prefill event
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.altKey && e.key.toLowerCase() === 'm') {
         e.preventDefault();
         setIsOpen((prev) => !prev);
-      } else if (e.key === 'Escape' && isOpen) {
-        setIsOpen(false);
+      } else if (e.key === 'Escape') {
+        if (linkedVoucherEditTarget) {
+          setLinkedVoucherEditTarget(null);
+        } else if (linkedVoucherModalTarget) {
+          setLinkedVoucherModalTarget(null);
+        } else if (crossLinkTarget) {
+          setCrossLinkTarget(null);
+        } else if (showPrintPreview) {
+          setShowPrintPreview(false);
+        } else if (isOpen) {
+          setIsOpen(false);
+        }
       }
     };
-    const handleOpenEvent = () => setIsOpen(true);
+    const handleOpenEvent = (ev: Event) => {
+      const customEv = ev as CustomEvent<{ prefill?: QuickNotePrefillPayload }>;
+      const prefill = customEv?.detail?.prefill;
+      setCrossLinkTarget(null);
+      setLinkedVoucherModalTarget(null);
+      setLinkedVoucherEditTarget(null);
+      setIsOpen(true);
+      if (prefill) {
+        setEditingNoteId(null);
+        if (prefill.category) setDraftCategory(prefill.category);
+        if (prefill.priority) setDraftPriority(normalizeQuickNotePriority(prefill.priority));
+        if (prefill.text !== undefined) setDraftText(prefill.text);
+        setDraftVoucherRef(prefill.voucherRef || '');
+        setDraftVoucherId(prefill.voucherId);
+        setDraftCashCountCertNo(prefill.cashCountCertNo);
+        setDraftAmount(
+          prefill.amount !== undefined && Number.isFinite(prefill.amount)
+            ? String(prefill.amount)
+            : ''
+        );
+        if (prefill.campusId && (prefill.campusId === 'all' || authorizedCampusIds.includes(prefill.campusId))) {
+          setComposerTargetCampusId(prefill.campusId);
+          setSelectedViewCampusId((prev) =>
+            prev !== 'all' && prefill.campusId && prefill.campusId !== 'all' ? prefill.campusId : prev
+          );
+        }
+        setStatusFilter((prev) => (prev === 'completed' ? 'open' : prev));
+      }
+    };
 
     window.addEventListener('keydown', handleKeyDown);
-    window.addEventListener('aplus-open-quick-notes', handleOpenEvent);
+    window.addEventListener(QUICK_NOTES_OPEN_EVENT, handleOpenEvent);
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
-      window.removeEventListener('aplus-open-quick-notes', handleOpenEvent);
+      window.removeEventListener(QUICK_NOTES_OPEN_EVENT, handleOpenEvent);
     };
-  }, [isOpen]);
+  }, [
+    isOpen,
+    showPrintPreview,
+    crossLinkTarget,
+    linkedVoucherModalTarget,
+    linkedVoucherEditTarget,
+    authorizedCampusIds,
+  ]);
 
   // Focus composer when opening drawer
   useEffect(() => {
@@ -251,6 +379,10 @@ export const FloatingAccountantNotesWidget: React.FC = () => {
   );
 
   const summary = useMemo(() => summarizeQuickNotes(campusScopedNotes), [campusScopedNotes]);
+  const crossLinkStats = useMemo(
+    () => computeCrossLinkStats(campusScopedNotes),
+    [campusScopedNotes]
+  );
 
   const notesBeforePriorityFilter = useMemo(
     () =>
@@ -320,10 +452,27 @@ export const FloatingAccountantNotesWidget: React.FC = () => {
   const resetComposer = () => {
     setDraftText('');
     setDraftVoucherRef('');
+    setDraftVoucherId(undefined);
+    setDraftCashCountCertNo(undefined);
     setDraftAmount('');
     setDraftPriority('medium');
     setEditingNoteId(null);
   };
+
+  const draftMatchedVoucher = useMemo(
+    () =>
+      draftVoucherRef.trim() || draftVoucherId
+        ? resolveLinkedVoucherForNote(
+            {
+              voucherId: draftVoucherId,
+              voucherRef: draftVoucherRef,
+              campusId: effectiveTargetCampusId,
+            },
+            authorizedTransactions
+          )
+        : null,
+    [draftVoucherId, draftVoucherRef, effectiveTargetCampusId, authorizedTransactions]
+  );
 
   const handleSaveNote = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -351,6 +500,8 @@ export const FloatingAccountantNotesWidget: React.FC = () => {
           priority: draftPriority,
           text: cleanedText,
           voucherRef: draftVoucherRef.trim() || undefined,
+          voucherId: draftVoucherId || draftMatchedVoucher?.id || undefined,
+          cashCountCertNo: draftCashCountCertNo || undefined,
           amount: numericAmount,
           pinned: existing?.pinned ?? false,
           completed: existing?.completed ?? false,
@@ -423,6 +574,8 @@ export const FloatingAccountantNotesWidget: React.FC = () => {
     setDraftCategory(note.category);
     setDraftPriority(normalizeQuickNotePriority(note.priority));
     setDraftVoucherRef(note.voucherRef || '');
+    setDraftVoucherId(note.voucherId);
+    setDraftCashCountCertNo(note.cashCountCertNo);
     setDraftAmount(note.amount !== undefined ? String(note.amount) : '');
     if (note.campusId) {
       setComposerTargetCampusId(note.campusId);
@@ -452,63 +605,286 @@ export const FloatingAccountantNotesWidget: React.FC = () => {
       ? `${activeViewCampusObj.name} (${activeViewCampusObj.code})`
       : activeViewCampusObj?.name || 'Selected Campus';
 
-  return (
-    <div
-      data-testid="floating-quick-notes-root"
-      className="fixed bottom-5 right-5 z-40 print:hidden flex flex-col items-end gap-2.5"
-    >
-      {/* Floating Quick Notes Drawer */}
-      {isDrawerMounted && (
-        <section
-          role="dialog"
-          aria-label="Accountant Quick Notes"
-          aria-hidden={isDrawerClosing}
-          data-testid="quick-notes-drawer"
-          data-state={isDrawerClosing ? 'closing' : 'open'}
-          onAnimationEnd={(e) => {
-            if (isDrawerClosing && e.target === e.currentTarget) {
-              if (closeAnimationTimerRef.current) {
-                clearTimeout(closeAnimationTimerRef.current);
-                closeAnimationTimerRef.current = null;
-              }
-              setIsDrawerMounted(false);
-              setIsDrawerClosing(false);
-            }
-          }}
-          className={`w-[22.5rem] sm:w-[26.5rem] max-w-[calc(100vw-2rem)] bg-white dark:bg-slate-900 border border-[#E8ECF4] dark:border-slate-800 rounded-2xl shadow-[0_22px_54px_-14px_rgba(15,23,42,0.24)] dark:shadow-[0_22px_54px_-14px_rgba(0,0,0,0.7)] overflow-hidden text-slate-800 dark:text-slate-100 ${
-            isDrawerClosing
-              ? 'quick-notes-drawer-exit pointer-events-none'
-              : 'quick-notes-drawer-enter'
-          }`}
-        >
-          {/* Header */}
-          <div className="px-4 py-3 border-b border-[#E8ECF4] dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <StickyNote className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-white tracking-tight truncate">
-                    Accountant Quick Notes
-                  </h3>
-                </div>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5 font-mono tabular-nums">
-                  {headerScopeLabel}
-                  {' · '}
-                  {summary.openCount} open
-                  {summary.highCount > 0 ? ` · ${summary.highCount} high` : ''}
-                </p>
-              </div>
+  const statusFilterLabel =
+    statusFilter === 'open' ? 'Open Pending' : statusFilter === 'completed' ? 'Completed' : 'All Statuses';
+  const priorityFilterLabel =
+    priorityFilter === 'all'
+      ? 'All Priorities'
+      : `${QUICK_NOTE_PRIORITY_META[priorityFilter].label} Priority`;
+  const categoryFilterLabel =
+    categoryFilter === 'all' ? 'All Types' : QUICK_NOTE_CATEGORY_META[categoryFilter].label;
 
-              <button
-                type="button"
-                data-testid="quick-notes-close-btn"
-                onClick={() => setIsOpen(false)}
-                aria-label="Close Quick Notes"
-                className="w-7 h-7 rounded-lg bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </div>
+  const exportContext = useMemo<AccountantNotesExportContext>(
+    () => ({
+      notes: visibleNotes,
+      schoolName: orgSettings?.schoolName || 'A+ School System',
+      campusScopeLabel: headerScopeLabel,
+      statusFilterLabel,
+      priorityFilterLabel,
+      categoryFilterLabel,
+      searchQuery,
+      exportedBy: currentUser?.name || currentUser?.username || 'Campus Accountant',
+    }),
+    [
+      visibleNotes,
+      orgSettings?.schoolName,
+      headerScopeLabel,
+      statusFilterLabel,
+      priorityFilterLabel,
+      categoryFilterLabel,
+      searchQuery,
+      currentUser?.name,
+      currentUser?.username,
+    ]
+  );
+
+  const printableSummaryMeta = useMemo(
+    () => (showPrintPreview ? buildAccountantNotesSummaryMeta(exportContext) : null),
+    [showPrintPreview, exportContext]
+  );
+
+  const handleExportPdf = () => {
+    if (visibleNotes.length === 0) return;
+    exportAccountantNotesPdf({
+      ...exportContext,
+      generatedAt: new Date(),
+    });
+    setPdfExportFeedback('exported');
+    if (pdfFeedbackTimerRef.current) {
+      clearTimeout(pdfFeedbackTimerRef.current);
+    }
+    pdfFeedbackTimerRef.current = setTimeout(() => {
+      setPdfExportFeedback('idle');
+    }, 2200);
+  };
+
+  const handleOpenLinkedCashCount = (
+    noteOrCert: AccountantQuickNote | { certificateNo?: string; campusId?: string }
+  ) => {
+    const campusTarget = noteOrCert.campusId;
+    if (
+      setCurrentCampusId &&
+      campusTarget &&
+      campusTarget !== 'all' &&
+      authorizedCampusIds.includes(campusTarget)
+    ) {
+      setCurrentCampusId(campusTarget);
+    }
+    const cert =
+      'id' in noteOrCert
+        ? noteOrCert.cashCountCertNo ||
+          (noteOrCert.voucherRef && noteOrCert.voucherRef.toUpperCase().startsWith('CSH-')
+            ? noteOrCert.voucherRef.trim()
+            : undefined)
+        : noteOrCert.certificateNo;
+    dispatchLoadCashCountEvent({
+      certificateNo: cert,
+      campusId: campusTarget,
+    });
+  };
+
+  const handleFindReferenceInLedger = (note: AccountantQuickNote) => {
+    if (
+      setCurrentCampusId &&
+      note.campusId &&
+      note.campusId !== 'all' &&
+      authorizedCampusIds.includes(note.campusId)
+    ) {
+      setCurrentCampusId(note.campusId);
+    }
+    if (note.voucherRef) {
+      dispatchLedgerSearchEvent({ query: note.voucherRef, campusId: note.campusId });
+    } else if (typeof window !== 'undefined') {
+      window.dispatchEvent(
+        new CustomEvent('aplus-navigate-tab', { detail: { tab: 'alltransactions' } })
+      );
+    }
+  };
+
+  const handleOpenCrossLinkForDraft = () => {
+    const numericAmount =
+      draftAmount.trim() !== '' && Number.isFinite(Number(draftAmount))
+        ? Number(draftAmount)
+        : undefined;
+    const editingNote = editingNoteId ? notes.find((n) => n.id === editingNoteId) : undefined;
+    setCrossLinkTarget({
+      mode: 'draft',
+      note: editingNote,
+      text: draftText,
+      category: draftCategory,
+      priority: draftPriority,
+      campusId: effectiveTargetCampusId,
+      campusName: effectiveTargetCampusName,
+      voucherId: draftVoucherId || draftMatchedVoucher?.id,
+      voucherRef: draftVoucherRef.trim() || undefined,
+      cashCountCertNo: draftCashCountCertNo,
+      amount: numericAmount,
+    });
+  };
+
+  const handleOpenCrossLinkForNote = (note: AccountantQuickNote) => {
+    setCrossLinkTarget({
+      mode: 'note',
+      note,
+      text: note.text,
+      category: note.category,
+      priority: normalizeQuickNotePriority(note.priority),
+      campusId: note.campusId,
+      campusName: note.campusName,
+      voucherId: note.voucherId,
+      voucherRef: note.voucherRef,
+      cashCountCertNo: note.cashCountCertNo,
+      amount: note.amount,
+    });
+  };
+
+  const handleSaveCrossLinks = async (payload: CrossLinkSavePayload) => {
+    if (!crossLinkTarget) return;
+
+    if (crossLinkTarget.mode === 'draft') {
+      setDraftVoucherId(payload.voucherId);
+      setDraftVoucherRef(payload.voucherRef || '');
+      setDraftCashCountCertNo(payload.cashCountCertNo);
+      if (payload.amount !== undefined && Number.isFinite(payload.amount)) {
+        setDraftAmount(String(payload.amount));
+      }
+      return;
+    }
+
+    if (crossLinkTarget.mode === 'note' && crossLinkTarget.note) {
+      const targetNote = crossLinkTarget.note;
+      const res = await saveAccountantQuickNote(
+        {
+          ...targetNote,
+          voucherId: payload.voucherId,
+          voucherRef: payload.voucherRef,
+          cashCountCertNo: payload.cashCountCertNo,
+          ...(payload.amount !== undefined ? { amount: payload.amount } : {}),
+          updatedAt: new Date().toISOString(),
+        },
+        notes
+      );
+      setNotes(res.notes);
+    }
+  };
+
+  return (
+    <>
+      <div
+        data-testid="floating-quick-notes-root"
+        className="fixed bottom-5 right-5 z-40 print:hidden flex flex-col items-end gap-2.5"
+      >
+        {/* Floating Quick Notes Drawer */}
+        {isDrawerMounted && (
+          <section
+            role="dialog"
+            aria-label="Accountant Quick Notes"
+            aria-hidden={isDrawerClosing}
+            data-testid="quick-notes-drawer"
+            data-state={isDrawerClosing ? 'closing' : 'open'}
+            onAnimationEnd={(e) => {
+              if (isDrawerClosing && e.target === e.currentTarget) {
+                if (closeAnimationTimerRef.current) {
+                  clearTimeout(closeAnimationTimerRef.current);
+                  closeAnimationTimerRef.current = null;
+                }
+                setIsDrawerMounted(false);
+                setIsDrawerClosing(false);
+              }
+            }}
+            className={`w-[22.5rem] sm:w-[26.5rem] max-w-[calc(100vw-2rem)] bg-white dark:bg-slate-900 border border-[#E8ECF4] dark:border-slate-800 rounded-2xl shadow-[0_22px_54px_-14px_rgba(15,23,42,0.24)] dark:shadow-[0_22px_54px_-14px_rgba(0,0,0,0.7)] overflow-hidden text-slate-800 dark:text-slate-100 ${
+              isDrawerClosing
+                ? 'quick-notes-drawer-exit pointer-events-none'
+                : 'quick-notes-drawer-enter'
+            }`}
+          >
+            {/* Header */}
+            <div className="px-4 py-3 border-b border-[#E8ECF4] dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <StickyNote className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                    <h3 className="text-sm font-bold text-slate-900 dark:text-white tracking-tight truncate">
+                      Accountant Quick Notes
+                    </h3>
+                  </div>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5 font-mono tabular-nums">
+                    {headerScopeLabel}
+                    {' · '}
+                    {summary.openCount} open
+                    {summary.highCount > 0 ? ` · ${summary.highCount} high` : ''}
+                    {crossLinkStats.voucherLinked + crossLinkStats.cashLinked > 0
+                      ? ` · ${crossLinkStats.voucherLinked}v/${crossLinkStats.cashLinked}c linked`
+                      : ''}
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    data-testid="quick-notes-header-crosslink-btn"
+                    onClick={handleOpenCrossLinkForDraft}
+                    title="Open interactive Cross-Link Hub to connect notes with GL Voucher IDs & Physical Cash Counts"
+                    aria-label="Open Cross-Link Modal"
+                    className="h-7 px-2 rounded-lg bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 flex items-center gap-1 text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                  >
+                    <Link2 className="w-3.5 h-3.5" />
+                    <span>Link</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    data-testid="quick-notes-export-pdf-btn"
+                    onClick={handleExportPdf}
+                    disabled={visibleNotes.length === 0}
+                    title={
+                      visibleNotes.length === 0
+                        ? 'No filtered notes to export'
+                        : `Export ${visibleNotes.length} filtered note(s) to PDF`
+                    }
+                    aria-label="Export filtered notes as PDF"
+                    className="h-7 px-2 rounded-lg bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1 text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                  >
+                    {pdfExportFeedback === 'exported' ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                        <span className="text-emerald-600 dark:text-emerald-400">PDF Saved</span>
+                      </>
+                    ) : (
+                      <>
+                        <FileDown className="w-3.5 h-3.5" />
+                        <span>PDF</span>
+                      </>
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    data-testid="quick-notes-print-summary-btn"
+                    onClick={() => setShowPrintPreview(true)}
+                    disabled={visibleNotes.length === 0}
+                    title={
+                      visibleNotes.length === 0
+                        ? 'No filtered notes to print'
+                        : `Open printable summary for ${visibleNotes.length} filtered note(s)`
+                    }
+                    aria-label="Open printable audit summary"
+                    className="w-7 h-7 rounded-lg bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                  >
+                    <Printer className="w-3.5 h-3.5" />
+                  </button>
+
+                  <button
+                    type="button"
+                    data-testid="quick-notes-close-btn"
+                    onClick={() => setIsOpen(false)}
+                    aria-label="Close Quick Notes"
+                    className="w-7 h-7 rounded-lg bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
 
             {/* Selective Campus Target Selector: filters displayed notes AND targets new notes */}
             {authorizedCampuses.length > 0 && (
@@ -621,29 +997,92 @@ export const FloatingAccountantNotesWidget: React.FC = () => {
               className="w-full rounded-xl bg-[#F8FAFC] dark:bg-slate-950 border border-[#E2E8F0] dark:border-slate-700 px-3 py-2 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 resize-none"
             />
 
-            {/* Optional Reference & Amount */}
-            <div className="grid grid-cols-12 gap-2 items-center">
-              <input
-                type="text"
-                data-testid="quick-note-ref-input"
-                value={draftVoucherRef}
-                onChange={(e) => setDraftVoucherRef(e.target.value)}
-                maxLength={QUICK_NOTE_LIMITS.voucherRefMaxLength}
-                placeholder="Voucher / Chq #"
-                aria-label="Voucher or cheque reference"
-                className="col-span-7 rounded-lg bg-[#F8FAFC] dark:bg-slate-950 border border-[#E2E8F0] dark:border-slate-700 px-2.5 py-1.5 text-[11px] font-mono text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-hidden focus:border-indigo-500"
-              />
-              <input
-                type="number"
-                min="0"
-                step="any"
-                data-testid="quick-note-amount-input"
-                value={draftAmount}
-                onChange={(e) => setDraftAmount(e.target.value)}
-                placeholder="PKR Amount"
-                aria-label="Amount in PKR"
-                className="col-span-5 rounded-lg bg-[#F8FAFC] dark:bg-slate-950 border border-[#E2E8F0] dark:border-slate-700 px-2.5 py-1.5 text-[11px] font-mono tabular-nums text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-hidden focus:border-indigo-500"
-              />
+            {/* Optional Reference, Amount & Interactive Cross-Link Picker */}
+            <div className="space-y-1.5">
+              <div className="grid grid-cols-12 gap-1.5 items-center">
+                <input
+                  type="text"
+                  data-testid="quick-note-ref-input"
+                  value={draftVoucherRef}
+                  onChange={(e) => {
+                    setDraftVoucherRef(e.target.value);
+                    setDraftVoucherId(undefined);
+                    if (!e.target.value.trim().toUpperCase().startsWith('CSH-')) {
+                      setDraftCashCountCertNo(undefined);
+                    }
+                  }}
+                  maxLength={QUICK_NOTE_LIMITS.voucherRefMaxLength}
+                  placeholder="Voucher / Cash Cert #"
+                  aria-label="Voucher, cheque, or cash count certificate reference"
+                  className="col-span-6 rounded-lg bg-[#F8FAFC] dark:bg-slate-950 border border-[#E2E8F0] dark:border-slate-700 px-2.5 py-1.5 text-[11px] font-mono text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-hidden focus:border-indigo-500"
+                />
+                <input
+                  type="number"
+                  min="0"
+                  step="any"
+                  data-testid="quick-note-amount-input"
+                  value={draftAmount}
+                  onChange={(e) => setDraftAmount(e.target.value)}
+                  placeholder="PKR"
+                  aria-label="Amount in PKR"
+                  className="col-span-4 rounded-lg bg-[#F8FAFC] dark:bg-slate-950 border border-[#E2E8F0] dark:border-slate-700 px-2 py-1.5 text-[11px] font-mono tabular-nums text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-hidden focus:border-indigo-500"
+                />
+                <button
+                  type="button"
+                  data-testid="quick-note-open-crosslink-draft-btn"
+                  onClick={handleOpenCrossLinkForDraft}
+                  title="Browse & link GL Voucher IDs or Physical Cash Count Certificates"
+                  aria-label="Browse and link vouchers or cash counts"
+                  className={`col-span-2 h-full min-h-[28px] rounded-lg border text-[11px] font-semibold flex items-center justify-center gap-1 transition-colors cursor-pointer whitespace-nowrap ${
+                    draftMatchedVoucher || draftCashCountCertNo
+                      ? 'bg-indigo-50 dark:bg-indigo-950/50 border-indigo-300 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300'
+                      : 'bg-[#F8FAFC] dark:bg-slate-950 border-[#E2E8F0] dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-indigo-400 hover:text-indigo-600 dark:hover:text-indigo-400'
+                  }`}
+                >
+                  <Link2 className="w-3.5 h-3.5 shrink-0" />
+                  <span>Link</span>
+                </button>
+              </div>
+              {(draftMatchedVoucher || draftCashCountCertNo) && (
+                <div
+                  data-testid="quick-note-draft-voucher-match"
+                  className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-emerald-700 dark:text-emerald-300 font-mono tabular-nums px-0.5"
+                >
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
+                    {draftMatchedVoucher && (
+                      <span className="truncate">
+                        Voucher #{draftMatchedVoucher.voucherNo} ({draftMatchedVoucher.status || 'Posted'})
+                      </span>
+                    )}
+                    {draftMatchedVoucher && draftCashCountCertNo && (
+                      <span aria-hidden="true">·</span>
+                    )}
+                    {draftCashCountCertNo && (
+                      <span className="text-indigo-700 dark:text-indigo-300 truncate">
+                        Cash {draftCashCountCertNo}
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    {draftMatchedVoucher && (
+                      <button
+                        type="button"
+                        onClick={() => setLinkedVoucherModalTarget(draftMatchedVoucher)}
+                        className="font-sans font-semibold text-indigo-600 dark:text-indigo-400 hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        Preview
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={handleOpenCrossLinkForDraft}
+                      className="font-sans font-semibold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      Edit Links
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Selectable Priority Color Tags (High, Medium, Low) */}
@@ -900,6 +1339,17 @@ export const FloatingAccountantNotesWidget: React.FC = () => {
                 const meta = QUICK_NOTE_CATEGORY_META[note.category];
                 const normalizedPriority = normalizeQuickNotePriority(note.priority);
                 const priorityMeta = QUICK_NOTE_PRIORITY_META[normalizedPriority];
+                const linkedVoucher = resolveLinkedVoucherForNote(note, authorizedTransactions);
+                const hasCashLink = isCashCountQuickNote(note);
+                const linkedCashRecord = hasCashLink
+                  ? resolveLinkedCashCountForNote(note, cashRecords)
+                  : null;
+                const displayCert =
+                  note.cashCountCertNo ||
+                  (note.voucherRef && note.voucherRef.toUpperCase().startsWith('CSH-')
+                    ? note.voucherRef
+                    : linkedCashRecord?.certificateNo);
+
                 return (
                   <div
                     key={note.id}
@@ -980,28 +1430,130 @@ export const FloatingAccountantNotesWidget: React.FC = () => {
                           <HighlightedNoteText text={note.text} query={searchQuery} />
                         </p>
 
-                        {/* Optional Voucher Reference & PKR Amount */}
-                        {(note.voucherRef || note.amount !== undefined) && (
-                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-mono tabular-nums text-slate-600 dark:text-slate-300">
-                            {note.voucherRef && (
-                              <span>
-                                Ref: <HighlightedNoteText text={note.voucherRef} query={searchQuery} />
-                              </span>
-                            )}
-                            {note.voucherRef && note.amount !== undefined && (
-                              <span aria-hidden="true">·</span>
-                            )}
-                            {note.amount !== undefined && (
-                              <span className="font-semibold text-slate-800 dark:text-slate-100">
-                                PKR {note.amount.toLocaleString('en-PK')}
-                              </span>
-                            )}
+                        {/* Reference, Amount & Direct Dual Deep-Link Actions */}
+                        {(note.voucherRef ||
+                          note.cashCountCertNo ||
+                          note.amount !== undefined ||
+                          linkedVoucher ||
+                          hasCashLink) && (
+                          <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-[11px] font-mono tabular-nums text-slate-600 dark:text-slate-300">
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
+                              {(note.voucherRef || note.cashCountCertNo) && (
+                                <span>
+                                  Ref:{' '}
+                                  <HighlightedNoteText
+                                    text={note.voucherRef || note.cashCountCertNo || ''}
+                                    query={searchQuery}
+                                  />
+                                </span>
+                              )}
+                              {note.voucherRef &&
+                                note.cashCountCertNo &&
+                                note.cashCountCertNo !== note.voucherRef && (
+                                  <>
+                                    <span aria-hidden="true">·</span>
+                                    <span>
+                                      Cash:{' '}
+                                      <HighlightedNoteText
+                                        text={note.cashCountCertNo}
+                                        query={searchQuery}
+                                      />
+                                    </span>
+                                  </>
+                                )}
+                              {linkedVoucher && (
+                                <>
+                                  <span aria-hidden="true">·</span>
+                                  <span className="font-sans font-semibold text-slate-500 dark:text-slate-400">
+                                    {linkedVoucher.status || 'Posted'}
+                                  </span>
+                                </>
+                              )}
+                              {linkedCashRecord && (
+                                <>
+                                  <span aria-hidden="true">·</span>
+                                  <span
+                                    className={`font-sans font-semibold ${
+                                      linkedCashRecord.status === 'Balanced'
+                                        ? 'text-emerald-600 dark:text-emerald-400'
+                                        : linkedCashRecord.status === 'Shortage'
+                                        ? 'text-rose-600 dark:text-rose-400'
+                                        : 'text-amber-600 dark:text-amber-400'
+                                    }`}
+                                  >
+                                    {linkedCashRecord.status}
+                                  </span>
+                                </>
+                              )}
+                              {(note.voucherRef || note.cashCountCertNo) &&
+                                note.amount !== undefined && <span aria-hidden="true">·</span>}
+                              {note.amount !== undefined && (
+                                <span className="font-semibold text-slate-800 dark:text-slate-100">
+                                  PKR {note.amount.toLocaleString('en-PK')}
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-2 shrink-0">
+                              {linkedVoucher && (
+                                <button
+                                  type="button"
+                                  data-testid={`quick-note-open-voucher-${note.id}`}
+                                  onClick={() => setLinkedVoucherModalTarget(linkedVoucher)}
+                                  className="inline-flex items-center gap-1 font-sans font-semibold text-indigo-600 dark:text-indigo-400 hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+                                >
+                                  <ExternalLink className="w-3 h-3" />
+                                  <span>Open Voucher</span>
+                                </button>
+                              )}
+                              {hasCashLink && (
+                                <button
+                                  type="button"
+                                  data-testid={`quick-note-open-cash-count-${note.id}`}
+                                  onClick={() =>
+                                    handleOpenLinkedCashCount({
+                                      certificateNo: displayCert,
+                                      campusId: note.campusId,
+                                    })
+                                  }
+                                  className="inline-flex items-center gap-1 font-sans font-semibold text-indigo-600 dark:text-indigo-400 hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+                                >
+                                  <Calculator className="w-3 h-3" />
+                                  <span>Open Cash Count</span>
+                                </button>
+                              )}
+                              {!linkedVoucher && !hasCashLink && note.voucherRef && (
+                                <button
+                                  type="button"
+                                  data-testid={`quick-note-find-ledger-${note.id}`}
+                                  onClick={() => handleFindReferenceInLedger(note)}
+                                  className="inline-flex items-center gap-1 font-sans font-semibold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+                                >
+                                  <Search className="w-3 h-3" />
+                                  <span>Find in Ledger</span>
+                                </button>
+                              )}
+                            </div>
                           </div>
                         )}
                       </div>
 
                       {/* Note Actions */}
                       <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          data-testid={`quick-note-crosslink-${note.id}`}
+                          onClick={() => handleOpenCrossLinkForNote(note)}
+                          aria-label="Cross-link voucher or cash reconciliation"
+                          title="Cross-link to GL Voucher ID or Physical Cash Count"
+                          className={`p-1 rounded-md transition-colors cursor-pointer ${
+                            linkedVoucher || hasCashLink
+                              ? 'text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/60'
+                              : 'text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+                          }`}
+                        >
+                          <Link2 className="w-3.5 h-3.5" />
+                        </button>
                         {!note.completed && (
                           <button
                             type="button"
@@ -1087,7 +1639,275 @@ export const FloatingAccountantNotesWidget: React.FC = () => {
           </span>
         )}
       </button>
-    </div>
+      </div>
+
+      {/* Printable & Exportable Campus Reminders Audit Summary Modal */}
+      {showPrintPreview && printableSummaryMeta && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Printable Campus Reminders Summary"
+          data-testid="quick-notes-print-modal"
+          className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto voucher-print-modal-backdrop"
+        >
+          <div className="w-full max-w-4xl bg-white dark:bg-slate-900 rounded-2xl border border-[#E2E8F0] dark:border-slate-800 shadow-2xl overflow-hidden flex flex-col max-h-[90vh] voucher-print-modal-card">
+            {/* Modal Toolbar (hidden in print output) */}
+            <div className="px-5 py-3.5 border-b border-[#E8ECF4] dark:border-slate-800 bg-slate-50 dark:bg-slate-950 flex flex-wrap items-center justify-between gap-3 print:hidden">
+              <div>
+                <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+                  Campus Reminders &amp; Audit Notes Summary
+                </h4>
+                <p className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
+                  {printableSummaryMeta.campusScopeLabel} · {printableSummaryMeta.totalCount} note(s)
+                </p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  data-testid="quick-notes-modal-download-pdf"
+                  onClick={handleExportPdf}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E2E8F0] dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-100 transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <FileDown className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                  <span>Download PDF</span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="quick-notes-modal-print-btn"
+                  onClick={() => window.print()}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg aurora-sidebar-active text-white text-xs font-semibold transition-all cursor-pointer whitespace-nowrap"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  <span>Print Summary</span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="quick-notes-modal-close-btn"
+                  onClick={() => setShowPrintPreview(false)}
+                  aria-label="Close printable summary"
+                  className="w-8 h-8 rounded-lg border border-[#E2E8F0] dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 flex items-center justify-center transition-colors cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* Printable A4 Audit Sheet Body */}
+            <div className="p-6 overflow-y-auto bg-white text-slate-900">
+              <div id="printable-quick-notes-summary" className="a4-sheet space-y-5">
+                {/* Institutional Header */}
+                <div className="border-b-2 border-slate-900 pb-3 flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-semibold text-slate-500">
+                      {printableSummaryMeta.schoolName}
+                    </p>
+                    <h2 className="text-lg font-bold text-slate-900 tracking-tight">
+                      Campus Reminders &amp; Accountant Audit Notes Summary
+                    </h2>
+                    <p className="text-xs text-slate-600 mt-0.5">
+                      Scope: {printableSummaryMeta.campusScopeLabel} · Prepared by:{' '}
+                      {printableSummaryMeta.exportedBy}
+                    </p>
+                  </div>
+                  <div className="text-right text-xs font-mono tabular-nums text-slate-600">
+                    <div className="font-semibold text-slate-900">Audit Snapshot</div>
+                    <div>{printableSummaryMeta.generatedAtLabel}</div>
+                  </div>
+                </div>
+
+                {/* Unboxed Active Filters Strip */}
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-600 border-b border-slate-200 pb-2.5">
+                  <span className="font-bold text-slate-900">Active Filters:</span>
+                  <span>Status: {printableSummaryMeta.statusFilterLabel}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>Priority: {printableSummaryMeta.priorityFilterLabel}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>Type: {printableSummaryMeta.categoryFilterLabel}</span>
+                  {printableSummaryMeta.searchQuery && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span>Keyword: &ldquo;{printableSummaryMeta.searchQuery}&rdquo;</span>
+                    </>
+                  )}
+                </div>
+
+                {/* Summary Totals Grid */}
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                  <div className="border border-slate-200 rounded-lg px-3 py-2">
+                    <div className="text-[11px] text-slate-500">Total Filtered</div>
+                    <div className="text-base font-bold font-mono tabular-nums text-slate-900">
+                      {printableSummaryMeta.totalCount}
+                    </div>
+                  </div>
+                  <div className="border border-slate-200 rounded-lg px-3 py-2">
+                    <div className="text-[11px] text-slate-500">Open Pending</div>
+                    <div className="text-base font-bold font-mono tabular-nums text-indigo-700">
+                      {printableSummaryMeta.openCount}
+                    </div>
+                  </div>
+                  <div className="border border-slate-200 rounded-lg px-3 py-2">
+                    <div className="text-[11px] text-slate-500">High Priority</div>
+                    <div className="text-base font-bold font-mono tabular-nums text-rose-700">
+                      {printableSummaryMeta.highCount}
+                    </div>
+                  </div>
+                  <div className="border border-slate-200 rounded-lg px-3 py-2">
+                    <div className="text-[11px] text-slate-500">Medium / Low</div>
+                    <div className="text-base font-bold font-mono tabular-nums text-amber-700">
+                      {printableSummaryMeta.mediumCount} / {printableSummaryMeta.lowCount}
+                    </div>
+                  </div>
+                  <div className="border border-slate-200 rounded-lg px-3 py-2">
+                    <div className="text-[11px] text-slate-500">Flagged PKR Total</div>
+                    <div className="text-base font-bold font-mono tabular-nums text-slate-900">
+                      {printableSummaryMeta.totalFlaggedAmount > 0
+                        ? formatAccountingNumber(printableSummaryMeta.totalFlaggedAmount)
+                        : '0.00'}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Audit Notes Table */}
+                <table className="w-full border-collapse text-xs">
+                  <thead>
+                    <tr className="bg-slate-100 border border-slate-300 text-left text-[11px] font-bold text-slate-800">
+                      <th className="py-2 px-2.5 border-r border-slate-300 w-9">#</th>
+                      <th className="py-2 px-2.5 border-r border-slate-300 w-24">Priority</th>
+                      <th className="py-2 px-2.5 border-r border-slate-300 w-28">Status &amp; Type</th>
+                      <th className="py-2 px-2.5 border-r border-slate-300">
+                        Campus &amp; Audit Reminder Detail
+                      </th>
+                      <th className="py-2 px-2.5 border-r border-slate-300 text-right w-28">
+                        Amount (PKR)
+                      </th>
+                      <th className="py-2 px-2.5 w-28">Updated / By</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {printableSummaryMeta.rows.map((note, idx) => {
+                      const p = normalizeQuickNotePriority(note.priority);
+                      const pMeta = QUICK_NOTE_PRIORITY_META[p];
+                      const catMeta = QUICK_NOTE_CATEGORY_META[note.category];
+                      return (
+                        <tr key={note.id} className="border border-slate-200 align-top">
+                          <td className="py-2 px-2.5 border-r border-slate-200 font-mono tabular-nums text-slate-500">
+                            {idx + 1}
+                          </td>
+                          <td className="py-2 px-2.5 border-r border-slate-200 font-bold">
+                            <span className={`inline-flex items-center gap-1.5 ${pMeta.tagTextClass}`}>
+                              <span
+                                aria-hidden="true"
+                                className={`w-2 h-2 rounded-[2px] shrink-0 ${pMeta.swatchClass}`}
+                              />
+                              <span>{pMeta.label}</span>
+                            </span>
+                          </td>
+                          <td className="py-2 px-2.5 border-r border-slate-200">
+                            <div className="font-semibold text-slate-900">
+                              {note.completed ? 'Completed' : note.pinned ? 'Open (Pinned)' : 'Open'}
+                            </div>
+                            <div className="text-[11px] text-slate-500">{catMeta.label}</div>
+                          </td>
+                          <td className="py-2 px-2.5 border-r border-slate-200">
+                            <div className="text-[11px] font-semibold text-slate-600">
+                              {note.campusName}
+                              {note.voucherRef ? ` · Ref: ${note.voucherRef}` : ''}
+                              {note.cashCountCertNo && note.cashCountCertNo !== note.voucherRef
+                                ? ` · Cash: ${note.cashCountCertNo}`
+                                : ''}
+                            </div>
+                            <div
+                              className={`mt-0.5 leading-relaxed ${
+                                note.completed ? 'line-through text-slate-500' : 'text-slate-900'
+                              }`}
+                            >
+                              {note.text}
+                            </div>
+                          </td>
+                          <td className="py-2 px-2.5 border-r border-slate-200 text-right font-mono tabular-nums font-semibold text-slate-900">
+                            {note.amount !== undefined
+                              ? formatAccountingNumber(note.amount)
+                              : '-'}
+                          </td>
+                          <td className="py-2 px-2.5 text-[11px] text-slate-600">
+                            <div className="font-mono tabular-nums">
+                              {formatShortNoteTimestamp(note.updatedAt)}
+                            </div>
+                            <div className="text-slate-500 truncate max-w-[6.5rem]">
+                              {note.authorName}
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+
+                <div className="border-t border-slate-200 pt-2.5 flex items-center justify-between text-[11px] text-slate-500">
+                  <span>{printableSummaryMeta.schoolName} · Accountant Internal Audit Log</span>
+                  <span className="font-mono tabular-nums">
+                    {printableSummaryMeta.generatedAtLabel}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Interactive Cross-Linking Modal (Notes <-> Voucher IDs & Physical Cash Reconciliations) */}
+      <QuickNoteCrossLinkModal
+        isOpen={Boolean(crossLinkTarget)}
+        context={crossLinkTarget}
+        notes={notes}
+        transactions={authorizedTransactions}
+        campuses={authorizedCampuses}
+        canAccessAllCampuses={canSelectAllCampuses}
+        onClose={() => setCrossLinkTarget(null)}
+        onSaveLinks={handleSaveCrossLinks}
+        onInspectVoucher={(voucher) => setLinkedVoucherModalTarget(voucher)}
+        onOpenCashCount={(certificateNo, campusId) => {
+          setCrossLinkTarget(null);
+          handleOpenLinkedCashCount({ certificateNo, campusId });
+        }}
+        onNavigateToCashModule={() => {
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(
+              new CustomEvent('aplus-navigate-tab', { detail: { tab: 'cashreconciliation' } })
+            );
+          }
+        }}
+        onSelectRelatedNote={(relatedNote) => handleOpenCrossLinkForNote(relatedNote)}
+      />
+
+      {/* Linked Voucher Detail & Edit Modals opened directly from Quick Notes */}
+      <VoucherDetailModal
+        voucher={linkedVoucherModalTarget}
+        campuses={campuses || []}
+        isOpen={Boolean(linkedVoucherModalTarget)}
+        onClose={() => setLinkedVoucherModalTarget(null)}
+        onEdit={!isReadOnlyUser ? (v) => setLinkedVoucherEditTarget(v) : undefined}
+        onNavigateToLedger={(voucherNo) => {
+          const vCampusId = linkedVoucherModalTarget?.campusId;
+          setLinkedVoucherModalTarget(null);
+          if (
+            setCurrentCampusId &&
+            vCampusId &&
+            vCampusId !== 'all' &&
+            authorizedCampusIds.includes(vCampusId)
+          ) {
+            setCurrentCampusId(vCampusId);
+          }
+          dispatchLedgerSearchEvent({ query: voucherNo, campusId: vCampusId });
+        }}
+      />
+
+      <VoucherEditModal
+        voucher={linkedVoucherEditTarget}
+        isOpen={Boolean(linkedVoucherEditTarget)}
+        onClose={() => setLinkedVoucherEditTarget(null)}
+      />
+    </>
   );
 };
 

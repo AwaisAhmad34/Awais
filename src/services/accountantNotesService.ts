@@ -229,7 +229,7 @@ export async function saveAccountantQuickNote(
   const docPath = `${colPath}/${savedNote.id}`;
   try {
     const cleanDoc = stripUndefinedFields(savedNote);
-    await setDoc(doc(db, colPath, savedNote.id), cleanDoc, { merge: true });
+    await setDoc(doc(db, colPath, savedNote.id), cleanDoc);
     return { notes: nextNotes, savedNote, syncedToCloud: true };
   } catch (error) {
     try {

@@ -10,6 +10,7 @@ import {
   RotateCcw,
   Pencil,
   Search,
+  Lock,
 } from 'lucide-react';
 import { Transaction, useAccounting } from '../core/aplusEngine';
 import {
@@ -18,6 +19,16 @@ import {
   type EditableVoucherLine,
 } from '../utils/voucherEditUtils';
 import { formatAccountingNumber } from '../utils/accountingFormat';
+import { isTransactionDateLockedByPolicy } from '../utils/fiscalPeriodClosing';
+import {
+  DEPARTMENT_BUDGETS_UPDATED_EVENT,
+  buildBudgetExceptionQuickNotePayload,
+  evaluateVoucherBudgetImpact,
+} from '../utils/budgetGuardrails';
+import {
+  loadLocalQuickNotes,
+  saveAccountantQuickNote,
+} from '../services/accountantNotesService';
 
 interface VoucherEditModalProps {
   voucher: Transaction | null;
@@ -36,12 +47,21 @@ export const VoucherEditModal: React.FC<VoucherEditModalProps> = ({
     accountHeads,
     campuses,
     transactions,
+    pettyCashTransactions = [],
+    periods,
     currentUser,
     isSuperAdmin,
     canAccessAllCampuses,
     updateTransaction,
     addVoucherAuditLog,
   } = useAccounting() as any;
+
+  const [budgetVersion, setBudgetVersion] = useState(0);
+  useEffect(() => {
+    const onBudgetsUpdated = () => setBudgetVersion((v) => v + 1);
+    window.addEventListener(DEPARTMENT_BUDGETS_UPDATED_EVENT, onBudgetsUpdated);
+    return () => window.removeEventListener(DEPARTMENT_BUDGETS_UPDATED_EVENT, onBudgetsUpdated);
+  }, []);
 
   const isReadOnlyUser = Boolean(
     currentUser?.readOnly === true ||
@@ -128,6 +148,51 @@ export const VoucherEditModal: React.FC<VoucherEditModalProps> = ({
       )
       .slice(0, 80);
   }, [sortedAccounts, accountQuery]);
+
+  const originalLockCheck = useMemo(
+    () =>
+      isTransactionDateLockedByPolicy({
+        date: voucher?.date,
+        campusId: voucher?.campusId,
+        periods,
+      }),
+    [voucher?.date, voucher?.campusId, periods]
+  );
+
+  const targetLockCheck = useMemo(
+    () =>
+      isTransactionDateLockedByPolicy({
+        date,
+        campusId,
+        periods,
+      }),
+    [date, campusId, periods]
+  );
+
+  const isPeriodLocked = originalLockCheck.locked || targetLockCheck.locked;
+  const activeLockReason = originalLockCheck.reason || targetLockCheck.reason || '';
+
+  const budgetImpact = useMemo(() => {
+    if (!isOpen || !voucher || !campusId) {
+      return {
+        campusId: campusId || '',
+        affectedDepartments: [],
+        flaggedDepartments: [],
+        hasWarnings: false,
+        hasOverruns: false,
+      };
+    }
+    return evaluateVoucherBudgetImpact({
+      campusId,
+      campuses: campuses || [],
+      accountHeads: accountHeads || [],
+      transactions: transactions || [],
+      pettyCashTransactions: pettyCashTransactions || [],
+      draftLines: lines,
+      excludeVoucherId: voucher.id,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, voucher, campusId, campuses, accountHeads, transactions, pettyCashTransactions, lines, budgetVersion]);
 
   if (!isOpen || !voucher) return null;
 
@@ -233,10 +298,17 @@ export const VoucherEditModal: React.FC<VoucherEditModalProps> = ({
     setErrorMsg(null);
   };
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isReadOnlyUser) {
       setErrorMsg('Read-only account cannot edit vouchers.');
+      return;
+    }
+    if (isPeriodLocked) {
+      setErrorMsg(
+        activeLockReason ||
+          'This accounting month is CLOSED & LOCKED. Reopen the period in Month-End Close before editing.'
+      );
       return;
     }
 
@@ -266,6 +338,28 @@ export const VoucherEditModal: React.FC<VoucherEditModalProps> = ({
     setIsSaving(true);
     try {
       updateTransaction(voucher.id, result.patch);
+
+      if (budgetImpact.hasWarnings) {
+        try {
+          const clientId = String(
+            campusObj?.clientId || (voucher as any).clientId || currentUser?.clientId || 'client-aplus'
+          );
+          const notePayload = buildBudgetExceptionQuickNotePayload({
+            clientId,
+            campusId,
+            campusName: campusObj?.name || campusId,
+            voucherId: voucher.id,
+            voucherNo: result.patch.voucherNo || voucher.voucherNo,
+            authorId: currentUser?.id || currentUser?.uid || 'accountant',
+            authorName: currentUser?.name || currentUser?.username || 'Branch Accountant',
+            impact: budgetImpact,
+          });
+          await saveAccountantQuickNote(notePayload, loadLocalQuickNotes(clientId));
+        } catch {
+          // Non-blocking: voucher edit stays saved even if quick note persistence fails
+        }
+      }
+
       if (typeof addVoucherAuditLog === 'function') {
         addVoucherAuditLog(voucher.id, {
           action:
@@ -377,10 +471,57 @@ export const VoucherEditModal: React.FC<VoucherEditModalProps> = ({
             </div>
           )}
 
+          {isPeriodLocked && (
+            <div className="rounded-xl bg-amber-50/90 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-800 px-3.5 py-2.5 text-xs text-amber-900 dark:text-amber-200 font-semibold flex items-start gap-2">
+              <Lock className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+              <span>{activeLockReason}</span>
+            </div>
+          )}
+
           {errorMsg && (
             <div className="rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-300 px-3.5 py-2.5 text-xs text-rose-800 dark:text-rose-200 font-semibold flex items-center gap-2">
               <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
               <span>{errorMsg}</span>
+            </div>
+          )}
+
+          {budgetImpact.hasWarnings && (
+            <div
+              role="status"
+              className={`rounded-xl border px-3.5 py-2.5 text-xs flex items-start gap-2.5 ${
+                budgetImpact.hasOverruns
+                  ? 'border-rose-300 dark:border-rose-800 bg-rose-50/80 dark:bg-rose-950/40 text-rose-900 dark:text-rose-200'
+                  : 'border-amber-300 dark:border-amber-800 bg-amber-50/80 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200'
+              }`}
+            >
+              <AlertCircle
+                className={`w-4 h-4 shrink-0 mt-0.5 ${
+                  budgetImpact.hasOverruns
+                    ? 'text-rose-600 dark:text-rose-400'
+                    : 'text-amber-600 dark:text-amber-400'
+                }`}
+              />
+              <div className="space-y-1 min-w-0 flex-1">
+                <p className="font-bold">
+                  {budgetImpact.hasOverruns
+                    ? 'Live Budget Overrun Notice'
+                    : 'Live Budget Threshold Notice'}{' '}
+                  <span className="font-normal opacity-90">
+                    · Saving remains allowed and will auto-log a linked Quick Note
+                  </span>
+                </p>
+                <div className="space-y-0.5 font-mono tabular-nums text-[11px]">
+                  {budgetImpact.flaggedDepartments.map((dept) => (
+                    <p key={dept.groupCode} className="truncate">
+                      {dept.groupCode} · {dept.departmentName} · {dept.projectedUtilizationPct}% of PKR{' '}
+                      {formatAccountingNumber(dept.budgetAmount)}
+                      {dept.overrunAmount > 0
+                        ? ` · Over by PKR ${formatAccountingNumber(dept.overrunAmount)}`
+                        : ` · Remaining PKR ${formatAccountingNumber(Math.max(0, dept.remainingAfter))}`}
+                    </p>
+                  ))}
+                </div>
+              </div>
             </div>
           )}
 
@@ -714,7 +855,7 @@ export const VoucherEditModal: React.FC<VoucherEditModalProps> = ({
             </button>
             <button
               type="submit"
-              disabled={isSaving || isReadOnlyUser}
+              disabled={isSaving || isReadOnlyUser || isPeriodLocked}
               className="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 disabled:opacity-50 text-white font-bold transition-colors cursor-pointer flex items-center gap-1.5 shadow-sm"
             >
               <Save className="w-3.5 h-3.5" />

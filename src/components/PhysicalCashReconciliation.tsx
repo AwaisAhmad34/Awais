@@ -16,6 +16,7 @@ import {
   ShieldCheck,
   FilePlus2,
   Eye,
+  StickyNote,
 } from 'lucide-react';
 import {
   useAccounting,
@@ -26,6 +27,12 @@ import {
   saveCashReconciliationToCloud,
   fetchCashReconciliationsFromCloud,
 } from '../services/firebaseSync';
+import {
+  CASH_COUNT_LOAD_EVENT,
+  buildCashCountQuickNotePrefill,
+  consumePendingCashCountLoad,
+  dispatchOpenQuickNotesWithPrefill,
+} from '../utils/accountantQuickNotes';
 
 export interface DenominationRow {
   id: string;
@@ -248,6 +255,7 @@ export const PhysicalCashReconciliation: React.FC<{
     }
   });
   const [bannerMessage, setBannerMessage] = useState<string | null>(null);
+  const [activeCertificateNo, setActiveCertificateNo] = useState<string | undefined>(undefined);
   const [busyPdf, setBusyPdf] = useState(false);
   const printSheetRef = useRef<HTMLDivElement>(null);
 
@@ -541,6 +549,7 @@ export const PhysicalCashReconciliation: React.FC<{
 
     const nextList = [record, ...savedRecords];
     setSavedRecords(nextList);
+    setActiveCertificateNo(certNo);
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(nextList));
     } catch {}
@@ -693,7 +702,7 @@ export const PhysicalCashReconciliation: React.FC<{
 
   const loadHistoricalRecord = (rec: CertifiedCashCountRecord) => {
     setSelectedCampusId(rec.campusId || '');
-    setTargetBook(rec.targetBook || 'PettyCash');
+    setTargetBook(rec.targetBook || 'cash_in_hand');
     setCountDate(rec.date || '');
     setDenominations((rec.denominations || []).map((d) => ({ ...d })));
     setUnpostedVouchersInSafe(rec.unpostedVouchersInSafe || 0);
@@ -702,9 +711,48 @@ export const PhysicalCashReconciliation: React.FC<{
     setCustodianName(rec.custodianName || '');
     setVerifiedByName(rec.verifiedByName || '');
     setRemarks(rec.remarks || '');
+    setActiveCertificateNo(rec.certificateNo);
     setBannerMessage(`Loaded certified cash count ${rec.certificateNo} (${rec.date}).`);
     setTimeout(() => setBannerMessage(null), 4000);
   };
+
+  useEffect(() => {
+    const applyCashLoad = (payload: { certificateNo?: string; campusId?: string } | null | undefined) => {
+      if (!payload) return;
+      const certNo = String(payload.certificateNo || '').trim().toLowerCase();
+      const targetCampus = payload.campusId;
+      const latestStored = savedRecords.length > 0 ? savedRecords : getStoredCashReconciliations();
+
+      if (certNo) {
+        const found = latestStored.find(
+          (r) => String(r.certificateNo || '').trim().toLowerCase() === certNo
+        );
+        if (found) {
+          loadHistoricalRecord(found);
+          return;
+        }
+      }
+
+      if (targetCampus && targetCampus !== 'all') {
+        setSelectedCampusId(targetCampus);
+        const campusLatest = latestStored.find((r) => r.campusId === targetCampus);
+        if (campusLatest) {
+          loadHistoricalRecord(campusLatest);
+        }
+      }
+    };
+
+    const pending = consumePendingCashCountLoad();
+    if (pending) {
+      applyCashLoad(pending);
+    }
+
+    const handleLoadCashCount = (ev: Event) => {
+      applyCashLoad((ev as CustomEvent<{ certificateNo?: string; campusId?: string }>)?.detail);
+    };
+    window.addEventListener(CASH_COUNT_LOAD_EVENT, handleLoadCashCount);
+    return () => window.removeEventListener(CASH_COUNT_LOAD_EVENT, handleLoadCashCount);
+  }, [savedRecords]);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 pb-12">
@@ -965,17 +1013,40 @@ export const PhysicalCashReconciliation: React.FC<{
               </div>
 
               {physicalTotals.status !== 'Balanced' && (
-                <button
-                  type="button"
-                  onClick={handlePostVarianceAdjustmentVoucher}
-                  className="w-full py-1.5 px-2.5 rounded-lg aurora-btn-primary hover:brightness-105 text-white font-bold text-[11px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                >
-                  <FilePlus2 className="w-3.5 h-3.5" />
-                  <span>
-                    Post {physicalTotals.status === 'Shortage' ? 'CPV' : 'CRV'}{' '}
-                    Adjustment
-                  </span>
-                </button>
+                <div className="space-y-1.5">
+                  <button
+                    type="button"
+                    onClick={handlePostVarianceAdjustmentVoucher}
+                    className="w-full py-1.5 px-2.5 rounded-lg aurora-btn-primary hover:brightness-105 text-white font-bold text-[11px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    <FilePlus2 className="w-3.5 h-3.5" />
+                    <span>
+                      Post {physicalTotals.status === 'Shortage' ? 'CPV' : 'CRV'}{' '}
+                      Adjustment
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="cash-rec-flag-note-btn"
+                    onClick={() =>
+                      dispatchOpenQuickNotesWithPrefill(
+                        buildCashCountQuickNotePrefill({
+                          certificateNo: activeCertificateNo,
+                          campusId: selectedCampusId,
+                          campusName: activeCampusObj?.name || 'Selected Campus',
+                          status: physicalTotals.status,
+                          varianceAmount: physicalTotals.variance,
+                          targetBookLabel,
+                          date: countDate,
+                        })
+                      )
+                    }
+                    className="w-full py-1.5 px-2.5 rounded-lg bg-white/90 dark:bg-slate-900 hover:bg-white text-slate-800 dark:text-slate-100 border border-current/25 font-bold text-[11px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    <StickyNote className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                    <span>Flag Variance in Quick Notes</span>
+                  </button>
+                </div>
               )}
             </div>
           </div>
@@ -1497,12 +1568,39 @@ export const PhysicalCashReconciliation: React.FC<{
                       </span>
                     </td>
                     <td className="py-2.5 px-3 text-center">
-                      <button
-                        type="button"
-                        className="p-1 rounded bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-950/50 text-blue-700 dark:text-blue-300"
-                      >
-                        <Eye className="w-3.5 h-3.5" />
-                      </button>
+                      <div className="inline-flex items-center gap-1">
+                        <button
+                          type="button"
+                          title="Load certified cash count"
+                          aria-label={`Load cash count ${rec.certificateNo}`}
+                          className="p-1 rounded bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-950/50 text-blue-700 dark:text-blue-300 cursor-pointer"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          data-testid={`cash-rec-history-note-${rec.id}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            dispatchOpenQuickNotesWithPrefill(
+                              buildCashCountQuickNotePrefill({
+                                certificateNo: rec.certificateNo,
+                                campusId: rec.campusId,
+                                campusName: rec.campusName,
+                                status: rec.status,
+                                varianceAmount: rec.varianceAmount,
+                                targetBookLabel: rec.targetBookLabel,
+                                date: rec.date,
+                              })
+                            );
+                          }}
+                          title="Create Quick Note linked to this cash count"
+                          aria-label={`Add Quick Note for ${rec.certificateNo}`}
+                          className="p-1 rounded bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-950/70 text-amber-700 dark:text-amber-300 cursor-pointer"
+                        >
+                          <StickyNote className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}

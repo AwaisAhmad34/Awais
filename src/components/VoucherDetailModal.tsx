@@ -10,6 +10,7 @@ import {
   ExternalLink,
   FileText,
   Pencil,
+  StickyNote,
 } from 'lucide-react';
 import {
   Transaction,
@@ -22,6 +23,14 @@ import {
   resolveVoucherCampusInfo,
   usePrintRequestTimestamp,
 } from '../utils/voucherPrintUtils';
+import {
+  buildVoucherQuickNotePrefill,
+  dispatchOpenQuickNotesWithPrefill,
+} from '../utils/accountantQuickNotes';
+import {
+  evaluateVoucherApprovalAuthorization,
+  type VoucherTypeCode,
+} from '../services/approvalMatrixService';
 
 interface VoucherDetailModalProps {
   voucher: Transaction | null;
@@ -40,7 +49,7 @@ export const VoucherDetailModal: React.FC<VoucherDetailModalProps> = ({
   onNavigateToLedger,
   onEdit,
 }) => {
-  const { orgSettings, currentCampusId } = useAccounting();
+  const { orgSettings, currentCampusId, currentUser, isSuperAdmin } = useAccounting() as any;
   const [viewMode, setViewMode] = useState<'detail' | 'a4'>('detail');
   const { printTimestamp, refreshPrintTimestamp } = usePrintRequestTimestamp();
   const printRef = useRef<HTMLDivElement>(null);
@@ -56,6 +65,20 @@ export const VoucherDetailModal: React.FC<VoucherDetailModalProps> = ({
     currentCampusId,
     orgSettings,
   });
+
+  const isPendingStatus = String(voucher.status || 'Pending').toLowerCase().includes('pending');
+  const approvalAuth = isPendingStatus
+    ? evaluateVoucherApprovalAuthorization({
+        amount: Number(voucher.totalDebit) || Number(voucher.totalCredit) || 0,
+        voucherType: (voucher.voucherType || 'JV') as VoucherTypeCode,
+        userRole: currentUser?.role || currentUser?.designation || 'Accountant',
+        permissionLevel: currentUser?.permissionLevel,
+        isSuperAdmin,
+        voucherCreator: voucher.preparedBy,
+        currentUserUsername: currentUser?.name || currentUser?.username,
+        isMainCampus: Boolean(campus?.isMainCampus),
+      })
+    : null;
 
   const handlePrint = async () => {
     refreshPrintTimestamp();
@@ -243,6 +266,44 @@ export const VoucherDetailModal: React.FC<VoucherDetailModalProps> = ({
                         </div>
                       )}
 
+                      {approvalAuth && (
+                        <div
+                          data-testid="voucher-detail-approval-auth"
+                          className={`rounded-xl border p-3 text-xs flex flex-wrap items-center justify-between gap-2 my-3 print:hidden ${
+                            !approvalAuth.isAuthorized
+                              ? 'bg-rose-50 border-rose-200 text-rose-900'
+                              : approvalAuth.requiresDualApproval
+                              ? 'bg-amber-50 border-amber-200 text-amber-900'
+                              : 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                          }`}
+                        >
+                          <div>
+                            <span className="font-bold">Approval Authority Check: </span>
+                            <span>{approvalAuth.reason}</span>
+                          </div>
+                          {!approvalAuth.isAuthorized && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                dispatchOpenQuickNotesWithPrefill({
+                                  campusId: voucher.campusId || 'all',
+                                  campusName: campusDisplay,
+                                  category: 'audit_followup',
+                                  priority: 'high',
+                                  voucherRef: voucher.voucherNo,
+                                  voucherId: voucher.id,
+                                  amount: Number(voucher.totalDebit) || Number(voucher.totalCredit) || undefined,
+                                  text: `[Approval Escalation -> ${approvalAuth.escalationTarget || 'Controller'}] Voucher #${voucher.voucherNo}: ${approvalAuth.reason}`.slice(0, 590),
+                                })
+                              }
+                              className="px-2.5 py-1 rounded-lg bg-white border border-rose-300 text-rose-800 font-bold text-[11px] hover:bg-rose-100 cursor-pointer"
+                            >
+                              Escalate in Quick Notes
+                            </button>
+                          )}
+                        </div>
+                      )}
+
                       {/* Debit & Credit Ledger Entries Table */}
                       <div className="border border-slate-200 rounded-xl table-screen-scroll-compact my-4">
                         <table className="w-full table-fixed text-xs border-collapse">
@@ -335,7 +396,21 @@ export const VoucherDetailModal: React.FC<VoucherDetailModalProps> = ({
             Transaction ID: <span className="font-semibold text-slate-700 dark:text-slate-200">{voucher.id}</span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              data-testid="voucher-modal-add-note-btn"
+              onClick={() => {
+                dispatchOpenQuickNotesWithPrefill(
+                  buildVoucherQuickNotePrefill(voucher, campusDisplay)
+                );
+              }}
+              className="px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 hover:bg-amber-100 dark:hover:bg-amber-950/80 border border-amber-200 dark:border-amber-800/60 text-amber-800 dark:text-amber-200 font-bold transition-colors cursor-pointer flex items-center gap-1.5"
+            >
+              <StickyNote className="w-3.5 h-3.5" />
+              <span>Add Quick Note</span>
+            </button>
+
             {onNavigateToLedger && (
               <button
                 type="button"

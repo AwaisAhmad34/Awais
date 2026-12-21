@@ -192,6 +192,8 @@
         "priority": { "type": "string", "enum": ["high", "medium", "low"] },
         "text": { "type": "string", "maxLength": 600 },
         "voucherRef": { "type": "string", "maxLength": 48 },
+        "voucherId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "cashCountCertNo": { "type": "string", "maxLength": 64 },
         "amount": { "type": "number" },
         "pinned": { "type": "boolean" },
         "completed": { "type": "boolean" },
@@ -254,6 +256,14 @@
     "/organizations/{clientId}/accountant_notes/{noteId}": {
       "schema": { "$ref": "#/entities/AccountantQuickNote" },
       "description": "Campus accountant quick reminder and reconciliation notes scoped to each organization"
+    },
+    "/system_configs/{configId}": {
+      "schema": { "$ref": "#/entities/SystemSnapshot" },
+      "description": "Approval matrix and platform configuration documents"
+    },
+    "/campus_login_activities/{activityId}": {
+      "schema": { "$ref": "#/entities/SystemSnapshot" },
+      "description": "Append-only campus login activity forensic records"
     }
   }
 }

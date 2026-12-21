@@ -2010,3 +2010,102 @@ export function autoSaveMasterState(state: any): void {
   pushMasterCloudSnapshot(state).catch(() => {});
 }
 
+export async function saveFiscalPeriodLocksToCloud(locksMap: Record<string, any>): Promise<boolean> {
+  if (!auth.currentUser) return false;
+  const clientId = getEffectiveClientId();
+  try {
+    await setDoc(
+      doc(db, `organizations/${clientId}/settings`, 'fiscal_period_locks'),
+      {
+        locks: sanitizeForFirestore(locksMap || {}),
+        updatedAt: new Date().toISOString(),
+      },
+      { merge: true }
+    );
+    return true;
+  } catch (err) {
+    console.warn('Could not save fiscal period locks to Firestore:', err);
+    return false;
+  }
+}
+
+export async function loadFiscalPeriodLocksFromCloud(): Promise<Record<string, any> | null> {
+  if (!auth.currentUser) return null;
+  const clientId = getEffectiveClientId();
+  try {
+    const snap = await getDoc(doc(db, `organizations/${clientId}/settings`, 'fiscal_period_locks'));
+    return snap.exists() && snap.data()?.locks && typeof snap.data()?.locks === 'object'
+      ? snap.data()?.locks
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function saveBankReconciliationBatchesToCloud(batches: any[]): Promise<boolean> {
+  if (!auth.currentUser) return false;
+  const clientId = getEffectiveClientId();
+  try {
+    await setDoc(
+      doc(db, `organizations/${clientId}/settings`, 'bank_reconciliation_batches'),
+      {
+        batches: sanitizeForFirestore((batches || []).slice(0, 50)),
+        updatedAt: new Date().toISOString(),
+      },
+      { merge: true }
+    );
+    return true;
+  } catch (err) {
+    console.warn('Could not save bank reconciliation batches to Firestore:', err);
+    return false;
+  }
+}
+
+export async function loadBankReconciliationBatchesFromCloud(): Promise<any[] | null> {
+  if (!auth.currentUser) return null;
+  const clientId = getEffectiveClientId();
+  try {
+    const snap = await getDoc(doc(db, `organizations/${clientId}/settings`, 'bank_reconciliation_batches'));
+    return snap.exists() && Array.isArray(snap.data()?.batches)
+      ? snap.data()?.batches
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function saveFiscalYearClosingsToCloud(
+  closings: Record<string, any>
+): Promise<boolean> {
+  if (!auth.currentUser) return false;
+  const clientId = getEffectiveClientId();
+  try {
+    await setDoc(
+      doc(db, `organizations/${clientId}/settings`, 'fiscal_year_closings'),
+      {
+        closings: sanitizeForFirestore(closings || {}),
+        updatedAt: new Date().toISOString(),
+      },
+      { merge: true }
+    );
+    return true;
+  } catch (err) {
+    console.warn('Could not save fiscal year closings to Firestore:', err);
+    return false;
+  }
+}
+
+export async function loadFiscalYearClosingsFromCloud(): Promise<Record<string, any> | null> {
+  if (!auth.currentUser) return null;
+  const clientId = getEffectiveClientId();
+  try {
+    const snap = await getDoc(doc(db, `organizations/${clientId}/settings`, 'fiscal_year_closings'));
+    return snap.exists() && snap.data()?.closings && typeof snap.data()?.closings === 'object'
+      ? snap.data()?.closings
+      : null;
+  } catch (err) {
+    console.warn('Could not load fiscal year closings from Firestore:', err);
+    return null;
+  }
+}
+

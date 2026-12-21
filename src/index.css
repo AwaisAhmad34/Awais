@@ -38,9 +38,10 @@
     display: none !important;
   }
 
-  /* Isolate modal/overlay voucher prints so background dashboards do not bleed into pages */
+  /* Isolate modal/overlay voucher and quick-notes prints so background dashboards do not bleed into pages */
   body:has(#printable-voucher-document) #root > div > *:not(:has(#printable-voucher-document)),
-  body:has(.official-voucher-document) #root > div > *:not(:has(.official-voucher-document)) {
+  body:has(.official-voucher-document) #root > div > *:not(:has(.official-voucher-document)),
+  body:has(#printable-quick-notes-summary) #root > div > *:not(:has(#printable-quick-notes-summary)) {
     display: none !important;
   }
   .voucher-print-modal-backdrop {
@@ -68,10 +69,12 @@
   .printable-card,
   #financial-report-sheet,
   #printable-voucher-document,
+  #printable-quick-notes-summary,
   .official-voucher-document,
   .a4-sheet {
     box-shadow: none !important;
     background: #fff !important;
+    color: #0f172a !important;
     border: none !important;
     width: 100% !important;
     max-width: 100% !important;
