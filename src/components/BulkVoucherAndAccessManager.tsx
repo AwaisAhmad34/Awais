@@ -56,7 +56,11 @@ import {
   isUserReadOnlyRole,
   isUserPermittedForModule,
 } from '../services/rolePresets';
-import { resolveEffectiveCampusScope } from '../utils/campusBinding';
+import {
+  resolveEffectiveCampusScope,
+  doesRecordMatchCampus,
+  resolveCanonicalCampusId,
+} from '../utils/campusBinding';
 import { kpiTiltHandlers } from '../utils/kpiCardTilt';
 import {
   buildVouchersSampleCsv,
@@ -472,6 +476,7 @@ export const BulkVoucherAndAccessManager: React.FC<{
     currentUser,
     isSuperAdmin,
     updateVoucherStatus,
+    updateTransaction,
     deleteTransaction,
     addTransaction,
     addTransactionsBatch,
@@ -514,6 +519,8 @@ export const BulkVoucherAndAccessManager: React.FC<{
   const [datePreset, setDatePreset] = useState<'ALL' | 'TODAY' | 'WEEK' | 'MONTH' | 'FY'>('ALL');
   const [sortState, setSortState] = useState<LedgerSortState>({ key: null, direction: 'desc' });
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [showUnassignedOnly, setShowUnassignedOnly] = useState<boolean>(false);
+  const [allotTargetCampusId, setAllotTargetCampusId] = useState<string>('');
 
   const handleToggleSort = (column: LedgerSortKey) => {
     setSortState((prev) => nextLedgerSortState(prev, column));
@@ -665,16 +672,33 @@ export const BulkVoucherAndAccessManager: React.FC<{
     setStatusFilter('ALL');
     setVoucherTypeFilter('ALL');
     setCurrentCampusId('all');
+    setShowUnassignedOnly(false);
     setSearchQuery('');
     setDateFrom('');
     setDateTo('');
     setDatePreset('ALL');
   };
 
+  const unassignedVouchers = useMemo(() => {
+    if (!campuses || campuses.length === 0) return [];
+    return (transactions || []).filter((tx) => {
+      const raw = String(tx.campusId || '').trim();
+      if (!raw || raw.toLowerCase() === 'all') return true;
+      const canon = resolveCanonicalCampusId(raw, campuses);
+      return !canon || !campuses.some((c) => c.id === canon);
+    });
+  }, [transactions, campuses]);
+
+  const unassignedIdSet = useMemo(
+    () => new Set(unassignedVouchers.map((tx) => tx.id)),
+    [unassignedVouchers]
+  );
+
   const hasActiveFilters =
     statusFilter !== 'ALL' ||
     voucherTypeFilter !== 'ALL' ||
     currentCampusId !== 'all' ||
+    showUnassignedOnly ||
     searchQuery.trim() !== '' ||
     dateFrom !== '' ||
     dateTo !== '';
@@ -682,7 +706,14 @@ export const BulkVoucherAndAccessManager: React.FC<{
   // Scoped transactions for Bulk Action Queue
   const filteredVouchers = useMemo(() => {
     const filtered = (transactions || []).filter((tx) => {
-      if (currentCampusId !== 'all' && tx.campusId !== currentCampusId) return false;
+      if (showUnassignedOnly) {
+        if (!unassignedIdSet.has(tx.id)) return false;
+      } else if (
+        currentCampusId !== 'all' &&
+        !doesRecordMatchCampus(tx.campusId, currentCampusId, campuses)
+      ) {
+        return false;
+      }
       const norm = getNormalizedStatus(tx.status);
       if (statusFilter !== 'ALL' && norm !== statusFilter) return false;
       if (voucherTypeFilter !== 'ALL' && tx.voucherType !== voucherTypeFilter) return false;
@@ -693,7 +724,8 @@ export const BulkVoucherAndAccessManager: React.FC<{
       if (dateTo && txDate && txDate > dateTo) return false;
 
       if (searchQuery.trim()) {
-        const campusObj = campuses.find((c) => c.id === tx.campusId);
+        const resolvedCid = resolveCanonicalCampusId(tx.campusId, campuses);
+        const campusObj = campuses.find((c) => c.id === (resolvedCid || tx.campusId));
         if (!matchesLedgerSearch(tx, searchQuery, campusObj)) {
           return false;
         }
@@ -707,6 +739,8 @@ export const BulkVoucherAndAccessManager: React.FC<{
     transactions,
     campuses,
     currentCampusId,
+    showUnassignedOnly,
+    unassignedIdSet,
     statusFilter,
     voucherTypeFilter,
     dateFrom,
@@ -838,13 +872,79 @@ export const BulkVoucherAndAccessManager: React.FC<{
 
   const pendingVouchersInCampus = useMemo(
     () =>
-      (transactions || []).filter(
-        (tx) =>
-          (currentCampusId === 'all' || tx.campusId === currentCampusId) &&
-          getNormalizedStatus(tx.status) === 'Pending'
-      ),
-    [transactions, currentCampusId]
+      (transactions || []).filter((tx) => {
+        const matchesCampus = showUnassignedOnly
+          ? unassignedIdSet.has(tx.id)
+          : currentCampusId === 'all' ||
+            doesRecordMatchCampus(tx.campusId, currentCampusId, campuses);
+        return matchesCampus && getNormalizedStatus(tx.status) === 'Pending';
+      }),
+    [transactions, currentCampusId, campuses, showUnassignedOnly, unassignedIdSet]
   );
+
+  const handleBulkAllotToCampus = () => {
+    if (!campusScope.canSwitchCampuses) return;
+    if (selectedIds.length === 0) {
+      showToast('info', 'Select one or more vouchers to allot to a campus.');
+      return;
+    }
+    const targetCampus = campuses.find((c) => c.id === allotTargetCampusId);
+    if (!targetCampus) {
+      showToast('info', 'Choose a target campus before allotting selected vouchers.');
+      return;
+    }
+    if (typeof updateTransaction !== 'function') {
+      showToast('reject', 'Voucher update action is unavailable right now.');
+      return;
+    }
+
+    const targets = (transactions || []).filter((tx) => selectedIds.includes(tx.id));
+    let updatedCount = 0;
+    const lockedVoucherNos: string[] = [];
+    const updatedNos: string[] = [];
+
+    for (const v of targets) {
+      try {
+        updateTransaction(v.id, {
+          campusId: targetCampus.id,
+          ...(targetCampus.clientId ? { clientId: targetCampus.clientId } : {}),
+        });
+        updatedCount += 1;
+        updatedNos.push(v.voucherNo);
+      } catch {
+        lockedVoucherNos.push(v.voucherNo);
+      }
+    }
+
+    if (updatedCount > 0) {
+      logActivity(
+        'UPDATE',
+        'Voucher',
+        updatedNos.slice(0, 3).join(', ') + (updatedNos.length > 3 ? ` (+${updatedNos.length - 3} more)` : ''),
+        `Allotted ${updatedCount} voucher(s) to campus ${targetCampus.name} (${targetCampus.code}) by ${currentUser?.name || 'Administrator'}`,
+        targetCampus.id,
+        targets.reduce((sum, v) => sum + (Number(v.totalDebit) || 0), 0),
+        {
+          bulkAction: 'ALLOT_CAMPUS',
+          targetCampusId: targetCampus.id,
+          targetCampusName: targetCampus.name,
+          voucherCount: updatedCount,
+          voucherNumbers: updatedNos,
+        }
+      );
+      setSelectedIds([]);
+      showToast(
+        'approve',
+        `Allotted ${updatedCount} voucher(s) to ${targetCampus.name} (${targetCampus.code}).` +
+          (lockedVoucherNos.length > 0 ? ` Skipped ${lockedVoucherNos.length} locked entry(s).` : '')
+      );
+    } else if (lockedVoucherNos.length > 0) {
+      showToast(
+        'reject',
+        `Could not allot ${lockedVoucherNos.length} voucher(s) because their accounting period is locked.`
+      );
+    }
+  };
 
   const selectedVouchers = useMemo(
     () => (transactions || []).filter((tx) => selectedIds.includes(tx.id)),
@@ -1775,6 +1875,26 @@ export const BulkVoucherAndAccessManager: React.FC<{
                     </span>
                   </div>
 
+                  {campusScope.canSwitchCampuses && unassignedVouchers.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowUnassignedOnly((prev) => !prev);
+                        setStatusFilter('ALL');
+                      }}
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer ${
+                        showUnassignedOnly
+                          ? 'bg-amber-600 text-white border-amber-600'
+                          : 'bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-200 border-amber-300 dark:border-amber-700 hover:bg-amber-100 dark:hover:bg-amber-900/50'
+                      }`}
+                      title="Show vouchers missing a valid campus assignment so you can allot them"
+                    >
+                      <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                      <span className="font-mono tabular-nums">{unassignedVouchers.length}</span>
+                      <span>{showUnassignedOnly ? 'Showing Unassigned' : 'Unassigned Entries'}</span>
+                    </button>
+                  )}
+
                   <div className="flex flex-wrap items-center gap-1">
                     {(['ALL', 'BPV', 'BRV', 'CPV', 'CRV', 'JV'] as const).map((vt) => (
                       <button
@@ -1802,11 +1922,13 @@ export const BulkVoucherAndAccessManager: React.FC<{
                     const count =
                       st === 'Pending'
                         ? pendingVouchersInCampus.length
-                        : (transactions || []).filter(
-                            (tx) =>
-                              (currentCampusId === 'all' || tx.campusId === currentCampusId) &&
-                              (st === 'ALL' || getNormalizedStatus(tx.status) === st)
-                          ).length;
+                        : (transactions || []).filter((tx) => {
+                            const matchesCampus = showUnassignedOnly
+                              ? unassignedIdSet.has(tx.id)
+                              : currentCampusId === 'all' ||
+                                doesRecordMatchCampus(tx.campusId, currentCampusId, campuses);
+                            return matchesCampus && (st === 'ALL' || getNormalizedStatus(tx.status) === st);
+                          }).length;
                     return (
                       <button
                         key={st}
@@ -2112,6 +2234,34 @@ export const BulkVoucherAndAccessManager: React.FC<{
                   <Clock className="w-3.5 h-3.5" />
                   <span>Set Pending</span>
                 </button>
+
+                {campusScope.canSwitchCampuses && (
+                  <div className="flex items-center gap-1.5">
+                    <select
+                      aria-label="Target campus for allotment"
+                      value={allotTargetCampusId}
+                      onChange={(e) => setAllotTargetCampusId(e.target.value)}
+                      className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-[#E2E8F0] dark:border-slate-700 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:border-indigo-500 max-w-[190px]"
+                    >
+                      <option value="">Allot to campus...</option>
+                      {campusScope.authorizedCampuses.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name} ({c.code})
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      disabled={selectedVouchers.length === 0 || !allotTargetCampusId}
+                      onClick={handleBulkAllotToCampus}
+                      className="px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 disabled:pointer-events-none text-white font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
+                      title="Allot selected vouchers to the chosen campus"
+                    >
+                      <Building2 className="w-3.5 h-3.5" />
+                      <span>Allot ({selectedVouchers.length})</span>
+                    </button>
+                  </div>
+                )}
 
                 <button
                   type="button"

@@ -73,6 +73,7 @@ import {
   resolveEffectiveCampusScope,
   filterRecordsByCampusScope,
   sortRecentRecordsDesc,
+  doesRecordMatchCampus,
 } from '../utils/campusBinding';
 
 interface AplusTopBarProps {
@@ -497,12 +498,12 @@ export const AplusTopBar: React.FC<AplusTopBarProps> = ({
         if (effectivePendingScope === 'all') {
           if (isSuperAdmin) return true;
           return authorizedCampusIdSet.size > 0
-            ? authorizedCampusIdSet.has(t.campusId)
+            ? campuses.some((c) => authorizedCampusIdSet.has(c.id) && doesRecordMatchCampus(t.campusId, c.id, campuses))
             : !t.campusId;
         }
-        return t.campusId === effectivePendingScope;
+        return doesRecordMatchCampus(t.campusId, effectivePendingScope, campuses || []);
       }).length,
-    [transactions, effectivePendingScope, isSuperAdmin, authorizedCampusIdSet]
+    [transactions, effectivePendingScope, isSuperAdmin, authorizedCampusIdSet, campuses]
   );
 
   useEffect(() => {

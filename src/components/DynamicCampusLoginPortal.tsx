@@ -23,6 +23,7 @@ import {
   mapFirebaseAuthErrorMessage,
 } from '../services/secureAuthentication';
 import { ThemeToggleButton } from '../context/ThemeContext';
+import { resolveCanonicalCampusId } from '../utils/campusBinding';
 
 interface DynamicCampusLoginPortalProps {
   onSwitchToLegacy?: () => void;
@@ -130,6 +131,27 @@ export const DynamicCampusLoginPortal: React.FC<DynamicCampusLoginPortalProps> =
           (profile.username && u.username?.toLowerCase() === profile.username.toLowerCase())
       );
 
+      const rawBranchCid =
+        profile.campusId && profile.campusId !== 'all'
+          ? profile.campusId
+          : targetUser?.campusId && targetUser.campusId !== 'all'
+          ? targetUser.campusId
+          : Array.isArray(profile.permittedCampusIds)
+          ? profile.permittedCampusIds.find((x: any) => x && x !== 'all')
+          : null;
+      const resolvedBranchCid =
+        !isSuper && profile.permissionLevel !== 'level_2_client_super_admin' && rawBranchCid
+          ? resolveCanonicalCampusId(String(rawBranchCid), campuses || [])
+          : profile.campusId ?? targetUser?.campusId ?? null;
+      const resolvedPermitted =
+        Array.isArray(profile.permittedCampusIds) && profile.permittedCampusIds.length > 0
+          ? profile.permittedCampusIds
+          : Array.isArray(targetUser?.permittedCampusIds) && targetUser.permittedCampusIds.length > 0
+          ? targetUser.permittedCampusIds
+          : !isSuper && profile.permissionLevel !== 'level_2_client_super_admin' && resolvedBranchCid
+          ? [resolvedBranchCid]
+          : ['all'];
+
       const resolvedUserObj = {
         id: targetUser?.id || profile.id,
         uid: profile.uid,
@@ -141,8 +163,8 @@ export const DynamicCampusLoginPortal: React.FC<DynamicCampusLoginPortalProps> =
         isSuperAdmin: Boolean(isSuper || profile.isSuperAdmin),
         status: 'active',
         clientId: profile.clientId ?? targetUser?.clientId ?? null,
-        campusId: profile.campusId ?? targetUser?.campusId ?? null,
-        permittedCampusIds: profile.permittedCampusIds || targetUser?.permittedCampusIds || ['all'],
+        campusId: resolvedBranchCid,
+        permittedCampusIds: resolvedPermitted,
         delegatedSubCampusIds: profile.delegatedCampusIds || profile.delegatedSubCampusIds || targetUser?.delegatedSubCampusIds || [],
         allowedModules: profile.allowedModules || targetUser?.allowedModules || ['all'],
         designation: profile.designation || targetUser?.designation || profile.role,

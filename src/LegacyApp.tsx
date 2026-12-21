@@ -56,6 +56,7 @@ import {
 } from './utils/fiscalPeriodDateRange';
 import { kpiTiltHandlers } from './utils/kpiCardTilt';
 import { FloatingAccountantNotesWidget } from './components/FloatingAccountantNotesWidget';
+import { resolveCanonicalCampusId } from './utils/campusBinding';
 
 installGlobalVisibilityHook();
 if (typeof window !== 'undefined' && window.localStorage) {
@@ -99,14 +100,14 @@ window.__APLUS_LEDGER_EXPORT_UTILS__ = {
 window.__APLUS_KPI_TILT__ = kpiTiltHandlers;
 
 function InnerApp() {
-  const { currentUser, isSuperAdmin, setCurrentCampusId, loginAsUser, logout, users, addUser, updateUser } = useAccounting();
+  const { currentUser, isSuperAdmin, campuses, setCurrentCampusId, loginAsUser, logout, users, addUser, updateUser } = useAccounting();
   const [adminViewMode, setAdminViewMode] = useState<'platform_control_panel' | 'campus_operations'>('platform_control_panel');
   const [clientViewMode, setClientViewMode] = useState<'client_hub' | 'campus_operations'>('client_hub');
   const [isAuthResolving, setIsAuthResolving] = useState<boolean>(() => !getAuthResolutionState().resolved);
   const [, setAuthTick] = useState(0);
 
-  const bridgeRef = useRef({ currentUser, loginAsUser, logout, users, addUser, updateUser, setCurrentCampusId });
-  bridgeRef.current = { currentUser, loginAsUser, logout, users, addUser, updateUser, setCurrentCampusId };
+  const bridgeRef = useRef({ currentUser, campuses, loginAsUser, logout, users, addUser, updateUser, setCurrentCampusId });
+  bridgeRef.current = { currentUser, campuses, loginAsUser, logout, users, addUser, updateUser, setCurrentCampusId };
 
   useEffect(() => {
     const unsubscribe = initAuthListener(
@@ -127,6 +128,27 @@ function InnerApp() {
             (profile.email && u.email?.toLowerCase() === profile.email.toLowerCase()) ||
             (profile.username && u.username?.toLowerCase() === profile.username.toLowerCase())
         );
+        const rawBranchCid =
+          profile.campusId && profile.campusId !== 'all'
+            ? profile.campusId
+            : target?.campusId && target.campusId !== 'all'
+            ? target.campusId
+            : Array.isArray(profile.permittedCampusIds)
+            ? profile.permittedCampusIds.find((x: any) => x && x !== 'all')
+            : null;
+        const resolvedBranchCid =
+          !isSuper && profile.permissionLevel !== 'level_2_client_super_admin' && rawBranchCid
+            ? resolveCanonicalCampusId(String(rawBranchCid), bridge.campuses || [])
+            : profile.campusId ?? target?.campusId ?? null;
+        const resolvedPermitted =
+          Array.isArray(profile.permittedCampusIds) && profile.permittedCampusIds.length > 0
+            ? profile.permittedCampusIds
+            : Array.isArray(target?.permittedCampusIds) && target.permittedCampusIds.length > 0
+            ? target.permittedCampusIds
+            : !isSuper && profile.permissionLevel !== 'level_2_client_super_admin' && resolvedBranchCid
+            ? [resolvedBranchCid]
+            : ['all'];
+
         const resolvedUserObj = {
           id: target?.id || profile.id,
           uid: profile.uid,
@@ -138,8 +160,8 @@ function InnerApp() {
           isSuperAdmin: Boolean(isSuper || profile.isSuperAdmin),
           status: 'active',
           clientId: profile.clientId ?? target?.clientId ?? null,
-          campusId: profile.campusId ?? target?.campusId ?? null,
-          permittedCampusIds: profile.permittedCampusIds || target?.permittedCampusIds || ['all'],
+          campusId: resolvedBranchCid,
+          permittedCampusIds: resolvedPermitted,
           delegatedSubCampusIds: profile.delegatedCampusIds || profile.delegatedSubCampusIds || target?.delegatedSubCampusIds || [],
           allowedModules: profile.allowedModules || target?.allowedModules || ['all'],
           designation: profile.designation || target?.designation || profile.role,

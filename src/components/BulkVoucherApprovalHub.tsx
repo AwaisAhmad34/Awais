@@ -52,6 +52,7 @@ import {
   sortLedgerTransactions,
 } from '../utils/ledgerSort';
 import { LedgerRowDetailPanel } from './LedgerRowDetailPanel';
+import { doesRecordMatchCampus } from '../utils/campusBinding';
 import { LedgerExportToolbarButton } from './LedgerExportToolbarButton';
 import { resolveOrganizationBrand } from '../utils/organizationBrand';
 import {
@@ -315,11 +316,13 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
     const monthStartStr = monthStart.toISOString().split('T')[0];
 
     const filtered = (transactions || []).filter((tx) => {
-      // 1. Campus scoping
+      // 1. Campus scoping (matches canonical id, code, or name aliases)
       if (selectedCampus !== 'all') {
-        if (tx.campusId !== selectedCampus) return false;
+        if (!doesRecordMatchCampus(tx.campusId, selectedCampus, campuses || [])) return false;
       } else if (!isTenantSuperAdmin && !isSuperAdmin && authorizedCampusIdSet.size > 0) {
-        if (!authorizedCampusIdSet.has(tx.campusId)) return false;
+        if (!scopedCampuses.some((c) => doesRecordMatchCampus(tx.campusId, c.id, scopedCampuses))) {
+          return false;
+        }
       }
 
       // 2. Queue Status

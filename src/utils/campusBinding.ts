@@ -45,6 +45,43 @@ export function isClientOwnerUser(
   );
 }
 
+export function resolveCanonicalCampusId(
+  rawValue: string | null | undefined,
+  campuses: Campus[]
+): string {
+  const clean = String(rawValue ?? '').trim();
+  if (!clean || clean.toLowerCase() === 'all') return clean;
+  const low = clean.toLowerCase();
+  const list = Array.isArray(campuses) ? campuses : [];
+  const matched = list.find((c) => {
+    if (!c) return false;
+    const idLow = String(c.id || '').trim().toLowerCase();
+    const codeLow = String(c.code || '').trim().toLowerCase();
+    const nameLow = String(c.name || '').trim().toLowerCase();
+    return idLow === low || (codeLow && codeLow === low) || (nameLow && nameLow === low);
+  });
+  return matched ? matched.id : clean;
+}
+
+export function doesRecordMatchCampus(
+  recCampusId: string | null | undefined,
+  targetCampusId: string | null | undefined,
+  campuses: Campus[]
+): boolean {
+  const cleanTarget = String(targetCampusId ?? '').trim();
+  if (!cleanTarget || cleanTarget.toLowerCase() === 'all') return true;
+  const cleanRec = String(recCampusId ?? '').trim();
+  if (!cleanRec) return false;
+  if (cleanRec.toLowerCase() === cleanTarget.toLowerCase()) return true;
+  const canonicalTarget = resolveCanonicalCampusId(cleanTarget, campuses);
+  const canonicalRec = resolveCanonicalCampusId(cleanRec, campuses);
+  return Boolean(
+    canonicalTarget &&
+      canonicalRec &&
+      canonicalRec.toLowerCase() === canonicalTarget.toLowerCase()
+  );
+}
+
 export function resolveCampusIdForUser(
   campuses: Campus[],
   user: AppUser | null | undefined
@@ -64,16 +101,14 @@ export function resolveCampusIdForUser(
       candidates.push(String(p).trim());
     }
   }
+  if ((user as any).campusName) {
+    candidates.push(String((user as any).campusName).trim());
+  }
 
   for (const raw of candidates) {
-    const low = raw.toLowerCase();
-    const matched = list.find(
-      (c) =>
-        c.id === raw ||
-        (c.code && String(c.code).trim().toLowerCase() === low) ||
-        (c.name && String(c.name).trim().toLowerCase() === low)
-    );
-    if (matched) return matched.id;
+    const resolved = resolveCanonicalCampusId(raw, list);
+    const exists = list.some((c) => c.id === resolved);
+    if (exists) return resolved;
   }
 
   return candidates[0] || '';
@@ -106,6 +141,7 @@ export function getAuthorizedCampusesForUser(params: {
     [
       resolvedId,
       currentUser.campusId && currentUser.campusId !== 'all' ? currentUser.campusId : '',
+      (currentUser as any).campusName || '',
       ...permitted,
     ]
       .filter(Boolean)
@@ -122,7 +158,8 @@ export function getAuthorizedCampusesForUser(params: {
     }
     const idMatch = targetKeys.has(String(c.id).trim().toLowerCase());
     const codeMatch = c.code ? targetKeys.has(String(c.code).trim().toLowerCase()) : false;
-    return idMatch || codeMatch;
+    const nameMatch = c.name ? targetKeys.has(String(c.name).trim().toLowerCase()) : false;
+    return idMatch || codeMatch || nameMatch;
   });
 
   if (matched.length > 0) return matched;
@@ -168,7 +205,8 @@ export function resolveEffectiveCampusScope(params: {
     };
   }
 
-  const requested = currentCampusId && currentCampusId !== 'all' ? currentCampusId : 'all';
+  const requestedRaw = currentCampusId && currentCampusId !== 'all' ? currentCampusId : 'all';
+  const requested = requestedRaw !== 'all' ? resolveCanonicalCampusId(requestedRaw, list) : 'all';
   const activeCampusId =
     requested !== 'all' && (superAdmin || allowedCampusIds.has(requested))
       ? requested
@@ -195,24 +233,27 @@ export function filterRecordsByCampusScope<
 ): T[] {
   const list = Array.isArray(records) ? records : [];
   const userClientId = currentUser?.clientId;
+  const authCampuses = scope.authorizedCampuses || [];
 
   return list.filter((rec) => {
     if (!scope.isSuperAdmin && userClientId && rec.clientId && rec.clientId !== userClientId) {
       return false;
     }
 
-    const recCampusId = String(rec.campusId || '');
+    const rawCampusId = String(rec.campusId || '').trim();
+    const recCampusId = rawCampusId ? resolveCanonicalCampusId(rawCampusId, authCampuses) : '';
 
     if (scope.isBranchLocked) {
       if (scope.allowedCampusIds.size > 0) {
-        return scope.allowedCampusIds.has(recCampusId);
+        if (scope.allowedCampusIds.has(recCampusId)) return true;
+        return authCampuses.some((c) => doesRecordMatchCampus(rawCampusId, c.id, authCampuses));
       }
-      return Boolean(scope.lockedCampusId) && recCampusId === scope.lockedCampusId;
+      return Boolean(scope.lockedCampusId) && doesRecordMatchCampus(rawCampusId, scope.lockedCampusId, authCampuses);
     }
 
     if (scope.activeCampusId !== 'all') {
-      if (recCampusId !== scope.activeCampusId) return false;
-      return scope.isSuperAdmin || scope.allowedCampusIds.has(recCampusId);
+      if (!doesRecordMatchCampus(rawCampusId, scope.activeCampusId, authCampuses)) return false;
+      return scope.isSuperAdmin || scope.allowedCampusIds.has(recCampusId) || scope.allowedCampusIds.has(scope.activeCampusId);
     }
 
     if (scope.isSuperAdmin) return true;

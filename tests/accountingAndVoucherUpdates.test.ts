@@ -47,6 +47,8 @@ import {
   getAuthorizedCampusesForUser,
   filterRecordsByCampusScope,
   sortRecentRecordsDesc,
+  resolveCanonicalCampusId,
+  doesRecordMatchCampus,
 } from '../src/utils/campusBinding';
 import {
   voucherChunkGenerator,
@@ -649,11 +651,11 @@ test('Update 15: Per-campus voucher/petty-cash counting isolation, Level 2 openi
 
   assert.ok(engine.includes('campusScoped=n&&n!==`all`?list.filter(x=>x.campusId===n):list'));
   assert.ok(engine.includes('pcScoped=e&&e!==`all`?h.filter(t=>t.campusId===e):h'));
-  assert.ok(engine.includes('targetCid=e.campusId||d'));
+  assert.ok(engine.includes('targetCid=e.campusId&&e.campusId!==`all`?e.campusId:(_userOwnTxCid||d)'));
   assert.ok(engine.includes('[w,y,txList]'));
   assert.ok(engine.includes('_prevPwG=(0,v.useRef)(g)'));
   assert.ok(engine.includes('let switched=_prevPwG.current!==g'));
-  assert.ok(engine.includes('Safe Ledger & Float Replenishment (`,r.filter(x=>g===`all`||x.campusId===g).length,`)'));
+  assert.ok(engine.includes('Safe Ledger & Float Replenishment (`,r.filter(x=>g===`all`||__doesRecordMatchCampus(x.campusId,g,e)).length,`)'));
   assert.ok(engine.includes('transactionCount:_iteTxCount,pettyCashCount:_itePcCount'));
   assert.ok(engine.includes('badge:_sbCampuses.length'));
   assert.ok(topBar.includes('effectivePendingScope'));
@@ -5536,6 +5538,76 @@ test('Update 42: live 500-series budget guardrails detect near-limit/overruns, a
   assert.ok(budgetSrc.includes('DEPARTMENT_BUDGETS_UPDATED_EVENT'));
   assert.ok(budgetSrc.includes('Export PDF'));
   assert.equal(budgetSrc.includes('window.alert'), false);
+});
+
+test('Update 43: canonical campus-alias matching, login binding, and bulk campus allotment', () => {
+  const campuses: any[] = [
+    { id: 'campus-khl', code: 'KHL-01', name: 'Khiali Campus', clientId: 'org-1', status: 'active', pettyCashFloat: 50000, currentPettyCash: 50000 },
+    { id: 'campus-cvt', code: 'CVT-02', name: 'Civil Lines Branch', clientId: 'org-1', status: 'active', pettyCashFloat: 50000, currentPettyCash: 50000 },
+  ];
+
+  // 1. Canonical resolution across id, code, name, casing, whitespace, and 'all'
+  assert.equal(resolveCanonicalCampusId('campus-khl', campuses), 'campus-khl');
+  assert.equal(resolveCanonicalCampusId('  khl-01 ', campuses), 'campus-khl');
+  assert.equal(resolveCanonicalCampusId('CIVIL LINES BRANCH', campuses), 'campus-cvt');
+  assert.equal(resolveCanonicalCampusId('all', campuses), 'all');
+  assert.equal(resolveCanonicalCampusId('unknown-campus', campuses), 'unknown-campus');
+  assert.equal(resolveCanonicalCampusId('', campuses), '');
+
+  // 2. Alias-aware record matching
+  assert.equal(doesRecordMatchCampus('KHL-01', 'campus-khl', campuses), true);
+  assert.equal(doesRecordMatchCampus('khiali campus', 'campus-khl', campuses), true);
+  assert.equal(doesRecordMatchCampus('campus-cvt', 'campus-khl', campuses), false);
+  assert.equal(doesRecordMatchCampus('', 'campus-khl', campuses), false);
+  assert.equal(doesRecordMatchCampus('campus-cvt', 'all', campuses), true);
+
+  // 3. filterRecordsByCampusScope returns alias-tagged entries for branch-locked users
+  const branchUser: any = {
+    id: 'u-khl',
+    role: 'campus_accountant',
+    campusId: 'KHL-01',
+    permittedCampusIds: ['khiali campus'],
+    clientId: 'org-1',
+  };
+  const scope = resolveEffectiveCampusScope({
+    campuses,
+    currentUser: branchUser,
+    isSuperAdmin: false,
+    currentCampusId: 'all',
+  });
+  assert.equal(scope.activeCampusId, 'campus-khl');
+
+  const mixedEntries = [
+    { id: 'v1', campusId: 'campus-khl', voucherNo: 'CPV-1' },
+    { id: 'v2', campusId: 'khl-01', voucherNo: 'CPV-2' },
+    { id: 'v3', campusId: 'Khiali Campus', voucherNo: 'CPV-3' },
+    { id: 'v4', campusId: 'campus-cvt', voucherNo: 'CPV-4' },
+  ];
+  const visibleToKhl = filterRecordsByCampusScope(mixedEntries, scope, branchUser);
+  assert.deepEqual(visibleToKhl.map((v) => v.id), ['v1', 'v2', 'v3']);
+
+  // 4. Core engine AST validity and campus-alias helper wiring
+  const engineSrc = readSource('src/core/aplusEngine.js');
+  parseAst(engineSrc);
+  assert.ok(engineSrc.includes('__resolveCanonicalCampusId'));
+  assert.ok(engineSrc.includes('__doesRecordMatchCampus'));
+  assert.ok(engineSrc.includes('},[a,t]);'));
+  assert.ok(engineSrc.includes('_mwAllCampuses'));
+  assert.ok(engineSrc.includes('_pwAllCampuses'));
+
+  // 5. BulkVoucherAndAccessManager bulk allotment & alias matching wiring
+  const bulkSrc = readSource('src/components/BulkVoucherAndAccessManager.tsx');
+  assert.ok(bulkSrc.includes('handleBulkAllotToCampus'));
+  assert.ok(bulkSrc.includes('doesRecordMatchCampus'));
+  assert.ok(bulkSrc.includes('unassignedVouchers'));
+  assert.ok(bulkSrc.includes('Allot to campus...'));
+  assert.equal(bulkSrc.includes('window.alert'), false);
+
+  // 6. Top bar & Approval Hub use alias-aware matching
+  const topBarSrc = readSource('src/components/AplusTopBar.tsx');
+  assert.ok(topBarSrc.includes('doesRecordMatchCampus'));
+  const hubSrc = readSource('src/components/BulkVoucherApprovalHub.tsx');
+  assert.ok(hubSrc.includes('doesRecordMatchCampus'));
 });
 
 

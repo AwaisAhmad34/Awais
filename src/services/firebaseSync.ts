@@ -45,6 +45,7 @@ import {
   sortRecordsByDateDesc,
   buildOrgScopedStateSlices,
 } from '../utils/cloudCollectionMerge';
+import { resolveCanonicalCampusId } from '../utils/campusBinding';
 
 export { mergeCloudCollections, sortRecordsByDateDesc, buildOrgScopedStateSlices };
 
@@ -1187,6 +1188,13 @@ async function fetchOrgCollectionsFromFirestore(orgId: string) {
     ? cloudMasterData.accountHeads
     : [];
 
+  const mergedCampusesList = mergeCloudCollections(masterCampuses, subCampuses, trashIds);
+  const normalizeCampusRef = <T extends Record<string, any>>(item: T): T => {
+    if (!item || !item.campusId || mergedCampusesList.length === 0) return item;
+    const canonical = resolveCanonicalCampusId(String(item.campusId), mergedCampusesList as any[]);
+    return canonical && canonical !== item.campusId ? { ...item, campusId: canonical } : item;
+  };
+
   return {
     orgId,
     trashIds,
@@ -1194,9 +1202,9 @@ async function fetchOrgCollectionsFromFirestore(orgId: string) {
     subVouchers,
     subPettyCash,
     subCampuses,
-    vouchers: sortRecordsByDateDesc(mergeCloudCollections(masterVouchers, subVouchers, trashIds)),
-    pettyCash: sortRecordsByDateDesc(mergeCloudCollections(masterPettyCash, subPettyCash, trashIds)),
-    campuses: mergeCloudCollections(masterCampuses, subCampuses, trashIds),
+    vouchers: sortRecordsByDateDesc(mergeCloudCollections(masterVouchers, subVouchers, trashIds)).map(normalizeCampusRef),
+    pettyCash: sortRecordsByDateDesc(mergeCloudCollections(masterPettyCash, subPettyCash, trashIds)).map(normalizeCampusRef),
+    campuses: mergedCampusesList,
     accountHeads: mergeCloudCollections(masterCOA, subCOA, trashIds),
   };
 }
