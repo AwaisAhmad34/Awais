@@ -25,6 +25,7 @@ import { BudgetVarianceWidget } from './components/BudgetVarianceWidget';
 import { PettyCashCategoryAnalytics } from './components/PettyCashCategoryAnalytics';
 import { PettyCashCampusAllotmentPanel } from './components/PettyCashCampusAllotmentPanel';
 import { PettyCashReplenishmentModal } from './components/PettyCashReplenishmentModal';
+import { InterCampusTransferModal } from './components/InterCampusTransferModal';
 import { ModernErpSuite } from './components/ModernErpSuite';
 import {
   BulkVoucherAndAccessManager,
@@ -275,6 +276,7 @@ function InnerApp() {
         />
         <FloatingAccountantNotesWidget />
         <PettyCashReplenishmentModal globalListener />
+        <InterCampusTransferModal globalListener />
       </div>
     );
   }
@@ -293,6 +295,7 @@ function InnerApp() {
         />
         <FloatingAccountantNotesWidget />
         <PettyCashReplenishmentModal globalListener />
+        <InterCampusTransferModal globalListener />
       </>
     );
   }
@@ -334,6 +337,7 @@ function InnerApp() {
 
       <FloatingAccountantNotesWidget />
       <PettyCashReplenishmentModal globalListener />
+      <InterCampusTransferModal globalListener />
       <MainApp />
     </div>
   );

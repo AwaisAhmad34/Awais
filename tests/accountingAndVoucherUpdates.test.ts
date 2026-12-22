@@ -24,6 +24,15 @@ import {
 } from '../src/utils/pettyCashReplenishment';
 import { buildReplenishmentPdfFilename } from '../src/utils/pettyCashReplenishmentPdfExport';
 import {
+  buildPairedInterCampusTransferVouchers,
+  canUserApproveInterCampusTransfer,
+  computeInterCampusReconciliation,
+  generateTransferRefCode,
+  isInterCampusTransferVoucher,
+  resolveInterCampusControlAccounts,
+  resolveTransferMethodAccounts,
+} from '../src/utils/interCampusTransfer';
+import {
   LedgerSortState,
   nextLedgerSortState,
   sortLedgerTransactions,
@@ -50,7 +59,10 @@ import {
   mergeCloudCollections,
   sortRecordsByDateDesc,
   buildOrgScopedStateSlices,
+  buildBoundedLiveStateSnapshot,
+  computeRecordSyncSignature,
 } from '../src/utils/cloudCollectionMerge';
+import { computeSyncFingerprint } from '../src/services/realtimeSyncScheduler';
 import {
   resolveEffectiveCampusScope,
   getAuthorizedCampusesForUser,
@@ -5838,6 +5850,316 @@ test('Update 46: one-click petty cash replenishment vouchers, controller approva
   assert.ok(readSource('src/components/CampusDashboardOverview.tsx').includes('<PettyCashReplenishmentCard />'));
   assert.ok(readSource('src/components/AplusTopBar.tsx').includes('openPettyCashReplenishmentModal'));
 });
+
+test('Update 47: Inter-campus fund transfers generate paired Pending Due-To / Due-From entries with reconciliation and controller approval gating', () => {
+  const campuses = [
+    { id: 'camp-main', name: 'Main Campus', code: 'ASS-MN-01', clientId: 'org-1' },
+    { id: 'camp-kh', name: 'Khiali Campus', code: 'ASS-KH-01', clientId: 'org-1' },
+    { id: 'camp-other', name: 'Other Org Campus', code: 'OTH-01', clientId: 'org-2' },
+  ] as any[];
+
+  const accountHeads = [
+    { id: 'a-due-from', code: '100-5-01', name: 'Inter-Campus Receivable (Due From Branches)', category: 'Asset' },
+    { id: 'a-due-to', code: '200-5-01', name: 'Inter-Campus Payable (Due To Branches)', category: 'Liability' },
+    { id: 'a-cash', code: '100-4-01', name: 'Cash in Hand', category: 'Asset' },
+    { id: 'a-bank', code: '100-3-01', name: 'Meezan Bank Main', category: 'Asset' },
+  ] as any[];
+
+  const { dueFrom, dueTo } = resolveInterCampusControlAccounts(accountHeads);
+  assert.equal(dueFrom.code, '100-5-01');
+  assert.equal(dueTo.code, '200-5-01');
+
+  const bankAccounts = resolveTransferMethodAccounts(accountHeads, 'Bank');
+  assert.equal(bankAccounts[0].code, '100-3-01');
+  const cashAccounts = resolveTransferMethodAccounts(accountHeads, 'Cash');
+  assert.equal(cashAccounts[0].code, '100-4-01');
+
+  // 1. Guardrails reject invalid amount, same campus, and cross-organization transfers
+  assert.throws(() =>
+    buildPairedInterCampusTransferVouchers({
+      fromCampus: campuses[0],
+      toCampus: campuses[1],
+      allCampuses: campuses,
+      method: 'Bank',
+      fromAccount: bankAccounts[0],
+      toAccount: bankAccounts[0],
+      dueFromAccount: dueFrom,
+      dueToAccount: dueTo,
+      amount: 0,
+      date: '2026-12-21',
+      requestedBy: 'Main Controller',
+      existingTransactions: [],
+    })
+  );
+
+  assert.throws(() =>
+    buildPairedInterCampusTransferVouchers({
+      fromCampus: campuses[0],
+      toCampus: campuses[0],
+      allCampuses: campuses,
+      method: 'Cash',
+      fromAccount: cashAccounts[0],
+      toAccount: cashAccounts[0],
+      dueFromAccount: dueFrom,
+      dueToAccount: dueTo,
+      amount: 25000,
+      date: '2026-12-21',
+      requestedBy: 'Main Controller',
+      existingTransactions: [],
+    })
+  );
+
+  assert.throws(() =>
+    buildPairedInterCampusTransferVouchers({
+      fromCampus: campuses[0],
+      toCampus: campuses[2],
+      allCampuses: campuses,
+      method: 'Bank',
+      fromAccount: bankAccounts[0],
+      toAccount: bankAccounts[0],
+      dueFromAccount: dueFrom,
+      dueToAccount: dueTo,
+      amount: 50000,
+      date: '2026-12-21',
+      requestedBy: 'Main Controller',
+      existingTransactions: [],
+    })
+  );
+
+  // 2. Generates paired Pending vouchers with balanced Due-From / Due-To legs
+  const built = buildPairedInterCampusTransferVouchers({
+    fromCampus: campuses[0],
+    toCampus: campuses[1],
+    allCampuses: campuses,
+    method: 'Bank',
+    fromAccount: bankAccounts[0],
+    toAccount: bankAccounts[0],
+    dueFromAccount: dueFrom,
+    dueToAccount: dueTo,
+    amount: 75000,
+    date: '2026-12-21',
+    referenceNo: 'FT-8841',
+    remarks: 'Monthly operational funding',
+    requestedBy: 'Main Controller',
+    existingTransactions: [],
+  });
+
+  assert.equal(built.transferRef, 'ICT-20261221-001');
+  assert.equal(built.senderVoucher.voucherNo, 'ICT-20261221-001-OUT');
+  assert.equal(built.receiverVoucher.voucherNo, 'ICT-20261221-001-IN');
+  assert.equal(built.senderVoucher.voucherType, 'BPV');
+  assert.equal(built.receiverVoucher.voucherType, 'BRV');
+  assert.equal(built.senderVoucher.status, 'Pending');
+  assert.equal(built.receiverVoucher.status, 'Pending');
+  assert.equal(built.senderVoucher.campusId, 'camp-main');
+  assert.equal(built.receiverVoucher.campusId, 'camp-kh');
+  assert.equal(built.senderVoucher.clientId, 'org-1');
+  assert.equal(built.receiverVoucher.clientId, 'org-1');
+  assert.equal(built.senderVoucher.totalDebit, 75000);
+  assert.equal(built.senderVoucher.totalCredit, 75000);
+  assert.equal(built.receiverVoucher.totalDebit, 75000);
+  assert.equal(built.receiverVoucher.totalCredit, 75000);
+  assert.equal(built.senderVoucher.entries[0].accountCode, '100-5-01');
+  assert.equal(built.senderVoucher.entries[0].debit, 75000);
+  assert.equal(built.senderVoucher.entries[1].accountCode, '100-3-01');
+  assert.equal(built.senderVoucher.entries[1].credit, 75000);
+  assert.equal(built.receiverVoucher.entries[0].accountCode, '100-3-01');
+  assert.equal(built.receiverVoucher.entries[0].debit, 75000);
+  assert.equal(built.receiverVoucher.entries[1].accountCode, '200-5-01');
+  assert.equal(built.receiverVoucher.entries[1].credit, 75000);
+  assert.equal(built.senderVoucher.metadata.transferGroupId, built.receiverVoucher.metadata.transferGroupId);
+  assert.equal(isInterCampusTransferVoucher(built.senderVoucher as any), true);
+  assert.equal(isInterCampusTransferVoucher(built.receiverVoucher as any), true);
+
+  // 3. Sequential reference code increments cleanly
+  assert.equal(
+    generateTransferRefCode('2026-12-21', [built.senderVoucher as any, built.receiverVoucher as any]),
+    'ICT-20261221-002'
+  );
+
+  // 4. Reconciliation lifecycle: Pending -> Partial -> Approved Balanced
+  const orgCampuses = campuses.slice(0, 2);
+  const pendingRec = computeInterCampusReconciliation({
+    campuses: orgCampuses,
+    transactions: [built.senderVoucher as any, built.receiverVoucher as any],
+  });
+  assert.equal(pendingRec.pendingGroups.length, 1);
+  assert.equal(pendingRec.approvedGroups.length, 0);
+  assert.equal(pendingRec.totalPendingAmount, 75000);
+  assert.equal(pendingRec.isBalanced, true);
+
+  const partialRec = computeInterCampusReconciliation({
+    campuses: orgCampuses,
+    transactions: [
+      { ...built.senderVoucher, status: 'Approved' } as any,
+      built.receiverVoucher as any,
+    ],
+  });
+  assert.equal(partialRec.groups[0].status, 'Partial');
+  assert.equal(partialRec.pendingGroups.length, 1);
+  assert.equal(partialRec.isBalanced, false);
+  assert.equal(partialRec.imbalance, 75000);
+
+  const approvedRec = computeInterCampusReconciliation({
+    campuses: orgCampuses,
+    transactions: [
+      { ...built.senderVoucher, status: 'Approved' } as any,
+      { ...built.receiverVoucher, status: 'Approved' } as any,
+    ],
+  });
+  assert.equal(approvedRec.approvedGroups.length, 1);
+  assert.equal(approvedRec.pendingGroups.length, 0);
+  assert.equal(approvedRec.totalApprovedDueFrom, 75000);
+  assert.equal(approvedRec.totalApprovedDueTo, 75000);
+  assert.equal(approvedRec.imbalance, 0);
+  assert.equal(approvedRec.isBalanced, true);
+
+  const mainPos = approvedRec.campusPositions.find((p) => p.campusId === 'camp-main')!;
+  const khPos = approvedRec.campusPositions.find((p) => p.campusId === 'camp-kh')!;
+  assert.equal(mainPos.dueFrom, 75000);
+  assert.equal(mainPos.dueTo, 0);
+  assert.equal(mainPos.netPosition, 75000);
+  assert.equal(khPos.dueFrom, 0);
+  assert.equal(khPos.dueTo, 75000);
+  assert.equal(khPos.netPosition, -75000);
+
+  // 5. Controller approval permission gating
+  assert.equal(
+    canUserApproveInterCampusTransfer({ role: 'campus_accountant', permissionLevel: 'level_4_branch_user' } as any, false),
+    false
+  );
+  assert.equal(
+    canUserApproveInterCampusTransfer({ role: 'read_only', readOnly: true } as any, false),
+    false
+  );
+  assert.equal(
+    canUserApproveInterCampusTransfer({ role: 'finance_controller', permissionLevel: 'level_3_main_campus_admin' } as any, false),
+    true
+  );
+  assert.equal(
+    canUserApproveInterCampusTransfer({ role: 'level_2_client_super_admin' } as any, false),
+    true
+  );
+  assert.equal(
+    canUserApproveInterCampusTransfer({ role: 'campus_accountant' } as any, true),
+    true
+  );
+
+  // 6. UI wiring and hygiene checks
+  const modalSrc = readSource('src/components/InterCampusTransferModal.tsx');
+  assert.equal(modalSrc.includes('style={{'), false, 'InterCampusTransferModal must avoid inline styles');
+  assert.equal(modalSrc.includes('window.alert'), false, 'InterCampusTransferModal must avoid window.alert');
+  assert.ok(readSource('src/LegacyApp.tsx').includes('<InterCampusTransferModal globalListener />'));
+  assert.ok(readSource('src/components/AplusTopBar.tsx').includes('openInterCampusTransferModal'));
+});
+
+test('Update 48: Cross-device cloud sync prevents 1 MiB snapshot overflow, routes campus entries to owning org, hashes past index 250, and resets cursors across logins', () => {
+  // 1. Bounded live_state snapshot prevents Firestore 1 MiB overflow while preserving counts & updatedAt
+  const smallSnap = buildBoundedLiveStateSnapshot({
+    orgId: 'org-a',
+    updatedAt: '2026-12-21T12:00:00.000Z',
+    updatedBy: 'admin',
+    transactions: [{ id: 'v1', totalDebit: 5000 }],
+    campuses: [{ id: 'c1', name: 'Main' }],
+    pettyCashTransactions: [{ id: 'p1', amount: 300 }],
+    accountHeads: [{ id: 'a1', code: '100-1-01' }],
+    orgSettings: { schoolName: 'Alpha School', schoolLogo: 'small' },
+    periods: [],
+    maxBytes: 10_000,
+  });
+  assert.equal(smallSnap.snapshotOverflow, false);
+  assert.equal(smallSnap.transactions.length, 1);
+  assert.equal(smallSnap.orgSettings.schoolLogo, 'small');
+
+  const bigTx = Array.from({ length: 40 }, (_, i) => ({
+    id: `v-${i}`,
+    narration: 'X'.repeat(400),
+    totalDebit: 1000 + i,
+  }));
+  const overflowSnap = buildBoundedLiveStateSnapshot({
+    orgId: 'org-a',
+    updatedAt: '2026-12-21T12:05:00.000Z',
+    updatedBy: 'admin',
+    transactions: bigTx,
+    campuses: [{ id: 'c1', name: 'Main' }],
+    pettyCashTransactions: [{ id: 'p1', amount: 300 }],
+    accountHeads: [{ id: 'a1', code: '100-1-01' }],
+    orgSettings: { schoolName: 'Alpha School', schoolLogo: 'L'.repeat(120_000) },
+    periods: [],
+    maxBytes: 2_000,
+  });
+  assert.equal(overflowSnap.snapshotOverflow, true);
+  assert.equal(overflowSnap.voucherCount, 40);
+  assert.equal(overflowSnap.pettyCashCount, 1);
+  assert.equal(overflowSnap.transactions.length, 0);
+  assert.equal(overflowSnap.campuses.length, 1);
+  assert.equal(overflowSnap.updatedAt, '2026-12-21T12:05:00.000Z');
+  assert.equal(overflowSnap.orgSettings.schoolLogo, undefined);
+
+  // 2. Super-admin slicing routes entries with stale 'client-aplus' tag to the campus's real owning org
+  const slices = buildOrgScopedStateSlices(
+    {
+      campuses: [
+        { id: 'c-aplus', code: 'APL-1', clientId: 'client-aplus', name: 'Aplus Main' },
+        { id: 'c-beta', code: 'BET-1', clientId: 'org-beta', name: 'Beta Campus' },
+      ],
+      transactions: [
+        { id: 'tx-misrouted', campusId: 'c-beta', clientId: 'client-aplus', totalDebit: 9000 },
+        { id: 'tx-missing-org', campusId: 'BET-1', totalDebit: 4000 },
+        { id: 'tx-aplus', campusId: 'c-aplus', clientId: 'client-aplus', totalDebit: 2500 },
+      ],
+      pettyCashTransactions: [
+        { id: 'pc-misrouted', campusId: 'c-beta', clientId: 'client-aplus', amount: 700 },
+      ],
+    },
+    'client-aplus',
+    true,
+    [{ id: 'client-aplus' }, { id: 'org-beta' }]
+  );
+  assert.deepEqual(
+    slices.get('org-beta')?.transactions.map((t: any) => t.id),
+    ['tx-misrouted', 'tx-missing-org']
+  );
+  assert.equal(slices.get('org-beta')?.transactions[0].clientId, 'org-beta');
+  assert.equal(slices.get('org-beta')?.transactions[1].campusId, 'c-beta');
+  assert.equal(slices.get('org-beta')?.pettyCashTransactions[0].id, 'pc-misrouted');
+  assert.deepEqual(
+    slices.get('client-aplus')?.transactions.map((t: any) => t.id),
+    ['tx-aplus']
+  );
+
+  // 3. Record signature detects field mutations cleanly
+  const sA = computeRecordSyncSignature({ id: 'v1', status: 'Pending', totalDebit: 1000, revision: 1 });
+  const sB = computeRecordSyncSignature({ id: 'v1', status: 'Approved', totalDebit: 1000, revision: 1 });
+  assert.notEqual(sA, sB);
+
+  // 4. computeSyncFingerprint detects edits past index 250 (no 250-item blind spot)
+  const manyTx = Array.from({ length: 300 }, (_, i) => ({
+    id: `tx-${i}`,
+    voucherNo: `V-${i}`,
+    status: 'Pending',
+    totalDebit: 100,
+    updatedAt: '2026-12-20T00:00:00.000Z',
+    revision: 1,
+    entries: [],
+  }));
+  const fpBefore = computeSyncFingerprint({ transactions: manyTx });
+  const mutatedTx = manyTx.map((t, i) => (i === 299 ? { ...t, status: 'Approved', revision: 2 } : t));
+  const fpAfter = computeSyncFingerprint({ transactions: mutatedTx });
+  assert.notEqual(fpBefore, fpAfter);
+
+  // 5. firebaseSync.ts resilience wiring checks
+  const syncSrc = readSource('src/services/firebaseSync.ts');
+  assert.ok(syncSrc.includes('Promise.allSettled'));
+  assert.ok(syncSrc.includes('buildBoundedLiveStateSnapshot'));
+  assert.ok(syncSrc.includes('resetSessionSyncCursors'));
+  assert.ok(syncSrc.includes('bumpLiveStateHeartbeat'));
+  assert.ok(syncSrc.includes('lastSyncedRecordSigs'));
+  assert.ok(syncSrc.includes('snapshotOverflow'));
+  assert.equal(syncSrc.includes('.slice(0, 40)'), false);
+});
+
+
 
 
 

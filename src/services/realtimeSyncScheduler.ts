@@ -53,12 +53,17 @@ export function computeSyncFingerprint(input: SyncFingerprintInput | null | unde
 
   const summarizeArray = (arr: any[] | undefined, fields: (item: any) => string): string => {
     if (!Array.isArray(arr) || arr.length === 0) return '0';
-    let acc = `${arr.length}:`;
-    const limit = Math.min(arr.length, 250);
-    for (let i = 0; i < limit; i++) {
-      acc += fields(arr[i]) + '|';
+    let hash = 2166136261;
+    for (let i = 0; i < arr.length; i++) {
+      const sig = fields(arr[i]);
+      for (let j = 0; j < sig.length; j++) {
+        hash ^= sig.charCodeAt(j);
+        hash = Math.imul(hash, 16777619);
+      }
+      hash ^= 124; // '|'
+      hash = Math.imul(hash, 16777619);
     }
-    return acc;
+    return `${arr.length}:${(hash >>> 0).toString(16)}`;
   };
 
   const txSig = summarizeArray(input.transactions, (v) =>

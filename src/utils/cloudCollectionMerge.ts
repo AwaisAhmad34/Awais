@@ -66,6 +66,101 @@ export function sortRecordsByDateDesc<T extends { date?: string; createdAt?: str
   });
 }
 
+const MAX_LIVE_STATE_BYTES = 800_000;
+
+export function estimateSerializedByteSize(value: any): number {
+  try {
+    const json = JSON.stringify(value ?? null);
+    if (!json) return 0;
+    if (typeof TextEncoder !== 'undefined') {
+      return new TextEncoder().encode(json).byteLength;
+    }
+    return json.length * 2;
+  } catch {
+    return MAX_LIVE_STATE_BYTES + 1;
+  }
+}
+
+export function computeRecordSyncSignature(record: any): string {
+  if (!record || typeof record !== 'object') return '';
+  return [
+    String(record.id ?? ''),
+    String(record.clientId ?? ''),
+    String(record.campusId ?? ''),
+    String(record.voucherNo ?? ''),
+    String(record.status ?? ''),
+    String(record.date ?? ''),
+    String(record.totalDebit ?? record.amount ?? record.currentPettyCash ?? record.balance ?? ''),
+    String(record.pettyCashFloat ?? ''),
+    String(record.revision ?? 0),
+    String(record.updatedAt ?? ''),
+    String(record.name ?? record.code ?? ''),
+    String(Array.isArray(record.entries) ? record.entries.length : ''),
+  ].join('|');
+}
+
+/**
+ * Builds the `organizations/{orgId}/snapshots/live_state` document safely under Firestore's 1 MiB limit.
+ * If full arrays fit within MAX_LIVE_STATE_BYTES, they are included for instant cross-device loads;
+ * otherwise a compact metadata heartbeat with `snapshotOverflow: true` is written so `updatedAt`
+ * ALWAYS advances and notifies other devices to fetch the authoritative subcollections.
+ */
+export function buildBoundedLiveStateSnapshot(params: {
+  orgId: string;
+  updatedAt: string;
+  updatedBy: string;
+  transactions: any[];
+  campuses: any[];
+  pettyCashTransactions: any[];
+  accountHeads: any[];
+  orgSettings?: any;
+  periods?: any[];
+  maxBytes?: number;
+}): Record<string, any> {
+  const maxBytes = params.maxBytes ?? MAX_LIVE_STATE_BYTES;
+  const compactSettings = (() => {
+    const raw = params.orgSettings && typeof params.orgSettings === 'object' ? { ...params.orgSettings } : {};
+    if (typeof raw.schoolLogo === 'string' && raw.schoolLogo.length > 100_000) {
+      delete raw.schoolLogo;
+    }
+    return raw;
+  })();
+
+  const baseMeta = {
+    clientId: params.orgId,
+    updatedAt: params.updatedAt,
+    updatedBy: params.updatedBy,
+    voucherCount: params.transactions.length,
+    campusCount: params.campuses.length,
+    pettyCashCount: params.pettyCashTransactions.length,
+    accountHeadCount: params.accountHeads.length,
+    orgSettings: compactSettings,
+    periods: params.periods || [],
+  };
+
+  const fullPayload = {
+    ...baseMeta,
+    snapshotOverflow: false,
+    transactions: params.transactions,
+    campuses: params.campuses,
+    pettyCashTransactions: params.pettyCashTransactions,
+    accountHeads: params.accountHeads,
+  };
+
+  if (estimateSerializedByteSize(fullPayload) <= maxBytes) {
+    return fullPayload;
+  }
+
+  return {
+    ...baseMeta,
+    snapshotOverflow: true,
+    transactions: [],
+    campuses: params.campuses,
+    pettyCashTransactions: [],
+    accountHeads: [],
+  };
+}
+
 /**
  * Splits a multi-organization state snapshot into organization-scoped slices.
  * Non-super-admin sessions stay isolated to their own `primaryClientId`,
@@ -88,7 +183,7 @@ export function buildOrgScopedStateSlices(
     return {
       ...rec,
       ...(canonCid ? { campusId: canonCid } : {}),
-      clientId: rec?.clientId || orgId,
+      clientId: orgId,
     };
   };
 
@@ -129,24 +224,27 @@ export function buildOrgScopedStateSlices(
     if (cl?.id) orgIds.add(String(cl.id));
   }
 
+  const resolveRecordOwningOrg = (rec: any): string => {
+    const canonCid = rec?.campusId ? resolveCanonicalCampusId(String(rec.campusId), allCampuses) : '';
+    const campusOwner = canonCid ? campusClientMap.get(String(canonCid)) : undefined;
+    const explicitOrg = rec?.clientId ? String(rec.clientId).trim() : '';
+    // If a campus belongs to a specific organization, prevent stale 'client-aplus' defaults from misrouting entries
+    if (campusOwner && (!explicitOrg || (explicitOrg === 'client-aplus' && campusOwner !== 'client-aplus'))) {
+      return campusOwner;
+    }
+    if (explicitOrg) return explicitOrg;
+    if (campusOwner) return campusOwner;
+    return primaryClientId;
+  };
+
   for (const orgId of orgIds) {
     const orgCampuses =
       orgId === primaryClientId
         ? allCampuses.filter((c: any) => !c?.clientId || c.clientId === primaryClientId)
         : allCampuses.filter((c: any) => c?.clientId === orgId);
-    const orgCampusIds = new Set(orgCampuses.map((c: any) => String(c.id)));
 
-    const orgTx = allTransactions.filter((tx: any) => {
-      const canonCid = tx?.campusId ? resolveCanonicalCampusId(String(tx.campusId), allCampuses) : '';
-      const txOrg = tx?.clientId || campusClientMap.get(String(canonCid)) || primaryClientId;
-      return txOrg === orgId || (orgId === primaryClientId && orgCampusIds.has(String(canonCid)));
-    });
-
-    const orgPetty = allPettyCash.filter((pc: any) => {
-      const canonCid = pc?.campusId ? resolveCanonicalCampusId(String(pc.campusId), allCampuses) : '';
-      const pcOrg = pc?.clientId || campusClientMap.get(String(canonCid)) || primaryClientId;
-      return pcOrg === orgId || (orgId === primaryClientId && orgCampusIds.has(String(canonCid)));
-    });
+    const orgTx = allTransactions.filter((tx: any) => resolveRecordOwningOrg(tx) === orgId);
+    const orgPetty = allPettyCash.filter((pc: any) => resolveRecordOwningOrg(pc) === orgId);
 
     if (orgId === primaryClientId || orgCampuses.length > 0 || orgTx.length > 0 || orgPetty.length > 0) {
       result.set(orgId, {

@@ -19,6 +19,7 @@ import {
   Banknote,
   Lock,
   Wallet,
+  ArrowLeftRight,
 } from 'lucide-react';
 import { useAccounting, ImportCategoryTab, Transaction } from '../core/aplusEngine';
 import { restoreLastDeletedAccount } from '../services/chartOfAccountsRecovery';
@@ -80,6 +81,10 @@ import {
   computeNetworkReplenishmentSummary,
   openPettyCashReplenishmentModal,
 } from '../utils/pettyCashReplenishment';
+import {
+  computeInterCampusReconciliation,
+  openInterCampusTransferModal,
+} from '../utils/interCampusTransfer';
 
 interface AplusTopBarProps {
   activeTab: string;
@@ -525,6 +530,15 @@ export const AplusTopBar: React.FC<AplusTopBarProps> = ({
       ? replenishmentSummary.totalPendingVouchers
       : replenishmentSummary.campusesCriticalCount;
 
+  const transferPendingCount = useMemo(
+    () =>
+      computeInterCampusReconciliation({
+        campuses: searchCampusScope.authorizedCampuses,
+        transactions: transactions || [],
+      }).pendingGroups.length,
+    [searchCampusScope.authorizedCampuses, transactions]
+  );
+
   useEffect(() => {
     window.__OPEN_SUPER_ADMIN_IMPORT__ = (tab?: ImportCategoryTab) => {
       if (!isSuperAdmin) return;
@@ -794,6 +808,30 @@ export const AplusTopBar: React.FC<AplusTopBarProps> = ({
             <Search className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
             <span className="hidden sm:inline">Shortcuts</span>
           </button>
+
+          {!isReadOnlyRole &&
+            searchCampusScope.authorizedCampuses.length >= 2 &&
+            isModuleAllowed('transaction') && (
+              <button
+                type="button"
+                onClick={() =>
+                  openInterCampusTransferModal(
+                    currentCampusId && currentCampusId !== 'all' ? currentCampusId : undefined,
+                    transferPendingCount > 0 ? 'approvals' : 'new'
+                  )
+                }
+                className="px-2.5 py-1.5 rounded-lg bg-[#F8FAFC] dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 border border-[#E8ECF4] dark:border-slate-700 text-indigo-700 dark:text-indigo-300 font-semibold text-[11px] flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                title="Inter-Campus Fund Transfers (Paired Due-To / Due-From Entries)"
+              >
+                <ArrowLeftRight className="w-3.5 h-3.5" />
+                <span className="hidden md:inline">Transfer</span>
+                {transferPendingCount > 0 && (
+                  <span className="font-mono tabular-nums font-extrabold text-[10px] text-amber-700 dark:text-amber-300">
+                    ({transferPendingCount})
+                  </span>
+                )}
+              </button>
+            )}
 
           {!isReadOnlyRole && isModuleAllowed('pettycash') && (
             <button
