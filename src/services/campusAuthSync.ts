@@ -16,6 +16,7 @@ import {
 export interface CampusCredential {
   id: string; // matches campusId
   campusId: string;
+  clientId?: string;
   campusCode: string;
   campusName: string;
   city?: string;
@@ -104,10 +105,12 @@ export function createDynamicCampusCredential(
   const username = existingCred?.username || generateDynamicUsername(campus.code);
   const password = customPassword || existingCred?.password || generateDynamicPassword(campus.code);
   const now = new Date().toISOString();
+  const resolvedClientId = (campus as any).clientId || existingCred?.clientId;
 
   return {
     id: campus.id,
     campusId: campus.id,
+    ...(resolvedClientId ? { clientId: String(resolvedClientId) } : {}),
     campusCode: campus.code,
     campusName: campus.name,
     city: campus.city || 'Gujranwala',

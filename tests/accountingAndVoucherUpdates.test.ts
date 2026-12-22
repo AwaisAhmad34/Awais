@@ -6244,3 +6244,66 @@ test('Update 50: Active App.tsx entry, empty-overwrite protection, local-to-clou
   assert.ok(rulesSrc.includes('(existing().status == \'active\' && isProvisionedMembershipForSelf(uid))'));
 });
 
+test('Update 51: Server membership clientId recovery, legacy collection fallback, local-cloud merge preservation, stale default tag rescue, and Retry Sync banner', () => {
+  // 1. Non-super buildOrgScopedStateSlices rescues entries tagged with stale default 'client-aplus' when their campus belongs to primaryClientId
+  const branchSlices = buildOrgScopedStateSlices(
+    {
+      campuses: [
+        { id: 'campus-asskh01-5139', code: 'ASS-KH-01', name: 'A + School System Khiali', clientId: 'org-aplus-live' },
+        { id: 'campus-other', code: 'OTH-01', name: 'Other Org Campus', clientId: 'org-other' },
+      ],
+      transactions: [
+        { id: 'v-stale', campusId: 'ASS-KH-01', clientId: 'client-aplus', totalDebit: 1200 },
+        { id: 'v-foreign', campusId: 'campus-other', clientId: 'org-other', totalDebit: 9999 },
+        { id: 'v-foreign-spoof', campusId: 'campus-other', clientId: 'client-aplus', totalDebit: 8888 },
+      ],
+      pettyCashTransactions: [
+        { id: 'pc-stale', campusId: 'campus-asskh01-5139', clientId: 'client-aplus', amount: 500 },
+        { id: 'pc-foreign', campusId: 'campus-other', clientId: 'org-other', amount: 400 },
+      ],
+    },
+    'org-aplus-live',
+    false,
+    []
+  );
+  assert.deepEqual(
+    branchSlices.get('org-aplus-live')?.transactions.map((t: any) => t.id),
+    ['v-stale']
+  );
+  assert.equal(branchSlices.get('org-aplus-live')?.transactions[0].clientId, 'org-aplus-live');
+  assert.equal(branchSlices.get('org-aplus-live')?.transactions[0].campusId, 'campus-asskh01-5139');
+  assert.deepEqual(
+    branchSlices.get('org-aplus-live')?.pettyCashTransactions.map((p: any) => p.id),
+    ['pc-stale']
+  );
+  assert.equal(branchSlices.get('org-aplus-live')?.pettyCashTransactions[0].clientId, 'org-aplus-live');
+
+  // 2. campusAuthSync.ts includes clientId on CampusCredential & createDynamicCampusCredential
+  const campAuthSrc = readSource('src/services/campusAuthSync.ts');
+  assert.ok(campAuthSrc.includes('clientId?: string;'));
+  assert.ok(campAuthSrc.includes('const resolvedClientId = (campus as any).clientId || existingCred?.clientId;'));
+
+  // 3. firebaseSync.ts checks server membership clientId on permission error, falls back to legacy collections, merges local+cloud, and surfaces backfill failures
+  const syncSrc = readSource('src/services/firebaseSync.ts');
+  assert.ok(syncSrc.includes("doc(db, 'memberships', auth.currentUser.uid)"));
+  assert.ok(syncSrc.includes("getDocs(query(collection(db, 'petty_cash'), where('clientId', '==', orgId)))"));
+  assert.ok(syncSrc.includes("getDocs(query(collection(db, 'vouchers'), where('clientId', '==', orgId)))"));
+  assert.ok(syncSrc.includes('hydrateLockedCampusFallback'));
+  assert.ok(syncSrc.includes('hasNewResetEpoch'));
+  assert.ok(syncSrc.includes('Local-to-cloud backfill failed:'));
+  assert.ok(syncSrc.includes('if (auth.currentUser && !cloudHydrated &&'));
+  assert.equal(syncSrc.includes('.slice(0, 40)'), false);
+  assert.equal(syncSrc.includes('.slice(0, 25)'), false);
+  assert.equal(syncSrc.includes('.slice(0, 20)'), false);
+  assert.equal(syncSrc.includes('.slice(0, 30)'), false);
+
+  // 4. AplusTopBar.tsx displays an actionable Sync Issue banner with Retry Sync only on sync_failed
+  const topBarSrc = readSource('src/components/AplusTopBar.tsx');
+  assert.ok(topBarSrc.includes("syncStats.status === 'sync_failed'"));
+  assert.ok(topBarSrc.includes('Retry Sync'));
+  assert.ok(topBarSrc.includes('triggerInstantCloudSyncAndLoad()'));
+  assert.equal(topBarSrc.includes('Auto-Synced'), false);
+  assert.equal(topBarSrc.includes('Pending Sync'), false);
+});
+
+

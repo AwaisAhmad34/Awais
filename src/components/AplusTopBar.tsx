@@ -899,6 +899,40 @@ export const AplusTopBar: React.FC<AplusTopBarProps> = ({
         </div>
       )}
 
+      {/* Actionable Cloud Sync Error Banner (hidden during normal operation) */}
+      {isOnline && syncStats.status === 'sync_failed' && (
+        <div
+          role="alert"
+          className="bg-rose-50 dark:bg-rose-950/60 text-rose-900 dark:text-rose-200 border-b border-rose-200 dark:border-rose-800/60 px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-3 text-xs print:hidden"
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
+            <span className="truncate">
+              <strong className="text-rose-950 dark:text-rose-100 uppercase tracking-wide">
+                Sync Issue:
+              </strong>{' '}
+              {syncStats.message || 'Could not synchronize entries with the cloud datastore.'}
+            </span>
+          </div>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              try {
+                await triggerInstantCloudSyncAndLoad();
+              } finally {
+                setBusy(false);
+              }
+            }}
+            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white font-semibold text-[11px] transition-colors cursor-pointer shrink-0"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${busy ? 'animate-spin' : ''}`} />
+            <span>Retry Sync</span>
+          </button>
+        </div>
+      )}
+
       {/* iOS Safari Install Guide Modal */}
       {showIOSInstallGuide && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 dark:bg-slate-950/75 p-4 print:hidden">

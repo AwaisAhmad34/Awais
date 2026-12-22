@@ -197,14 +197,30 @@ export function buildOrgScopedStateSlices(
       const canon = resolveCanonicalCampusId(String(rec.campusId), orgCampuses);
       return orgCampusIds.has(String(canon));
     };
+    const belongsToOrgOrCampus = (rec: any): boolean => {
+      if (!rec?.clientId || rec.clientId === primaryClientId) {
+        return matchesOrgCampus(rec);
+      }
+      // Rescue records tagged with stale default 'client-aplus' when their campus belongs to primaryClientId
+      if (
+        rec.clientId === 'client-aplus' &&
+        primaryClientId !== 'client-aplus' &&
+        rec?.campusId &&
+        orgCampusIds.size > 0
+      ) {
+        const canon = resolveCanonicalCampusId(String(rec.campusId), orgCampuses);
+        return orgCampusIds.has(String(canon));
+      }
+      return false;
+    };
     result.set(primaryClientId, {
       ...state,
       campuses: orgCampuses.map((c: any) => ({ ...c, clientId: c.clientId || primaryClientId })),
       transactions: allTransactions
-        .filter((t: any) => (!t?.clientId || t.clientId === primaryClientId) && matchesOrgCampus(t))
+        .filter(belongsToOrgOrCampus)
         .map((t: any) => canonicalizeRec(t, primaryClientId, orgCampuses)),
       pettyCashTransactions: allPettyCash
-        .filter((p: any) => (!p?.clientId || p.clientId === primaryClientId) && matchesOrgCampus(p))
+        .filter(belongsToOrgOrCampus)
         .map((p: any) => canonicalizeRec(p, primaryClientId, orgCampuses)),
     });
     return result;

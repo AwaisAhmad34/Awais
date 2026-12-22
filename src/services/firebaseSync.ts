@@ -1654,13 +1654,19 @@ export async function syncAllRemainingSubCampusData(): Promise<SubCampusSyncSumm
 }
 
 export async function triggerInstantCloudSyncAndLoad(): Promise<void> {
+  if (auth.currentUser && !cloudHydrated && (typeof navigator === 'undefined' || navigator.onLine)) {
+    await startCrossBrowserRealtimeSync();
+    return;
+  }
   const scheduler = ensureAutoSyncScheduler();
   await scheduler.flushIfDirty();
   await scheduler.pullNow();
   if (auth.currentUser && (typeof navigator === 'undefined' || navigator.onLine)) {
     try {
       await syncAllRemainingSubCampusData();
-    } catch {}
+    } catch (err: any) {
+      console.warn('[CloudSync] Sub-campus sync retry notice:', err?.code || err?.message);
+    }
     try {
       const cloudUsers = await fetchGlobalUsersFromCloud();
       const finalUsers = normalizeAndDeduplicateGlobalUsers(cloudUsers, getVerifiedProfile());
@@ -1758,7 +1764,48 @@ async function fetchOrgCollectionsFromFirestore(orgId: string) {
     ? cloudMasterData.accountHeads
     : [];
 
-  const mergedCampusesList = mergeCloudCollections(masterCampuses, subCampuses, trashIds);
+  const mergedVouchersInit = mergeCloudCollections(masterVouchers, subVouchers, trashIds);
+  const mergedPettyInit = mergeCloudCollections(masterPettyCash, subPettyCash, trashIds);
+  let mergedCampusesList = mergeCloudCollections(masterCampuses, subCampuses, trashIds);
+  let finalRawVouchers = mergedVouchersInit;
+  let finalRawPetty = mergedPettyInit;
+
+  // Non-fatal fallback: rescue older records stored in legacy top-level collections scoped by clientId
+  if (
+    auth.currentUser &&
+    (mergedCampusesList.length === 0 || finalRawVouchers.length === 0 || finalRawPetty.length === 0)
+  ) {
+    const [legCampRes, legVRes, legPRes] = await Promise.allSettled([
+      mergedCampusesList.length === 0
+        ? getDocs(query(collection(db, 'campuses'), where('clientId', '==', orgId)))
+        : Promise.resolve(null),
+      finalRawVouchers.length === 0
+        ? getDocs(query(collection(db, 'vouchers'), where('clientId', '==', orgId)))
+        : Promise.resolve(null),
+      finalRawPetty.length === 0
+        ? getDocs(query(collection(db, 'petty_cash'), where('clientId', '==', orgId)))
+        : Promise.resolve(null),
+    ]);
+    if (legCampRes.status === 'fulfilled' && legCampRes.value) {
+      const legacyCampuses = legCampRes.value.docs.map((d) => tagOrg({ ...d.data(), id: d.id }));
+      if (legacyCampuses.length > 0) {
+        mergedCampusesList = mergeCloudCollections(mergedCampusesList, legacyCampuses, trashIds);
+      }
+    }
+    if (legVRes.status === 'fulfilled' && legVRes.value) {
+      const legacyVouchers = legVRes.value.docs.map((d) => tagOrg({ ...d.data(), id: d.id }));
+      if (legacyVouchers.length > 0) {
+        finalRawVouchers = mergeCloudCollections(finalRawVouchers, legacyVouchers, trashIds);
+      }
+    }
+    if (legPRes.status === 'fulfilled' && legPRes.value) {
+      const legacyPetty = legPRes.value.docs.map((d) => tagOrg({ ...d.data(), id: d.id }));
+      if (legacyPetty.length > 0) {
+        finalRawPetty = mergeCloudCollections(finalRawPetty, legacyPetty, trashIds);
+      }
+    }
+  }
+
   const normalizeCampusRef = <T extends Record<string, any>>(item: T): T => {
     if (!item || !item.campusId || mergedCampusesList.length === 0) return item;
     const canonical = resolveCanonicalCampusId(String(item.campusId), mergedCampusesList as any[]);
@@ -1784,8 +1831,8 @@ async function fetchOrgCollectionsFromFirestore(orgId: string) {
     subPettyCash,
     subCampuses,
     hadPermissionError,
-    vouchers: sortRecordsByDateDesc(mergeCloudCollections(masterVouchers, subVouchers, trashIds)).map(normalizeCampusRef),
-    pettyCash: sortRecordsByDateDesc(mergeCloudCollections(masterPettyCash, subPettyCash, trashIds)).map(normalizeCampusRef),
+    vouchers: sortRecordsByDateDesc(finalRawVouchers).map(normalizeCampusRef),
+    pettyCash: sortRecordsByDateDesc(finalRawPetty).map(normalizeCampusRef),
     campuses: mergedCampusesList,
     accountHeads: mergeCloudCollections(masterCOA, subCOA, trashIds),
   };
@@ -1861,12 +1908,41 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
     }
 
     const profile = getVerifiedProfile();
-    const clientId = profile?.clientId || 'client-aplus';
+    let clientId = profile?.clientId || 'client-aplus';
     const isSuperSession = Boolean(
       profile?.isSuperAdmin ||
         profile?.permissionLevel === 'level_1_platform_super_admin' ||
         !profile?.clientId
     );
+
+    const hydrateLockedCampusFallback = async (targetOrgId: string, baseCampuses: any[], fallbackCampusId?: string) => {
+      const targetCid = String(fallbackCampusId || profile?.campusId || '').trim();
+      if (!targetCid || targetCid === 'all' || !auth.currentUser) return baseCampuses;
+      const canonTarget = baseCampuses.length > 0 ? resolveCanonicalCampusId(targetCid, baseCampuses) : targetCid;
+      const hasLockedCampus = baseCampuses.some(
+        (c: any) => String(c?.id) === targetCid || String(c?.id) === String(canonTarget)
+      );
+      if (hasLockedCampus) return baseCampuses;
+      try {
+        const credSnap = await getDoc(doc(db, 'campus_credentials', targetCid));
+        if (credSnap.exists()) {
+          const cd = credSnap.data();
+          return [
+            ...baseCampuses,
+            {
+              id: targetCid,
+              code: String(cd?.campusCode || targetCid),
+              name: String(cd?.campusName || profile?.campusName || targetCid),
+              clientId: String(cd?.clientId || targetOrgId),
+              isMainCampus: Boolean(cd?.isMainCampus),
+              status: 'active',
+              _isCredentialFallback: true,
+            },
+          ];
+        }
+      } catch {}
+      return baseCampuses;
+    };
 
     notify({ status: 'synchronizing', message: `Loading global records for ${clientId}...` });
 
@@ -1904,9 +1980,22 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
 
     if (syncGen !== activeSyncGeneration) return;
 
-    // Retry once with refreshed ID token if a freshly synced membership doc hit permission-denied propagation lag
+    // Retry with refreshed ID token AND check authoritative server membership clientId if permission-denied occurred
+    let serverMembershipCampusId: string | undefined;
     if (primaryOrgData.hadPermissionError && auth.currentUser) {
       await auth.currentUser.getIdToken(true).catch(() => {});
+      try {
+        const srvMemberSnap = await getDoc(doc(db, 'memberships', auth.currentUser.uid));
+        if (srvMemberSnap.exists()) {
+          const srvMember = srvMemberSnap.data();
+          const srvClientId = srvMember?.clientId ? String(srvMember.clientId).trim() : '';
+          serverMembershipCampusId = srvMember?.campusId ? String(srvMember.campusId).trim() : undefined;
+          if (srvClientId && srvClientId !== clientId) {
+            console.warn(`[CloudSync] Switching org read from '${clientId}' to server membership clientId '${srvClientId}'`);
+            clientId = srvClientId;
+          }
+        }
+      } catch {}
       await new Promise((resolve) => setTimeout(resolve, 800));
       if (syncGen !== activeSyncGeneration) return;
       primaryOrgData = await fetchOrgCollectionsFromFirestore(clientId);
@@ -1920,6 +2009,16 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
       primaryOrgData.vouchers.length === 0 &&
       primaryOrgData.pettyCash.length === 0
     ) {
+      // Even while retrying permissions, hydrate locked campus metadata from campus_credentials so UI shows campus code
+      const curForFallback = window.__APLUS_GET_CURRENT_STATE__?.() || idbCached?.state || {};
+      const withFallbackCampus = await hydrateLockedCampusFallback(
+        clientId,
+        Array.isArray(curForFallback.campuses) ? curForFallback.campuses : [],
+        serverMembershipCampusId
+      );
+      if (withFallbackCampus.length > (Array.isArray(curForFallback.campuses) ? curForFallback.campuses.length : 0)) {
+        window.__APLUS_HYDRATE_FROM_CLOUD__?.({ ...curForFallback, campuses: withFallbackCampus });
+      }
       notify({
         status: 'sync_failed',
         message: `Waiting for campus access authorization (${clientId})...`,
@@ -1980,8 +2079,36 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
       }
     }
 
-    // Cloud is authoritative over browser cache
-    let finalCampuses = mergedCampuses.length > 0 ? mergedCampuses : localState.campuses || [];
+    const hasNewResetEpoch =
+      Boolean(cloudMasterData?.dataResetEpoch) &&
+      Number(cloudMasterData?.dataResetEpoch) > lastSeenDataResetEpoch;
+
+    // Merge cloud + non-trashed local records (unless cloud signaled a newer zero-data reset epoch)
+    // so a single partial cloud doc never discards unsynced entries cached in this browser.
+    const cleanLocalCampuses = (Array.isArray(localState.campuses) ? localState.campuses : []).filter(
+      (c: any) => !c?._isCredentialFallback
+    );
+    const scopeCampuses = [...cleanLocalCampuses, ...mergedCampuses].filter(
+      (c: any) => !c?.clientId || c.clientId === clientId
+    );
+    const scopeCampusIds = new Set(scopeCampuses.map((c: any) => String(c?.id || '')));
+    const belongsToLocalScope = (rec: any): boolean => {
+      if (isSuperSession) return true;
+      if (!rec?.clientId || rec.clientId === clientId) return true;
+      if (rec.clientId === 'client-aplus' && clientId !== 'client-aplus' && rec?.campusId && scopeCampusIds.size > 0) {
+        return scopeCampusIds.has(String(resolveCanonicalCampusId(String(rec.campusId), scopeCampuses)));
+      }
+      return false;
+    };
+
+    let finalCampuses = hasNewResetEpoch
+      ? mergedCampuses
+      : mergeCloudCollections(
+          cleanLocalCampuses.filter(belongsToLocalScope),
+          mergedCampuses,
+          activeTrashIds
+        );
+
     // If a branch user logged in on a fresh system and their locked campus doc is absent, resolve name/code from campus_credentials
     if (
       profile?.campusId &&
@@ -2015,10 +2142,16 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
         } catch {}
       }
     }
-    const finalTransactions =
-      mergedTransactions.length > 0 ? mergedTransactions : localState.transactions || [];
-    const finalPettyCash =
-      mergedPettyCash.length > 0 ? mergedPettyCash : localState.pettyCashTransactions || [];
+
+    const scopedLocalTx = (Array.isArray(localState.transactions) ? localState.transactions : []).filter(belongsToLocalScope);
+    const scopedLocalPc = (Array.isArray(localState.pettyCashTransactions) ? localState.pettyCashTransactions : []).filter(belongsToLocalScope);
+
+    const finalTransactions = hasNewResetEpoch
+      ? mergedTransactions
+      : sortRecordsByDateDesc(mergeCloudCollections(scopedLocalTx, mergedTransactions, activeTrashIds));
+    const finalPettyCash = hasNewResetEpoch
+      ? mergedPettyCash
+      : sortRecordsByDateDesc(mergeCloudCollections(scopedLocalPc, mergedPettyCash, activeTrashIds));
     const rawFinalCOA = mergedCOA.length > 0 ? mergedCOA : localState.accountHeads || [];
 
     const coaMergeResult = mergeOfficial157ChartOfAccounts(rawFinalCOA);
@@ -2131,7 +2264,13 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
           .then(() =>
             Promise.all(touchedOrgs.map((oid) => bumpLiveStateHeartbeat(oid, `backfill:${backfillOps.length}`)))
           )
-          .catch(() => {});
+          .catch((bfErr: any) => {
+            console.warn('[CloudSync] Local-to-cloud backfill failed:', bfErr?.code || bfErr?.message);
+            notify({
+              status: 'sync_failed',
+              message: `Could not upload ${backfillOps.length} local entries to cloud: ${bfErr?.message || bfErr?.code || 'Write rejected'}`,
+            });
+          });
       }
     }
 
