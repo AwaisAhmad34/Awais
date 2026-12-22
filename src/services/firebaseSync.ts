@@ -882,6 +882,7 @@ export function initFirebaseCloudSync() {
 
     // Full multi-org & sub-campus cloud reconciliation & repair
     syncAllRemainingSubCampusData,
+    triggerInstantCloudSyncAndLoad,
   };
 
   if (syncInitialized) return;
@@ -1304,6 +1305,10 @@ function dispatchGlobalUsersSyncedEvent(usersList: GlobalUserRecord[]) {
   } catch {}
 }
 
+export interface SyncRefreshOptions {
+  forceRefresh?: boolean;
+}
+
 export interface SubCampusSyncSummary {
   orgsSynced: number;
   campusesSynced: number;
@@ -1313,7 +1318,101 @@ export interface SubCampusSyncSummary {
   pushedBackToCloud: number;
   unassignedVouchers: number;
   unassignedPettyCash: number;
+  hadPermissionError?: boolean;
+  errorMessage?: string;
   completedAt: string;
+}
+
+function isLevel2OwnerProfile(profile: any): boolean {
+  if (!profile) return false;
+  const role = String(profile.role || '').toLowerCase();
+  const perm = String(profile.permissionLevel || '').toLowerCase();
+  return (
+    role === 'level_2_client_super_admin' ||
+    role === 'level_2_client_admin' ||
+    perm === 'level_2_client_super_admin' ||
+    perm === 'level_2_client_admin' ||
+    role.includes('client_super_admin') ||
+    Boolean(profile.clientId && role.includes('client_admin'))
+  );
+}
+
+async function resolveCampusMetadataFromCredentials(
+  targetOrgId: string,
+  baseCampuses: any[],
+  isLevel2Owner: boolean,
+  isSuperSession: boolean,
+  fallbackCampusId?: string,
+  registeredClients?: any[],
+  fallbackCampusName?: string
+): Promise<any[]> {
+  if (!auth.currentUser) return baseCampuses;
+  const next = Array.isArray(baseCampuses) ? [...baseCampuses] : [];
+  const hasCampusMatch = (cid: string, code?: string) => {
+    const cidLow = String(cid || '').trim().toLowerCase();
+    const codeLow = String(code || '').trim().toLowerCase();
+    return next.some((c: any) => {
+      if (!c) return false;
+      const existingId = String(c.id || '').trim().toLowerCase();
+      const existingCode = String(c.code || '').trim().toLowerCase();
+      return (cidLow && existingId === cidLow) || (codeLow && existingCode === codeLow);
+    });
+  };
+
+  if (isLevel2Owner || isSuperSession) {
+    try {
+      const orgClient = (registeredClients || []).find((cl: any) => cl?.id === targetOrgId);
+      const orgMainCampusId = String(orgClient?.mainCampusId || '').trim();
+      const credQuery = isSuperSession
+        ? collection(db, 'campus_credentials')
+        : query(collection(db, 'campus_credentials'), where('clientId', '==', targetOrgId));
+      const snap = await getDocs(credQuery);
+      for (const docSnap of snap.docs) {
+        const cd = docSnap.data() as any;
+        const docClientId = String(cd?.clientId || '').trim();
+        const belongsToOrg = isSuperSession
+          ? Boolean(docClientId || docSnap.id)
+          : docClientId === targetOrgId ||
+            (!docClientId && orgMainCampusId && (docSnap.id === orgMainCampusId || cd?.parentCampusId === orgMainCampusId));
+        if (!belongsToOrg) continue;
+        const cid = String(cd?.id || docSnap.id).trim();
+        const code = String(cd?.campusCode || cid).trim();
+        if (!cid || hasCampusMatch(cid, code)) continue;
+        next.push({
+          id: cid,
+          code,
+          name: String(cd?.campusName || code || cid),
+          clientId: docClientId || targetOrgId,
+          parentCampusId: cd?.parentCampusId || (!cd?.isMainCampus && orgMainCampusId ? orgMainCampusId : undefined),
+          isMainCampus: Boolean(cd?.isMainCampus || (orgMainCampusId && cid === orgMainCampusId)),
+          status: 'active',
+          _isCredentialFallback: true,
+        });
+      }
+    } catch {}
+    return next;
+  }
+
+  const targetCid = String(fallbackCampusId || '').trim();
+  if (!targetCid || targetCid === 'all') return next;
+  const canonTarget = next.length > 0 ? resolveCanonicalCampusId(targetCid, next) : targetCid;
+  if (hasCampusMatch(targetCid) || hasCampusMatch(String(canonTarget))) return next;
+  try {
+    const credSnap = await getDoc(doc(db, 'campus_credentials', targetCid));
+    if (credSnap.exists()) {
+      const cd = credSnap.data() as any;
+      next.push({
+        id: targetCid,
+        code: String(cd?.campusCode || targetCid),
+        name: String(cd?.campusName || fallbackCampusName || targetCid),
+        clientId: String(cd?.clientId || targetOrgId),
+        isMainCampus: Boolean(cd?.isMainCampus),
+        status: 'active',
+        _isCredentialFallback: true,
+      });
+    }
+  } catch {}
+  return next;
 }
 
 function collectAuthorizedOrgIds(
@@ -1349,8 +1448,11 @@ function collectAuthorizedOrgIds(
  * canonicalizes campusId aliases, recalculates sub-campus petty cash balances,
  * and pushes any missing or repaired records back to Firestore.
  */
-export async function syncAllRemainingSubCampusData(): Promise<SubCampusSyncSummary> {
+export async function syncAllRemainingSubCampusData(
+  options?: SyncRefreshOptions
+): Promise<SubCampusSyncSummary> {
   const completedAt = new Date().toISOString();
+  const forceRefresh = Boolean(options?.forceRefresh);
   const emptySummary: SubCampusSyncSummary = {
     orgsSynced: 0,
     campusesSynced: 0,
@@ -1364,28 +1466,38 @@ export async function syncAllRemainingSubCampusData(): Promise<SubCampusSyncSumm
   };
 
   if (typeof navigator !== 'undefined' && !navigator.onLine) {
-    notify({ status: 'offline', message: 'Cannot sync sub-campuses while offline.' });
-    return emptySummary;
+    const msg = 'Cannot sync sub-campuses while offline.';
+    notify({ status: 'offline', message: msg });
+    return { ...emptySummary, errorMessage: msg };
   }
   if (!auth.currentUser) {
-    notify({ status: 'idle', message: 'Sign in first to sync remaining sub-campus data.' });
-    return emptySummary;
+    const msg = 'Sign in first to sync remaining sub-campus data.';
+    notify({ status: 'idle', message: msg });
+    return { ...emptySummary, errorMessage: msg };
   }
 
   const profile = getVerifiedProfile();
-  const primaryClientId = profile?.clientId || 'client-aplus';
+  let primaryClientId = profile?.clientId || 'client-aplus';
   const isSuperSession = Boolean(
     profile?.isSuperAdmin ||
       profile?.permissionLevel === 'level_1_platform_super_admin' ||
       !profile?.clientId
   );
+  const isLevel2Session = !isSuperSession && isLevel2OwnerProfile(profile);
 
   notify({
     status: 'synchronizing',
-    message: 'Scanning & syncing all sub-campuses and remaining entries...',
+    message: forceRefresh
+      ? 'Force-refreshing campuses, vouchers, and petty cash from cloud...'
+      : 'Scanning & syncing all sub-campuses and remaining entries...',
   });
 
-  // Refresh clients registry for Level 1 Super Admin
+  if (forceRefresh) {
+    lastPermRetryAt = 0;
+    await auth.currentUser.getIdToken(true).catch(() => {});
+  }
+
+  // Refresh clients registry for Level 1 Super Admin & Level 2 Org Owners
   let registeredClients: any[] = getStoredSchoolClients() || [];
   try {
     const clientsSnap = await getDoc(doc(db, 'system_state', 'school_clients_registry'));
@@ -1396,7 +1508,7 @@ export async function syncAllRemainingSubCampusData(): Promise<SubCampusSyncSumm
   } catch {}
 
   const localState = window.__APLUS_GET_CURRENT_STATE__?.() || {};
-  const orgIds = collectAuthorizedOrgIds(
+  let orgIds = collectAuthorizedOrgIds(
     profile,
     primaryClientId,
     isSuperSession,
@@ -1404,15 +1516,79 @@ export async function syncAllRemainingSubCampusData(): Promise<SubCampusSyncSumm
     localState
   );
 
-  const settled = await Promise.allSettled(
+  let settled = await Promise.allSettled(
     orgIds.map((oid) => fetchOrgCollectionsFromFirestore(oid))
   );
-  const datasets = settled
+  let datasets = settled
     .filter(
       (r): r is PromiseFulfilledResult<Awaited<ReturnType<typeof fetchOrgCollectionsFromFirestore>>> =>
         r.status === 'fulfilled'
     )
     .map((r) => r.value);
+
+  // Reconcile server membership clientId if any org read hit permission-denied
+  let serverMembershipCampusId: string | undefined;
+  const initialPermErr = datasets.some((d) => d.hadPermissionError);
+  if (initialPermErr && auth.currentUser) {
+    await auth.currentUser.getIdToken(true).catch(() => {});
+    try {
+      const srvMemberSnap = await getDoc(doc(db, 'memberships', auth.currentUser.uid));
+      if (srvMemberSnap.exists()) {
+        const srvMember = srvMemberSnap.data() as any;
+        const srvClientId = srvMember?.clientId ? String(srvMember.clientId).trim() : '';
+        serverMembershipCampusId = srvMember?.campusId ? String(srvMember.campusId).trim() : undefined;
+        if (srvClientId && srvClientId !== primaryClientId) {
+          primaryClientId = srvClientId;
+          orgIds = collectAuthorizedOrgIds(
+            profile,
+            primaryClientId,
+            isSuperSession,
+            registeredClients,
+            localState
+          );
+        }
+      }
+    } catch {}
+    settled = await Promise.allSettled(
+      orgIds.map((oid) => fetchOrgCollectionsFromFirestore(oid))
+    );
+    datasets = settled
+      .filter(
+        (r): r is PromiseFulfilledResult<Awaited<ReturnType<typeof fetchOrgCollectionsFromFirestore>>> =>
+          r.status === 'fulfilled'
+      )
+      .map((r) => r.value);
+  }
+
+  const hasFatalPermError =
+    datasets.length === 0 ||
+    (datasets.every((d) => d.hadPermissionError) &&
+      datasets.every(
+        (d) => d.campuses.length === 0 && d.vouchers.length === 0 && d.pettyCash.length === 0
+      ));
+
+  if (hasFatalPermError) {
+    const fallbackCampuses = await resolveCampusMetadataFromCredentials(
+      primaryClientId,
+      Array.isArray(localState.campuses) ? localState.campuses : [],
+      isLevel2Session,
+      isSuperSession,
+      serverMembershipCampusId || profile?.campusId,
+      registeredClients,
+      profile?.campusName
+    );
+    if (fallbackCampuses.length > (Array.isArray(localState.campuses) ? localState.campuses.length : 0)) {
+      window.__APLUS_HYDRATE_FROM_CLOUD__?.({ ...localState, campuses: fallbackCampuses });
+    }
+    const errMsg = `Access denied while syncing cloud records for ${primaryClientId}. Confirm your user membership and retry.`;
+    notify({ status: 'sync_failed', message: errMsg });
+    return {
+      ...emptySummary,
+      campusesSynced: fallbackCampuses.length,
+      hadPermissionError: true,
+      errorMessage: errMsg,
+    };
+  }
 
   const allTrashIds = new Set<string>();
   let mergedCampuses: any[] = Array.isArray(localState.campuses) ? [...localState.campuses] : [];
@@ -1442,6 +1618,17 @@ export async function syncAllRemainingSubCampusData(): Promise<SubCampusSyncSumm
   }
 
   activeTrashIds = allTrashIds;
+
+  // Backfill any missing campus metadata from campus_credentials (especially for Level 2 org owners & branch logins)
+  mergedCampuses = await resolveCampusMetadataFromCredentials(
+    primaryClientId,
+    mergedCampuses.filter((c: any) => !c?._isCredentialFallback),
+    isLevel2Session,
+    isSuperSession,
+    serverMembershipCampusId || profile?.campusId,
+    registeredClients,
+    profile?.campusName
+  );
 
   // Canonicalize campusId & clientId across every voucher and petty cash slip
   const campusById = new Map<string, any>();
@@ -1574,8 +1761,15 @@ export async function syncAllRemainingSubCampusData(): Promise<SubCampusSyncSumm
 
   }
 
-  if (writeOps.length > 0) {
-    await commitBatchedSetOps(writeOps);
+  const canWriteCloud = Boolean(auth.currentUser && !profile?.readOnly && !hasFatalPermError);
+  let pushedCount = 0;
+
+  if (canWriteCloud && writeOps.length > 0) {
+    const filteredOps = writeOps.filter((op) => !op.data?._isCredentialFallback);
+    if (filteredOps.length > 0) {
+      await commitBatchedSetOps(filteredOps);
+      pushedCount = filteredOps.length;
+    }
   }
 
   for (const [orgId, slice] of orgSlices.entries()) {
@@ -1585,24 +1779,26 @@ export async function syncAllRemainingSubCampusData(): Promise<SubCampusSyncSumm
     seedRecordSyncSigs(orgId, 'account_heads', finalCOA);
 
     // Refresh bounded snapshots/live_state so other devices & campus logins immediately see reconciled data
-    try {
-      const liveStatePayload = buildBoundedLiveStateSnapshot({
-        orgId,
-        updatedAt: completedAt,
-        updatedBy: profile?.username || profile?.email || 'authenticated_user',
-        transactions: sanitizeForFirestore(slice.transactions || []),
-        campuses: sanitizeForFirestore(slice.campuses || []),
-        pettyCashTransactions: sanitizeForFirestore(slice.pettyCashTransactions || []),
-        accountHeads: sanitizeForFirestore(finalCOA),
-        orgSettings: sanitizeForFirestore(localState?.orgSettings || {}),
-        periods: sanitizeForFirestore(localState?.periods || []),
-      });
-      await setDoc(
-        doc(db, 'organizations', orgId, 'snapshots', 'live_state'),
-        liveStatePayload,
-        { merge: true }
-      );
-    } catch {}
+    if (canWriteCloud) {
+      try {
+        const liveStatePayload = buildBoundedLiveStateSnapshot({
+          orgId,
+          updatedAt: completedAt,
+          updatedBy: profile?.username || profile?.email || 'authenticated_user',
+          transactions: sanitizeForFirestore(slice.transactions || []),
+          campuses: sanitizeForFirestore((slice.campuses || []).filter((c: any) => !c?._isCredentialFallback)),
+          pettyCashTransactions: sanitizeForFirestore(slice.pettyCashTransactions || []),
+          accountHeads: sanitizeForFirestore(finalCOA),
+          orgSettings: sanitizeForFirestore(localState?.orgSettings || {}),
+          periods: sanitizeForFirestore(localState?.periods || []),
+        });
+        await setDoc(
+          doc(db, 'organizations', orgId, 'snapshots', 'live_state'),
+          liveStatePayload,
+          { merge: true }
+        );
+      } catch {}
+    }
   }
 
   const nextState = {
@@ -1629,9 +1825,10 @@ export async function syncAllRemainingSubCampusData(): Promise<SubCampusSyncSumm
     vouchersSynced: finalVouchers.length,
     pettyCashSynced: finalPettyCash.length,
     repairedCampusLinks,
-    pushedBackToCloud: writeOps.length,
+    pushedBackToCloud: pushedCount,
     unassignedVouchers,
     unassignedPettyCash,
+    hadPermissionError: datasets.some((d) => d.hadPermissionError),
     completedAt,
   };
 
@@ -1642,30 +1839,49 @@ export async function syncAllRemainingSubCampusData(): Promise<SubCampusSyncSumm
   }
 
   notify({
-    status: 'saved_to_cloud',
+    status: summary.hadPermissionError ? 'sync_failed' : 'saved_to_cloud',
     lastSyncedAt: completedAt,
     lastCloudLoadAt: completedAt,
     offlinePendingCount: 0,
     indexedDbCached: true,
-    message: `Synced ${summary.campusesSynced} campuses · ${summary.vouchersSynced} vouchers · ${summary.pettyCashSynced} petty cash slips (${summary.pushedBackToCloud} updated in cloud)`,
+    message: summary.hadPermissionError
+      ? `Partial sync (${summary.campusesSynced} campuses · ${summary.vouchersSynced} vouchers · ${summary.pettyCashSynced} petty cash) — some collections denied access`
+      : `Synced ${summary.campusesSynced} campuses · ${summary.vouchersSynced} vouchers · ${summary.pettyCashSynced} petty cash slips (${summary.pushedBackToCloud} updated in cloud)`,
   });
 
   return summary;
 }
 
-export async function triggerInstantCloudSyncAndLoad(): Promise<void> {
+export async function triggerInstantCloudSyncAndLoad(
+  options?: SyncRefreshOptions
+): Promise<SubCampusSyncSummary | null> {
+  const forceRefresh = Boolean(options?.forceRefresh);
+  if (forceRefresh) {
+    lastPermRetryAt = 0;
+    if (auth.currentUser && (typeof navigator === 'undefined' || navigator.onLine)) {
+      await auth.currentUser.getIdToken(true).catch(() => {});
+    }
+  }
   if (auth.currentUser && !cloudHydrated && (typeof navigator === 'undefined' || navigator.onLine)) {
     await startCrossBrowserRealtimeSync();
-    return;
+    if (!forceRefresh) return null;
   }
   const scheduler = ensureAutoSyncScheduler();
-  await scheduler.flushIfDirty();
+  const profile = getVerifiedProfile();
+  if (!profile?.readOnly) {
+    await scheduler.flushIfDirty();
+  }
   await scheduler.pullNow();
+  let summary: SubCampusSyncSummary | null = null;
   if (auth.currentUser && (typeof navigator === 'undefined' || navigator.onLine)) {
     try {
-      await syncAllRemainingSubCampusData();
+      summary = await syncAllRemainingSubCampusData({ forceRefresh });
     } catch (err: any) {
       console.warn('[CloudSync] Sub-campus sync retry notice:', err?.code || err?.message);
+      notify({
+        status: 'sync_failed',
+        message: `Manual sync failed: ${err?.message || err?.code || 'Network or permission error'}`,
+      });
     }
     try {
       const cloudUsers = await fetchGlobalUsersFromCloud();
@@ -1681,6 +1897,7 @@ export async function triggerInstantCloudSyncAndLoad(): Promise<void> {
       dispatchGlobalUsersSyncedEvent(finalUsers);
     } catch {}
   }
+  return summary;
 }
 
 export function setAutoSyncEnabled(enabled: boolean): void {
@@ -2109,8 +2326,19 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
           activeTrashIds
         );
 
-    // If a branch user logged in on a fresh system and their locked campus doc is absent, resolve name/code from campus_credentials
-    if (
+    // Hydrate missing campus metadata from campus_credentials for branch-locked users AND Level 2 org owners
+    const isLevel2Session = !isSuperSession && isLevel2OwnerProfile(profile);
+    if (isLevel2Session && auth.currentUser) {
+      finalCampuses = await resolveCampusMetadataFromCredentials(
+        clientId,
+        finalCampuses,
+        true,
+        false,
+        serverMembershipCampusId || profile?.campusId,
+        registeredClients,
+        profile?.campusName
+      );
+    } else if (
       profile?.campusId &&
       profile.campusId !== 'all' &&
       auth.currentUser
@@ -2651,6 +2879,11 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
 
     // 3G. Global School Clients Registry Real-Time Listener
     const unsubClients = subscribeSchoolClientsFromCloud(() => {
+      if (typeof window !== 'undefined') {
+        try {
+          window.dispatchEvent(new Event('aplus-clients-updated'));
+        } catch {}
+      }
       notify({ lastCloudLoadAt: new Date().toISOString() });
     });
     activeUnsubscribers.push(unsubClients);

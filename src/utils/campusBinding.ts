@@ -40,8 +40,10 @@ export function isClientOwnerUser(
   const perm = String((user as any).permissionLevel || '').toLowerCase();
   return (
     role === 'level_2_client_super_admin' ||
+    role === 'level_2_client_admin' ||
     perm === 'level_2_client_super_admin' ||
-    Boolean(user.clientId && role.includes('client_super_admin'))
+    perm === 'level_2_client_admin' ||
+    Boolean(user.clientId && (role.includes('client_super_admin') || role.includes('client_admin')))
   );
 }
 

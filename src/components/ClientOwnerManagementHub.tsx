@@ -83,7 +83,10 @@ import {
   deleteCampusCredentialFromCloud,
   getLocalStoredCampusCredentials,
 } from '../services/campusAuthSync';
-import { deleteCampusFromCloud } from '../services/firebaseSync';
+import {
+  deleteCampusFromCloud,
+  triggerInstantCloudSyncAndLoad,
+} from '../services/firebaseSync';
 import { getVerifiedProfile, logoutAccount } from '../services/secureAuthentication';
 import { ThemeToggleButton } from '../context/ThemeContext';
 import { pushBrowserPath, normalizePathname } from '../utils/appRoutes';
@@ -251,6 +254,50 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
     setToast({ type, message });
     setTimeout(() => setToast(null), 4000);
   };
+
+  const [isSyncingOrg, setIsSyncingOrg] = useState(false);
+  const autoSyncAttemptedRef = React.useRef(false);
+
+  const handleForceOrgSync = async (silentOnEmpty = false) => {
+    if (isSyncingOrg) return;
+    setIsSyncingOrg(true);
+    try {
+      const summary = await triggerInstantCloudSyncAndLoad({ forceRefresh: true });
+      setClientRefreshKey((prev) => prev + 1);
+      if (summary?.hadPermissionError) {
+        showToast(
+          'error',
+          summary.errorMessage ||
+            `Partial sync (${summary.campusesSynced} campuses · ${summary.vouchersSynced} vouchers). Check access rules.`
+        );
+      } else if (summary && !silentOnEmpty) {
+        showToast(
+          'success',
+          `Synced ${summary.campusesSynced} campuses · ${summary.vouchersSynced} vouchers · ${summary.pettyCashSynced} petty cash entries.`
+        );
+      } else if (!silentOnEmpty) {
+        showToast('success', 'Organization campuses and ledger entries refreshed from cloud.');
+      }
+    } catch (err: any) {
+      if (!silentOnEmpty) {
+        showToast('error', `Sync failed: ${err?.message || 'Unable to refresh cloud records.'}`);
+      }
+    } finally {
+      setIsSyncingOrg(false);
+    }
+  };
+
+  React.useEffect(() => {
+    if (
+      !autoSyncAttemptedRef.current &&
+      myCampuses.length === 0 &&
+      typeof navigator !== 'undefined' &&
+      navigator.onLine
+    ) {
+      autoSyncAttemptedRef.current = true;
+      void handleForceOrgSync(true);
+    }
+  }, [myCampuses.length]);
 
   // --------------------------------------------------------------------------
   // CREATE SUB-CAMPUS & LOGIN MODAL STATE
@@ -1191,6 +1238,18 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
         {/* Action Controls */}
         <div className="flex flex-wrap items-center gap-2.5">
           <ThemeToggleButton />
+
+          <button
+            type="button"
+            disabled={isSyncingOrg}
+            data-testid="org-hub-sync-btn"
+            onClick={() => void handleForceOrgSync(false)}
+            className="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer shadow-sm"
+            title="Force-refresh your organization's campuses, vouchers, and petty cash from cloud"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${isSyncingOrg ? 'animate-spin' : ''}`} />
+            <span>{isSyncingOrg ? 'Syncing...' : 'Sync Campuses'}</span>
+          </button>
 
           <button
             type="button"

@@ -629,11 +629,15 @@ export const AplusTopBar: React.FC<AplusTopBarProps> = ({
       case 'sync_cloud':
         if (isPlatformSiteAdmin) {
           void handleCloudPush();
+        } else {
+          void triggerInstantCloudSyncAndLoad({ forceRefresh: true });
         }
         break;
       case 'load_cloud':
         if (isPlatformSiteAdmin) {
           void handleCloudPull();
+        } else {
+          void triggerInstantCloudSyncAndLoad({ forceRefresh: true });
         }
         break;
       case 'full_ledger_pdf':

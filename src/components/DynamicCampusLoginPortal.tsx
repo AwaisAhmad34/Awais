@@ -139,8 +139,13 @@ export const DynamicCampusLoginPortal: React.FC<DynamicCampusLoginPortalProps> =
           : Array.isArray(profile.permittedCampusIds)
           ? profile.permittedCampusIds.find((x: any) => x && x !== 'all')
           : null;
+      const isLevel2Profile =
+        profile.permissionLevel === 'level_2_client_super_admin' ||
+        (profile.permissionLevel as string) === 'level_2_client_admin' ||
+        profile.role === 'level_2_client_super_admin' ||
+        (profile.role as string) === 'level_2_client_admin';
       const resolvedBranchCid =
-        !isSuper && profile.permissionLevel !== 'level_2_client_super_admin' && rawBranchCid
+        !isSuper && !isLevel2Profile && rawBranchCid
           ? resolveCanonicalCampusId(String(rawBranchCid), campuses || [])
           : profile.campusId ?? targetUser?.campusId ?? null;
       const resolvedPermitted =
@@ -148,7 +153,7 @@ export const DynamicCampusLoginPortal: React.FC<DynamicCampusLoginPortalProps> =
           ? profile.permittedCampusIds
           : Array.isArray(targetUser?.permittedCampusIds) && targetUser.permittedCampusIds.length > 0
           ? targetUser.permittedCampusIds
-          : !isSuper && profile.permissionLevel !== 'level_2_client_super_admin' && resolvedBranchCid
+          : !isSuper && !isLevel2Profile && resolvedBranchCid
           ? [resolvedBranchCid]
           : ['all'];
 
@@ -181,7 +186,7 @@ export const DynamicCampusLoginPortal: React.FC<DynamicCampusLoginPortalProps> =
 
       if (
         !isSuper &&
-        resolvedUserObj.permissionLevel !== 'level_2_client_super_admin' &&
+        !isLevel2Profile &&
         resolvedUserObj.campusId &&
         resolvedUserObj.campusId !== 'all' &&
         setCurrentCampusId

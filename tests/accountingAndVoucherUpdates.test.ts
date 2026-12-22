@@ -70,7 +70,13 @@ import {
   sortRecentRecordsDesc,
   resolveCanonicalCampusId,
   doesRecordMatchCampus,
+  isClientOwnerUser,
 } from '../src/utils/campusBinding';
+import {
+  filterCampusesForUser,
+  filterTransactionsForUser,
+  filterPettyCashForUser,
+} from '../src/services/multiTenantDataService';
 import {
   voucherChunkGenerator,
   streamCsvSlicesGenerator,
@@ -6305,5 +6311,109 @@ test('Update 51: Server membership clientId recovery, legacy collection fallback
   assert.equal(topBarSrc.includes('Auto-Synced'), false);
   assert.equal(topBarSrc.includes('Pending Sync'), false);
 });
+
+test('Update 52: Level 2 campus visibility, canonical alias matching, force-refresh cloud sync, readOnly guards, and one-click manual Sync buttons', () => {
+  // 1. Level 2 users identified by permissionLevel (even with custom display role) see all own org campuses & block foreign tenants
+  const campuses: any[] = [
+    { id: 'campus-hq', code: 'ASS-HQ', name: 'A + Main Campus', clientId: 'org-aplus-live', isMainCampus: true, status: 'active' },
+    { id: 'campus-asskh01-5139', code: 'ASS-KH-01', name: 'A + School System Khiali', clientId: 'org-aplus-live', status: 'active' },
+    { id: 'campus-sub-02', code: 'ASS-MT-02', name: 'Model Town Branch', clientId: 'org-aplus-live', parentCampusId: 'ASS-HQ', status: 'active' },
+    { id: 'campus-foreign', code: 'OTH-99', name: 'Other Tenant Campus', clientId: 'org-other', isMainCampus: true, status: 'active' },
+  ];
+
+  const level2CustomRole: any = {
+    id: 'u-l2',
+    role: 'Director',
+    permissionLevel: 'level_2_client_super_admin',
+    clientId: 'org-aplus-live',
+    campusId: 'ASS-HQ',
+    permittedCampusIds: ['ASS-HQ'],
+    status: 'active',
+  };
+  assert.equal(isClientOwnerUser(level2CustomRole), true);
+  assert.equal(
+    isClientOwnerUser({ id: 'u-l2a', role: 'level_2_client_admin', clientId: 'org-aplus-live' } as any),
+    true
+  );
+
+  const visibleL2 = filterCampusesForUser(campuses, level2CustomRole);
+  assert.deepEqual(visibleL2.map((c) => c.id), ['campus-hq', 'campus-sub-02']);
+
+  const level2All: any = {
+    id: 'u-l2-all',
+    role: 'Owner',
+    permissionLevel: 'level_2_client_admin',
+    clientId: 'org-aplus-live',
+    permittedCampusIds: ['all'],
+    status: 'active',
+  };
+  assert.deepEqual(
+    filterCampusesForUser(campuses, level2All).map((c) => c.id),
+    ['campus-hq', 'campus-asskh01-5139', 'campus-sub-02']
+  );
+
+  // 2. Canonical alias matching in transactions & petty cash filters (code or name instead of exact id)
+  const branchUser: any = {
+    id: 'u-kh',
+    role: 'Accountant',
+    clientId: 'org-aplus-live',
+    campusId: 'ASS-KH-01',
+    status: 'active',
+  };
+  assert.deepEqual(
+    filterCampusesForUser(campuses, branchUser).map((c) => c.id),
+    ['campus-asskh01-5139']
+  );
+  const txs: any[] = [
+    { id: 'v-by-code', campusId: 'ASS-KH-01', clientId: 'org-aplus-live', totalDebit: 500 },
+    { id: 'v-by-id', campusId: 'campus-asskh01-5139', clientId: 'org-aplus-live', totalDebit: 600 },
+    { id: 'v-foreign', campusId: 'OTH-99', clientId: 'org-other', totalDebit: 999 },
+  ];
+  assert.deepEqual(
+    filterTransactionsForUser(txs, branchUser, campuses).map((t) => t.id),
+    ['v-by-code', 'v-by-id']
+  );
+  const pcs: any[] = [
+    { id: 'pc-by-code', campusId: 'ASS-KH-01', clientId: 'org-aplus-live', amount: 150 },
+    { id: 'pc-by-name', campusId: 'A + School System Khiali', clientId: 'org-aplus-live', amount: 250 },
+    { id: 'pc-other-campus', campusId: 'campus-sub-02', clientId: 'org-aplus-live', amount: 300 },
+  ];
+  assert.deepEqual(
+    filterPettyCashForUser(pcs, branchUser, campuses).map((p) => p.id),
+    ['pc-by-code', 'pc-by-name']
+  );
+
+  // 3. firebaseSync.ts force-refresh, server membership check, Level 2 credential fallback, readOnly guard & real error status
+  const syncSrc = readSource('src/services/firebaseSync.ts');
+  assert.ok(syncSrc.includes('export interface SyncRefreshOptions'));
+  assert.ok(syncSrc.includes('resolveCampusMetadataFromCredentials'));
+  assert.ok(syncSrc.includes('isLevel2OwnerProfile'));
+  assert.ok(syncSrc.includes('const canWriteCloud = Boolean(auth.currentUser && !profile?.readOnly && !hasFatalPermError);'));
+  assert.ok(syncSrc.includes("status: summary.hadPermissionError ? 'sync_failed' : 'saved_to_cloud'"));
+  assert.ok(syncSrc.includes("where('clientId', '==', targetOrgId)"));
+  assert.ok(syncSrc.includes('triggerInstantCloudSyncAndLoad,'));
+  assert.equal(syncSrc.includes('.slice(0, 40)'), false);
+  assert.equal(syncSrc.includes('.slice(0, 30)'), false);
+  assert.equal(syncSrc.includes('.slice(0, 25)'), false);
+  assert.equal(syncSrc.includes('.slice(0, 20)'), false);
+
+  // 4. One-click manual Sync Now buttons & locked campus fallback labels
+  const approvalHubSrc = readSource('src/components/BulkVoucherApprovalHub.tsx');
+  assert.ok(approvalHubSrc.includes('data-testid="manual-ledger-sync-btn"'));
+  assert.ok(approvalHubSrc.includes('triggerInstantCloudSyncAndLoad({ forceRefresh: true })'));
+
+  const orgHubSrc = readSource('src/components/ClientOwnerManagementHub.tsx');
+  assert.ok(orgHubSrc.includes('data-testid="org-hub-sync-btn"'));
+  assert.ok(orgHubSrc.includes('triggerInstantCloudSyncAndLoad({ forceRefresh: true })'));
+  assert.ok(orgHubSrc.includes('Sync Campuses'));
+
+  const engineSrc = readSource('src/core/aplusEngine.js');
+  assert.doesNotThrow(() => parseAst(engineSrc));
+  assert.ok(engineSrc.includes('_?.name||o?.campusName||o?.campusId||`Assigned Branch`'));
+  assert.ok(engineSrc.includes('J?.code?`${J.code} — ${J.name||u?.campusName||J.code}`:J?.name||u?.campusName||u?.campusId||`Assigned Campus`'));
+  assert.ok(engineSrc.includes('window.__APLUS_CLOUD_SYNC__?.triggerInstantCloudSyncAndLoad'));
+  assert.ok(engineSrc.includes('forceRefresh:!0'));
+});
+
 
 

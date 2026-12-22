@@ -342,8 +342,13 @@ function InnerApp() {
             : Array.isArray(profile.permittedCampusIds)
             ? profile.permittedCampusIds.find((x: any) => x && x !== 'all')
             : null;
+        const isLevel2Profile =
+          profile.permissionLevel === 'level_2_client_super_admin' ||
+          (profile.permissionLevel as string) === 'level_2_client_admin' ||
+          profile.role === 'level_2_client_super_admin' ||
+          (profile.role as string) === 'level_2_client_admin';
         const resolvedBranchCid =
-          !isSuper && profile.permissionLevel !== 'level_2_client_super_admin' && rawBranchCid
+          !isSuper && !isLevel2Profile && rawBranchCid
             ? resolveCanonicalCampusId(String(rawBranchCid), bridge.campuses || [])
             : profile.campusId ?? target?.campusId ?? null;
         const resolvedPermitted =
@@ -351,7 +356,7 @@ function InnerApp() {
             ? profile.permittedCampusIds
             : Array.isArray(target?.permittedCampusIds) && target.permittedCampusIds.length > 0
             ? target.permittedCampusIds
-            : !isSuper && profile.permissionLevel !== 'level_2_client_super_admin' && resolvedBranchCid
+            : !isSuper && !isLevel2Profile && resolvedBranchCid
             ? [resolvedBranchCid]
             : ['all'];
 
@@ -384,7 +389,7 @@ function InnerApp() {
 
         if (
           !isSuper &&
-          resolvedUserObj.permissionLevel !== 'level_2_client_super_admin' &&
+          !isLevel2Profile &&
           resolvedUserObj.campusId &&
           resolvedUserObj.campusId !== 'all' &&
           bridge.setCurrentCampusId
@@ -428,7 +433,10 @@ function InnerApp() {
     if (!currentUser || isSuperAdmin || !Array.isArray(campuses) || campuses.length === 0) return;
     if (
       currentUser.permissionLevel === 'level_1_platform_super_admin' ||
-      currentUser.permissionLevel === 'level_2_client_super_admin'
+      currentUser.permissionLevel === 'level_2_client_super_admin' ||
+      (currentUser.permissionLevel as string) === 'level_2_client_admin' ||
+      currentUser.role === 'level_2_client_super_admin' ||
+      (currentUser.role as string) === 'level_2_client_admin'
     ) {
       return;
     }
@@ -464,8 +472,10 @@ function InnerApp() {
     hasVerifiedSession &&
     currentUser &&
     (currentUser.role === 'level_2_client_super_admin' ||
+     (currentUser.role as string) === 'level_2_client_admin' ||
      currentUser.permissionLevel === 'level_2_client_super_admin' ||
-     Boolean(currentUser.clientId && currentUser.role?.includes('client_super_admin')))
+     (currentUser.permissionLevel as string) === 'level_2_client_admin' ||
+     Boolean(currentUser.clientId && (currentUser.role?.includes('client_super_admin') || currentUser.role?.includes('client_admin'))))
   );
 
   const userClientId = currentUser?.clientId || (isClientOwnerMainAdmin ? 'client-aplus' : null);

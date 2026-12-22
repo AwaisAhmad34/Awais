@@ -43,8 +43,11 @@ export const TenantAuthProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     const isClientOwner = Boolean(
       !isSuper &&
         (currentUser?.role === 'level_2_client_super_admin' ||
+          (currentUser?.role as string) === 'level_2_client_admin' ||
           currentUser?.permissionLevel === 'level_2_client_super_admin' ||
-          (currentUser?.clientId && roleLower.includes('client_super_admin')))
+          (currentUser?.permissionLevel as string) === 'level_2_client_admin' ||
+          (currentUser?.clientId &&
+            (roleLower.includes('client_super_admin') || roleLower.includes('client_admin'))))
     );
     const isAuditorOrViewer =
       Boolean(currentUser?.readOnly) ||

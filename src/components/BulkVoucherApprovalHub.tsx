@@ -33,7 +33,11 @@ import {
   Transaction,
   Campus,
 } from '../core/aplusEngine';
-import { syncVoucher, autoSaveMasterState } from '../services/firebaseSync';
+import {
+  syncVoucher,
+  autoSaveMasterState,
+  triggerInstantCloudSyncAndLoad,
+} from '../services/firebaseSync';
 import {
   getRecentVoucherSearches,
   saveRecentVoucherSearch,
@@ -177,6 +181,42 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
   const [sortState, setSortState] = useState<LedgerSortState>({ key: null, direction: 'desc' });
   const [recentSearches, setRecentSearches] = useState<RecentVoucherSearch[]>([]);
   const [showRecentSearches, setShowRecentSearches] = useState(false);
+  const [isSyncingCloud, setIsSyncingCloud] = useState(false);
+
+  const handleForceCloudSync = async () => {
+    if (isSyncingCloud) return;
+    setIsSyncingCloud(true);
+    try {
+      const summary = await triggerInstantCloudSyncAndLoad({ forceRefresh: true });
+      if (summary?.hadPermissionError) {
+        setToastMessage({
+          type: 'error',
+          text:
+            summary.errorMessage ||
+            `Partial sync completed (${summary.campusesSynced} campuses · ${summary.vouchersSynced} vouchers · ${summary.pettyCashSynced} petty cash) — some collections denied access.`,
+        });
+      } else if (summary) {
+        setToastMessage({
+          type: 'success',
+          text: `Force-synced ${summary.campusesSynced} campuses · ${summary.vouchersSynced} vouchers · ${summary.pettyCashSynced} petty cash entries from cloud.`,
+        });
+      } else {
+        setToastMessage({
+          type: 'success',
+          text: 'Latest campus vouchers and petty cash entries refreshed from cloud.',
+        });
+      }
+      setTimeout(() => setToastMessage(null), 5000);
+    } catch (err: any) {
+      setToastMessage({
+        type: 'error',
+        text: `Cloud sync failed: ${err?.message || 'Unable to reach cloud datastore.'}`,
+      });
+      setTimeout(() => setToastMessage(null), 6000);
+    } finally {
+      setIsSyncingCloud(false);
+    }
+  };
 
   const handleToggleSort = (column: LedgerSortKey) => {
     setSortState((prev) => nextLedgerSortState(prev, column));
@@ -645,6 +685,18 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
               setTimeout(() => setToastMessage(null), 4000);
             }}
           />
+
+          <button
+            type="button"
+            disabled={isSyncingCloud}
+            data-testid="manual-ledger-sync-btn"
+            onClick={() => void handleForceCloudSync()}
+            title="Force-refresh cached vouchers, petty cash entries, and campuses from cloud"
+            className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-bold flex items-center gap-1.5 shadow-2xs transition-colors cursor-pointer"
+          >
+            <RefreshCw className={`w-4 h-4 ${isSyncingCloud ? 'animate-spin' : ''}`} />
+            <span>{isSyncingCloud ? 'Syncing...' : 'Sync Now'}</span>
+          </button>
 
           <button
             type="button"
