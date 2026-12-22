@@ -6159,10 +6159,52 @@ test('Update 48: Cross-device cloud sync prevents 1 MiB snapshot overflow, route
   assert.equal(syncSrc.includes('.slice(0, 40)'), false);
 });
 
+test('Update 49: Cross-browser locked campus logins preserve campusName, await membership sync, retry permission-denied reads, and resolve canonical campus', () => {
+  // 1. secureAuthentication.ts awaits membership sync before returning & preserves campusName everywhere
+  const authSrc = readSource('src/services/secureAuthentication.ts');
+  assert.ok(
+    authSrc.includes('await setDoc(mRef, syncedMembership, { merge: true })'),
+    'Membership write must be awaited before triggering org cloud reads'
+  );
+  const campusNameCount = (authSrc.match(/campusName/g) || []).length;
+  assert.ok(
+    campusNameCount >= 6,
+    `Expected campusName preserved across globalMembership, syncedMembership, verifiedProfile, and cache (found ${campusNameCount})`
+  );
 
+  // 2. firebaseSync.ts detects permission-denied, refreshes token & retries, avoids empty hydration, and checks campus_credentials fallback
+  const syncSrc = readSource('src/services/firebaseSync.ts');
+  assert.ok(syncSrc.includes('hadPermissionError'));
+  assert.ok(syncSrc.includes('getIdToken(true)'));
+  assert.ok(syncSrc.includes("doc(db, 'campus_credentials', String(profile.campusId))"));
+  assert.ok(syncSrc.includes('Waiting for campus access authorization'));
+  assert.equal(syncSrc.includes('.slice(0, 40)'), false);
+  assert.equal(syncSrc.includes('.slice(0, 25)'), false);
+  assert.equal(syncSrc.includes('.slice(0, 20)'), false);
+  assert.equal(syncSrc.includes('.slice(0, 30)'), false);
 
+  // 3. App.tsx & LegacyApp.tsx forward campusName; LegacyApp re-canonicalizes locked campusId when campuses hydrate
+  const appSrc = readSource('src/App.tsx');
+  const legacySrc = readSource('src/LegacyApp.tsx');
+  assert.ok(appSrc.includes('campusName: profile.campusName'));
+  assert.ok(legacySrc.includes('campusName: profile.campusName'));
+  assert.ok(legacySrc.includes('resolveCanonicalCampusId'));
+  assert.ok(legacySrc.includes('(!bridge.currentUser?.campusName && resolvedUserObj.campusName)'));
 
+  // 4. AplusTopBar.tsx uses resolveCanonicalCampusId and falls back to campusName for chip and 7-day cash alert
+  const topBarSrc = readSource('src/components/AplusTopBar.tsx');
+  assert.ok(topBarSrc.includes('resolveCanonicalCampusId'));
+  assert.ok(topBarSrc.includes('(currentUser as any)?.campusName'));
 
+  // 5. PhysicalCashReconciliation.tsx resolves campus canonically and accepts fallbackCampusName
+  const cashRecSrc = readSource('src/components/PhysicalCashReconciliation.tsx');
+  assert.ok(cashRecSrc.includes('resolveCanonicalCampusId'));
+  assert.ok(cashRecSrc.includes('fallbackCampusName'));
 
-
-
+  // 6. aplusEngine.js parses cleanly, uses __resolveCanonicalCampusId for currentCampus (et), and falls back to campusName
+  const engineSrc = readSource('src/core/aplusEngine.js');
+  assert.doesNotThrow(() => parseAst(engineSrc));
+  assert.ok(engineSrc.includes('__resolveCanonicalCampusId(d,t)'));
+  assert.ok(engineSrc.includes('f?.name||g?.campusName||`Local Campus`'));
+  assert.ok(engineSrc.includes('s?.name||m?.campusName||`Branch`'));
+});

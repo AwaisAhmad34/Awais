@@ -1743,6 +1743,17 @@ async function fetchOrgCollectionsFromFirestore(orgId: string) {
     return canonical && canonical !== item.campusId ? { ...item, campusId: canonical } : item;
   };
 
+  const isPermErr = (res: PromiseSettledResult<any>) => {
+    if (res.status !== 'rejected') return false;
+    const msg = String(res.reason?.code || res.reason?.message || '').toLowerCase();
+    return msg.includes('permission-denied') || msg.includes('insufficient permissions');
+  };
+  const hadPermissionError =
+    isPermErr(liveSnapRes) ||
+    isPermErr(vouchersRes) ||
+    isPermErr(pettyRes) ||
+    isPermErr(campusesRes);
+
   return {
     orgId,
     trashIds,
@@ -1750,6 +1761,7 @@ async function fetchOrgCollectionsFromFirestore(orgId: string) {
     subVouchers,
     subPettyCash,
     subCampuses,
+    hadPermissionError,
     vouchers: sortRecordsByDateDesc(mergeCloudCollections(masterVouchers, subVouchers, trashIds)).map(normalizeCampusRef),
     pettyCash: sortRecordsByDateDesc(mergeCloudCollections(masterPettyCash, subPettyCash, trashIds)).map(normalizeCampusRef),
     campuses: mergedCampusesList,
@@ -1863,12 +1875,40 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
     if (syncGen !== activeSyncGeneration) return;
 
     // 2. Fetch authoritative master live snapshot + subcollections (and multi-client orgs for Level 1 Super Admin)
-    const [primaryOrgData, cloudGlobalUsers] = await Promise.all([
+    let [primaryOrgData, cloudGlobalUsers] = await Promise.all([
       fetchOrgCollectionsFromFirestore(clientId),
       fetchGlobalUsersFromCloud(),
     ]);
 
     if (syncGen !== activeSyncGeneration) return;
+
+    // Retry once with refreshed ID token if a freshly synced membership doc hit permission-denied propagation lag
+    if (primaryOrgData.hadPermissionError && auth.currentUser) {
+      await auth.currentUser.getIdToken(true).catch(() => {});
+      await new Promise((resolve) => setTimeout(resolve, 800));
+      if (syncGen !== activeSyncGeneration) return;
+      primaryOrgData = await fetchOrgCollectionsFromFirestore(clientId);
+      if (syncGen !== activeSyncGeneration) return;
+    }
+
+    // Never mark empty data as hydrated when Firestore rejected reads due to permissions
+    if (
+      primaryOrgData.hadPermissionError &&
+      primaryOrgData.campuses.length === 0 &&
+      primaryOrgData.vouchers.length === 0 &&
+      primaryOrgData.pettyCash.length === 0
+    ) {
+      notify({
+        status: 'sync_failed',
+        message: `Waiting for campus access authorization (${clientId})...`,
+      });
+      setTimeout(() => {
+        if (auth.currentUser && syncGen === activeSyncGeneration) {
+          void startCrossBrowserRealtimeSync();
+        }
+      }, 2500);
+      return;
+    }
 
     let extraOrgDatasets: Array<Awaited<ReturnType<typeof fetchOrgCollectionsFromFirestore>>> = [];
     if (isSuperSession) {
@@ -1919,7 +1959,31 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
     }
 
     // Cloud is authoritative over browser cache
-    const finalCampuses = mergedCampuses.length > 0 ? mergedCampuses : localState.campuses || [];
+    let finalCampuses = mergedCampuses.length > 0 ? mergedCampuses : localState.campuses || [];
+    // If a branch user logged in on a fresh system before their campus doc populated, resolve campus name/code from campus_credentials
+    if (
+      finalCampuses.length === 0 &&
+      profile?.campusId &&
+      profile.campusId !== 'all' &&
+      auth.currentUser
+    ) {
+      try {
+        const credSnap = await getDoc(doc(db, 'campus_credentials', String(profile.campusId)));
+        if (credSnap.exists()) {
+          const cd = credSnap.data();
+          finalCampuses = [
+            {
+              id: String(profile.campusId),
+              code: String(cd?.campusCode || profile.campusId),
+              name: String(cd?.campusName || profile.campusName || profile.campusId),
+              clientId,
+              isMainCampus: Boolean(cd?.isMainCampus),
+              status: 'active',
+            },
+          ];
+        }
+      } catch {}
+    }
     const finalTransactions =
       mergedTransactions.length > 0 ? mergedTransactions : localState.transactions || [];
     const finalPettyCash =

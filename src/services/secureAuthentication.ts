@@ -825,6 +825,7 @@ async function restoreAccountInternal(user: User) {
         ),
         clientId: isGlobalOwner ? null : (globalUser.clientId ?? null),
         campusId: isGlobalOwner ? null : (globalUser.campusId ?? null),
+        campusName: isGlobalOwner ? undefined : (globalUser.campusName || undefined),
         permittedCampusIds: globalUser.permittedCampusIds || (globalUser.campusId ? [globalUser.campusId] : ['all']),
         delegatedCampusIds:
           globalUser.delegatedSubCampusIds && globalUser.delegatedSubCampusIds.length > 0
@@ -901,6 +902,7 @@ async function restoreAccountInternal(user: User) {
       ),
       clientId: isGlobalOwner ? null : (globalUser.clientId !== undefined ? globalUser.clientId : membership?.clientId),
       campusId: isGlobalOwner ? null : (globalUser.campusId !== undefined ? globalUser.campusId : membership?.campusId),
+      campusName: isGlobalOwner ? undefined : (globalUser.campusName || membership?.campusName || undefined),
       permittedCampusIds:
         globalUser.permittedCampusIds && globalUser.permittedCampusIds.length > 0
           ? globalUser.permittedCampusIds
@@ -920,11 +922,13 @@ async function restoreAccountInternal(user: User) {
       membership?.role !== syncedMembership.role ||
       membership?.status !== syncedMembership.status ||
       membership?.campusId !== syncedMembership.campusId ||
+      membership?.campusName !== syncedMembership.campusName ||
       membership?.clientId !== syncedMembership.clientId ||
       JSON.stringify(membership?.allowedModules || []) !== JSON.stringify(syncedMembership.allowedModules || []) ||
       JSON.stringify(membership?.permittedCampusIds || []) !== JSON.stringify(syncedMembership.permittedCampusIds || [])
     ) {
-      setDoc(mRef, syncedMembership, { merge: true }).catch(() => {});
+      // AWAIT membership sync before signaling login ready so Firestore rules authorize tenant reads immediately
+      await setDoc(mRef, syncedMembership, { merge: true }).catch(() => {});
     }
     membership = syncedMembership;
   }
@@ -1102,6 +1106,7 @@ async function restoreAccountInternal(user: User) {
     isSuperAdmin: isOwner,
     clientId: isOwner ? null : (membership.clientId ?? null),
     campusId: resolvedCampusId,
+    campusName: isOwner ? undefined : (globalUser?.campusName || membership?.campusName || undefined),
     permittedCampusIds: resolvedPermittedCampuses,
     allowedModules: resolvedAllowedModules,
     delegatedCampusIds: membership.delegatedCampusIds || [],
@@ -1129,6 +1134,7 @@ async function restoreAccountInternal(user: User) {
       isSuperAdmin: verifiedProfile.isSuperAdmin,
       clientId: verifiedProfile.clientId,
       campusId: verifiedProfile.campusId,
+      campusName: verifiedProfile.campusName,
       permittedCampusIds: verifiedProfile.permittedCampusIds,
       delegatedSubCampusIds: verifiedProfile.delegatedSubCampusIds,
       allowedModules: verifiedProfile.allowedModules,

@@ -165,6 +165,7 @@ function InnerApp() {
           status: 'active',
           clientId: profile.clientId ?? target?.clientId ?? null,
           campusId: resolvedBranchCid,
+          campusName: profile.campusName || target?.campusName || undefined,
           permittedCampusIds: resolvedPermitted,
           delegatedSubCampusIds: profile.delegatedCampusIds || profile.delegatedSubCampusIds || target?.delegatedSubCampusIds || [],
           allowedModules: profile.allowedModules || target?.allowedModules || ['all'],
@@ -187,7 +188,7 @@ function InnerApp() {
           bridge.setCurrentCampusId(resolvedUserObj.campusId);
         }
         const effectiveId = target?.id || resolvedUserObj.id;
-        if (bridge.currentUser?.id !== effectiveId || bridge.currentUser?.permissionLevel !== resolvedUserObj.permissionLevel) {
+        if (bridge.currentUser?.id !== effectiveId || bridge.currentUser?.permissionLevel !== resolvedUserObj.permissionLevel || (!bridge.currentUser?.campusName && resolvedUserObj.campusName)) {
           (bridge.loginAsUser as any)(effectiveId, isSuper, { ...resolvedUserObj, id: effectiveId });
         }
         setIsAuthResolving(false);
@@ -200,6 +201,28 @@ function InnerApp() {
     );
     return () => unsubscribe?.();
   }, []);
+
+  // Re-canonicalize locked branch campusId once Firestore finishes hydrating campuses on a fresh browser
+  useEffect(() => {
+    if (!currentUser || isSuperAdmin || !Array.isArray(campuses) || campuses.length === 0) return;
+    if (
+      currentUser.permissionLevel === 'level_1_platform_super_admin' ||
+      currentUser.permissionLevel === 'level_2_client_super_admin'
+    ) {
+      return;
+    }
+    const rawCid =
+      currentUser.campusId && currentUser.campusId !== 'all'
+        ? currentUser.campusId
+        : Array.isArray(currentUser.permittedCampusIds)
+        ? currentUser.permittedCampusIds.find((x: any) => x && x !== 'all')
+        : null;
+    if (!rawCid) return;
+    const canonCid = resolveCanonicalCampusId(String(rawCid), campuses);
+    if (canonCid && setCurrentCampusId) {
+      setCurrentCampusId(canonCid);
+    }
+  }, [campuses, currentUser?.id, currentUser?.campusId, currentUser?.permissionLevel, isSuperAdmin, setCurrentCampusId]);
 
   const verifiedProfile = getVerifiedProfile();
 

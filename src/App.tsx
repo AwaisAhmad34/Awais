@@ -345,6 +345,7 @@ function InnerApp() {
           status: 'active',
           clientId: profile.clientId ?? target?.clientId ?? null,
           campusId: profile.campusId ?? target?.campusId ?? null,
+          campusName: profile.campusName || target?.campusName || undefined,
           permittedCampusIds: profile.permittedCampusIds || target?.permittedCampusIds || ['all'],
           delegatedSubCampusIds: profile.delegatedCampusIds || profile.delegatedSubCampusIds || target?.delegatedSubCampusIds || [],
           allowedModules: profile.allowedModules || target?.allowedModules || ['all'],

@@ -33,6 +33,7 @@ import {
   consumePendingCashCountLoad,
   dispatchOpenQuickNotesWithPrefill,
 } from '../utils/accountantQuickNotes';
+import { resolveCanonicalCampusId } from '../utils/campusBinding';
 
 export interface DenominationRow {
   id: string;
@@ -129,19 +130,28 @@ export interface SevenDayCashReconciliationAlert {
 export function evaluateSevenDayCashReconciliationStatus(
   campusId: string,
   campuses: any[] = [],
-  recordsInput?: CertifiedCashCountRecord[]
+  recordsInput?: CertifiedCashCountRecord[],
+  fallbackCampusName?: string
 ): SevenDayCashReconciliationAlert {
   const allRecords = recordsInput ?? getStoredCashReconciliations();
+  const canonicalId =
+    !campusId || campusId === 'all'
+      ? campusId
+      : resolveCanonicalCampusId(campusId, campuses || []) || campusId;
   const scopedRecords =
     !campusId || campusId === 'all'
       ? allRecords
-      : allRecords.filter((r) => r.campusId === campusId || r.campusId === 'all');
+      : allRecords.filter((r) => {
+          if (r.campusId === 'all') return true;
+          const recCanonical = resolveCanonicalCampusId(r.campusId, campuses || []) || r.campusId;
+          return r.campusId === campusId || r.campusId === canonicalId || recCanonical === canonicalId;
+        });
 
-  const campusObj = (campuses || []).find((c) => c.id === campusId);
+  const campusObj = (campuses || []).find((c) => c.id === canonicalId || c.id === campusId);
   const scopeLabel =
     !campusId || campusId === 'all'
       ? 'All Campuses (Consolidated Safe)'
-      : campusObj?.name || 'Current Campus';
+      : campusObj?.name || fallbackCampusName || 'Current Campus';
 
   if (scopedRecords.length === 0) {
     return {

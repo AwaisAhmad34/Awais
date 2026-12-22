@@ -76,6 +76,7 @@ import {
   filterRecordsByCampusScope,
   sortRecentRecordsDesc,
   doesRecordMatchCampus,
+  resolveCanonicalCampusId,
 } from '../utils/campusBinding';
 import {
   computeNetworkReplenishmentSummary,
@@ -386,7 +387,8 @@ export const AplusTopBar: React.FC<AplusTopBarProps> = ({
   const cashReconciliationAlert = evaluateSevenDayCashReconciliationStatus(
     currentCampusId,
     campuses,
-    cashRecRecords
+    cashRecRecords,
+    (currentUser as any)?.campusName
   );
 
   const activeProfile = resolveActiveProfileForUser(visConfig, currentUser, currentCampusId);
@@ -756,11 +758,24 @@ export const AplusTopBar: React.FC<AplusTopBarProps> = ({
               <span className="truncate font-semibold text-slate-900 dark:text-white">
                 {clientOrg?.name || orgSettings?.schoolName}
               </span>
-              {currentCampusId && currentCampusId !== 'all' && (
-                <span className="text-[10px] font-mono text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/70 border border-indigo-200 dark:border-indigo-800/60 px-1.5 py-0.5 rounded shrink-0 font-semibold">
-                  {campuses.find((c) => c.id === currentCampusId)?.code || currentCampusId}
-                </span>
-              )}
+              {currentCampusId && currentCampusId !== 'all' && (() => {
+                const canonCid = resolveCanonicalCampusId(currentCampusId, campuses || []);
+                const matchedCampus = (campuses || []).find(
+                  (c) => String(c.id) === String(canonCid) || String(c.id) === String(currentCampusId)
+                );
+                const fallbackCampusName = (currentUser as any)?.campusName;
+                const badgeText = matchedCampus
+                  ? `${matchedCampus.code || matchedCampus.name}`
+                  : fallbackCampusName || currentCampusId;
+                return (
+                  <span
+                    className="text-[10px] font-mono text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/70 border border-indigo-200 dark:border-indigo-800/60 px-1.5 py-0.5 rounded shrink-0 font-semibold max-w-[180px] truncate"
+                    title={matchedCampus ? `${matchedCampus.name} (${matchedCampus.code})` : fallbackCampusName || currentCampusId}
+                  >
+                    {badgeText}
+                  </span>
+                );
+              })()}
             </div>
           )}
 
