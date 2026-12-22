@@ -97,6 +97,8 @@ let syncInFlightKey = '';
 let syncInFlightPromise: Promise<void> | null = null;
 const lastSyncedRecordSigs = new Map<string, string>();
 let lastOverflowPullAt = 0;
+let lastPermRetryAt = 0;
+let permRetryAttempts = 0;
 
 function resetSessionSyncCursors() {
   cloudHydrated = false;
@@ -106,9 +108,30 @@ function resetSessionSyncCursors() {
   activeTrashIds = new Set();
   lastSyncedRecordSigs.clear();
   lastOverflowPullAt = 0;
+  lastPermRetryAt = 0;
+  permRetryAttempts = 0;
   activeSyncUserKey = '';
   syncInFlightKey = '';
   syncInFlightPromise = null;
+}
+
+function schedulePermissionRecovery(sourceLabel: string, err: any) {
+  const msg = String(err?.code || err?.message || '').toLowerCase();
+  if (!msg.includes('permission-denied') && !msg.includes('insufficient permissions')) {
+    return;
+  }
+  const now = Date.now();
+  if (permRetryAttempts >= 3 || now - lastPermRetryAt < 4000) return;
+  permRetryAttempts += 1;
+  lastPermRetryAt = now;
+  console.warn(`[CloudSync] Recovering from ${sourceLabel} permission notice (attempt ${permRetryAttempts})...`);
+  setTimeout(async () => {
+    if (!auth.currentUser) return;
+    try {
+      await auth.currentUser.getIdToken(true);
+    } catch {}
+    void startCrossBrowserRealtimeSync();
+  }, 1000);
 }
 
 function getRecordSigKey(orgId: string, collectionName: string, id: string): string {
@@ -963,7 +986,6 @@ export function initFirebaseCloudSync() {
       return;
     }
     void startCrossBrowserRealtimeSync();
-    ensureAutoSyncScheduler().start();
   });
 
   if (auth.currentUser && getVerifiedProfile()) {
@@ -994,7 +1016,7 @@ async function commitBatchedSetOps(ops: Array<{ ref: any; data: any }>): Promise
 
 async function flushMasterSnapshotToCloud(state: any): Promise<void> {
   if (typeof navigator !== 'undefined' && !navigator.onLine) return;
-  if (!auth.currentUser) return;
+  if (!auth.currentUser || !cloudHydrated) return;
 
   await drainOfflineOutbox().catch(() => 0);
 
@@ -1258,7 +1280,7 @@ function ensureAutoSyncScheduler(): RealtimeAutoSyncScheduler {
       cloudLoadIntervalMs: 2000,
       getSnapshot: () => getCombinedSyncSnapshot(),
       canSyncNetwork: () => {
-        if (!autoSyncEnabled) return false;
+        if (!autoSyncEnabled || !cloudHydrated) return false;
         if (typeof navigator !== 'undefined' && !navigator.onLine) return false;
         if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return false;
         return Boolean(auth.currentUser);
@@ -1960,29 +1982,38 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
 
     // Cloud is authoritative over browser cache
     let finalCampuses = mergedCampuses.length > 0 ? mergedCampuses : localState.campuses || [];
-    // If a branch user logged in on a fresh system before their campus doc populated, resolve campus name/code from campus_credentials
+    // If a branch user logged in on a fresh system and their locked campus doc is absent, resolve name/code from campus_credentials
     if (
-      finalCampuses.length === 0 &&
       profile?.campusId &&
       profile.campusId !== 'all' &&
       auth.currentUser
     ) {
-      try {
-        const credSnap = await getDoc(doc(db, 'campus_credentials', String(profile.campusId)));
-        if (credSnap.exists()) {
-          const cd = credSnap.data();
-          finalCampuses = [
-            {
-              id: String(profile.campusId),
-              code: String(cd?.campusCode || profile.campusId),
-              name: String(cd?.campusName || profile.campusName || profile.campusId),
-              clientId,
-              isMainCampus: Boolean(cd?.isMainCampus),
-              status: 'active',
-            },
-          ];
-        }
-      } catch {}
+      const targetCid = String(profile.campusId);
+      const canonTarget =
+        finalCampuses.length > 0 ? resolveCanonicalCampusId(targetCid, finalCampuses) : targetCid;
+      const hasLockedCampus = finalCampuses.some(
+        (c: any) => String(c?.id) === targetCid || String(c?.id) === String(canonTarget)
+      );
+      if (!hasLockedCampus) {
+        try {
+          const credSnap = await getDoc(doc(db, 'campus_credentials', targetCid));
+          if (credSnap.exists()) {
+            const cd = credSnap.data();
+            finalCampuses = [
+              ...finalCampuses,
+              {
+                id: targetCid,
+                code: String(cd?.campusCode || targetCid),
+                name: String(cd?.campusName || profile.campusName || targetCid),
+                clientId: String(cd?.clientId || clientId),
+                isMainCampus: Boolean(cd?.isMainCampus),
+                status: 'active',
+                _isCredentialFallback: true,
+              },
+            ];
+          }
+        } catch {}
+      }
     }
     const finalTransactions =
       mergedTransactions.length > 0 ? mergedTransactions : localState.transactions || [];
@@ -2027,44 +2058,80 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
     await saveSnapshotToIndexedDB(finalState, false);
 
     // Repair/backfill subcollections across PRIMARY and ALL EXTRA organizations/sub-campuses
-    if (auth.currentUser) {
+    // Also pushes local-only records (e.g. from Chrome's cache) if cloud subcollections are still missing them
+    if (auth.currentUser && !profile?.readOnly && !primaryOrgData.hadPermissionError) {
       const allDatasets = [primaryOrgData, ...extraOrgDatasets];
       const backfillOps: Array<{ ref: any; data: any }> = [];
       const healIso = new Date().toISOString();
+      const queuedKeySet = new Set<string>();
+      const enqueueBackfill = (oid: string, col: string, item: any) => {
+        if (!item?.id || item?._isCredentialFallback) return;
+        const k = `${oid}:${col}:${String(item.id)}`;
+        if (queuedKeySet.has(k)) return;
+        queuedKeySet.add(k);
+        backfillOps.push({
+          ref: doc(db, 'organizations', oid, col, String(item.id)),
+          data: { ...sanitizeForFirestore(item), clientId: oid, updatedAt: item.updatedAt || healIso },
+        });
+      };
+
+      const subVByOrg = new Map<string, Set<string>>();
+      const subPByOrg = new Map<string, Set<string>>();
+      const subCByOrg = new Map<string, Set<string>>();
 
       for (const ds of allDatasets) {
         const oid = ds.orgId;
         const subVSet = new Set(ds.subVouchers.map((v: any) => String(v.id)));
         const subPSet = new Set(ds.subPettyCash.map((p: any) => String(p.id)));
         const subCSet = new Set(ds.subCampuses.map((c: any) => String(c.id)));
+        subVByOrg.set(oid, subVSet);
+        subPByOrg.set(oid, subPSet);
+        subCByOrg.set(oid, subCSet);
 
         for (const v of ds.vouchers) {
-          if (v?.id && !subVSet.has(String(v.id))) {
-            backfillOps.push({
-              ref: doc(db, 'organizations', oid, 'vouchers', String(v.id)),
-              data: { ...sanitizeForFirestore(v), clientId: oid, updatedAt: healIso },
-            });
-          }
+          if (v?.id && !subVSet.has(String(v.id))) enqueueBackfill(oid, 'vouchers', v);
         }
         for (const p of ds.pettyCash) {
-          if (p?.id && !subPSet.has(String(p.id))) {
-            backfillOps.push({
-              ref: doc(db, 'organizations', oid, 'petty_cash', String(p.id)),
-              data: { ...sanitizeForFirestore(p), clientId: oid, updatedAt: healIso },
-            });
-          }
+          if (p?.id && !subPSet.has(String(p.id))) enqueueBackfill(oid, 'petty_cash', p);
         }
         for (const c of ds.campuses) {
-          if (c?.id && !subCSet.has(String(c.id))) {
-            backfillOps.push({
-              ref: doc(db, 'organizations', oid, 'campuses', String(c.id)),
-              data: { ...sanitizeForFirestore(c), clientId: oid, updatedAt: healIso },
-            });
-          }
+          if (c?.id && !subCSet.has(String(c.id))) enqueueBackfill(oid, 'campuses', c);
         }
       }
+
+      // If this browser holds records that cloud did not return (e.g. legacy local-only entries), upload them so other browsers see them
+      const localSlices = buildOrgScopedStateSlices(
+        {
+          campuses: finalCampuses,
+          transactions: finalTransactions,
+          pettyCashTransactions: finalPettyCash,
+        },
+        clientId,
+        isSuperSession,
+        registeredClients
+      );
+      for (const [oid, slice] of localSlices.entries()) {
+        const subVSet = subVByOrg.get(oid) || new Set<string>();
+        const subPSet = subPByOrg.get(oid) || new Set<string>();
+        const subCSet = subCByOrg.get(oid) || new Set<string>();
+        for (const c of slice.campuses || []) {
+          if (c?.id && !subCSet.has(String(c.id))) enqueueBackfill(oid, 'campuses', c);
+        }
+        for (const v of slice.transactions || []) {
+          if (v?.id && !subVSet.has(String(v.id))) enqueueBackfill(oid, 'vouchers', v);
+        }
+        for (const p of slice.pettyCashTransactions || []) {
+          if (p?.id && !subPSet.has(String(p.id))) enqueueBackfill(oid, 'petty_cash', p);
+        }
+      }
+
       if (backfillOps.length > 0) {
-        void commitBatchedSetOps(backfillOps).catch(() => {});
+        const touchedOrgs = Array.from(new Set(Array.from(queuedKeySet).map((k) => k.split(':')[0])));
+        void commitBatchedSetOps(backfillOps)
+          .then(() =>
+            Promise.all(touchedOrgs.map((oid) => bumpLiveStateHeartbeat(oid, `backfill:${backfillOps.length}`)))
+          )
+          .catch(() => {});
       }
     }
 
@@ -2269,7 +2336,10 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
           });
         }
       },
-      (err) => console.warn('Master onSnapshot notice:', err.message)
+      (err) => {
+        console.warn('Master onSnapshot notice:', err.message);
+        schedulePermissionRecovery('live_state', err);
+      }
     );
     activeUnsubscribers.push(unsubMaster);
 
@@ -2321,7 +2391,10 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
             });
           }
         },
-        (err) => console.warn('Vouchers onSnapshot notice:', err.message)
+        (err) => {
+          console.warn('Vouchers onSnapshot notice:', err.message);
+          schedulePermissionRecovery('vouchers', err);
+        }
       );
       activeUnsubscribers.push(unsubVouchers);
 
@@ -2351,7 +2424,10 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
             syncScheduler?.markHydratedFromCloud({ ...next, schoolClients: getStoredSchoolClients() });
           }
         },
-        (err) => console.warn('Petty cash onSnapshot notice:', err.message)
+        (err) => {
+          console.warn('Petty cash onSnapshot notice:', err.message);
+          schedulePermissionRecovery('petty_cash', err);
+        }
       );
       activeUnsubscribers.push(unsubPetty);
 
@@ -2405,7 +2481,10 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
           }
         }
       },
-      (err) => console.warn('Campuses onSnapshot notice:', err.message)
+      (err) => {
+        console.warn('Campuses onSnapshot notice:', err.message);
+        schedulePermissionRecovery('campuses', err);
+      }
     );
     activeUnsubscribers.push(unsubCampuses);
 

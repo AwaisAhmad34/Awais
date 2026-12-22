@@ -928,9 +928,21 @@ async function restoreAccountInternal(user: User) {
       JSON.stringify(membership?.permittedCampusIds || []) !== JSON.stringify(syncedMembership.permittedCampusIds || [])
     ) {
       // AWAIT membership sync before signaling login ready so Firestore rules authorize tenant reads immediately
-      await setDoc(mRef, syncedMembership, { merge: true }).catch(() => {});
+      try {
+        await setDoc(mRef, syncedMembership, { merge: true });
+        membership = syncedMembership;
+      } catch (mSyncErr: any) {
+        console.warn('[Auth] Membership self-sync deferred:', mSyncErr?.code || mSyncErr?.message);
+        // Keep the server-confirmed membership tenant binding if rules prevented self-updating clientId/permissionLevel
+        membership = {
+          ...syncedMembership,
+          clientId: membership?.clientId ?? syncedMembership.clientId,
+          permissionLevel: membership?.permissionLevel ?? syncedMembership.permissionLevel,
+        };
+      }
+    } else {
+      membership = syncedMembership;
     }
-    membership = syncedMembership;
   }
 
   // Verify active registration for Levels 2-5 while recovering from global_users query lag when active membership exists
@@ -1017,6 +1029,7 @@ async function restoreAccountInternal(user: User) {
   }
 
   // Enforce campus login access control if user is bound to a specific campus
+  let credentialCampusName: string | undefined;
   const boundCampusId = membership?.campusId;
   if (
     boundCampusId &&
@@ -1028,6 +1041,9 @@ async function restoreAccountInternal(user: User) {
       const campCredSnap = await getDoc(doc(db, 'campus_credentials', String(boundCampusId)));
       if (campCredSnap.exists()) {
         const cData = campCredSnap.data();
+        if (cData?.campusName) {
+          credentialCampusName = String(cData.campusName);
+        }
         if (cData?.status === 'suspended' || cData?.status === 'locked') {
           verifiedProfile = null;
           await signOut(auth).catch(() => {});
@@ -1106,7 +1122,7 @@ async function restoreAccountInternal(user: User) {
     isSuperAdmin: isOwner,
     clientId: isOwner ? null : (membership.clientId ?? null),
     campusId: resolvedCampusId,
-    campusName: isOwner ? undefined : (globalUser?.campusName || membership?.campusName || undefined),
+    campusName: isOwner ? undefined : (credentialCampusName || globalUser?.campusName || membership?.campusName || undefined),
     permittedCampusIds: resolvedPermittedCampuses,
     allowedModules: resolvedAllowedModules,
     delegatedCampusIds: membership.delegatedCampusIds || [],

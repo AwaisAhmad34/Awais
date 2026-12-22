@@ -164,6 +164,7 @@ export const DynamicCampusLoginPortal: React.FC<DynamicCampusLoginPortalProps> =
         status: 'active',
         clientId: profile.clientId ?? targetUser?.clientId ?? null,
         campusId: resolvedBranchCid,
+        campusName: profile.campusName || targetUser?.campusName || undefined,
         permittedCampusIds: resolvedPermitted,
         delegatedSubCampusIds: profile.delegatedCampusIds || profile.delegatedSubCampusIds || targetUser?.delegatedSubCampusIds || [],
         allowedModules: profile.allowedModules || targetUser?.allowedModules || ['all'],

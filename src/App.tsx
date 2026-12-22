@@ -79,6 +79,7 @@ import {
 } from './utils/appRoutes';
 
 import { filterCampusesForUser } from './services/multiTenantDataService';
+import { resolveCanonicalCampusId } from './utils/campusBinding';
 import { kpiTiltHandlers } from './utils/kpiCardTilt';
 import { FiscalPeriodClosingHub } from './components/FiscalPeriodClosingHub';
 import { BankReconciliationHub } from './components/BankReconciliationHub';
@@ -294,8 +295,8 @@ function InnerApp() {
     return () => window.removeEventListener('aplus-sidebar-toggle', handleToggleEvent);
   }, []);
 
-  const authBridgeRef = useRef({ currentUser, loginAsUser, logout, users, addUser, updateUser, setCurrentCampusId });
-  authBridgeRef.current = { currentUser, loginAsUser, logout, users, addUser, updateUser, setCurrentCampusId };
+  const authBridgeRef = useRef({ currentUser, campuses, loginAsUser, logout, users, addUser, updateUser, setCurrentCampusId });
+  authBridgeRef.current = { currentUser, campuses, loginAsUser, logout, users, addUser, updateUser, setCurrentCampusId };
 
   useEffect(() => {
     const handleVerified = () => {
@@ -333,6 +334,27 @@ function InnerApp() {
             (profile.username && u.username?.toLowerCase() === profile.username.toLowerCase())
         );
 
+        const rawBranchCid =
+          profile.campusId && profile.campusId !== 'all'
+            ? profile.campusId
+            : target?.campusId && target.campusId !== 'all'
+            ? target.campusId
+            : Array.isArray(profile.permittedCampusIds)
+            ? profile.permittedCampusIds.find((x: any) => x && x !== 'all')
+            : null;
+        const resolvedBranchCid =
+          !isSuper && profile.permissionLevel !== 'level_2_client_super_admin' && rawBranchCid
+            ? resolveCanonicalCampusId(String(rawBranchCid), bridge.campuses || [])
+            : profile.campusId ?? target?.campusId ?? null;
+        const resolvedPermitted =
+          Array.isArray(profile.permittedCampusIds) && profile.permittedCampusIds.length > 0
+            ? profile.permittedCampusIds
+            : Array.isArray(target?.permittedCampusIds) && target.permittedCampusIds.length > 0
+            ? target.permittedCampusIds
+            : !isSuper && profile.permissionLevel !== 'level_2_client_super_admin' && resolvedBranchCid
+            ? [resolvedBranchCid]
+            : ['all'];
+
         const resolvedUserObj = {
           id: target?.id || profile.id,
           uid: profile.uid,
@@ -344,9 +366,9 @@ function InnerApp() {
           isSuperAdmin: Boolean(isSuper || profile.isSuperAdmin),
           status: 'active',
           clientId: profile.clientId ?? target?.clientId ?? null,
-          campusId: profile.campusId ?? target?.campusId ?? null,
+          campusId: resolvedBranchCid,
           campusName: profile.campusName || target?.campusName || undefined,
-          permittedCampusIds: profile.permittedCampusIds || target?.permittedCampusIds || ['all'],
+          permittedCampusIds: resolvedPermitted,
           delegatedSubCampusIds: profile.delegatedCampusIds || profile.delegatedSubCampusIds || target?.delegatedSubCampusIds || [],
           allowedModules: profile.allowedModules || target?.allowedModules || ['all'],
           designation: profile.designation || target?.designation || profile.role,
@@ -372,7 +394,12 @@ function InnerApp() {
 
         fetchSchoolClientsFromCloud().catch(() => {});
         const effectiveId = target?.id || resolvedUserObj.id;
-        if (bridge.currentUser?.id !== effectiveId || bridge.currentUser?.permissionLevel !== resolvedUserObj.permissionLevel) {
+        if (
+          bridge.currentUser?.id !== effectiveId ||
+          bridge.currentUser?.permissionLevel !== resolvedUserObj.permissionLevel ||
+          (!bridge.currentUser?.campusName && resolvedUserObj.campusName) ||
+          (resolvedUserObj.campusId && bridge.currentUser?.campusId !== resolvedUserObj.campusId)
+        ) {
           (bridge.loginAsUser as any)(effectiveId, isSuper, { ...resolvedUserObj, id: effectiveId });
         }
         setIsSessionVerified(true);
@@ -395,6 +422,28 @@ function InnerApp() {
     window.addEventListener('aplus-clients-updated', handleUpdated);
     return () => window.removeEventListener('aplus-clients-updated', handleUpdated);
   }, []);
+
+  // Re-canonicalize locked branch campusId once Firestore finishes hydrating campuses on a fresh browser
+  useEffect(() => {
+    if (!currentUser || isSuperAdmin || !Array.isArray(campuses) || campuses.length === 0) return;
+    if (
+      currentUser.permissionLevel === 'level_1_platform_super_admin' ||
+      currentUser.permissionLevel === 'level_2_client_super_admin'
+    ) {
+      return;
+    }
+    const rawCid =
+      currentUser.campusId && currentUser.campusId !== 'all'
+        ? currentUser.campusId
+        : Array.isArray((currentUser as any).permittedCampusIds)
+        ? (currentUser as any).permittedCampusIds.find((x: any) => x && x !== 'all')
+        : null;
+    if (!rawCid) return;
+    const canonCid = resolveCanonicalCampusId(String(rawCid), campuses);
+    if (canonCid && setCurrentCampusId && canonCid !== currentCampusId) {
+      setCurrentCampusId(canonCid);
+    }
+  }, [campuses, currentUser?.id, currentUser?.campusId, currentUser?.permissionLevel, currentCampusId, isSuperAdmin, setCurrentCampusId]);
 
   // Strict Login Lockout check
   const activeVerified = getVerifiedProfile();

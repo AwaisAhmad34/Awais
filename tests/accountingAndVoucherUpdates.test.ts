@@ -6176,7 +6176,7 @@ test('Update 49: Cross-browser locked campus logins preserve campusName, await m
   const syncSrc = readSource('src/services/firebaseSync.ts');
   assert.ok(syncSrc.includes('hadPermissionError'));
   assert.ok(syncSrc.includes('getIdToken(true)'));
-  assert.ok(syncSrc.includes("doc(db, 'campus_credentials', String(profile.campusId))"));
+  assert.ok(syncSrc.includes("doc(db, 'campus_credentials', targetCid)"));
   assert.ok(syncSrc.includes('Waiting for campus access authorization'));
   assert.equal(syncSrc.includes('.slice(0, 40)'), false);
   assert.equal(syncSrc.includes('.slice(0, 25)'), false);
@@ -6208,3 +6208,39 @@ test('Update 49: Cross-browser locked campus logins preserve campusName, await m
   assert.ok(engineSrc.includes('f?.name||g?.campusName||`Local Campus`'));
   assert.ok(engineSrc.includes('s?.name||m?.campusName||`Branch`'));
 });
+
+test('Update 50: Active App.tsx entry, empty-overwrite protection, local-to-cloud backfill, and tenant-safe membership self-sync', () => {
+  // 1. Active App.tsx entry (mounted by main.tsx) resolves canonical campus & re-canonicalizes on cloud hydration
+  const mainSrc = readSource('src/main.tsx');
+  assert.ok(mainSrc.includes("import App from './App.tsx';"));
+  const appSrc = readSource('src/App.tsx');
+  assert.ok(appSrc.includes('resolveCanonicalCampusId'));
+  assert.ok(appSrc.includes('(!bridge.currentUser?.campusName && resolvedUserObj.campusName)'));
+  assert.ok(appSrc.includes('(resolvedUserObj.campusId && bridge.currentUser?.campusId !== resolvedUserObj.campusId)'));
+  assert.ok(appSrc.includes('canonCid !== currentCampusId'));
+
+  // 2. DynamicCampusLoginPortal forwards campusName on sign-in
+  const portalSrc = readSource('src/components/DynamicCampusLoginPortal.tsx');
+  assert.ok(portalSrc.includes('campusName: profile.campusName || targetUser?.campusName'));
+
+  // 3. firebaseSync.ts blocks empty fresh-browser flushes, recovers onSnapshot permission errors, and backfills local-only records
+  const syncSrc = readSource('src/services/firebaseSync.ts');
+  assert.ok(syncSrc.includes('if (!auth.currentUser || !cloudHydrated) return;'));
+  assert.ok(syncSrc.includes('if (!autoSyncEnabled || !cloudHydrated) return false;'));
+  assert.ok(syncSrc.includes('schedulePermissionRecovery'));
+  assert.ok(syncSrc.includes('_isCredentialFallback: true'));
+  assert.ok(syncSrc.includes('if (!item?.id || item?._isCredentialFallback) return;'));
+  assert.ok(syncSrc.includes('const localSlices = buildOrgScopedStateSlices('));
+  assert.equal(syncSrc.includes('.slice(0, 40)'), false);
+
+  // 4. secureAuthentication.ts pulls campusName from campus_credentials and keeps server-confirmed tenant on sync failure
+  const authSrc = readSource('src/services/secureAuthentication.ts');
+  assert.ok(authSrc.includes('credentialCampusName'));
+  assert.ok(authSrc.includes("console.warn('[Auth] Membership self-sync deferred:'"));
+
+  // 5. firestore.rules verifies identity ownership in isProvisionedMembershipForSelf and allows active membership self-sync on update
+  const rulesSrc = readSource('firestore.rules');
+  assert.ok(rulesSrc.includes('.data.uid == request.auth.uid ||'));
+  assert.ok(rulesSrc.includes('(existing().status == \'active\' && isProvisionedMembershipForSelf(uid))'));
+});
+

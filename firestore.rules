@@ -103,6 +103,13 @@ service cloud.firestore {
         && isValidId(incoming().userId)
         && exists(/databases/$(database)/documents/global_users/$(incoming().userId))
         && get(/databases/$(database)/documents/global_users/$(incoming().userId)).data.status == 'active'
+        && (
+          get(/databases/$(database)/documents/global_users/$(incoming().userId)).data.uid == request.auth.uid ||
+          (
+            request.auth.token.email != null &&
+            get(/databases/$(database)/documents/global_users/$(incoming().userId)).data.email == request.auth.token.email
+          )
+        )
         && get(/databases/$(database)/documents/global_users/$(incoming().userId)).data.clientId == incoming().clientId
         && get(/databases/$(database)/documents/global_users/$(incoming().userId)).data.permissionLevel == incoming().permissionLevel
         && (!('isPlatformAdmin' in incoming()) || incoming().isPlatformAdmin != true);
@@ -181,7 +188,8 @@ service cloud.firestore {
           incoming().permissionLevel != 'level_1_platform_super_admin' &&
           (!('isPlatformAdmin' in incoming()) || incoming().isPlatformAdmin != true)
         ) ||
-        isSelfMembershipNonEscalatingSync(uid)
+        isSelfMembershipNonEscalatingSync(uid) ||
+        (existing().status == 'active' && isProvisionedMembershipForSelf(uid))
       );
       allow delete: if isSignedIn() && isValidId(uid) && (
         isPlatformSuperAdmin() ||
