@@ -1,5 +1,6 @@
 import React, { Component, ErrorInfo, ReactNode } from 'react';
 import { ShieldAlert, RefreshCw, Home } from 'lucide-react';
+import { clearCacheAndHardReload } from '../utils/cacheRefresh';
 
 interface Props {
   children: ReactNode;
@@ -30,7 +31,7 @@ export class ErrorBoundary extends Component<Props, State> {
 
   private handleReset = () => {
     this.setState({ hasError: false, error: null, errorInfo: null });
-    window.location.reload();
+    void clearCacheAndHardReload();
   };
 
   private handleClearAndRecover = () => {
@@ -38,7 +39,7 @@ export class ErrorBoundary extends Component<Props, State> {
       localStorage.removeItem('aplus_current_campus');
     } catch {}
     this.setState({ hasError: false, error: null, errorInfo: null });
-    window.location.reload();
+    void clearCacheAndHardReload();
   };
 
   public render() {

@@ -399,7 +399,9 @@ export type ImportCategoryTab =
   | 'erp';
 
 declare global {
+  const __APP_BUILD_ID__: string;
   interface Window {
+    __APLUS_CLEAR_CACHE_AND_RELOAD__?: () => Promise<void>;
     __APLUS_CLOUD_SYNC__?: {
       syncCampus?: (campus: any) => Promise<void>;
       deleteCampus?: (campusId: string) => Promise<void>;
@@ -414,7 +416,7 @@ declare global {
       seedAll?: (campuses: any[], vouchers: any[], pettyCash: any[]) => Promise<void>;
       autoSaveMasterState?: (state: any) => void;
       syncAllRemainingSubCampusData?: (options?: { forceRefresh?: boolean }) => Promise<any>;
-      triggerInstantCloudSyncAndLoad?: (options?: { forceRefresh?: boolean }) => Promise<any>;
+      triggerInstantCloudSyncAndLoad?: (options?: { forceRefresh?: boolean; deltaOnly?: boolean }) => Promise<any>;
     };
     __APLUS_HYDRATE_FROM_CLOUD__?: (cloudData: any) => void;
     __APLUS_GET_CURRENT_STATE__?: () => any;

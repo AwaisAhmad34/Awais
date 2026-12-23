@@ -235,7 +235,7 @@ function getDosDateTime(date = new Date()): { dosTime: number; dosDate: number }
   return { dosTime, dosDate };
 }
 
-function encodeZipStore(entries: Array<{ path: string; data: Uint8Array }>): Uint8Array {
+export function encodeZipStore(entries: Array<{ path: string; data: Uint8Array }>): Uint8Array {
   const { dosTime, dosDate } = getDosDateTime();
   const localChunks: Uint8Array[] = [];
   const centralChunks: Uint8Array[] = [];

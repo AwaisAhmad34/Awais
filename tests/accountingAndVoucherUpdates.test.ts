@@ -9,6 +9,15 @@ import {
   formatAccountingPKR,
 } from '../src/utils/accountingFormat';
 import {
+  extractAvailableExpenseCategories,
+  filterAndGroupPettyCashExpenses,
+  formatReportDisplayDate,
+  buildAccountFilterSummaryLabel,
+  buildPettyCashReportFileName,
+  buildStyledPettyCashExpenseXlsx,
+  buildPettyCashExpensePdfDoc,
+} from '../src/utils/pettyCashExpenseReportExport';
+import {
   resolveExpenseDeptGroupCode,
   evaluateVoucherBudgetImpact,
   buildBudgetExceptionQuickNotePayload,
@@ -6413,6 +6422,201 @@ test('Update 52: Level 2 campus visibility, canonical alias matching, force-refr
   assert.ok(engineSrc.includes('J?.code?`${J.code} — ${J.name||u?.campusName||J.code}`:J?.name||u?.campusName||u?.campusId||`Assigned Campus`'));
   assert.ok(engineSrc.includes('window.__APLUS_CLOUD_SYNC__?.triggerInstantCloudSyncAndLoad'));
   assert.ok(engineSrc.includes('forceRefresh:!0'));
+});
+
+test('Update 53: Quota-safe 10-second auto-sync with cross-view toggle on Petty Cash, Voucher Entry, and Voucher Approval Hub', () => {
+  // 1. firebaseSync.ts supports lightweight deltaOnly mode that checks live_state without full scans or forced token refreshes
+  const syncSrc = readSource('src/services/firebaseSync.ts');
+  assert.ok(syncSrc.includes('deltaOnly?: boolean;'));
+  assert.ok(syncSrc.includes('const deltaOnly = Boolean(options?.deltaOnly) && !forceRefresh;'));
+  assert.ok(syncSrc.includes('if (deltaOnly) {\n    return null;\n  }'));
+
+  // 2. BulkVoucherApprovalHub.tsx auto-syncs every 10s with toggle, visibility/online guards, and deltaOnly mode
+  const hubSrc = readSource('src/components/BulkVoucherApprovalHub.tsx');
+  assert.ok(hubSrc.includes('data-testid="ledger-auto-sync-toggle"'));
+  assert.ok(hubSrc.includes('triggerInstantCloudSyncAndLoad({ deltaOnly: true })'));
+  assert.ok(hubSrc.includes('aplus_auto_sync_10s_enabled'));
+  assert.ok(hubSrc.includes('aplus-auto-sync-10s-changed'));
+  assert.ok(hubSrc.includes('}, 10000);'));
+
+  // 3. aplusEngine.js Petty Cash & Voucher Entry auto-sync every 10s with toggle and parse cleanly
+  const engineSrc = readSource('src/core/aplusEngine.js');
+  assert.doesNotThrow(() => parseAst(engineSrc));
+  assert.ok(engineSrc.includes('_pcAuto10s'));
+  assert.ok(engineSrc.includes('_veAuto10s'));
+  assert.ok(engineSrc.includes('fn({deltaOnly:!0})'));
+  assert.equal(engineSrc.split('aplus-auto-sync-10s-changed').length - 1, 6);
+  assert.ok(engineSrc.includes('Auto 10s'));
+  assert.ok(engineSrc.includes('Auto Off'));
+});
+
+test('Update 54: Petty Cash Expense Report selective account filter, styled Excel (.xlsx), and vector A4 PDF export', () => {
+  const sampleItems = [
+    {
+      id: 'tx-1',
+      date: '2026-12-07',
+      receiptNo: 'TR-9',
+      category: 'Sports Gala Expenses',
+      narration: 'Balls + Spoons',
+      amount: 710,
+      type: 'Disbursement',
+      campusId: 'campus-khiali',
+    },
+    {
+      id: 'tx-2',
+      date: '2026-12-09',
+      receiptNo: 'TR-13',
+      category: 'Sports Gala Expenses',
+      narration: 'Petrol For Generator',
+      amount: 150,
+      type: 'Disbursement',
+      campusId: 'campus-khiali',
+    },
+    {
+      id: 'tx-3',
+      date: '2026-12-10',
+      receiptNo: 'TR-14',
+      category: 'Entertainment',
+      narration: 'Staff Tea',
+      amount: 1200,
+      type: 'Disbursement',
+      campusId: 'campus-khiali',
+    },
+  ];
+
+  // 1. Date display formatting matches screenshot (07-Dec-2026)
+  assert.equal(formatReportDisplayDate('2026-12-07'), '07-Dec-2026');
+  assert.equal(formatReportDisplayDate('23/12/2026'), '23-Dec-2026');
+
+  // 2. Category extraction includes counts and totals
+  const cats = extractAvailableExpenseCategories(sampleItems);
+  assert.equal(cats.length, 2);
+  const ent = cats.find((c) => c.category === 'Entertainment');
+  const sports = cats.find((c) => c.category === 'Sports Gala Expenses');
+  assert.equal(ent?.count, 1);
+  assert.equal(ent?.total, 1200);
+  assert.equal(sports?.count, 2);
+  assert.equal(sports?.total, 860);
+
+  // 3. Full report vs selective single-account report renumbers Sr# and recalculates totals
+  const full = filterAndGroupPettyCashExpenses(sampleItems, []);
+  assert.equal(full.groups.length, 2);
+  assert.equal(full.grandTotal, 2060);
+
+  const selective = filterAndGroupPettyCashExpenses(sampleItems, ['Sports Gala Expenses']);
+  assert.equal(selective.groups.length, 1);
+  assert.equal(selective.groups[0].srNo, '1');
+  assert.equal(selective.groups[0].category, 'Sports Gala Expenses');
+  assert.equal(selective.groups[0].subtotal, 860);
+  assert.equal(selective.grandTotal, 860);
+
+  assert.equal(buildAccountFilterSummaryLabel([]), '');
+  assert.equal(buildAccountFilterSummaryLabel(['Sports Gala Expenses']), 'Sports Gala Expenses');
+  const pdfFile = buildPettyCashReportFileName(
+    'ASS-KH-01',
+    '2026-12-01',
+    '2026-12-23',
+    ['Sports Gala Expenses'],
+    'pdf'
+  );
+  assert.ok(pdfFile.includes('Sports_Gala_Expenses'));
+  assert.ok(pdfFile.endsWith('.pdf'));
+
+  // 4. Styled Excel (.xlsx) is a valid ZIP archive matching screenshot palette and structure
+  const payload = {
+    organizationName: 'A+ School System',
+    campusName: 'A + School System Khiali',
+    campusCode: 'ASS-KH-01',
+    subTitle: 'Accounts & Finance Department',
+    tagline: 'INSTITUTIONAL MULTI-CAMPUS FINANCIAL MANAGEMENT SYSTEM',
+    dateFrom: '2026-12-01',
+    dateTo: '2026-12-23',
+    selectedCategories: ['Sports Gala Expenses'],
+    groups: selective.groups,
+    grandTotal: selective.grandTotal,
+    signatures: {
+      preparedBy: 'Campus Accountant',
+      preparedByTitle: 'Accountant / Cash Custodian',
+      checkedBy: 'Internal Auditor',
+      checkedByTitle: 'Internal Auditor / Compliance Officer',
+      approvedBy: 'Sir Naveed / Sir Nadeem',
+      approvedByTitle: 'Director / Authorized Signatory',
+    },
+  };
+  const xlsxBytes = buildStyledPettyCashExpenseXlsx(payload);
+  assert.equal(xlsxBytes[0], 0x50); // 'P'
+  assert.equal(xlsxBytes[1], 0x4b); // 'K'
+  const xlsxText = new TextDecoder('latin1').decode(xlsxBytes);
+  assert.ok(xlsxText.includes('FF94B83D'), 'Expected olive green EXPENSES banner color');
+  assert.ok(xlsxText.includes('FFEDF6B6'), 'Expected lime-yellow subtotal/total highlight color');
+  assert.ok(xlsxText.includes('mergeCells'));
+  assert.ok(xlsxText.includes('Print_Titles'));
+  assert.ok(xlsxText.includes('Sports Gala Expenses'));
+  assert.ok(xlsxText.includes('Balls + Spoons'));
+  assert.equal(xlsxText.includes('Staff Tea'), false, 'Filtered-out account must be excluded from Excel');
+
+  // 5. Vector A4 PDF generates valid non-empty PDF bytes with filtered content
+  const doc = buildPettyCashExpensePdfDoc(payload, null);
+  const pdfOut = doc.output('arraybuffer');
+  assert.ok(pdfOut.byteLength > 1000);
+  const pdfHeader = new TextDecoder('latin1').decode(new Uint8Array(pdfOut).slice(0, 5));
+  assert.equal(pdfHeader, '%PDF-');
+
+  // 6. Component and engine wiring checks
+  const filterSrc = readSource('src/components/PettyCashAccountFilter.tsx');
+  assert.ok(filterSrc.includes('data-testid="petty-cash-account-filter-btn"'));
+  assert.ok(filterSrc.includes('Show All Accounts'));
+  const engineSrc = readSource('src/core/aplusEngine.js');
+  assert.doesNotThrow(() => parseAst(engineSrc));
+  assert.ok(engineSrc.includes('__PettyCashAccountFilter'));
+  assert.ok(engineSrc.includes('__downloadPcExpenseExcel'));
+  assert.ok(engineSrc.includes('__downloadPcExpensePdf'));
+  assert.ok(engineSrc.includes('Download Excel'));
+  assert.ok(engineSrc.includes('Filtered Account(s): '));
+});
+
+test('Update 55: Fix _delPcId ReferenceError in Petty Cash (Pw) and auto-clear stale browser caches with hard refresh', () => {
+  // 1. Pw component keeps x.._delPcId inside a valid let declaration chain after [_pcAuto10s]
+  const engineSrc = readSource('src/core/aplusEngine.js');
+  assert.doesNotThrow(() => parseAst(engineSrc));
+  assert.equal(
+    engineSrc.includes('return()=>clearInterval(e)},[_pcAuto10s]);[x,S]='),
+    false,
+    'Broken let chain before [x,S] must not exist'
+  );
+  assert.ok(
+    engineSrc.includes('return()=>clearInterval(e)},[_pcAuto10s]);let [x,S]='),
+    'Missing let keyword restored before [x,S] and _delPcId'
+  );
+
+  // 2. Cache-refresh helper purges CacheStorage, unregisters old SWs, strips _cb, and guards reload loops
+  const cacheSrc = readSource('src/utils/cacheRefresh.ts');
+  assert.ok(cacheSrc.includes('window.caches.delete'));
+  assert.ok(cacheSrc.includes('navigator.serviceWorker.getRegistrations'));
+  assert.ok(cacheSrc.includes('HARD_REFRESH_GUARD_KEY'));
+  assert.ok(cacheSrc.includes('/version.json?_t='));
+
+  // 3. Boot, Vite PWA, Vercel headers, and ErrorBoundary wire automatic cache clearing
+  const mainSrc = readSource('src/main.tsx');
+  assert.ok(mainSrc.includes('runStartupCacheBustAndHardRefresh'));
+  assert.ok(mainSrc.includes('__APLUS_CLEAR_CACHE_AND_RELOAD__'));
+  assert.ok(mainSrc.includes('onNeedRefresh()'));
+
+  const viteSrc = readSource('vite.config.ts');
+  assert.ok(viteSrc.includes('__APP_BUILD_ID__'));
+  assert.ok(viteSrc.includes("fileName: 'version.json'"));
+  assert.ok(viteSrc.includes('cleanupOutdatedCaches: true'));
+  assert.ok(viteSrc.includes('skipWaiting: true'));
+  assert.ok(viteSrc.includes('clientsClaim: true'));
+
+  const vercelSrc = readSource('vercel.json');
+  assert.ok(vercelSrc.includes('/index.html'));
+  assert.ok(vercelSrc.includes('/sw.js'));
+  assert.ok(vercelSrc.includes('/version.json'));
+  assert.ok(vercelSrc.includes('no-store, no-cache, must-revalidate'));
+
+  const ebSrc = readSource('src/components/ErrorBoundary.tsx');
+  assert.ok(ebSrc.includes('clearCacheAndHardReload'));
 });
 
 

@@ -1307,6 +1307,7 @@ function dispatchGlobalUsersSyncedEvent(usersList: GlobalUserRecord[]) {
 
 export interface SyncRefreshOptions {
   forceRefresh?: boolean;
+  deltaOnly?: boolean;
 }
 
 export interface SubCampusSyncSummary {
@@ -1856,6 +1857,7 @@ export async function triggerInstantCloudSyncAndLoad(
   options?: SyncRefreshOptions
 ): Promise<SubCampusSyncSummary | null> {
   const forceRefresh = Boolean(options?.forceRefresh);
+  const deltaOnly = Boolean(options?.deltaOnly) && !forceRefresh;
   if (forceRefresh) {
     lastPermRetryAt = 0;
     if (auth.currentUser && (typeof navigator === 'undefined' || navigator.onLine)) {
@@ -1872,6 +1874,9 @@ export async function triggerInstantCloudSyncAndLoad(
     await scheduler.flushIfDirty();
   }
   await scheduler.pullNow();
+  if (deltaOnly) {
+    return null;
+  }
   let summary: SubCampusSyncSummary | null = null;
   if (auth.currentUser && (typeof navigator === 'undefined' || navigator.onLine)) {
     try {

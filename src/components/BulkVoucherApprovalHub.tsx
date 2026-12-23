@@ -182,6 +182,53 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
   const [recentSearches, setRecentSearches] = useState<RecentVoucherSearch[]>([]);
   const [showRecentSearches, setShowRecentSearches] = useState(false);
   const [isSyncingCloud, setIsSyncingCloud] = useState(false);
+  const autoSyncInFlightRef = React.useRef(false);
+  const [autoSync10s, setAutoSync10s] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return true;
+    try {
+      return window.localStorage.getItem('aplus_auto_sync_10s_enabled') !== 'false';
+    } catch {
+      return true;
+    }
+  });
+
+  const toggleAutoSync10s = () => {
+    setAutoSync10s((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem('aplus_auto_sync_10s_enabled', String(next));
+        window.dispatchEvent(new CustomEvent('aplus-auto-sync-10s-changed', { detail: next }));
+      } catch {}
+      return next;
+    });
+  };
+
+  React.useEffect(() => {
+    const onPrefChange = (ev: Event) => {
+      const detail = (ev as CustomEvent<boolean>).detail;
+      if (typeof detail === 'boolean') setAutoSync10s(detail);
+    };
+    window.addEventListener('aplus-auto-sync-10s-changed', onPrefChange);
+    return () => window.removeEventListener('aplus-auto-sync-10s-changed', onPrefChange);
+  }, []);
+
+  React.useEffect(() => {
+    if (!autoSync10s) return;
+    const timer = window.setInterval(() => {
+      if (typeof navigator !== 'undefined' && !navigator.onLine) return;
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      if (autoSyncInFlightRef.current || isSyncingCloud) return;
+      autoSyncInFlightRef.current = true;
+      setIsSyncingCloud(true);
+      void triggerInstantCloudSyncAndLoad({ deltaOnly: true })
+        .catch(() => {})
+        .finally(() => {
+          autoSyncInFlightRef.current = false;
+          setIsSyncingCloud(false);
+        });
+    }, 10000);
+    return () => window.clearInterval(timer);
+  }, [autoSync10s, isSyncingCloud]);
 
   const handleForceCloudSync = async () => {
     if (isSyncingCloud) return;
@@ -696,6 +743,26 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
           >
             <RefreshCw className={`w-4 h-4 ${isSyncingCloud ? 'animate-spin' : ''}`} />
             <span>{isSyncingCloud ? 'Syncing...' : 'Sync Now'}</span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="ledger-auto-sync-toggle"
+            aria-pressed={autoSync10s}
+            onClick={toggleAutoSync10s}
+            title={
+              autoSync10s
+                ? 'Auto-sync runs every 10 seconds while online. Click to pause.'
+                : 'Auto-sync is paused. Click to resume every 10 seconds.'
+            }
+            className={`px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 border shadow-2xs transition-colors cursor-pointer ${
+              autoSync10s
+                ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50'
+                : 'bg-white dark:bg-slate-800 border-[#E2E8F0] dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700'
+            }`}
+          >
+            <Clock className="w-3.5 h-3.5" />
+            <span>{autoSync10s ? 'Auto 10s' : 'Auto Off'}</span>
           </button>
 
           <button
