@@ -965,82 +965,39 @@ html.dark body,
 }
 
 
-/* Sidebar Minimized Mode (Desktop lg+ only so mobile slide-over drawer keeps full labels) */
-@media (min-width: 1024px) {
-  aside.w-72 {
-    transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
-  }
-
-  body.sidebar-minimized aside.w-72 {
-    width: 5rem !important;
-    min-width: 5rem !important;
-    max-width: 5rem !important;
-  }
-
-  /* Hide text labels, headings, inputs, group headers and descriptions when minimized */
-  body.sidebar-minimized aside.w-72 h1,
-  body.sidebar-minimized aside.w-72 p,
-  body.sidebar-minimized aside.w-72 label,
-  body.sidebar-minimized aside.w-72 select,
-  body.sidebar-minimized aside.w-72 input,
-  body.sidebar-minimized aside.w-72 .sidebar-hide-min,
-  body.sidebar-minimized aside.w-72 .truncate,
-  body.sidebar-minimized aside.w-72 span:not(:has(svg)) {
-    display: none !important;
-  }
-
-  /* Center nav icons and improve touch / click UX */
-  body.sidebar-minimized aside.w-72 nav button,
-  body.sidebar-minimized aside.w-72 button {
-    justify-content: center !important;
-    padding-left: 0.5rem !important;
-    padding-right: 0.5rem !important;
-    text-align: center !important;
-  }
-
-  body.sidebar-minimized aside.w-72 svg {
-    margin: 0 auto !important;
-  }
+/* Sidebar Minimized Mode */
+aside.w-72 {
+  transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
 }
 
-/* Android & Mobile Safe-Area, Touch & Viewport Ergonomics */
-html,
-body {
-  overflow-x: clip;
-  -webkit-tap-highlight-color: transparent;
+body.sidebar-minimized aside.w-72 {
+  width: 5rem !important;
+  min-width: 5rem !important;
+  max-width: 5rem !important;
 }
 
-button,
-a,
-[role="button"] {
-  touch-action: manipulation;
+/* Hide text labels, headings, inputs, group headers and descriptions when minimized */
+body.sidebar-minimized aside.w-72 h1,
+body.sidebar-minimized aside.w-72 p,
+body.sidebar-minimized aside.w-72 label,
+body.sidebar-minimized aside.w-72 select,
+body.sidebar-minimized aside.w-72 input,
+body.sidebar-minimized aside.w-72 .sidebar-hide-min,
+body.sidebar-minimized aside.w-72 .truncate,
+body.sidebar-minimized aside.w-72 span:not(:has(svg)) {
+  display: none !important;
 }
 
-.pb-safe {
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+/* Center nav icons and improve touch / click UX */
+body.sidebar-minimized aside.w-72 nav button,
+body.sidebar-minimized aside.w-72 button {
+  justify-content: center !important;
+  padding-left: 0.5rem !important;
+  padding-right: 0.5rem !important;
+  text-align: center !important;
 }
 
-.pt-safe {
-  padding-top: env(safe-area-inset-top, 0px);
-}
-
-.overflow-x-auto,
-.table-screen-scroll,
-.table-screen-scroll-compact {
-  -webkit-overflow-scrolling: touch;
-}
-
-@media (max-width: 1023px) {
-  /* Prevent Android Chrome auto-zoom on narrow inputs while keeping compact look */
-  input[type="text"],
-  input[type="number"],
-  input[type="email"],
-  input[type="password"],
-  input[type="search"],
-  input[type="date"],
-  select,
-  textarea {
-    font-size: max(16px, 0.875rem);
-  }
+body.sidebar-minimized aside.w-72 svg {
+  margin: 0 auto !important;
 }
 

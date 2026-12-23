@@ -2131,9 +2131,11 @@ export const PlatformSiteAdminHub: React.FC<{
       {/* Platform Creator Header Bar */}
       <div className="shrink-0 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md px-6 py-3.5 border-b border-[#E8ECF4] dark:border-slate-800 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-2xl aurora-btn-primary flex items-center justify-center text-white shrink-0">
-            <ShieldCheck className="w-6 h-6 text-white" />
-          </div>
+          <img
+            src="/accord-icon.png"
+            alt="Accord Ledger"
+            className="w-11 h-11 rounded-2xl object-contain shrink-0"
+          />
           <div>
             <div className="flex items-center gap-2">
               <span className="text-[10px] font-black uppercase tracking-wider bg-violet-50 dark:bg-violet-950/60 text-indigo-700 dark:text-indigo-300 px-2.5 py-0.5 rounded-md border border-violet-200 dark:border-violet-800/60 font-mono">

@@ -23,7 +23,6 @@ import {
   mapFirebaseAuthErrorMessage,
 } from '../services/secureAuthentication';
 import { ThemeToggleButton } from '../context/ThemeContext';
-import { PWAInstallButton } from './PWAInstallButton';
 import { resolveCanonicalCampusId } from '../utils/campusBinding';
 
 interface DynamicCampusLoginPortalProps {
@@ -272,30 +271,38 @@ export const DynamicCampusLoginPortal: React.FC<DynamicCampusLoginPortalProps> =
       <header className="border-b border-[#E8ECF4] dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3 sticky top-0 z-20">
         <div className="flex items-center gap-3 min-w-0">
           {matchingClient?.logoUrl ? (
-            <img
-              src={matchingClient.logoUrl}
-              alt={matchingClient.name}
-              className="w-10 h-10 rounded-xl object-contain bg-white dark:bg-slate-800 p-1 border border-[#E8ECF4] dark:border-slate-700 shadow-xs shrink-0"
-            />
+            <>
+              <img
+                src={matchingClient.logoUrl}
+                alt={matchingClient.name}
+                className="w-10 h-10 rounded-xl object-contain bg-white dark:bg-slate-800 p-1 border border-[#E8ECF4] dark:border-slate-700 shadow-xs shrink-0"
+              />
+              <div className="min-w-0">
+                <h1 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white tracking-tight truncate">
+                  {matchingClient.name}
+                </h1>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                  Powered by Accord Ledger
+                </p>
+              </div>
+            </>
           ) : (
-            <div className="w-10 h-10 rounded-xl aurora-sidebar-active flex items-center justify-center text-white shrink-0">
-              <School className="w-5 h-5" />
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="bg-white/95 rounded-xl px-2 py-1 border border-slate-200/70 dark:border-slate-700/80 shadow-2xs shrink-0 flex items-center">
+                <img
+                  src="/accord-logo.png"
+                  alt="Accord Ledger"
+                  className="h-8 sm:h-9 w-auto object-contain"
+                />
+              </div>
+              <p className="hidden md:block text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                {orgSettings?.schoolName || 'Multi-Campus Accounting & Imprest Ledger'}
+              </p>
             </div>
           )}
-          <div className="min-w-0">
-            <h1 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white tracking-tight truncate">
-              Accord Ledger
-            </h1>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-              {matchingClient?.name || orgSettings?.schoolName || 'Multi-Campus Accounting & Unified Double-Entry Imprest Ledger'}
-            </p>
-          </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
-          <PWAInstallButton compact />
-          <ThemeToggleButton />
-        </div>
+        <ThemeToggleButton />
       </header>
 
       {/* Main Login Card */}

@@ -97,8 +97,8 @@ export const FloatingQuickActionMenu: React.FC<FloatingQuickActionMenuProps> = (
 
   return (
     <>
-      {/* Floating Speed-Dial Container pinned at bottom-left (desktop lg+ only) */}
-      <div className="hidden lg:flex fixed bottom-5 left-5 z-50 print:hidden flex-col items-start gap-2.5">
+      {/* Floating Speed-Dial Container pinned at bottom-left */}
+      <div className="fixed bottom-5 left-5 z-50 print:hidden flex flex-col items-start gap-2.5">
         {/* Expanded Speed-Dial Action Fan */}
         {isMenuOpen && (
           <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-[#E8ECF4] dark:border-slate-800 rounded-2xl p-2.5 shadow-[0_20px_50px_-12px_rgba(15,23,42,0.18)] w-64 space-y-1.5 text-slate-800 dark:text-slate-100 animate-in slide-in-from-bottom-3 fade-in duration-150">

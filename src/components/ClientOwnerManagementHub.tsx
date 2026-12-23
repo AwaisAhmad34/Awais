@@ -1204,9 +1204,11 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
               className="w-12 h-12 rounded-2xl object-contain bg-white dark:bg-slate-800 p-1 border border-indigo-200 dark:border-slate-700 shadow-lg shadow-indigo-600/25 shrink-0"
             />
           ) : (
-            <div className="w-12 h-12 rounded-2xl aurora-sidebar-active flex items-center justify-center text-white shadow-lg shadow-indigo-600/25 shrink-0">
-              <Building2 className="w-7 h-7" />
-            </div>
+            <img
+              src="/accord-icon.png"
+              alt="Accord Ledger"
+              className="w-12 h-12 rounded-2xl object-contain shrink-0"
+            />
           )}
           <div>
             <div className="flex flex-wrap items-center gap-2.5">

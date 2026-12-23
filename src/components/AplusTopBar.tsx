@@ -66,7 +66,6 @@ import { DataMigrationControlCenter } from './DataMigrationControlCenter';
 import { DeploymentReadinessHub } from './DeploymentReadinessHub';
 import { SmartCommandBar } from './SmartCommandBar';
 import { ThemeToggleButton } from '../context/ThemeContext';
-import { PWAInstallButton } from './PWAInstallButton';
 import { ExpressVoucherModal } from './ExpressVoucherModal';
 import { ExpressPettyCashModal } from './ExpressPettyCashModal';
 import { VoucherDetailModal } from './VoucherDetailModal';
@@ -827,8 +826,6 @@ export const AplusTopBar: React.FC<AplusTopBarProps> = ({
         {/* Right Zone: Minimal Quick Actions + Dark Mode Toggle */}
         <div className="flex items-center gap-2 shrink-0 ml-auto">
           <ThemeToggleButton compact />
-
-          <PWAInstallButton compact />
 
           <button
             type="button"

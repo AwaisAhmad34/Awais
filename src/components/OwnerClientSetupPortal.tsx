@@ -306,9 +306,11 @@ export const OwnerClientSetupPortal: React.FC<OwnerClientSetupPortalProps> = ({
       {/* Private Setup Header */}
       <header className="border-b border-[#E8ECF4] dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3 sticky top-0 z-20">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-xl aurora-sidebar-active flex items-center justify-center text-white shrink-0">
-            <School className="w-5 h-5" />
-          </div>
+          <img
+            src="/accord-icon.png"
+            alt="Accord Ledger"
+            className="w-10 h-10 rounded-xl object-contain shrink-0"
+          />
           <div className="min-w-0">
             <h1 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white tracking-tight truncate">
               Accord Ledger — Owner &amp; Client Setup

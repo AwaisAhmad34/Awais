@@ -72,8 +72,6 @@ import { TenantAuthProvider } from './context/TenantAuthContext';
 import { ThemeProvider, ThemeToggleButton } from './context/ThemeContext';
 import { FloatingQuickActionMenu } from './components/FloatingQuickActionMenu';
 import { FloatingAccountantNotesWidget } from './components/FloatingAccountantNotesWidget';
-import { MobileBottomNav } from './components/MobileBottomNav';
-import { OfflineIndicator } from './components/PWAInstallButton';
 import {
   installWindowRouteBridge,
   isOwnerSetupLocation,
@@ -536,6 +534,11 @@ function InnerApp() {
         {/* Platform Creator Workspace Bar */}
         <div className="w-full max-w-7xl mx-auto mb-2 shrink-0 flex flex-wrap items-center justify-between gap-2 px-4 py-2 bg-white dark:bg-slate-900 border border-[#E8ECF4] dark:border-slate-800 rounded-2xl shadow-2xs">
           <div className="flex items-center gap-2.5">
+            <img
+              src="/accord-icon.png"
+              alt="Accord Ledger"
+              className="w-7 h-7 rounded-lg object-contain shrink-0"
+            />
             <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
               Accord Ledger Workspace · Signed in as <strong className="text-slate-900 dark:text-white font-bold">{currentUser.name || currentUser.username}</strong> (Site Owner)
             </span>
@@ -588,7 +591,7 @@ function InnerApp() {
 
   // Campus Operational View (Level 2 when inspecting branch, or Level 3/4 sub-campus users)
   return (
-    <div className="no-scrollbar aurora-page-bg min-h-screen pb-20 lg:pb-0 text-slate-800 dark:text-slate-100">
+    <div className="no-scrollbar aurora-page-bg min-h-screen text-slate-800 dark:text-slate-100">
       {isPlatformSiteAdmin && (
         <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-[#E8ECF4] dark:border-slate-800 px-4 py-1.5 text-xs flex items-center justify-between text-slate-600 dark:text-slate-300 print:hidden">
           <div className="flex items-center gap-2 font-medium">
@@ -700,9 +703,9 @@ function InnerApp() {
         </div>
       )}
 
-      {/* Main Layout Clickable Toggle Button for Side Navigation Bar (desktop lg+ only) */}
+      {/* Main Layout Clickable Toggle Button for Side Navigation Bar (shown when expanded) */}
       {!isSidebarMinimized && (
-        <div className="hidden lg:block fixed bottom-4 left-4 z-50 print:hidden">
+        <div className="fixed bottom-4 left-4 z-50 print:hidden">
           <button
             type="button"
             onClick={toggleSidebarMinimized}
@@ -716,7 +719,7 @@ function InnerApp() {
         </div>
       )}
 
-      {/* Floating Quick Action Speed-Dial Menu when sidebar is minimized (desktop lg+ only) */}
+      {/* Floating Quick Action Speed-Dial Menu when sidebar is minimized */}
       <FloatingQuickActionMenu
         isSidebarMinimized={isSidebarMinimized}
         onToggleSidebar={toggleSidebarMinimized}
@@ -729,10 +732,6 @@ function InnerApp() {
       <FloatingAccountantNotesWidget />
 
       <MainApp />
-
-      {/* Android Mobile Bottom Navigation Bar & Offline Status Indicator */}
-      <MobileBottomNav />
-      <OfflineIndicator />
     </div>
   );
 }
