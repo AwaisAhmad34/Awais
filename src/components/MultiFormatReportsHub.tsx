@@ -50,6 +50,19 @@ import {
   ReportAccountDrilldownModal,
   type DrilldownAccountRow,
 } from './ReportAccountDrilldownModal';
+import { PettyCashAccountFilter } from './PettyCashAccountFilter';
+import { CampusReportBrandingButton } from './CampusReportBrandingModal';
+import {
+  CAMPUS_REPORT_BRANDING_EVENT,
+  resolveEffectiveCampusReportBranding,
+} from '../utils/campusReportBranding';
+import {
+  downloadStyledInstitutionalExcel,
+  downloadStyledInstitutionalPdf,
+  extractStyledTableFromDom,
+  extractVoucherAccountOptions,
+  filterTransactionsBySelectedAccounts,
+} from '../utils/styledInstitutionalExport';
 
 export type ReportFormatId =
   | 'format_1_main'
@@ -338,6 +351,14 @@ export const MultiFormatReportsHub: React.FC<{
   const [selectedTAccountId, setSelectedTAccountId] = useState<string>('ALL');
   const [tAccountSearch, setTAccountSearch] = useState<string>('');
   const [isExporting, setIsExporting] = useState(false);
+  const [selectedAccounts, setSelectedAccounts] = useState<string[]>([]);
+  const [showReportSignatures, setShowReportSignatures] = useState(false);
+  const [brandingVer, setBrandingVer] = useState(0);
+  useEffect(() => {
+    const onBrand = () => setBrandingVer((v) => v + 1);
+    window.addEventListener(CAMPUS_REPORT_BRANDING_EVENT, onBrand);
+    return () => window.removeEventListener(CAMPUS_REPORT_BRANDING_EVENT, onBrand);
+  }, []);
   const [drilldownAccountRow, setDrilldownAccountRow] = useState<DrilldownAccountRow | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
@@ -389,7 +410,7 @@ export const MultiFormatReportsHub: React.FC<{
   );
 
   // Scoped transactions for Formats 2–10
-  const scopedVouchers = useMemo(() => {
+  const baseScopedVouchers = useMemo(() => {
     return (transactions || [])
       .filter((tx) => {
         if (isCampusAdmin) {
@@ -424,6 +445,22 @@ export const MultiFormatReportsHub: React.FC<{
     dateFrom,
     dateTo,
   ]);
+
+  const availableAccountOptions = useMemo(
+    () => extractVoucherAccountOptions(baseScopedVouchers),
+    [baseScopedVouchers]
+  );
+
+  const activeSelectedAccounts = useMemo(() => {
+    if (selectedAccounts.length === 0) return [];
+    const availSet = new Set(availableAccountOptions.map((o) => o.category.toLowerCase()));
+    return selectedAccounts.filter((a) => availSet.has(a.toLowerCase()));
+  }, [selectedAccounts, availableAccountOptions]);
+
+  const scopedVouchers = useMemo(
+    () => filterTransactionsBySelectedAccounts(baseScopedVouchers, activeSelectedAccounts),
+    [baseScopedVouchers, activeSelectedAccounts]
+  );
 
   // Compute Account-Level Movements & Balances for Formats 2–10
   const effectiveReportCampusId =
@@ -938,6 +975,35 @@ export const MultiFormatReportsHub: React.FC<{
                   />
                 </div>
 
+                <PettyCashAccountFilter
+                  options={availableAccountOptions}
+                  selected={activeSelectedAccounts}
+                  onChange={setSelectedAccounts}
+                />
+
+                <label className="inline-flex items-center gap-1.5 pl-2 border-l border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer select-none whitespace-nowrap">
+                  <input
+                    type="checkbox"
+                    checked={showReportSignatures}
+                    onChange={(e) => setShowReportSignatures(e.target.checked)}
+                    className="w-3.5 h-3.5 rounded border-slate-300 text-[#7ca22a] focus:ring-[#94b83d] cursor-pointer"
+                  />
+                  <span>Show Signatures</span>
+                </label>
+
+                <CampusReportBrandingButton
+                  key={`fr-brand-${brandingVer}-${currentCampusId}`}
+                  campusId={resolvedCampusObj?.id || (currentCampusId !== 'all' ? currentCampusId : scopedCampusList[0]?.id || '')}
+                  campusName={resolvedCampusObj?.name}
+                  campuses={scopedCampusList}
+                  canSwitchCampus={!isCampusAdmin}
+                  fallbackOrgName={resolvedOrgBrand.name}
+                  fallbackSubTitle={orgSettings?.subTitle}
+                  fallbackLogoUrl={resolvedOrgBrand.logoUrl}
+                  fallbackSignatures={orgSettings?.signatures}
+                  compact
+                />
+
                 <button
                   type="button"
                   onClick={() => setSelectedFormat('format_1_main')}
@@ -951,11 +1017,98 @@ export const MultiFormatReportsHub: React.FC<{
                 <button
                   type="button"
                   disabled={isExporting}
-                  onClick={handleExportPdfFormat}
-                  className="px-3.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-950 dark:text-white font-bold text-xs flex items-center gap-1.5 cursor-pointer transition-colors"
+                  data-testid="financial-report-styled-excel-btn"
+                  onClick={() => {
+                    const eff = resolveEffectiveCampusReportBranding({
+                      campusId: resolvedCampusObj?.id,
+                      fallbackOrgName: resolvedOrgBrand.name,
+                      fallbackSubTitle: orgSettings?.subTitle,
+                      fallbackLogoUrl: resolvedOrgBrand.logoUrl,
+                      fallbackSignatures: orgSettings?.signatures,
+                    });
+                    const tbl = extractStyledTableFromDom(printRef.current);
+                    const fname = downloadStyledInstitutionalExcel({
+                      organizationName: eff.organizationName,
+                      campusName: campusLabel,
+                      campusCode: resolvedCampusObj?.code || (currentCampusId === 'all' ? 'ALL' : ''),
+                      subTitle: eff.subTitle,
+                      logoUrl: eff.logoUrl,
+                      bannerTitle: activeFormatObj.fullTitle.replace(/^Format\s+\d+:\s*/i, ''),
+                      periodLabel: `Dated: ${dateFrom || 'Start'} to ${dateTo || 'Today'}`,
+                      selectedAccounts: activeSelectedAccounts,
+                      columns: tbl.headers.map((h, i) => ({
+                        header: h,
+                        widthWeight: i === 0 ? 18 : tbl.numericCols.has(i) ? 13 : 16,
+                        excelWidth: i === 0 ? 28 : tbl.numericCols.has(i) ? 16 : 20,
+                        align: tbl.numericCols.has(i) ? 'right' : 'left',
+                        isNumeric: tbl.numericCols.has(i),
+                      })),
+                      rows: tbl.rows,
+                      signatures: eff.signatures,
+                      showSignatures: showReportSignatures,
+                      filePrefix: `Financial_Report_F${activeFormatObj.number}`,
+                      orientation: tbl.headers.length > 6 ? 'landscape' : 'portrait',
+                    });
+                    setToastMsg(`Downloaded styled Excel: ${fname}`);
+                  }}
+                  className="px-3.5 py-1.5 rounded-lg bg-[#7ca22a] hover:bg-[#6a8c22] text-white font-bold text-xs flex items-center gap-1.5 cursor-pointer transition-colors"
+                >
+                  <FileSpreadsheet className="w-3.5 h-3.5" />
+                  <span>Download Excel</span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={isExporting}
+                  data-testid="financial-report-styled-pdf-btn"
+                  onClick={() => {
+                    void (async () => {
+                      setIsExporting(true);
+                      try {
+                        const eff = resolveEffectiveCampusReportBranding({
+                          campusId: resolvedCampusObj?.id,
+                          fallbackOrgName: resolvedOrgBrand.name,
+                          fallbackSubTitle: orgSettings?.subTitle,
+                          fallbackLogoUrl: resolvedOrgBrand.logoUrl,
+                          fallbackSignatures: orgSettings?.signatures,
+                        });
+                        const tbl = extractStyledTableFromDom(printRef.current);
+                        if (tbl.rows.length > 0) {
+                          const fname = await downloadStyledInstitutionalPdf({
+                            organizationName: eff.organizationName,
+                            campusName: campusLabel,
+                            campusCode: resolvedCampusObj?.code || (currentCampusId === 'all' ? 'ALL' : ''),
+                            subTitle: eff.subTitle,
+                            logoUrl: eff.logoUrl,
+                            bannerTitle: activeFormatObj.fullTitle.replace(/^Format\s+\d+:\s*/i, ''),
+                            periodLabel: `Dated: ${dateFrom || 'Start'} to ${dateTo || 'Today'}`,
+                            selectedAccounts: activeSelectedAccounts,
+                            columns: tbl.headers.map((h, i) => ({
+                              header: h,
+                              widthWeight: i === 0 ? 18 : tbl.numericCols.has(i) ? 13 : 16,
+                              excelWidth: i === 0 ? 28 : tbl.numericCols.has(i) ? 16 : 20,
+                              align: tbl.numericCols.has(i) ? 'right' : 'left',
+                              isNumeric: tbl.numericCols.has(i),
+                            })),
+                            rows: tbl.rows,
+                            signatures: eff.signatures,
+                            showSignatures: showReportSignatures,
+                            filePrefix: `Financial_Report_F${activeFormatObj.number}`,
+                            orientation: tbl.headers.length > 6 ? 'landscape' : 'portrait',
+                          });
+                          setToastMsg(`Downloaded styled PDF: ${fname}`);
+                        } else {
+                          await handleExportPdfFormat();
+                        }
+                      } finally {
+                        setIsExporting(false);
+                      }
+                    })();
+                  }}
+                  className="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs flex items-center gap-1.5 cursor-pointer transition-colors"
                 >
                   <Download className="w-3.5 h-3.5" />
-                  <span>{isExporting ? 'Exporting...' : 'Export PDF'}</span>
+                  <span>{isExporting ? 'Exporting...' : 'Download PDF'}</span>
                 </button>
 
                 <button

@@ -132,7 +132,28 @@ export const AplusTopBar: React.FC<AplusTopBarProps> = ({
   const [cashRecRecords, setCashRecRecords] = useState<CertifiedCashCountRecord[]>(() =>
     getStoredCashReconciliations()
   );
-  const [isCashToastDismissed, setIsCashToastDismissed] = useState(false);
+  const cashToastDismissKey = `aplus_cash_toast_dismissed_v1:${currentCampusId || 'all'}:${new Date().toISOString().slice(0, 10)}`;
+  const [isCashToastDismissed, setIsCashToastDismissed] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      return window.localStorage.getItem(`aplus_cash_toast_dismissed_v1:${currentCampusId || 'all'}:${new Date().toISOString().slice(0, 10)}`) === '1';
+    } catch {
+      return false;
+    }
+  });
+  useEffect(() => {
+    try {
+      setIsCashToastDismissed(window.localStorage.getItem(cashToastDismissKey) === '1');
+    } catch {
+      setIsCashToastDismissed(false);
+    }
+  }, [cashToastDismissKey]);
+  const dismissCashToast = () => {
+    setIsCashToastDismissed(true);
+    try {
+      window.localStorage.setItem(cashToastDismissKey, '1');
+    } catch {}
+  };
   const [justCertifiedRecord, setJustCertifiedRecord] =
     useState<CertifiedCashCountRecord | null>(null);
 
@@ -1278,9 +1299,9 @@ export const AplusTopBar: React.FC<AplusTopBarProps> = ({
 
                   <button
                     type="button"
-                    onClick={() => setIsCashToastDismissed(true)}
+                    onClick={dismissCashToast}
                     className="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-                    title="Dismiss reminder for now"
+                    title="Dismiss reminder for today"
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -1313,7 +1334,7 @@ export const AplusTopBar: React.FC<AplusTopBarProps> = ({
 
                   <button
                     type="button"
-                    onClick={() => setIsCashToastDismissed(true)}
+                    onClick={dismissCashToast}
                     className="px-2.5 py-1.5 rounded-xl bg-[#F8FAFC] dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-[#E2E8F0] dark:border-slate-700 text-slate-600 dark:text-slate-300 font-semibold text-xs cursor-pointer"
                   >
                     Remind Later

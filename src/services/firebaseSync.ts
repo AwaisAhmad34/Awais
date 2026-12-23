@@ -3175,6 +3175,27 @@ export async function loadSignatureConfigFromCloud(): Promise<any | null> {
   }
 }
 
+export async function saveCampusReportBrandingToCloud(brandingMap: Record<string, any>): Promise<void> {
+  const clientId = getEffectiveClientId();
+  try {
+    await setDoc(
+      doc(db, `organizations/${clientId}/settings`, 'campus_report_branding'),
+      { branding: sanitizeForFirestore(brandingMap), updatedAt: new Date().toISOString() },
+      { merge: true }
+    );
+  } catch {}
+}
+
+export async function loadCampusReportBrandingFromCloud(): Promise<Record<string, any> | null> {
+  const clientId = getEffectiveClientId();
+  try {
+    const snap = await getDoc(doc(db, `organizations/${clientId}/settings`, 'campus_report_branding'));
+    return snap.exists() ? (snap.data()?.branding || null) : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function saveRecurringVouchersToCloud(data: any): Promise<void> {
   const clientId = getEffectiveClientId();
   try {

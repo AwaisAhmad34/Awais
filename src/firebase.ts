@@ -30,14 +30,23 @@ export const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfi
 let firestoreDb: Firestore;
 export let indexedDbPersistenceStatus: 'active' | 'fallback' | 'memory' = 'memory';
 
+const isBrowser = typeof window !== 'undefined';
+
 try {
-  // Use memoryLocalCache with LRU garbage collector.
-  // This completely prevents IndexedDB cursor corruption and "prefixPath of null" crashes,
-  // while retaining full real-time cloud sync with Firebase Firestore.
+  // Use memoryLocalCache with LRU garbage collector to prevent IndexedDB cursor corruption.
+  // In browsers, force long-polling with a 15s timeout so proxied preview iframes and corporate
+  // firewalls avoid buffering-proxy resets on initial WebChannel streams. Keep guarded because
+  // experimentalForceLongPolling is unsupported in Node.js environments.
   firestoreDb = initializeFirestore(
     app,
     {
-      experimentalAutoDetectLongPolling: true,
+      ...(isBrowser
+        ? {
+            experimentalForceLongPolling: true,
+            experimentalLongPollingOptions: { timeoutSeconds: 15 },
+          }
+        : {}),
+      ignoreUndefinedProperties: true,
       localCache: memoryLocalCache({
         garbageCollector: memoryLruGarbageCollector(),
       }),
@@ -63,16 +72,73 @@ try {
 
 export const auth = firebaseAuth;
 
-// Skill Directive: Test Firestore connectivity on boot
-async function testConnection() {
+async function warmFirestoreRestConnection(timeoutMs = 5000): Promise<boolean> {
+  if (typeof fetch !== 'function') return true;
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+  try {
+    const url =
+      `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(firebaseConfig.projectId)}` +
+      `/databases/${encodeURIComponent(firebaseConfig.firestoreDatabaseId)}` +
+      `/documents/system_state/platform_owner_registry?key=${encodeURIComponent(firebaseConfig.apiKey)}`;
+    const res = await fetch(url, {
+      method: 'GET',
+      cache: 'no-store',
+      signal: controller?.signal,
+    });
+    return res.status < 500;
+  } catch {
+    return false;
+  } finally {
+    if (timer !== null) clearTimeout(timer);
+  }
+}
+
+// Skill Directive: Test Firestore connectivity on boot with online check, REST TLS warmup, and single transient retry
+async function testConnection(attempt = 1): Promise<void> {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return;
+  }
+  const reachable = await warmFirestoreRestConnection(5000);
+  if (!reachable) {
+    if (attempt === 1) {
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      return testConnection(2);
+    }
+    return;
+  }
   try {
     await getDocFromServer(doc(db, 'system_state', 'connection_test'));
-  } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
+  } catch (error: any) {
+    const code = String(error?.code || '').toLowerCase();
+    const msg = error instanceof Error ? error.message : String(error || '');
+    if (msg.includes('the client is offline')) {
       console.error('Please check your Firebase configuration.');
+      return;
+    }
+    if ((code === 'unavailable' || msg.includes('unavailable')) && attempt === 1) {
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      return testConnection(2);
     }
   }
 }
-if (typeof window !== 'undefined') {
-  testConnection();
+
+if (isBrowser) {
+  let bootCheckTimer: ReturnType<typeof setTimeout> | null = null;
+  const runCheck = () => {
+    if (bootCheckTimer !== null) clearTimeout(bootCheckTimer);
+    // Slight delay lets startup cache-bust hard reload checks finish before opening a watch stream
+    bootCheckTimer = setTimeout(() => {
+      bootCheckTimer = null;
+      void testConnection(1);
+    }, 800);
+  };
+  if (document.readyState === 'complete') {
+    runCheck();
+  } else {
+    window.addEventListener('load', runCheck, { once: true });
+  }
+  window.addEventListener('online', () => {
+    void testConnection(1);
+  });
 }

@@ -18,6 +18,13 @@ import {
   buildPettyCashExpensePdfDoc,
 } from '../src/utils/pettyCashExpenseReportExport';
 import {
+  extractVoucherAccountOptions,
+  filterTransactionsBySelectedAccounts,
+  buildVoucherLedgerStyledPayload,
+  buildStyledInstitutionalXlsx,
+  buildStyledInstitutionalPdfDoc,
+} from '../src/utils/styledInstitutionalExport';
+import {
   resolveExpenseDeptGroupCode,
   evaluateVoucherBudgetImpact,
   buildBudgetExceptionQuickNotePayload,
@@ -6617,6 +6624,161 @@ test('Update 55: Fix _delPcId ReferenceError in Petty Cash (Pw) and auto-clear s
 
   const ebSrc = readSource('src/components/ErrorBoundary.tsx');
   assert.ok(ebSrc.includes('clearCacheAndHardReload'));
+});
+
+test('Update 56: Petty Cash Expense Report locks accountant campus, removes Institutional Multi-Campus tagline, and makes signatures optional (default off)', () => {
+  const sampleItems = [
+    {
+      id: 'tx-1',
+      date: '2026-12-07',
+      receiptNo: 'TR-9',
+      category: 'Sports Gala Expenses',
+      narration: 'Balls + Spoons',
+      amount: 710,
+      type: 'Disbursement',
+      campusId: 'campus-khiali',
+    },
+  ];
+  const grouped = filterAndGroupPettyCashExpenses(sampleItems, []);
+  const basePayload = {
+    organizationName: 'A+ School System',
+    campusName: 'A + School System Khiali',
+    campusCode: 'ASS-KH-01',
+    subTitle: 'Accounts & Finance Department',
+    tagline: 'INSTITUTIONAL MULTI-CAMPUS FINANCIAL MANAGEMENT SYSTEM',
+    dateFrom: '2026-12-01',
+    dateTo: '2026-12-23',
+    selectedCategories: [],
+    groups: grouped.groups,
+    grandTotal: grouped.grandTotal,
+    signatures: {
+      preparedBy: 'Campus Accountant',
+      preparedByTitle: 'Accountant / Cash Custodian',
+      checkedBy: 'Internal Auditor',
+      checkedByTitle: 'Internal Auditor / Compliance Officer',
+      approvedBy: 'Sir Naveed / Sir Nadeem',
+      approvedByTitle: 'Director / Authorized Signatory',
+    },
+  };
+
+  // 1. Default Excel omits tagline and omits bottom signatures
+  const xlsxNoSign = new TextDecoder('latin1').decode(
+    buildStyledPettyCashExpenseXlsx({ ...basePayload, showSignatures: false })
+  );
+  assert.equal(xlsxNoSign.includes('INSTITUTIONAL MULTI-CAMPUS'), false);
+  assert.equal(xlsxNoSign.includes('Accountant / Cash Custodian'), false);
+  assert.equal(xlsxNoSign.includes('Sir Naveed / Sir Nadeem'), false);
+
+  // 2. When showSignatures: true, Excel includes bottom signatures (still without tagline)
+  const xlsxWithSign = new TextDecoder('latin1').decode(
+    buildStyledPettyCashExpenseXlsx({ ...basePayload, showSignatures: true })
+  );
+  assert.equal(xlsxWithSign.includes('INSTITUTIONAL MULTI-CAMPUS'), false);
+  assert.ok(xlsxWithSign.includes('Accountant / Cash Custodian'));
+  assert.ok(xlsxWithSign.includes('Sir Naveed / Sir Nadeem'));
+
+  // 3. PDF builds cleanly both without and with signatures
+  const pdfOff = buildPettyCashExpensePdfDoc({ ...basePayload, showSignatures: false }, null).output('arraybuffer');
+  const pdfOn = buildPettyCashExpensePdfDoc({ ...basePayload, showSignatures: true }, null).output('arraybuffer');
+  assert.ok(pdfOff.byteLength > 1000);
+  assert.ok(pdfOn.byteLength >= pdfOff.byteLength);
+
+  // 4. Engine enforces accountant campus lock, removes tagline line, and defaults signatures toggle OFF
+  const engineSrc = readSource('src/core/aplusEngine.js');
+  assert.doesNotThrow(() => parseAst(engineSrc));
+  assert.ok(engineSrc.includes('_nwRawO=(!_nwCanAll&&_nwResolvedOwn)?_nwResolvedOwn:'));
+  assert.ok(engineSrc.includes('petty-cash-report-locked-campus'));
+  assert.ok(engineSrc.includes('[_showSigns,_setShowSigns]=(0,v.useState)(!1)'));
+  assert.ok(engineSrc.includes('petty-cash-show-signatures-toggle'));
+  assert.ok(engineSrc.includes('Show Signatures'));
+  assert.ok(engineSrc.includes('showSignatures:_showSigns'));
+  assert.equal(engineSrc.includes('children:a.tagline||`Detail of Petty Cash Expenses`'), false);
+  assert.ok(engineSrc.includes('_showSigns&&(0,K.jsxs)(`div`,{className:`signatures grid grid-cols-3'));
+});
+
+test('Update 57: Styled olive-green Excel/PDF exports & Account filter across Voucher Ledger & Financial Reports, per-campus branding, sync status badge, and dismissible alerts', () => {
+  const sampleVouchers = [
+    {
+      id: 'v-1',
+      voucherNo: 'CPV-001',
+      voucherType: 'CPV',
+      date: '2026-12-10',
+      campusId: 'campus-khiali',
+      status: 'Approved',
+      narration: 'Generator fuel',
+      entries: [
+        { accountCode: '5001', accountName: 'Fuel Expenses', debit: 1500, credit: 0 },
+        { accountCode: '1001', accountName: 'Cash in Hand', debit: 0, credit: 1500 },
+      ],
+    },
+    {
+      id: 'v-2',
+      voucherNo: 'BPV-002',
+      voucherType: 'BPV',
+      date: '2026-12-12',
+      campusId: 'campus-khiali',
+      status: 'Pending',
+      narration: 'Stationery purchase',
+      entries: [
+        { accountCode: '5002', accountName: 'Stationery Expenses', debit: 3000, credit: 0 },
+        { accountCode: '1002', accountName: 'Bank Account', debit: 0, credit: 3000 },
+      ],
+    },
+  ];
+
+  // 1. Account extraction & selective voucher filtering
+  const opts = extractVoucherAccountOptions(sampleVouchers);
+  assert.equal(opts.length, 4);
+  const filtered = filterTransactionsBySelectedAccounts(sampleVouchers, ['5001 - Fuel Expenses']);
+  assert.equal(filtered.length, 1);
+  assert.equal(filtered[0].voucherNo, 'CPV-001');
+
+  // 2. Styled Voucher Ledger Excel & PDF match olive-green palette without tagline and optional signatures
+  const payload = buildVoucherLedgerStyledPayload({
+    transactions: filtered,
+    campuses: [{ id: 'campus-khiali', name: 'A + School System Khiali', code: 'ASS-KH-01' }],
+    organizationName: 'Khiali Campus Finance',
+    campusName: 'A + School System Khiali',
+    campusCode: 'ASS-KH-01',
+    subTitle: 'Accounts Office',
+    periodLabel: 'Dated: 01-Dec-2026 to 23-Dec-2026',
+    selectedAccounts: ['5001 - Fuel Expenses'],
+    showSignatures: false,
+  });
+  const xlsx = buildStyledInstitutionalXlsx(payload);
+  assert.equal(xlsx[0], 0x50);
+  assert.equal(xlsx[1], 0x4b);
+  const xlsxText = new TextDecoder('latin1').decode(xlsx);
+  assert.ok(xlsxText.includes('FF94B83D'));
+  assert.ok(xlsxText.includes('FFEDF6B6'));
+  assert.equal(xlsxText.includes('INSTITUTIONAL MULTI-CAMPUS'), false);
+  assert.ok(xlsxText.includes('Fuel Expenses'));
+  assert.equal(xlsxText.includes('Stationery'), false);
+
+  const pdfBytes = buildStyledInstitutionalPdfDoc(payload, null).output('arraybuffer');
+  assert.ok(pdfBytes.byteLength > 1000);
+
+  // 3. Wiring checks across Voucher Ledger, Financial Reports, TopBar, and Petty Cash
+  const hubSrc = readSource('src/components/BulkVoucherApprovalHub.tsx');
+  assert.ok(hubSrc.includes('voucher-styled-excel-btn'));
+  assert.ok(hubSrc.includes('voucher-styled-pdf-btn'));
+  assert.ok(hubSrc.includes('ledger-sync-status-badge'));
+  assert.ok(hubSrc.includes('CampusReportBrandingButton'));
+  assert.ok(hubSrc.includes('PettyCashAccountFilter'));
+
+  const frSrc = readSource('src/components/MultiFormatReportsHub.tsx');
+  assert.ok(frSrc.includes('financial-report-styled-excel-btn'));
+  assert.ok(frSrc.includes('financial-report-styled-pdf-btn'));
+  assert.ok(frSrc.includes('CampusReportBrandingButton'));
+  assert.ok(frSrc.includes('PettyCashAccountFilter'));
+
+  const topBarSrc = readSource('src/components/AplusTopBar.tsx');
+  assert.ok(topBarSrc.includes('aplus_cash_toast_dismissed_v1'));
+
+  const engineSrc = readSource('src/core/aplusEngine.js');
+  assert.doesNotThrow(() => parseAst(engineSrc));
+  assert.ok(engineSrc.includes('__CampusReportBrandingBtn'));
+  assert.ok(engineSrc.includes('Overdrawn'));
 });
 
 

@@ -61,6 +61,7 @@ export interface PettyCashExpenseReportPayload {
   groups: PettyCashExpenseReportGroup[];
   grandTotal: number;
   signatures?: PettyCashExpenseReportSignatures;
+  showSignatures?: boolean;
 }
 
 const PREFERRED_CATEGORY_ORDER: Array<{ name: string; srNo: string }> = [
@@ -402,11 +403,6 @@ export function buildStyledPettyCashExpenseXlsx(
     pushMergedRow(campusLine, 2, 17);
   }
   pushMergedRow(payload.subTitle || 'Accounts & Finance Department', 3, 15);
-  pushMergedRow(
-    String(payload.tagline || 'INSTITUTIONAL MULTI-CAMPUS FINANCIAL MANAGEMENT SYSTEM').toUpperCase(),
-    4,
-    22
-  );
 
   const filterLabel = buildAccountFilterSummaryLabel(payload.selectedCategories);
   if (filterLabel) {
@@ -516,36 +512,38 @@ export function buildStyledPettyCashExpenseXlsx(
   });
   merges.push(`B${totalRowNum}:D${totalRowNum}`);
 
-  // Spacer + 3-column signature block
-  rows.push({ height: 18, cells: [{ value: null, style: 0 }] });
-  rows.push({ height: 18, cells: [{ value: null, style: 0 }] });
+  // Optional 3-column signature block (hidden by default unless user enables Show Signatures)
+  if (payload.showSignatures === true) {
+    rows.push({ height: 18, cells: [{ value: null, style: 0 }] });
+    rows.push({ height: 18, cells: [{ value: null, style: 0 }] });
 
-  const sig = payload.signatures || {};
-  const sigNameRow = rows.length + 1;
-  rows.push({
-    height: 16,
-    cells: [
-      { value: sig.preparedBy || 'Campus Accountant', style: 2 },
-      { value: sig.checkedBy || 'Internal Auditor', style: 2 },
-      { value: null, style: 2 },
-      { value: sig.approvedBy || 'Director / Authorized Signatory', style: 2 },
-      { value: null, style: 2 },
-    ],
-  });
-  merges.push(`B${sigNameRow}:C${sigNameRow}`, `D${sigNameRow}:E${sigNameRow}`);
+    const sig = payload.signatures || {};
+    const sigNameRow = rows.length + 1;
+    rows.push({
+      height: 16,
+      cells: [
+        { value: sig.preparedBy || 'Campus Accountant', style: 2 },
+        { value: sig.checkedBy || 'Internal Auditor', style: 2 },
+        { value: null, style: 2 },
+        { value: sig.approvedBy || 'Director / Authorized Signatory', style: 2 },
+        { value: null, style: 2 },
+      ],
+    });
+    merges.push(`B${sigNameRow}:C${sigNameRow}`, `D${sigNameRow}:E${sigNameRow}`);
 
-  const sigTitleRow = rows.length + 1;
-  rows.push({
-    height: 16,
-    cells: [
-      { value: sig.preparedByTitle || 'Accountant / Cash Custodian', style: 21 },
-      { value: sig.checkedByTitle || 'Internal Auditor / Compliance Officer', style: 21 },
-      { value: null, style: 21 },
-      { value: sig.approvedByTitle || 'Director / Authorized Signatory', style: 21 },
-      { value: null, style: 21 },
-    ],
-  });
-  merges.push(`B${sigTitleRow}:C${sigTitleRow}`, `D${sigTitleRow}:E${sigTitleRow}`);
+    const sigTitleRow = rows.length + 1;
+    rows.push({
+      height: 16,
+      cells: [
+        { value: sig.preparedByTitle || 'Accountant / Cash Custodian', style: 21 },
+        { value: sig.checkedByTitle || 'Internal Auditor / Compliance Officer', style: 21 },
+        { value: null, style: 21 },
+        { value: sig.approvedByTitle || 'Director / Authorized Signatory', style: 21 },
+        { value: null, style: 21 },
+      ],
+    });
+    merges.push(`B${sigTitleRow}:C${sigTitleRow}`, `D${sigTitleRow}:E${sigTitleRow}`);
+  }
 
   const colWidths = [16, 15, 13, 46, 18];
   const colsXml = colWidths
@@ -737,9 +735,6 @@ export function buildPettyCashExpensePdfDoc(
   const orgName = String(payload.organizationName || 'A+ School System').toUpperCase();
   const campusLine = [payload.campusName, payload.campusCode].filter(Boolean).join(' • ');
   const subTitle = payload.subTitle || 'Accounts & Finance Department';
-  const tagline = String(
-    payload.tagline || 'INSTITUTIONAL MULTI-CAMPUS FINANCIAL MANAGEMENT SYSTEM'
-  ).toUpperCase();
 
   if (logo?.dataUrl) {
     try {
@@ -785,17 +780,11 @@ export function buildPettyCashExpensePdfDoc(
     y += 5;
   }
 
-  // Horizontal black rules around tagline
+  // Clean single black divider below header
   doc.setDrawColor(0, 0, 0);
   doc.setLineWidth(0.35);
   doc.line(marginX, y, marginX + contentW, y);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(9.5);
-  doc.setTextColor(0, 0, 0);
-  doc.text(tagline, pageW / 2, y + 4.8, { align: 'center' });
-  y += 6.5;
-  doc.line(marginX, y, marginX + contentW, y);
-  y += 5;
+  y += 4.5;
 
   const filterLabel = buildAccountFilterSummaryLabel(payload.selectedCategories);
   if (filterLabel) {
@@ -971,34 +960,36 @@ export function buildPettyCashExpensePdfDoc(
   });
   y += 7.5;
 
-  // 3-column Signature Block
-  if (y + 26 > bottomLimit) {
-    doc.addPage();
-    y = 20;
-  } else {
-    y += 18;
+  // Optional 3-column Signature Block (hidden by default unless user enables Show Signatures)
+  if (payload.showSignatures === true) {
+    if (y + 26 > bottomLimit) {
+      doc.addPage();
+      y = 20;
+    } else {
+      y += 18;
+    }
+    const sig = payload.signatures || {};
+    const sigCols = [
+      { name: sig.preparedBy || 'Campus Accountant', title: sig.preparedByTitle || 'Accountant / Cash Custodian' },
+      { name: sig.checkedBy || 'Internal Auditor', title: sig.checkedByTitle || 'Internal Auditor / Compliance Officer' },
+      { name: sig.approvedBy || 'Director / Authorized Signatory', title: sig.approvedByTitle || 'Director / Authorized Signatory' },
+    ];
+    const sigGap = 8;
+    const sigW = (contentW - sigGap * 2) / 3;
+    sigCols.forEach((sCol, i) => {
+      const sx = marginX + i * (sigW + sigGap);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8.2);
+      doc.setTextColor(0, 0, 0);
+      doc.text(sCol.name, sx + sigW / 2, y, { align: 'center' });
+      doc.setDrawColor(0, 0, 0);
+      doc.setLineWidth(0.3);
+      doc.line(sx + 4, y + 1.8, sx + sigW - 4, y + 1.8);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(7.4);
+      doc.text(sCol.title, sx + sigW / 2, y + 5.2, { align: 'center' });
+    });
   }
-  const sig = payload.signatures || {};
-  const sigCols = [
-    { name: sig.preparedBy || 'Campus Accountant', title: sig.preparedByTitle || 'Accountant / Cash Custodian' },
-    { name: sig.checkedBy || 'Internal Auditor', title: sig.checkedByTitle || 'Internal Auditor / Compliance Officer' },
-    { name: sig.approvedBy || 'Director / Authorized Signatory', title: sig.approvedByTitle || 'Director / Authorized Signatory' },
-  ];
-  const sigGap = 8;
-  const sigW = (contentW - sigGap * 2) / 3;
-  sigCols.forEach((sCol, i) => {
-    const sx = marginX + i * (sigW + sigGap);
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(8.2);
-    doc.setTextColor(0, 0, 0);
-    doc.text(sCol.name, sx + sigW / 2, y, { align: 'center' });
-    doc.setDrawColor(0, 0, 0);
-    doc.setLineWidth(0.3);
-    doc.line(sx + 4, y + 1.8, sx + sigW - 4, y + 1.8);
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(7.4);
-    doc.text(sCol.title, sx + sigW / 2, y + 5.2, { align: 'center' });
-  });
 
   // Page numbering footer
   const totalPages = doc.getNumberOfPages();

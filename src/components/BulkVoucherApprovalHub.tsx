@@ -37,7 +37,22 @@ import {
   syncVoucher,
   autoSaveMasterState,
   triggerInstantCloudSyncAndLoad,
+  subscribeCloudSync,
+  type CloudSyncStats,
 } from '../services/firebaseSync';
+import { PettyCashAccountFilter } from './PettyCashAccountFilter';
+import { CampusReportBrandingButton } from './CampusReportBrandingModal';
+import {
+  CAMPUS_REPORT_BRANDING_EVENT,
+  resolveEffectiveCampusReportBranding,
+} from '../utils/campusReportBranding';
+import {
+  buildVoucherLedgerStyledPayload,
+  downloadStyledInstitutionalExcel,
+  downloadStyledInstitutionalPdf,
+  extractVoucherAccountOptions,
+  filterTransactionsBySelectedAccounts,
+} from '../utils/styledInstitutionalExport';
 import {
   getRecentVoucherSearches,
   saveRecentVoucherSearch,
@@ -181,6 +196,17 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
   const [sortState, setSortState] = useState<LedgerSortState>({ key: null, direction: 'desc' });
   const [recentSearches, setRecentSearches] = useState<RecentVoucherSearch[]>([]);
   const [showRecentSearches, setShowRecentSearches] = useState(false);
+  const [selectedAccounts, setSelectedAccounts] = useState<string[]>([]);
+  const [showReportSignatures, setShowReportSignatures] = useState<boolean>(false);
+  const [isExportingStyledPdf, setIsExportingStyledPdf] = useState(false);
+  const [brandingVer, setBrandingVer] = useState(0);
+  const [cloudSyncStats, setCloudSyncStats] = useState<CloudSyncStats | null>(null);
+  React.useEffect(() => subscribeCloudSync((st) => setCloudSyncStats(st)), []);
+  React.useEffect(() => {
+    const onBrand = () => setBrandingVer((v) => v + 1);
+    window.addEventListener(CAMPUS_REPORT_BRANDING_EVENT, onBrand);
+    return () => window.removeEventListener(CAMPUS_REPORT_BRANDING_EVENT, onBrand);
+  }, []);
   const [isSyncingCloud, setIsSyncingCloud] = useState(false);
   const autoSyncInFlightRef = React.useRef(false);
   const [autoSync10s, setAutoSync10s] = useState<boolean>(() => {
@@ -393,7 +419,7 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
   };
 
   // Filtered transactions
-  const filteredTransactions = useMemo(() => {
+  const baseFilteredTransactions = useMemo(() => {
     const todayStr = new Date().toISOString().split('T')[0];
     const weekAgo = new Date();
     weekAgo.setDate(weekAgo.getDate() - 7);
@@ -450,12 +476,31 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
       return true;
     });
 
-    return sortState.key
-      ? sortLedgerTransactions(filtered, sortState.key, sortState.direction)
-      : filtered;
-  }, [transactions, campuses, selectedCampus, activeQueue, voucherTypeFilter, dateFilter, dateFrom, dateTo, searchQuery, sortState, isTenantSuperAdmin, isSuperAdmin, authorizedCampusIdSet]);
+    return filtered;
+  }, [transactions, campuses, selectedCampus, activeQueue, voucherTypeFilter, dateFilter, dateFrom, dateTo, searchQuery, isTenantSuperAdmin, isSuperAdmin, authorizedCampusIdSet]);
 
-  const rowFilterTransitionKey = `${activeQueue}-${selectedCampus}-${voucherTypeFilter}-${dateFilter}-${dateFrom}-${dateTo}-${sortState.key || 'none'}-${sortState.direction}`;
+  const availableAccountOptions = useMemo(
+    () => extractVoucherAccountOptions(baseFilteredTransactions),
+    [baseFilteredTransactions]
+  );
+
+  const activeSelectedAccounts = useMemo(() => {
+    if (selectedAccounts.length === 0) return [];
+    const availSet = new Set(availableAccountOptions.map((o) => o.category.toLowerCase()));
+    return selectedAccounts.filter((a) => availSet.has(a.toLowerCase()));
+  }, [selectedAccounts, availableAccountOptions]);
+
+  const filteredTransactions = useMemo(() => {
+    const acctFiltered = filterTransactionsBySelectedAccounts(
+      baseFilteredTransactions,
+      activeSelectedAccounts
+    );
+    return sortState.key
+      ? sortLedgerTransactions(acctFiltered, sortState.key, sortState.direction)
+      : acctFiltered;
+  }, [baseFilteredTransactions, activeSelectedAccounts, sortState]);
+
+  const rowFilterTransitionKey = `${activeQueue}-${selectedCampus}-${voucherTypeFilter}-${activeSelectedAccounts.join('|')}-${dateFilter}-${dateFrom}-${dateTo}-${sortState.key || 'none'}-${sortState.direction}`;
 
   // Counts for tabs
   const queueCounts = useMemo(() => {
@@ -735,6 +780,74 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
 
           <button
             type="button"
+            data-testid="voucher-styled-excel-btn"
+            onClick={() => {
+              const cObj = selectedCampus !== 'all' ? scopedCampuses.find((c) => c.id === selectedCampus) : scopedCampuses[0];
+              const orgBrand = resolveOrganizationBrand({ currentUser, campus: cObj, campuses: scopedCampuses, currentCampusId: selectedCampus, orgSettings });
+              const eff = resolveEffectiveCampusReportBranding({ campusId: cObj?.id, fallbackOrgName: orgBrand.name, fallbackSubTitle: orgSettings?.subTitle, fallbackLogoUrl: orgBrand.logoUrl, fallbackSignatures: orgSettings?.signatures });
+              const fname = downloadStyledInstitutionalExcel(buildVoucherLedgerStyledPayload({
+                transactions: filteredTransactions,
+                campuses: scopedCampuses,
+                organizationName: eff.organizationName,
+                campusName: selectedCampus === 'all' ? `All Authorized Campuses (${scopedCampuses.length})` : cObj?.name,
+                campusCode: selectedCampus === 'all' ? 'ALL' : cObj?.code,
+                subTitle: eff.subTitle,
+                logoUrl: eff.logoUrl,
+                periodLabel: dateFrom || dateTo ? `Dated: ${dateFrom || 'Start'} to ${dateTo || 'Latest'}` : `Queue: ${activeQueue} · ${dateFilter}`,
+                selectedAccounts: activeSelectedAccounts,
+                signatures: eff.signatures,
+                showSignatures: showReportSignatures,
+              }));
+              setToastMessage({ type: 'success', text: `Downloaded styled Excel: ${fname}` });
+              setTimeout(() => setToastMessage(null), 4000);
+            }}
+            className="px-3 py-2 rounded-xl bg-[#7ca22a] hover:bg-[#6a8c22] text-white text-xs font-bold flex items-center gap-1.5 shadow-2xs transition-colors cursor-pointer"
+            title="Download styled olive-green Excel (.xlsx) matching Petty Cash report design"
+          >
+            <FileSpreadsheet className="w-3.5 h-3.5" />
+            <span>Styled Excel</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={isExportingStyledPdf}
+            data-testid="voucher-styled-pdf-btn"
+            onClick={() => {
+              void (async () => {
+                setIsExportingStyledPdf(true);
+                try {
+                  const cObj = selectedCampus !== 'all' ? scopedCampuses.find((c) => c.id === selectedCampus) : scopedCampuses[0];
+                  const orgBrand = resolveOrganizationBrand({ currentUser, campus: cObj, campuses: scopedCampuses, currentCampusId: selectedCampus, orgSettings });
+                  const eff = resolveEffectiveCampusReportBranding({ campusId: cObj?.id, fallbackOrgName: orgBrand.name, fallbackSubTitle: orgSettings?.subTitle, fallbackLogoUrl: orgBrand.logoUrl, fallbackSignatures: orgSettings?.signatures });
+                  const fname = await downloadStyledInstitutionalPdf(buildVoucherLedgerStyledPayload({
+                    transactions: filteredTransactions,
+                    campuses: scopedCampuses,
+                    organizationName: eff.organizationName,
+                    campusName: selectedCampus === 'all' ? `All Authorized Campuses (${scopedCampuses.length})` : cObj?.name,
+                    campusCode: selectedCampus === 'all' ? 'ALL' : cObj?.code,
+                    subTitle: eff.subTitle,
+                    logoUrl: eff.logoUrl,
+                    periodLabel: dateFrom || dateTo ? `Dated: ${dateFrom || 'Start'} to ${dateTo || 'Latest'}` : `Queue: ${activeQueue} · ${dateFilter}`,
+                    selectedAccounts: activeSelectedAccounts,
+                    signatures: eff.signatures,
+                    showSignatures: showReportSignatures,
+                  }));
+                  setToastMessage({ type: 'success', text: `Downloaded styled PDF: ${fname}` });
+                  setTimeout(() => setToastMessage(null), 4000);
+                } finally {
+                  setIsExportingStyledPdf(false);
+                }
+              })();
+            }}
+            className="px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white text-xs font-bold flex items-center gap-1.5 shadow-2xs transition-colors cursor-pointer"
+            title="Download crisp vector A4 PDF matching Petty Cash report design"
+          >
+            <FileText className="w-3.5 h-3.5" />
+            <span>{isExportingStyledPdf ? 'PDF...' : 'Styled PDF'}</span>
+          </button>
+
+          <button
+            type="button"
             disabled={isSyncingCloud}
             data-testid="manual-ledger-sync-btn"
             onClick={() => void handleForceCloudSync()}
@@ -764,6 +877,25 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
             <Clock className="w-3.5 h-3.5" />
             <span>{autoSync10s ? 'Auto 10s' : 'Auto Off'}</span>
           </button>
+
+          {cloudSyncStats && (
+            <div
+              data-testid="ledger-sync-status-badge"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold text-slate-600 dark:text-slate-300"
+            >
+              <CloudCheck className={`w-3.5 h-3.5 shrink-0 ${cloudSyncStats.status === 'sync_failed' || cloudSyncStats.status === 'offline' ? 'text-amber-600' : 'text-emerald-600'}`} />
+              <span>
+                {cloudSyncStats.lastSyncedAt
+                  ? `Synced ${new Date(cloudSyncStats.lastSyncedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`
+                  : 'Sync ready'}
+              </span>
+              {(cloudSyncStats.offlinePendingCount || 0) > 0 && (
+                <span className="px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 font-bold text-[10px] tabular-nums">
+                  {cloudSyncStats.offlinePendingCount} pending
+                </span>
+              )}
+            </div>
+          )}
 
           <button
             type="button"
@@ -1190,6 +1322,34 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
                 <span>Clear Date</span>
               </button>
             )}
+
+            <PettyCashAccountFilter
+              options={availableAccountOptions}
+              selected={activeSelectedAccounts}
+              onChange={setSelectedAccounts}
+            />
+
+            <label className="inline-flex items-center gap-1.5 pl-2 border-l border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer select-none whitespace-nowrap">
+              <input
+                type="checkbox"
+                checked={showReportSignatures}
+                onChange={(e) => setShowReportSignatures(e.target.checked)}
+                className="w-3.5 h-3.5 rounded border-slate-300 text-[#7ca22a] focus:ring-[#94b83d] cursor-pointer"
+              />
+              <span>Show Signatures</span>
+            </label>
+
+            <CampusReportBrandingButton
+              key={`brand-${brandingVer}-${selectedCampus}`}
+              campusId={selectedCampus !== 'all' ? selectedCampus : scopedCampuses[0]?.id || ''}
+              campusName={scopedCampuses.find((c) => c.id === selectedCampus)?.name}
+              campuses={scopedCampuses}
+              canSwitchCampus={canSwitchCampuses}
+              fallbackOrgName={orgSettings?.schoolName}
+              fallbackSubTitle={orgSettings?.subTitle}
+              fallbackSignatures={orgSettings?.signatures}
+              compact
+            />
           </div>
 
           {/* Quick Badge: Total Count of Filtered Entries */}
