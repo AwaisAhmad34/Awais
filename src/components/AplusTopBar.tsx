@@ -66,6 +66,7 @@ import { DataMigrationControlCenter } from './DataMigrationControlCenter';
 import { DeploymentReadinessHub } from './DeploymentReadinessHub';
 import { SmartCommandBar } from './SmartCommandBar';
 import { ThemeToggleButton } from '../context/ThemeContext';
+import { PWAInstallButton } from './PWAInstallButton';
 import { ExpressVoucherModal } from './ExpressVoucherModal';
 import { ExpressPettyCashModal } from './ExpressPettyCashModal';
 import { VoucherDetailModal } from './VoucherDetailModal';
@@ -827,17 +828,7 @@ export const AplusTopBar: React.FC<AplusTopBarProps> = ({
         <div className="flex items-center gap-2 shrink-0 ml-auto">
           <ThemeToggleButton compact />
 
-          {!isPwaInstalled && (deferredPwaPrompt || isIOSDevice) && (
-            <button
-              type="button"
-              onClick={handleInstallPwaApp}
-              className="px-2.5 py-1.5 rounded-lg bg-[#F8FAFC] dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 border border-[#E8ECF4] dark:border-slate-700 text-indigo-700 dark:text-indigo-300 font-semibold text-[11px] flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
-              title="Install offline desktop/mobile app"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span>Install App</span>
-            </button>
-          )}
+          <PWAInstallButton compact />
 
           <button
             type="button"

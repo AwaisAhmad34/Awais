@@ -23,6 +23,7 @@ import {
   mapFirebaseAuthErrorMessage,
 } from '../services/secureAuthentication';
 import { ThemeToggleButton } from '../context/ThemeContext';
+import { PWAInstallButton } from './PWAInstallButton';
 import { resolveCanonicalCampusId } from '../utils/campusBinding';
 
 interface DynamicCampusLoginPortalProps {
@@ -291,7 +292,10 @@ export const DynamicCampusLoginPortal: React.FC<DynamicCampusLoginPortalProps> =
           </div>
         </div>
 
-        <ThemeToggleButton />
+        <div className="flex items-center gap-2 shrink-0">
+          <PWAInstallButton compact />
+          <ThemeToggleButton />
+        </div>
       </header>
 
       {/* Main Login Card */}

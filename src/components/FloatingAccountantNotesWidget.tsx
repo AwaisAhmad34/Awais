@@ -772,7 +772,7 @@ export const FloatingAccountantNotesWidget: React.FC = () => {
     <>
       <div
         data-testid="floating-quick-notes-root"
-        className="fixed bottom-5 right-5 z-40 print:hidden flex flex-col items-end gap-2.5"
+        className="fixed bottom-20 right-3 lg:bottom-5 lg:right-5 z-40 print:hidden flex flex-col items-end gap-2.5"
       >
         {/* Floating Quick Notes Drawer */}
         {isDrawerMounted && (
