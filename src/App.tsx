@@ -591,9 +591,9 @@ function InnerApp() {
 
   // Campus Operational View (Level 2 when inspecting branch, or Level 3/4 sub-campus users)
   return (
-    <div className="no-scrollbar aurora-page-bg min-h-screen text-slate-800 dark:text-slate-100">
+    <div className="aurora-page-bg h-screen h-[100dvh] overflow-hidden flex flex-col text-slate-800 dark:text-slate-100 print:h-auto print:overflow-visible print:block">
       {isPlatformSiteAdmin && (
-        <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-[#E8ECF4] dark:border-slate-800 px-4 py-1.5 text-xs flex items-center justify-between text-slate-600 dark:text-slate-300 print:hidden">
+        <div className="shrink-0 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-[#E8ECF4] dark:border-slate-800 px-4 py-1.5 text-xs flex items-center justify-between text-slate-600 dark:text-slate-300 print:hidden">
           <div className="flex items-center gap-2 font-medium">
             <span className="font-bold text-indigo-700 dark:text-indigo-400">Accord Ledger Admin:</span>
             <span>Auditing Campus Operations</span>
@@ -612,7 +612,7 @@ function InnerApp() {
       )}
 
       {isClientOwnerMainAdmin && clientViewMode === 'campus_operations' && (
-        <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-[#E8ECF4] dark:border-slate-800 px-4 py-2.5 text-xs flex flex-wrap items-center justify-between gap-3 text-slate-700 dark:text-slate-200 print:hidden">
+        <div className="shrink-0 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-[#E8ECF4] dark:border-slate-800 px-4 py-2.5 text-xs flex flex-wrap items-center justify-between gap-3 text-slate-700 dark:text-slate-200 print:hidden">
           {/* Organization Client Name Top Display */}
           <div className="flex items-center gap-3">
             {clientOrg?.logoUrl ? (
@@ -731,7 +731,9 @@ function InnerApp() {
       {/* Floating Quick Notes Widget for voucher reminders & reconciliation notes */}
       <FloatingAccountantNotesWidget />
 
-      <MainApp />
+      <div className="flex-1 min-h-0 overflow-hidden flex print:block print:overflow-visible">
+        <MainApp />
+      </div>
     </div>
   );
 }

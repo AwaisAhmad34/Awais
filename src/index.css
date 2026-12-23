@@ -11,13 +11,17 @@
     margin: 8mm 10mm;
   }
   html,
-  body {
+  body,
+  #root,
+  #root > div,
+  main {
     color: #000 !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
     background-color: #fff !important;
     width: 100% !important;
     height: auto !important;
+    max-height: none !important;
     font-size: 11pt !important;
     overflow: visible !important;
   }
