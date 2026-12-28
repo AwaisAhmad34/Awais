@@ -134,7 +134,7 @@ export function resolveEffectiveCampusReportBranding(params: {
   const cSig = custom?.signatures || {};
 
   const organizationName =
-    custom?.organizationName?.trim() || params.fallbackOrgName?.trim() || 'A+ School System';
+    custom?.organizationName?.trim() || params.fallbackOrgName?.trim() || 'Accord Ledger';
   const subTitle =
     custom?.subTitle?.trim() || params.fallbackSubTitle?.trim() || 'Accounts & Finance Department';
   const logoUrl = custom?.logoUrl?.trim() || params.fallbackLogoUrl?.trim() || '';

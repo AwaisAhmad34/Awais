@@ -644,7 +644,7 @@ interface PreparedLedgerRows {
 
 function prepareLedgerAuditData(ctx: LedgerAuditExportContext): PreparedLedgerRows {
   const campusMap = new Map((ctx.campuses || []).map((c) => [c.id, c]));
-  const orgName = String(ctx.organizationName || 'Aplus School System').trim();
+  const orgName = String(ctx.organizationName || 'Accord Ledger').trim();
   const title = String(ctx.reportTitle || 'Transaction Ledger Audit Register').trim();
   const campusScope = String(ctx.campusScopeLabel || 'All Authorized Campuses').trim();
   const dateRange = String(ctx.dateRangeLabel || 'All Recorded Dates').trim();
@@ -1225,7 +1225,7 @@ export function buildPettyCashAuditCsv(ctx: PettyCashAuditExportContext): {
   meta: AuditExportResult;
 } {
   const campusMap = new Map((ctx.campuses || []).map((c) => [c.id, c]));
-  const orgName = String(ctx.organizationName || 'Aplus School System').trim();
+  const orgName = String(ctx.organizationName || 'Accord Ledger').trim();
   const campusScope = String(ctx.campusScopeLabel || 'Campus Petty Cash').trim();
   const categoryLabel = String(ctx.categoryFilterLabel || 'ALL').trim();
   const searchQuery = String(ctx.searchQuery || '').trim() || 'None';
@@ -1306,7 +1306,7 @@ export function buildPettyCashAuditXlsx(ctx: PettyCashAuditExportContext): {
   meta: AuditExportResult;
 } {
   const campusMap = new Map((ctx.campuses || []).map((c) => [c.id, c]));
-  const orgName = String(ctx.organizationName || 'Aplus School System').trim();
+  const orgName = String(ctx.organizationName || 'Accord Ledger').trim();
   const campusScope = String(ctx.campusScopeLabel || 'Campus Petty Cash').trim();
   const categoryLabel = String(ctx.categoryFilterLabel || 'ALL').trim();
   const searchQuery = String(ctx.searchQuery || '').trim() || 'None';

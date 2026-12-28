@@ -440,7 +440,7 @@ export async function generateAndDownloadReportPdf(
     );
   }
 
-  const cleanFileName = `Aplus_Report_F${formatNumber}_${formatName.replace(/[^a-zA-Z0-9]/g, '_')}_${dateFrom}_to_${dateTo}.pdf`;
+  const cleanFileName = `Accord_Ledger_Report_F${formatNumber}_${formatName.replace(/[^a-zA-Z0-9]/g, '_')}_${dateFrom}_to_${dateTo}.pdf`;
   doc.save(cleanFileName);
 
   return {

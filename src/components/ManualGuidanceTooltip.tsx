@@ -24,7 +24,7 @@ export const ManualGuidanceTooltip: React.FC<ManualGuidanceTooltipProps> = ({
   category,
   purpose,
   guidanceBullets,
-  standardRef = 'Aplus 49-Section Master Operating Manual',
+  standardRef = 'Accord Ledger Master Operating Manual',
   onOpenManual,
   children,
   position = 'bottom',

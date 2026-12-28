@@ -449,7 +449,7 @@ export const FinancialHealthAndSuggestions: React.FC<{
                       type="text"
                       value={hdrSchoolName}
                       onChange={(e) => setHdrSchoolName(e.target.value)}
-                      placeholder="e.g. Aplus School System"
+                      placeholder="e.g. Accord Ledger"
                       className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 font-bold text-slate-900 dark:text-white"
                     />
                   </div>
@@ -501,7 +501,7 @@ export const FinancialHealthAndSuggestions: React.FC<{
                       type="text"
                       value={ftrLeftText}
                       onChange={(e) => setFtrLeftText(e.target.value)}
-                      placeholder="e.g. © 2026 Aplus School System • Multi-Campus Financial Management"
+                      placeholder="e.g. © 2026 Accord Ledger • Multi-Campus Financial Management"
                       className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 font-semibold text-slate-900 dark:text-white"
                     />
                   </div>

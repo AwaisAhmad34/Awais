@@ -197,6 +197,8 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
   const [recentSearches, setRecentSearches] = useState<RecentVoucherSearch[]>([]);
   const [showRecentSearches, setShowRecentSearches] = useState(false);
   const [selectedAccounts, setSelectedAccounts] = useState<string[]>([]);
+  const [pageSize, setPageSize] = useState<number>(50);
+  const [currentPage, setCurrentPage] = useState<number>(1);
   const [showReportSignatures, setShowReportSignatures] = useState<boolean>(false);
   const [isExportingStyledPdf, setIsExportingStyledPdf] = useState(false);
   const [brandingVer, setBrandingVer] = useState(0);
@@ -501,6 +503,31 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
   }, [baseFilteredTransactions, activeSelectedAccounts, sortState]);
 
   const rowFilterTransitionKey = `${activeQueue}-${selectedCampus}-${voucherTypeFilter}-${activeSelectedAccounts.join('|')}-${dateFilter}-${dateFrom}-${dateTo}-${sortState.key || 'none'}-${sortState.direction}`;
+
+  const campusById = useMemo(() => {
+    const map = new Map<string, Campus>();
+    for (const c of campuses || []) {
+      map.set(c.id, c);
+    }
+    return map;
+  }, [campuses]);
+
+  React.useEffect(() => {
+    setCurrentPage(1);
+  }, [rowFilterTransitionKey, searchQuery, pageSize]);
+
+  const totalPages = useMemo(() => {
+    if (pageSize <= 0) return 1;
+    return Math.max(1, Math.ceil(filteredTransactions.length / pageSize));
+  }, [filteredTransactions.length, pageSize]);
+
+  const safeCurrentPage = Math.min(currentPage, totalPages);
+
+  const paginatedTransactions = useMemo(() => {
+    if (pageSize <= 0) return filteredTransactions;
+    const start = (safeCurrentPage - 1) * pageSize;
+    return filteredTransactions.slice(start, start + pageSize);
+  }, [filteredTransactions, pageSize, safeCurrentPage]);
 
   // Counts for tabs
   const queueCounts = useMemo(() => {
@@ -1609,10 +1636,10 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
                   </td>
                 </tr>
               ) : (
-                filteredTransactions.map((tx) => {
+                paginatedTransactions.map((tx) => {
                   const isSelected = selectedIds.includes(tx.id);
                   const isExpanded = expandedRowIds.includes(tx.id);
-                  const campusObj = campuses.find((c) => c.id === tx.campusId);
+                  const campusObj = campusById.get(tx.campusId);
                   const badge = getVoucherTypeBadge(tx.voucherType);
                   const st = getNormalizedStatus(tx.status);
                   const rowAuth = st === 'Pending' ? evaluateTxAuth(tx) : undefined;
@@ -1846,6 +1873,67 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
             </tbody>
           </table>
         </div>
+        {filteredTransactions.length > 0 && (
+          <div
+            data-testid="ledger-pagination-bar"
+            className="px-4 py-2.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/70 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-300"
+          >
+            <div className="flex items-center gap-2 font-mono tabular-nums">
+              <span>
+                Showing{' '}
+                <strong className="text-slate-900 dark:text-white">
+                  {pageSize <= 0 ? 1 : (safeCurrentPage - 1) * pageSize + 1}
+                </strong>
+                –
+                <strong className="text-slate-900 dark:text-white">
+                  {pageSize <= 0
+                    ? filteredTransactions.length
+                    : Math.min(safeCurrentPage * pageSize, filteredTransactions.length)}
+                </strong>{' '}
+                of <strong className="text-slate-900 dark:text-white">{filteredTransactions.length}</strong>
+              </span>
+              <span className="text-slate-400">·</span>
+              <label className="inline-flex items-center gap-1.5 font-sans">
+                <span>Rows:</span>
+                <select
+                  aria-label="Rows per page"
+                  value={pageSize}
+                  onChange={(e) => setPageSize(Number(e.target.value))}
+                  className="px-2 py-0.5 rounded-md bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-800 dark:text-slate-100 cursor-pointer"
+                >
+                  <option value={25}>25</option>
+                  <option value={50}>50</option>
+                  <option value={100}>100</option>
+                  <option value={0}>All</option>
+                </select>
+              </label>
+            </div>
+
+            {pageSize > 0 && totalPages > 1 && (
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={safeCurrentPage <= 1}
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  className="px-2.5 py-1 rounded-md bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-40 cursor-pointer"
+                >
+                  Prev
+                </button>
+                <span className="px-2 font-mono tabular-nums font-bold text-slate-800 dark:text-slate-100">
+                  {safeCurrentPage} / {totalPages}
+                </span>
+                <button
+                  type="button"
+                  disabled={safeCurrentPage >= totalPages}
+                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                  className="px-2.5 py-1 rounded-md bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-40 cursor-pointer"
+                >
+                  Next
+                </button>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Inline Rejection Reason Modal */}

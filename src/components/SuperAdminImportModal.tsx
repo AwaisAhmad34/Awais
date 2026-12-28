@@ -954,7 +954,7 @@ export const SuperAdminImportModal: React.FC<SuperAdminImportModalProps> = ({
                     <button
                       onClick={() =>
                         triggerDownload(
-                          'Aplus_Sample_Chart_Of_Accounts_Template.csv',
+                          'Accord_Ledger_Sample_Chart_Of_Accounts_Template.csv',
                           'code,name,category,groupCode,groupName,balance,description\n100-4-05,HBL Main School Account,Asset,100-4,CASH & BANK,0,Official campus operational bank account\n500-3-09,Classroom Smart Markers,Expense,500-3,ACADEMIC SUPPLIES,0,Whiteboard markers and dusters for classrooms\n'
                         )
                       }
@@ -966,7 +966,7 @@ export const SuperAdminImportModal: React.FC<SuperAdminImportModalProps> = ({
                     <button
                       onClick={() =>
                         triggerDownload(
-                          `Aplus_Chart_Of_Accounts_Full_${new Date().toISOString().slice(0, 10)}.json`,
+                          `Accord_Ledger_Chart_Of_Accounts_Full_${new Date().toISOString().slice(0, 10)}.json`,
                           JSON.stringify(accountHeads, null, 2),
                           'application/json'
                         )
@@ -1088,7 +1088,7 @@ export const SuperAdminImportModal: React.FC<SuperAdminImportModalProps> = ({
                     onClick={() => {
                       const state = exportSystemState('all');
                       triggerDownload(
-                        `APLUS_Complete_System_Backup_${new Date().toISOString().slice(0, 10)}.json`,
+                        `Accord_Ledger_Complete_System_Backup_${new Date().toISOString().slice(0, 10)}.json`,
                         JSON.stringify(state, null, 2),
                         'application/json'
                       );
@@ -1306,7 +1306,7 @@ export const SuperAdminImportModal: React.FC<SuperAdminImportModalProps> = ({
                   <button
                     onClick={() =>
                       triggerDownload(
-                        'Aplus_Sample_Vouchers_Import_Template.csv',
+                        'Accord_Ledger_Sample_Vouchers_Import_Template.csv',
                         'voucherNo,voucherType,campusId,date,debitAccountCode,creditAccountCode,amount,narration,chequeNo,status\nAPS-EXP-00101,CPV,campus-khiali,2026-09-30,500-3-01,100-4-01,4500,Stationery purchased for administrative and classroom use,CASH-101,Approved\nBPV-2026-102,BPV,campus-cvt,2026-09-30,500-2-01,100-4-02,35000,Monthly electricity bill payment via bank cheque,CHQ-99201,Approved\n'
                       )
                     }
@@ -1411,7 +1411,7 @@ export const SuperAdminImportModal: React.FC<SuperAdminImportModalProps> = ({
                   <button
                     onClick={() =>
                       triggerDownload(
-                        'Aplus_Sample_Petty_Cash_Import_Template.csv',
+                        'Accord_Ledger_Sample_Petty_Cash_Import_Template.csv',
                         'voucherNo,campusId,date,type,payee,category,accountCode,amount,narration,receiptNo\nPCV-2026-051,campus-khiali,2026-09-30,Disbursement,Stationery Supplier,Stationery,500-3-01,4500,Stationery purchased for administrative office use,BILL-501\n'
                       )
                     }
@@ -1574,7 +1574,7 @@ export const SuperAdminImportModal: React.FC<SuperAdminImportModalProps> = ({
                   <button
                     onClick={() =>
                       triggerDownload(
-                        'Aplus_Sample_Opening_Balances_Template.csv',
+                        'Accord_Ledger_Sample_Opening_Balances_Template.csv',
                         'accountCode,debit,credit\n100-4-01,250000,0\n200-1-01,0,250000\n'
                       )
                     }

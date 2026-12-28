@@ -107,7 +107,7 @@ export function buildAccountantNotesSummaryMeta(
 
   return {
     rows: sortedRows,
-    schoolName: String(context.schoolName || 'A+ School System').trim() || 'A+ School System',
+    schoolName: String(context.schoolName || 'Accord Ledger').trim() || 'Accord Ledger',
     campusScopeLabel: String(context.campusScopeLabel || 'All Campuses').trim() || 'All Campuses',
     statusFilterLabel: String(context.statusFilterLabel || 'Open').trim() || 'Open',
     priorityFilterLabel: String(context.priorityFilterLabel || 'All Priorities').trim() || 'All Priorities',

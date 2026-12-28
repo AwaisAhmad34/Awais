@@ -75,7 +75,7 @@ export function resolveVoucherCampusInfo(params: {
     .trim() || rawCampusName;
 
   const campusCode = (matchedCampus?.code || 'CAMPUS').toUpperCase();
-  const schoolName = (orgSettings?.schoolName || 'A+ School System').trim();
+  const schoolName = (orgSettings?.schoolName || 'Accord Ledger').trim();
   const campusDisplayLabel = matchedCampus?.code
     ? `${cleanedCampusName} (${campusCode})`
     : cleanedCampusName;

@@ -397,7 +397,7 @@ export function buildStyledPettyCashExpenseXlsx(
   };
 
   // Header block matching screenshot
-  pushMergedRow(String(payload.organizationName || 'A+ School System').toUpperCase(), 1, 26);
+  pushMergedRow(String(payload.organizationName || 'Accord Ledger').toUpperCase(), 1, 26);
   const campusLine = [payload.campusName, payload.campusCode].filter(Boolean).join(' • ');
   if (campusLine) {
     pushMergedRow(campusLine, 2, 17);
@@ -732,7 +732,7 @@ export function buildPettyCashExpensePdfDoc(
   let y = 12;
 
   // Header block (page 1)
-  const orgName = String(payload.organizationName || 'A+ School System').toUpperCase();
+  const orgName = String(payload.organizationName || 'Accord Ledger').toUpperCase();
   const campusLine = [payload.campusName, payload.campusCode].filter(Boolean).join(' • ');
   const subTitle = payload.subTitle || 'Accounts & Finance Department';
 

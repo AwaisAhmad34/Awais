@@ -631,7 +631,7 @@ export const AplusSystemManual: React.FC<AplusSystemManualProps> = ({
                   try {
                     await generateElementPdf(
                       singleSectionPrintRef.current,
-                      `Aplus_Manual_Section_${activeSection.number}.pdf`
+                      `Accord_Ledger_Manual_Section_${activeSection.number}.pdf`
                     );
                     showToast(`Downloaded Section ${activeSection.number} PDF`);
                   } finally {
@@ -905,7 +905,7 @@ export const AplusSystemManual: React.FC<AplusSystemManualProps> = ({
                       }
                     );
                     showToast(
-                      'Complete 49-Section Aplus Software Manual PDF downloaded!'
+                      'Complete Accord Ledger Software Manual PDF downloaded!'
                     );
                   } finally {
                     setIsExportingPdf(false);
@@ -1238,7 +1238,7 @@ export const AplusSystemManual: React.FC<AplusSystemManualProps> = ({
                   reconcilePrintRef.current &&
                   generateElementPdf(
                     reconcilePrintRef.current,
-                    `Aplus_Petty_Cash_Reconciliation_${campusPettyStats.campus?.code || 'Campus'}.pdf`
+                    `Accord_Ledger_Petty_Cash_Reconciliation_${campusPettyStats.campus?.code || 'Campus'}.pdf`
                   )
                 }
                 className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer"

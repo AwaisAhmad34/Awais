@@ -385,11 +385,12 @@ function buildInstitutionalStylesXml(): string {
     '    <font><b/><sz val="10"/><color rgb="FF000000"/><name val="Calibri"/></font>', // 5: table bold
     '    <font><i/><sz val="9"/><color rgb="FF334155"/><name val="Calibri"/></font>', // 6: filter italic
     '  </fonts>',
-    '  <fills count="4">',
+    '  <fills count="5">',
     '    <fill><patternFill patternType="none"/></fill>',
     '    <fill><patternFill patternType="gray125"/></fill>',
     '    <fill><patternFill patternType="solid"><fgColor rgb="FF94B83D"/><bgColor indexed="64"/></patternFill></fill>', // 2: olive banner
     '    <fill><patternFill patternType="solid"><fgColor rgb="FFEDF6B6"/><bgColor indexed="64"/></patternFill></fill>', // 3: lime-yellow highlight
+    '    <fill><patternFill patternType="solid"><fgColor rgb="FFF8FAFC"/><bgColor indexed="64"/></patternFill></fill>', // 4: subtle zebra stripe
     '  </fills>',
     '  <borders count="4">',
     '    <border><left/><right/><top/><bottom/><diagonal/></border>',
@@ -398,7 +399,7 @@ function buildInstitutionalStylesXml(): string {
     '    <border><left style="thin"><color rgb="FF000000"/></left><right style="thin"><color rgb="FF000000"/></right><top style="medium"><color rgb="FF000000"/></top><bottom style="medium"><color rgb="FF000000"/></bottom><diagonal/></border>',
     '  </borders>',
     '  <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>',
-    '  <cellXfs count="18">',
+    '  <cellXfs count="21">',
     '    <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>', // 0: blank
     '    <xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>', // 1: org title
     '    <xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>', // 2: campus line
@@ -417,6 +418,9 @@ function buildInstitutionalStylesXml(): string {
     '    <xf numFmtId="164" fontId="5" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>', // 15: subtotal num
     '    <xf numFmtId="0" fontId="5" fillId="3" borderId="3" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>', // 16: total label
     '    <xf numFmtId="164" fontId="5" fillId="3" borderId="3" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>', // 17: total num
+    '    <xf numFmtId="0" fontId="0" fillId="4" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>', // 18: zebra detail left
+    '    <xf numFmtId="0" fontId="0" fillId="4" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>', // 19: zebra detail center
+    '    <xf numFmtId="164" fontId="0" fillId="4" borderId="1" xfId="0" applyNumberFormat="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>', // 20: zebra detail num
     '  </cellXfs>',
     '  <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>',
     '</styleSheet>',
@@ -437,7 +441,7 @@ export function buildStyledInstitutionalXlsx(payload: StyledInstitutionalReportP
     merges.push(`A${rNum}:${lastCol}${rNum}`);
   };
 
-  pushMerged(String(payload.organizationName || 'A+ School System').toUpperCase(), 1, 26);
+  pushMerged(String(payload.organizationName || 'Accord Ledger').toUpperCase(), 1, 26);
   const campusLine = [payload.campusName, payload.campusCode].filter(Boolean).join(' • ');
   if (campusLine) pushMerged(campusLine, 2, 17);
   pushMerged(payload.subTitle || 'Accounts & Finance Department', 3, 15);
@@ -472,11 +476,14 @@ export function buildStyledInstitutionalXlsx(payload: StyledInstitutionalReportP
     cells: payload.columns.map((c) => ({ value: c.header, style: 8 })),
   });
 
-  // Table data rows
+  // Table data rows (with alternating subtle striping on detail rows)
+  let detailStripeIdx = 0;
   for (const row of payload.rows) {
+    const useZebra = row.kind === 'detail' && detailStripeIdx++ % 2 === 1;
     const cells = payload.columns.map((col, idx) => {
       const c = row.cells[idx] || { value: '' };
       if (row.kind === 'group') {
+        detailStripeIdx = 0;
         return { value: c.value, style: c.align === 'center' ? 10 : 9 };
       }
       if (row.kind === 'subtotal') {
@@ -487,8 +494,8 @@ export function buildStyledInstitutionalXlsx(payload: StyledInstitutionalReportP
         if (c.isNumeric && typeof c.value === 'number') return { value: c.value, style: 17 };
         return { value: c.value, style: 16 };
       }
-      if (c.isNumeric && typeof c.value === 'number') return { value: c.value, style: 13 };
-      return { value: c.value, style: c.align === 'center' ? 12 : 11 };
+      if (c.isNumeric && typeof c.value === 'number') return { value: c.value, style: useZebra ? 20 : 13 };
+      return { value: c.value, style: c.align === 'center' ? (useZebra ? 19 : 12) : (useZebra ? 18 : 11) };
     });
     rows.push({
       height: row.kind === 'total' ? 21 : row.kind === 'group' ? 18 : 17,
@@ -524,7 +531,20 @@ export function buildStyledInstitutionalXlsx(payload: StyledInstitutionalReportP
   }
 
   const colsXml = payload.columns
-    .map((c, i) => `    <col min="${i + 1}" max="${i + 1}" width="${c.excelWidth}" customWidth="1"/>`)
+    .map((c, i) => {
+      let maxLen = String(c.header || '').length + 4;
+      for (const r of payload.rows) {
+        if (r.kind === 'group') continue;
+        const val = r.cells[i]?.value;
+        const len =
+          typeof val === 'number'
+            ? formatReportAmount(val).length + 3
+            : Math.min(58, String(val ?? '').length + 2);
+        if (len > maxLen) maxLen = len;
+      }
+      const computedWidth = Math.max(c.excelWidth, Math.min(62, maxLen));
+      return `    <col min="${i + 1}" max="${i + 1}" width="${computedWidth}" customWidth="1"/>`;
+    })
     .join('\n');
 
   const rowsXml = rows
@@ -553,11 +573,12 @@ export function buildStyledInstitutionalXlsx(payload: StyledInstitutionalReportP
       : '';
 
   const orient = payload.orientation === 'landscape' ? 'landscape' : 'portrait';
+  const freezeTopCell = `A${headerRowNum + 1}`;
   const sheetXml = [
     '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
     '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">',
     `  <sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>`,
-    '  <sheetViews><sheetView workbookViewId="0"/></sheetViews>',
+    `  <sheetViews><sheetView workbookViewId="0"><pane ySplit="${headerRowNum}" topLeftCell="${freezeTopCell}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>`,
     `  <cols>\n${colsXml}\n  </cols>`,
     `  <sheetData>\n${rowsXml}\n  </sheetData>`,
     mergesXml,
@@ -679,7 +700,7 @@ export function buildStyledInstitutionalPdfDoc(
   const bottomLimit = pageH - 14;
   let y = 10;
 
-  const orgName = String(payload.organizationName || 'A+ School System').toUpperCase();
+  const orgName = String(payload.organizationName || 'Accord Ledger').toUpperCase();
   const campusLine = [payload.campusName, payload.campusCode].filter(Boolean).join(' • ');
   const subTitle = payload.subTitle || 'Accounts & Finance Department';
 
@@ -783,10 +804,13 @@ export function buildStyledInstitutionalPdfDoc(
 
   drawTableHeader();
 
+  let pdfDetailStripe = 0;
   for (const row of payload.rows) {
     const isTotal = row.kind === 'total';
     const isSub = row.kind === 'subtotal';
     const isGroup = row.kind === 'group';
+    if (isGroup) pdfDetailStripe = 0;
+    const isZebra = row.kind === 'detail' && pdfDetailStripe++ % 2 === 1;
     const fontSize = isTotal ? 7.6 : isGroup ? 7.2 : 6.9;
     doc.setFont('helvetica', isTotal || isSub || isGroup ? 'bold' : 'normal');
     doc.setFontSize(fontSize);
@@ -806,7 +830,14 @@ export function buildStyledInstitutionalPdfDoc(
 
     if (y + rowH > bottomLimit) {
       doc.addPage();
-      y = 12;
+      y = 9;
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(7.2);
+      doc.setTextColor(71, 85, 105);
+      doc.text(`${orgName} — ${payload.bannerTitle}`, marginX, y);
+      doc.setFont('helvetica', 'normal');
+      doc.text(payload.periodLabel, marginX + contentW, y, { align: 'right' });
+      y += 2.5;
       drawTableHeader();
       doc.setFont('helvetica', isTotal || isSub || isGroup ? 'bold' : 'normal');
       doc.setFontSize(fontSize);
@@ -816,6 +847,9 @@ export function buildStyledInstitutionalPdfDoc(
       const c = row.cells[i] || { value: '' };
       if (isTotal || isSub) {
         doc.setFillColor(237, 246, 182);
+        doc.rect(colX[i], y, colWidths[i], rowH, 'FD');
+      } else if (isZebra) {
+        doc.setFillColor(248, 250, 252);
         doc.rect(colX[i], y, colWidths[i], rowH, 'FD');
       } else {
         doc.rect(colX[i], y, colWidths[i], rowH, 'D');
@@ -868,12 +902,17 @@ export function buildStyledInstitutionalPdfDoc(
   }
 
   const totalPages = doc.getNumberOfPages();
+  const generatedLabel = `Accord Ledger • Generated ${new Date().toISOString().slice(0, 16).replace('T', ' ')}`;
   for (let p = 1; p <= totalPages; p++) {
     doc.setPage(p);
+    doc.setDrawColor(226, 232, 240);
+    doc.setLineWidth(0.2);
+    doc.line(marginX, pageH - 10, pageW - marginX, pageH - 10);
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(7);
+    doc.setFontSize(6.8);
     doc.setTextColor(100, 116, 139);
-    doc.text(`Page ${p} of ${totalPages}`, pageW - marginX, pageH - 7, { align: 'right' });
+    doc.text(generatedLabel, marginX, pageH - 6.5);
+    doc.text(`Page ${p} of ${totalPages}`, pageW - marginX, pageH - 6.5, { align: 'right' });
   }
 
   return doc;

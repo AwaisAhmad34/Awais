@@ -461,6 +461,20 @@ export const PhysicalCashReconciliation: React.FC<{
     );
   };
 
+  const handleDenomKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey) {
+      e.preventDefault();
+      const inputs = Array.from(
+        document.querySelectorAll<HTMLInputElement>('[data-denom-input="true"]')
+      );
+      const idx = inputs.indexOf(e.currentTarget);
+      if (idx >= 0 && idx < inputs.length - 1) {
+        inputs[idx + 1].focus();
+        inputs[idx + 1].select();
+      }
+    }
+  };
+
   // Smart helper: Distribute target ledger balance across standard PKR denominations
   const handleAutoMatchLedger = () => {
     let remaining = Math.max(
@@ -588,6 +602,19 @@ export const PhysicalCashReconciliation: React.FC<{
     );
     setTimeout(() => setBannerMessage(null), 5000);
   };
+
+  useEffect(() => {
+    const onShortcut = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        const target = e.target as HTMLElement | null;
+        if (target?.closest('[role="dialog"]')) return;
+        e.preventDefault();
+        void handleCertifyAndSave();
+      }
+    };
+    window.addEventListener('keydown', onShortcut);
+    return () => window.removeEventListener('keydown', onShortcut);
+  });
 
   // Post adjustment voucher (CPV for Shortage, CRV for Overage)
   const handlePostVarianceAdjustmentVoucher = () => {
@@ -809,6 +836,7 @@ export const PhysicalCashReconciliation: React.FC<{
             <button
               type="button"
               onClick={handleCertifyAndSave}
+              title="Certify and save this physical cash count (Ctrl+Enter)"
               className="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
             >
               <Save className="w-3.5 h-3.5" />
@@ -1190,8 +1218,10 @@ export const PhysicalCashReconciliation: React.FC<{
                           <input
                             type="number"
                             min={0}
+                            data-denom-input="true"
                             value={row.bundles || ''}
                             placeholder="0"
+                            onKeyDown={handleDenomKeyDown}
                             onChange={(e) =>
                               handleUpdateDenomination(
                                 row.id,
@@ -1199,7 +1229,7 @@ export const PhysicalCashReconciliation: React.FC<{
                                 Number(e.target.value)
                               )
                             }
-                            className="w-16 text-center py-1 px-1.5 border border-slate-300 rounded font-mono font-bold text-slate-900 bg-white"
+                            className="w-16 text-center py-1 px-1.5 border border-slate-300 rounded font-mono font-bold text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
                           />
                           <span className="hidden print:inline font-mono font-bold">
                             {row.bundles}
@@ -1242,8 +1272,10 @@ export const PhysicalCashReconciliation: React.FC<{
                         <input
                           type="number"
                           min={0}
+                          data-denom-input="true"
                           value={row.looseCount || ''}
                           placeholder="0"
+                          onKeyDown={handleDenomKeyDown}
                           onChange={(e) =>
                             handleUpdateDenomination(
                               row.id,
@@ -1251,7 +1283,7 @@ export const PhysicalCashReconciliation: React.FC<{
                               Number(e.target.value)
                             )
                           }
-                          className="w-20 text-center py-1 px-1.5 border border-slate-300 rounded font-mono font-bold text-slate-900 bg-white"
+                          className="w-20 text-center py-1 px-1.5 border border-slate-300 rounded font-mono font-bold text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
                         />
                         <span className="hidden print:inline font-mono font-bold">
                           {row.looseCount}

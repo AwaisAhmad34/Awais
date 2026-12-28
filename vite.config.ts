@@ -140,14 +140,28 @@ export default defineConfig(() => {
       },
     },
     build: {
+      chunkSizeWarningLimit: 1200,
       rollupOptions: {
         output: {
           manualChunks(id) {
-            if (!id.includes('node_modules')) return;
-            if (id.includes('recharts') || id.includes('d3-')) return 'vendor-charts';
-            if (id.includes('firebase')) return 'vendor-firebase';
-            if (id.includes('jspdf')) return 'vendor-pdf';
-            if (id.includes('lucide-react')) return 'vendor-icons';
+            if (id.includes('node_modules')) {
+              if (id.includes('react-dom') || id.includes('/react/') || id.includes('scheduler')) {
+                return 'vendor-react';
+              }
+              if (id.includes('motion') || id.includes('framer-motion')) return 'vendor-motion';
+              if (id.includes('recharts') || id.includes('d3-')) return 'vendor-charts';
+              if (id.includes('firebase')) return 'vendor-firebase';
+              if (id.includes('jspdf')) return 'vendor-pdf';
+              if (id.includes('lucide-react')) return 'vendor-icons';
+              if (id.includes('qrcode')) return 'vendor-qr';
+              return;
+            }
+            if (id.includes('/src/core/aplusEngine')) return 'core-engine';
+            if (id.includes('/src/components/PlatformSiteAdminHub')) return 'hub-site-admin';
+            if (id.includes('/src/components/ClientOwnerManagementHub')) return 'hub-owner';
+            if (id.includes('/src/components/MultiFormatReportsHub')) return 'hub-reports';
+            if (id.includes('/src/components/ChartOfAccountsManager')) return 'hub-coa';
+            if (id.includes('/src/components/AplusSystemManual')) return 'hub-manual';
           },
         },
       },

@@ -72,7 +72,7 @@ export async function generatePettyCashReplenishmentPdf(
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(13);
-  doc.text(String(schoolName || 'Institutional Ledger').toUpperCase(), margin + 5, y + 8);
+  doc.text(String(schoolName || 'Accord Ledger').toUpperCase(), margin + 5, y + 8);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9);
   doc.setTextColor(203, 213, 225);
@@ -122,7 +122,17 @@ export async function generatePettyCashReplenishmentPdf(
     doc.setTextColor(15, 23, 42);
     doc.text(k.val, x + 3, y + 11.4);
   });
-  y += 21;
+  y += 17.5;
+  const projectedBalance = (Number(snapshot.currentBalance) || 0) + (Number(replenishmentAmount) || 0);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(7.4);
+  doc.setTextColor(51, 65, 85);
+  doc.text(
+    `Projected Balance After Controller Approval: PKR ${formatAccountingNumber(projectedBalance)} (vs Imprest Float PKR ${formatAccountingNumber(snapshot.floatAmount)})`,
+    margin,
+    y + 1.5
+  );
+  y += 6.5;
 
   // Journal entry preview
   doc.setFont('helvetica', 'bold');
@@ -230,13 +240,17 @@ export async function generatePettyCashReplenishmentPdf(
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7);
-  for (const s of selectedSlips) {
+  selectedSlips.forEach((s, idx) => {
     if (y + 6.5 > pageHeight - 24) {
       doc.addPage();
       y = 16;
       drawSlipHeader();
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(7);
+    }
+    if (idx % 2 === 1) {
+      doc.setFillColor(248, 250, 252);
+      doc.rect(margin, y, contentWidth, 6.2, 'F');
     }
     doc.setTextColor(30, 41, 59);
     doc.text(String(s.date || '-').slice(0, 10), margin + 2, y + 4.4);
@@ -253,7 +267,7 @@ export async function generatePettyCashReplenishmentPdf(
     doc.setDrawColor(226, 232, 240);
     doc.line(margin, y + 6.2, pageWidth - margin, y + 6.2);
     y += 6.2;
-  }
+  });
 
   if (remarks?.trim()) {
     ensureSpace(14);
@@ -289,6 +303,20 @@ export async function generatePettyCashReplenishmentPdf(
     doc.setTextColor(100, 116, 139);
     doc.text(sig.sub, x, y + 18.5);
   });
+
+  const totalPages = doc.getNumberOfPages();
+  const footStamp = `Accord Ledger • Petty Cash Replenishment • ${snapshot.campusCode}`;
+  for (let p = 1; p <= totalPages; p++) {
+    doc.setPage(p);
+    doc.setDrawColor(226, 232, 240);
+    doc.setLineWidth(0.2);
+    doc.line(margin, pageHeight - 12, pageWidth - margin, pageHeight - 12);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(6.8);
+    doc.setTextColor(100, 116, 139);
+    doc.text(footStamp, margin, pageHeight - 8);
+    doc.text(`Page ${p} of ${totalPages}`, pageWidth - margin, pageHeight - 8, { align: 'right' });
+  }
 
   const fileName = buildReplenishmentPdfFilename(snapshot.campusCode);
   doc.save(fileName);

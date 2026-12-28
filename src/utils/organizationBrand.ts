@@ -77,7 +77,7 @@ export function resolveOrganizationBrand(params: {
         (!isDefaultName(rawSettingsName) ? rawSettingsName : '') ||
         clientName ||
         rawSettingsName ||
-        'A+ School System';
+        'Accord Ledger';
 
   const campusLogo =
     activeCampus?.logoType === 'upload' && activeCampus.logoBase64
