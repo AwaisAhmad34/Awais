@@ -11,6 +11,7 @@ import {
   FileText,
   Pencil,
   StickyNote,
+  RotateCcw,
 } from 'lucide-react';
 import {
   Transaction,
@@ -49,12 +50,92 @@ export const VoucherDetailModal: React.FC<VoucherDetailModalProps> = ({
   onNavigateToLedger,
   onEdit,
 }) => {
-  const { orgSettings, currentCampusId, currentUser, isSuperAdmin } = useAccounting() as any;
+  const {
+    orgSettings,
+    currentCampusId,
+    currentUser,
+    isSuperAdmin,
+    transactions,
+    addTransaction,
+    logActivity,
+  } = useAccounting() as any;
   const [viewMode, setViewMode] = useState<'detail' | 'a4'>('detail');
+  const [showReverseConfirm, setShowReverseConfirm] = useState(false);
+  const [reverseReason, setReverseReason] = useState('');
+  const [reverseError, setReverseError] = useState<string | null>(null);
+  const [reverseSuccess, setReverseSuccess] = useState<string | null>(null);
+  const [isReversing, setIsReversing] = useState(false);
   const { printTimestamp, refreshPrintTimestamp } = usePrintRequestTimestamp();
   const printRef = useRef<HTMLDivElement>(null);
 
   if (!isOpen || !voucher) return null;
+
+  const normalizedStatus = String(voucher.status || '').toLowerCase();
+  const isPostedVoucher = normalizedStatus === 'posted' || normalizedStatus === 'approved';
+  const isReversalVoucher = Boolean((voucher as any).reversalOfVoucherId || String(voucher.voucherNo || '').startsWith('REV-'));
+  const existingReversal = Array.isArray(transactions)
+    ? transactions.find((t: any) => t?.reversalOfVoucherId === voucher.id)
+    : undefined;
+  const isReadOnlyUser =
+    String(currentUser?.role || '').toLowerCase() === 'viewer' ||
+    String(currentUser?.role || '').toLowerCase() === 'auditor' ||
+    currentUser?.readOnly === true;
+  const canReverseVoucher = isPostedVoucher && !isReversalVoucher && !existingReversal && !isReadOnlyUser;
+
+  const handleConfirmReverse = async () => {
+    const cleanReason = reverseReason.trim();
+    if (!cleanReason) {
+      setReverseError('Please enter a short reason for reversing this posted voucher.');
+      return;
+    }
+    setIsReversing(true);
+    setReverseError(null);
+    try {
+      const today = new Date().toISOString().slice(0, 10);
+      const revSuffix = String(Date.now()).slice(-4);
+      const revNo = `REV-${today.slice(0, 4)}-${revSuffix}`;
+      const reversedEntries = (voucher.entries || []).map((entry: any) => ({
+        ...entry,
+        debit: Number(entry.credit) || 0,
+        credit: Number(entry.debit) || 0,
+        description: `Reversal of ${voucher.voucherNo}${entry.description ? `: ${entry.description}` : ''}`.slice(0, 500),
+      }));
+      const revTx: any = {
+        id: `rev-${voucher.id}-${Date.now()}`,
+        voucherNo: revNo,
+        voucherType: voucher.voucherType,
+        campusId: voucher.campusId,
+        date: today,
+        narration: `Reversal of ${voucher.voucherNo} — ${cleanReason}`.slice(0, 2000),
+        entries: reversedEntries,
+        totalDebit: Number(voucher.totalCredit) || Number(voucher.totalDebit) || 0,
+        totalCredit: Number(voucher.totalDebit) || Number(voucher.totalCredit) || 0,
+        status: 'Posted',
+        preparedBy: currentUser?.name || currentUser?.username || 'Authorized Approver',
+        reversalOfVoucherId: voucher.id,
+        reversalOfVoucherNo: voucher.voucherNo,
+        createdAt: new Date().toISOString(),
+      };
+      if (typeof addTransaction === 'function') {
+        await addTransaction(revTx);
+      }
+      logActivity?.(
+        'VOUCHER_REVERSED',
+        'Voucher',
+        voucher.id,
+        `Reversed posted voucher ${voucher.voucherNo} with balanced entry ${revNo}. Reason: ${cleanReason}`,
+        voucher.campusId,
+        revTx.totalDebit
+      );
+      setReverseSuccess(`Reversing entry ${revNo} created and posted.`);
+      setShowReverseConfirm(false);
+      setReverseReason('');
+    } catch (err: any) {
+      setReverseError(err?.message || 'Could not create reversing voucher.');
+    } finally {
+      setIsReversing(false);
+    }
+  };
 
   const campus = campuses.find((c) => c.id === voucher.campusId);
   const campusDisplay = campus ? `${campus.name} (${campus.code})` : voucher.campusId;
@@ -390,6 +471,64 @@ export const VoucherDetailModal: React.FC<VoucherDetailModalProps> = ({
           )}
         </div>
 
+        {/* Inline Posted-Voucher Reversal Confirmation */}
+        {(showReverseConfirm || reverseSuccess || existingReversal) && (
+          <div className="px-5 py-3 bg-rose-50/90 dark:bg-rose-950/40 border-t border-rose-200 dark:border-rose-800/70 print:hidden">
+            {reverseSuccess ? (
+              <div className="flex items-center justify-between gap-2 text-xs font-bold text-emerald-800 dark:text-emerald-200">
+                <span>{reverseSuccess}</span>
+                <button type="button" onClick={onClose} className="underline cursor-pointer">
+                  Close
+                </button>
+              </div>
+            ) : existingReversal ? (
+              <div className="text-xs font-semibold text-rose-800 dark:text-rose-200">
+                This posted voucher was already reversed by <span className="font-mono font-bold">{existingReversal.voucherNo}</span>.
+              </div>
+            ) : (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-bold text-rose-900 dark:text-rose-200">
+                  Reverse #{voucher.voucherNo}:
+                </span>
+                <input
+                  type="text"
+                  value={reverseReason}
+                  onChange={(e) => {
+                    setReverseReason(e.target.value);
+                    setReverseError(null);
+                  }}
+                  placeholder="Enter reason (e.g. Duplicate entry, wrong head)..."
+                  className="flex-1 min-w-[200px] px-3 py-1.5 rounded-lg border border-rose-300 dark:border-rose-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-rose-500/30"
+                  autoFocus
+                />
+                <button
+                  type="button"
+                  disabled={isReversing}
+                  onClick={handleConfirmReverse}
+                  className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer disabled:opacity-60"
+                >
+                  {isReversing ? 'Reversing...' : 'Confirm Reversal'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowReverseConfirm(false);
+                    setReverseError(null);
+                  }}
+                  className="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold cursor-pointer"
+                >
+                  Cancel
+                </button>
+                {reverseError && (
+                  <p className="w-full text-[11px] font-semibold text-rose-700 dark:text-rose-300">
+                    {reverseError}
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Modal Footer */}
         <div className="px-5 py-3.5 bg-slate-50 dark:bg-slate-800/70 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs print:hidden">
           <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
@@ -397,6 +536,22 @@ export const VoucherDetailModal: React.FC<VoucherDetailModalProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {canReverseVoucher && !showReverseConfirm && !reverseSuccess && (
+              <button
+                type="button"
+                data-testid="voucher-modal-reverse-btn"
+                onClick={() => {
+                  setShowReverseConfirm(true);
+                  setReverseError(null);
+                }}
+                className="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold transition-colors cursor-pointer flex items-center gap-1.5 shadow-xs"
+                title="Create a balanced reversing entry without modifying or deleting this posted voucher"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Reverse Voucher</span>
+              </button>
+            )}
+
             <button
               type="button"
               data-testid="voucher-modal-add-note-btn"

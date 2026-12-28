@@ -153,6 +153,12 @@ export const ExpressPettyCashModal: React.FC<ExpressPettyCashModalProps> = ({
         } else {
           onClose();
         }
+      } else if ((ev.ctrlKey || ev.metaKey) && ev.key === 'Enter') {
+        const form = document.querySelector<HTMLFormElement>('#express-petty-cash-form');
+        if (form) {
+          ev.preventDefault();
+          form.requestSubmit();
+        }
       }
     };
     window.addEventListener('keydown', onKey);
@@ -477,7 +483,7 @@ export const ExpressPettyCashModal: React.FC<ExpressPettyCashModalProps> = ({
           </div>
         ) : (
           /* Structured Form Matching Edit Voucher Layout */
-          <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0 aurora-panel-enter">
+          <form id="express-petty-cash-form" onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0 aurora-panel-enter">
             <div className="p-5 space-y-4 overflow-y-auto flex-1">
               {errorNotice && (
                 <div className="rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-300 px-3.5 py-2.5 text-xs text-rose-800 dark:text-rose-200 font-semibold flex items-center gap-2 aurora-success-pop">
@@ -842,13 +848,29 @@ export const ExpressPettyCashModal: React.FC<ExpressPettyCashModalProps> = ({
                     </tfoot>
                   </table>
                 </div>
+                <div className="flex flex-wrap items-center gap-1.5 pt-1 text-[11px]">
+                  <span className="font-semibold text-slate-500 dark:text-slate-400 mr-1">Quick amounts:</span>
+                  {[500, 1000, 2500, 5000, 10000].map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => {
+                        const target = lines[lines.length - 1];
+                        if (target) handleLineChange(target.id, 'amount', String(preset));
+                      }}
+                      className="px-2 py-0.5 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-violet-50 dark:hover:bg-violet-950/60 hover:border-violet-300 dark:hover:border-violet-700 font-mono font-bold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+                    >
+                      {preset.toLocaleString()}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
 
             {/* Footer */}
             <div className="px-5 py-3.5 bg-slate-50 dark:bg-slate-800/70 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 shrink-0 text-xs">
               <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
-                Slip #{voucherNo} · Custodian: {currentUser?.name || 'Campus Accountant'}
+                Slip #{voucherNo} · Custodian: {currentUser?.name || 'Campus Accountant'} · Ctrl+Enter to save · Esc to close
               </span>
               <div className="flex items-center gap-2">
                 <button

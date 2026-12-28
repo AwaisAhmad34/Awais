@@ -22,11 +22,11 @@ export interface CampusCredential {
   city?: string;
   accountantName?: string;
   username: string; // e.g., 'campus.cvt' or 'cvt'
-  password: string; // dynamic secure password
+  password?: string; // transient only; never persisted to localStorage or Firestore
   role: 'campus_accountant' | 'campus_head';
   status: 'active' | 'suspended' | 'locked';
   allowedModules?: string[];
-  dynamicToken?: string;
+  dynamicToken?: string; // deprecated; never persisted
   lastLoginAt?: string | null;
   lastSyncedAt: string;
   generatedAt: string;
@@ -40,13 +40,46 @@ let cachedCredentials: CampusCredential[] = [];
 let firestoreListenerActive = false;
 let unsubCampusCredSnapshot: (() => void) | null = null;
 
-// Helpers to generate dynamic alphanumeric passwords
+function stripSensitiveCredentialFields(cred: CampusCredential): CampusCredential {
+  const { password: _removedPassword, dynamicToken: _removedToken, ...safeMeta } = cred;
+  return safeMeta;
+}
+
+function getCryptoRandomInt(max: number): number {
+  if (max <= 0) return 0;
+  const arr = new Uint32Array(1);
+  if (typeof globalThis !== 'undefined' && globalThis.crypto?.getRandomValues) {
+    globalThis.crypto.getRandomValues(arr);
+    return arr[0] % max;
+  }
+  throw new Error('Secure random generator is unavailable in this environment.');
+}
+
+// Helpers to generate cryptographically strong alphanumeric passwords
 export function generateDynamicPassword(campusCode: string = 'AP'): string {
-  const codePrefix = campusCode.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4) || 'CAMP';
-  const symbols = ['@', '#', '$', '!', '&'];
-  const symbol = symbols[Math.floor(Math.random() * symbols.length)];
-  const randomNum = Math.floor(1000 + Math.random() * 9000);
-  return `${codePrefix}${symbol}${randomNum}`;
+  const codePrefix = campusCode.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 3) || 'ACC';
+  const upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+  const lower = 'abcdefghijkmnopqrstuvwxyz';
+  const digits = '23456789';
+  const symbols = '@#$!%&*?';
+  const all = upper + lower + digits + symbols;
+
+  const chars: string[] = [
+    upper[getCryptoRandomInt(upper.length)],
+    lower[getCryptoRandomInt(lower.length)],
+    digits[getCryptoRandomInt(digits.length)],
+    symbols[getCryptoRandomInt(symbols.length)],
+  ];
+  while (chars.length < 13) {
+    chars.push(all[getCryptoRandomInt(all.length)]);
+  }
+  for (let i = chars.length - 1; i > 0; i--) {
+    const j = getCryptoRandomInt(i + 1);
+    const tmp = chars[i];
+    chars[i] = chars[j];
+    chars[j] = tmp;
+  }
+  return `${codePrefix}-${chars.join('')}`;
 }
 
 export function generateDynamicUsername(campusCode: string): string {
@@ -54,18 +87,24 @@ export function generateDynamicUsername(campusCode: string): string {
   return `campus.${cleanCode}`;
 }
 
-export function generateDynamicAuthToken(campusId: string): string {
-  return `tok_${campusId.slice(0, 6)}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+export function generateDynamicAuthToken(_campusId: string): string {
+  // Opaque non-secret reference ID only; real auth tokens are issued solely by Firebase Auth
+  const bytes = new Uint8Array(8);
+  if (typeof globalThis !== 'undefined' && globalThis.crypto?.getRandomValues) {
+    globalThis.crypto.getRandomValues(bytes);
+  }
+  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+  return `ref_${hex}`;
 }
 
-// Local Storage Cache Management
+// Local Storage Cache Management (metadata only — passwords are never stored)
 export function getLocalStoredCampusCredentials(): CampusCredential[] {
   if (typeof window === 'undefined') return [];
   try {
     const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) return parsed;
+      if (Array.isArray(parsed)) return parsed.map(stripSensitiveCredentialFields);
     }
   } catch {}
   return [];
@@ -77,14 +116,15 @@ export function saveLocalStoredCampusCredentials(
 ): void {
   if (typeof window === 'undefined') return;
   try {
-    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(creds));
-    cachedCredentials = creds;
+    const sanitized = creds.map(stripSensitiveCredentialFields);
+    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(sanitized));
+    cachedCredentials = sanitized;
     if (notifySubscribers && SYNC_SUBSCRIBERS.size > 0) {
       // Defer subscriber invocation to the next tick so it never triggers during React render phase
       setTimeout(() => {
         SYNC_SUBSCRIBERS.forEach((cb) => {
           try {
-            cb(creds);
+            cb(sanitized);
           } catch (err) {
             console.warn('Error notifying campus credential subscriber:', err);
           }
@@ -95,15 +135,15 @@ export function saveLocalStoredCampusCredentials(
 }
 
 /**
- * Generate a dynamic credential record for a given Campus
+ * Generate a campus access metadata record for a given Campus.
+ * Passwords are managed exclusively by Firebase Authentication and never stored here.
  */
 export function createDynamicCampusCredential(
   campus: Campus,
   existingCred?: Partial<CampusCredential>,
-  customPassword?: string
+  _customPassword?: string
 ): CampusCredential {
   const username = existingCred?.username || generateDynamicUsername(campus.code);
-  const password = customPassword || existingCred?.password || generateDynamicPassword(campus.code);
   const now = new Date().toISOString();
   const resolvedClientId = (campus as any).clientId || existingCred?.clientId;
 
@@ -116,7 +156,6 @@ export function createDynamicCampusCredential(
     city: campus.city || 'Gujranwala',
     accountantName: campus.accountantName || `${campus.name} Accountant`,
     username,
-    password,
     role: 'campus_accountant',
     status: campus.status === 'inactive' ? 'suspended' : 'active',
     allowedModules: campus.allowedModules || [
@@ -131,12 +170,11 @@ export function createDynamicCampusCredential(
       'activity',
       'docs',
     ],
-    dynamicToken: existingCred?.dynamicToken || generateDynamicAuthToken(campus.id),
     lastLoginAt: existingCred?.lastLoginAt || null,
     lastSyncedAt: now,
     generatedAt: existingCred?.generatedAt || now,
     syncedToDatabase: true,
-    notes: `Dynamically provisioned for ${campus.name} (${campus.code})`,
+    notes: `Access metadata for ${campus.name} (${campus.code}). Passwords stored exclusively in Firebase Auth.`,
   };
 }
 
@@ -181,24 +219,25 @@ export function ensureCredentialsForAllCampuses(
  */
 export async function saveCampusCredentialToCloud(credential: CampusCredential): Promise<boolean> {
   try {
-    const docRef = doc(db, 'campus_credentials', credential.id);
+    const safeCred = stripSensitiveCredentialFields(credential);
+    const docRef = doc(db, 'campus_credentials', safeCred.id);
     await setDoc(
       docRef,
       {
-        ...credential,
+        ...safeCred,
         syncedToDatabase: true,
         lastSyncedAt: new Date().toISOString(),
       },
       { merge: true }
     );
 
-    // Update local list
+    // Update local list (metadata only)
     const local = getLocalStoredCampusCredentials();
-    const idx = local.findIndex((c) => c.id === credential.id);
+    const idx = local.findIndex((c) => c.id === safeCred.id);
     if (idx >= 0) {
-      local[idx] = { ...credential, syncedToDatabase: true };
+      local[idx] = { ...safeCred, syncedToDatabase: true };
     } else {
-      local.push({ ...credential, syncedToDatabase: true });
+      local.push({ ...safeCred, syncedToDatabase: true });
     }
     saveLocalStoredCampusCredentials(local);
     return true;
@@ -219,11 +258,12 @@ export async function syncAllCampusCredentialsToCloud(
     const now = new Date().toISOString();
 
     credentials.forEach((cred) => {
-      const docRef = doc(db, 'campus_credentials', cred.id);
+      const safeCred = stripSensitiveCredentialFields(cred);
+      const docRef = doc(db, 'campus_credentials', safeCred.id);
       batch.set(
         docRef,
         {
-          ...cred,
+          ...safeCred,
           syncedToDatabase: true,
           lastSyncedAt: now,
         },
@@ -234,7 +274,7 @@ export async function syncAllCampusCredentialsToCloud(
     await batch.commit();
 
     const updated = credentials.map((c) => ({
-      ...c,
+      ...stripSensitiveCredentialFields(c),
       syncedToDatabase: true,
       lastSyncedAt: now,
     }));
@@ -253,7 +293,7 @@ export async function syncAllCampusCredentialsToCloud(
 export async function fetchCampusCredentialsFromCloud(): Promise<CampusCredential[]> {
   try {
     const snap = await getDocs(collection(db, 'campus_credentials'));
-    const cloudCreds = snap.docs.map((d) => d.data() as CampusCredential);
+    const cloudCreds = snap.docs.map((d) => stripSensitiveCredentialFields(d.data() as CampusCredential));
     saveLocalStoredCampusCredentials(cloudCreds);
     return cloudCreds;
   } catch (err) {
@@ -301,7 +341,7 @@ export function subscribeToCloudCampusCredentials(
         unsubCampusCredSnapshot = onSnapshot(
           collection(db, 'campus_credentials'),
           (snap) => {
-            const list = snap.docs.map((d) => d.data() as CampusCredential);
+            const list = snap.docs.map((d) => stripSensitiveCredentialFields(d.data() as CampusCredential));
             saveLocalStoredCampusCredentials(list);
           },
           (error) => {
@@ -355,78 +395,11 @@ export async function authenticateDynamicCampusLogin(params: {
   credential?: CampusCredential;
   campus?: Campus;
 }> {
-  const { usernameOrCode, password = '', campuses } = params;
-  const rawInput = usernameOrCode.trim().toLowerCase();
-  const inputPass = password.trim();
-
-  // Step 1: Check local cached credentials first
-  let creds = params.credentialsList && params.credentialsList.length > 0
-    ? params.credentialsList
-    : getLocalStoredCampusCredentials();
-
-  let matched = creds.find(
-    (c) =>
-      c.username.toLowerCase() === rawInput ||
-      c.campusCode.toLowerCase() === rawInput ||
-      c.campusId.toLowerCase() === rawInput
-  );
-
-  // Step 2: If not found locally or password mismatch, query Firestore directly in real-time
-  if (!matched || (inputPass && matched.password !== inputPass)) {
-    try {
-      const snap = await getDocs(collection(db, 'campus_credentials'));
-      if (!snap.empty) {
-        const cloudCreds = snap.docs.map((d) => d.data() as CampusCredential);
-        saveLocalStoredCampusCredentials(cloudCreds);
-        matched = cloudCreds.find(
-          (c) =>
-            c.username.toLowerCase() === rawInput ||
-            c.campusCode.toLowerCase() === rawInput ||
-            c.campusId.toLowerCase() === rawInput
-        );
-      }
-    } catch {}
-  }
-
-  if (!matched) {
-    return {
-      success: false,
-      message: `No dynamic campus credentials found matching identifier '${usernameOrCode}'. Contact Central Administration.`,
-    };
-  }
-
-  if (matched.status === 'suspended' || matched.status === 'locked') {
-    return {
-      success: false,
-      message: `Campus login access for ${matched.campusName} (${matched.campusCode}) is currently ${matched.status} by Super Administrator.`,
-    };
-  }
-
-  // Password verification - mandatory for every user
-  if (!inputPass) {
-    return {
-      success: false,
-      message: 'Password is required. Please enter your campus security password.',
-    };
-  }
-
-  if (matched.password !== inputPass) {
-    return {
-      success: false,
-      message: 'Invalid password. Please enter the correct password for this campus branch.',
-    };
-  }
-
-  const campus = campuses.find((c) => c.id === matched?.campusId);
-
-  // Update last login timestamp in Firestore in the background
-  const now = new Date().toISOString();
-  saveCampusCredentialToCloud({ ...matched, lastLoginAt: now }).catch(() => {});
-
+  void params;
   return {
-    success: true,
-    credential: { ...matched, lastLoginAt: now },
-    campus,
+    success: false,
+    message:
+      'Plaintext campus password verification is disabled. All sign-ins must go through Firebase Authentication.',
   };
 }
 
@@ -442,15 +415,16 @@ export function synchronizeCredentialsWithEngineUsers(params: {
   resetUserPassword?: (userId: string, pass: string) => void;
   syncMissingUsersToEngine?: boolean;
   syncToCloud?: boolean;
+  transientPasswordByCampusId?: Record<string, string>;
 }): void {
   const {
     credentials,
     users = [],
     addUser,
     updateUser,
-    resetUserPassword,
     syncMissingUsersToEngine = false,
     syncToCloud = false,
+    transientPasswordByCampusId = {},
   } = params;
   if (!credentials || credentials.length === 0) return;
 
@@ -470,6 +444,8 @@ export function synchronizeCredentialsWithEngineUsers(params: {
         if (campusKey) processedCampuses.add(campusKey);
         if (unameKey) processedUsernames.add(unameKey);
 
+        const transientPass = transientPasswordByCampusId[cred.campusId] || undefined;
+
         // Find user by campusId, ID, or username
         const existingUser = users.find(
           (u) =>
@@ -484,7 +460,6 @@ export function synchronizeCredentialsWithEngineUsers(params: {
         if (existingUser) {
           const needsUpdate =
             existingUser.username !== cred.username ||
-            existingUser.password !== cred.password ||
             existingUser.status !== cred.status ||
             existingUser.name !== targetName;
 
@@ -492,13 +467,9 @@ export function synchronizeCredentialsWithEngineUsers(params: {
             updateUser(existingUser.id, {
               username: cred.username,
               name: targetName,
-              password: cred.password,
               status: cred.status,
               allowedModules: cred.allowedModules,
             });
-            if (resetUserPassword && cred.password) {
-              resetUserPassword(existingUser.id, cred.password);
-            }
           }
 
           if (syncToCloud && auth.currentUser) {
@@ -511,7 +482,7 @@ export function synchronizeCredentialsWithEngineUsers(params: {
               email: resolvedEmail,
               previousEmail: existingUser.email,
               authEmail: existingUser.authEmail,
-              password: cred.password,
+              password: transientPass,
               role: existingUser.role || 'level_3_sub_campus_admin',
               permissionLevel: existingUser.permissionLevel || 'level_4_sub_campus_admin',
               isSuperAdmin: false,
@@ -535,7 +506,6 @@ export function synchronizeCredentialsWithEngineUsers(params: {
             permissionLevel: 'level_4_sub_campus_admin',
             campusId: cred.campusId,
             permittedCampusIds: [cred.campusId],
-            password: cred.password,
             status: cred.status === 'active' ? 'active' : 'suspended',
             designation: `Campus Accountant (${cred.campusCode})`,
             allowedModules: cred.allowedModules,
@@ -547,7 +517,7 @@ export function synchronizeCredentialsWithEngineUsers(params: {
               username: cred.username,
               name: targetName,
               email: resolvedEmail,
-              password: cred.password,
+              password: transientPass,
               role: 'level_3_sub_campus_admin',
               permissionLevel: 'level_4_sub_campus_admin',
               isSuperAdmin: false,

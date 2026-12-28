@@ -251,6 +251,12 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
         } else {
           onClose();
         }
+      } else if ((ev.ctrlKey || ev.metaKey) && ev.key === 'Enter') {
+        const form = document.querySelector<HTMLFormElement>('#express-voucher-form');
+        if (form) {
+          ev.preventDefault();
+          form.requestSubmit();
+        }
       }
     };
     window.addEventListener('keydown', onKey);
@@ -801,7 +807,7 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
           </div>
         ) : (
           /* Structured Form Screen Matching Edit Voucher */
-          <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0 aurora-panel-enter">
+          <form id="express-voucher-form" onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0 aurora-panel-enter">
             <div className="p-5 space-y-4 overflow-y-auto flex-1">
               {/* Quick Template Presets Bar */}
               <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
@@ -1240,7 +1246,7 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
             <div className="px-5 py-3.5 bg-slate-50 dark:bg-slate-800/70 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 shrink-0 text-xs">
               <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
                 Prepared by: {currentUser?.name || 'Campus Accountant'} ·{' '}
-                {currentCampusObj?.code || effectiveCampusId}
+                {currentCampusObj?.code || effectiveCampusId} · Ctrl+Enter to save · Esc to close
               </span>
               <div className="flex items-center gap-2">
                 <button

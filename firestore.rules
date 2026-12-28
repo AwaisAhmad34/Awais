@@ -77,6 +77,7 @@ service cloud.firestore {
         isPlatformSuperAdmin() ||
         (
           hasActiveMembership() &&
+          isWritableMember() &&
           (
             membershipData().permissionLevel == 'level_2_client_super_admin' ||
             ('role' in membershipData() && membershipData().role == 'level_2_client_super_admin')
@@ -88,7 +89,40 @@ service cloud.firestore {
     function isWritableMember() {
       return isPlatformSuperAdmin() || (
         hasActiveMembership() &&
-        (!('readOnly' in membershipData()) || membershipData().readOnly != true)
+        (!('readOnly' in membershipData()) || membershipData().readOnly != true) &&
+        (!('role' in membershipData()) || !(membershipData().role in ['viewer', 'auditor', 'senior_auditor', 'internal_auditor', 'read_only', 'readonly', 'observer']))
+      );
+    }
+
+    function isApproverForTenant(clientId) {
+      return belongsToTenant(clientId) && isWritableMember() && (
+        isPlatformSuperAdmin() ||
+        (
+          hasActiveMembership() && (
+            membershipData().permissionLevel in ['level_2_client_super_admin', 'level_3_main_campus_admin'] ||
+            ('role' in membershipData() && membershipData().role in ['approver', 'level_2_client_super_admin', 'level_3_main_campus_admin'])
+          )
+        )
+      );
+    }
+
+    function isAuditorForTenant(clientId) {
+      return isClientAdminForTenant(clientId) || (
+        belongsToTenant(clientId) &&
+        hasActiveMembership() &&
+        'role' in membershipData() &&
+        membershipData().role in ['auditor', 'senior_auditor', 'internal_auditor']
+      );
+    }
+
+    function canAccessCampus(clientId, campusId) {
+      return isClientAdminForTenant(clientId) || (
+        belongsToTenant(clientId) &&
+        hasActiveMembership() &&
+        (
+          ('campusId' in membershipData() && (membershipData().campusId == campusId || membershipData().campusId == 'all')) ||
+          ('delegatedCampusIds' in membershipData() && membershipData().delegatedCampusIds is list && campusId in membershipData().delegatedCampusIds)
+        )
       );
     }
 
@@ -121,6 +155,18 @@ service cloud.firestore {
         && incoming().status == existing().status
         && incoming().clientId == existing().clientId
         && incoming().permissionLevel == existing().permissionLevel
+        && (
+          (!('readOnly' in incoming()) && !('readOnly' in existing())) ||
+          (('readOnly' in incoming()) && ('readOnly' in existing()) && incoming().readOnly == existing().readOnly)
+        )
+        && (
+          (!('role' in incoming()) && !('role' in existing())) ||
+          (('role' in incoming()) && ('role' in existing()) && incoming().role == existing().role)
+        )
+        && (
+          (!('campusId' in incoming()) && !('campusId' in existing())) ||
+          (('campusId' in incoming()) && ('campusId' in existing()) && incoming().campusId == existing().campusId)
+        )
         && (
           (!('isPlatformAdmin' in incoming()) && !('isPlatformAdmin' in existing())) ||
           (('isPlatformAdmin' in incoming()) && ('isPlatformAdmin' in existing()) && incoming().isPlatformAdmin == existing().isPlatformAdmin)
@@ -176,7 +222,12 @@ service cloud.firestore {
           incoming().permissionLevel != 'level_1_platform_super_admin' &&
           (!('isPlatformAdmin' in incoming()) || incoming().isPlatformAdmin != true)
         ) ||
-        (request.auth.uid == uid && isOwnerBootstrapAllowed()) ||
+        (
+          request.auth.uid == uid &&
+          isOwnerBootstrapAllowed() &&
+          request.auth.token.email_verified == true &&
+          incoming().permissionLevel == 'level_1_platform_super_admin'
+        ) ||
         isProvisionedMembershipForSelf(uid)
       );
       allow update: if isSignedIn() && isValidId(uid) && (
@@ -237,6 +288,11 @@ service cloud.firestore {
           existing().uid == request.auth.uid &&
           incoming().clientId == existing().clientId &&
           incoming().permissionLevel == existing().permissionLevel &&
+          incoming().role == existing().role &&
+          (
+            (!('readOnly' in incoming()) && !('readOnly' in existing())) ||
+            (('readOnly' in incoming()) && ('readOnly' in existing()) && incoming().readOnly == existing().readOnly)
+          ) &&
           (!('isSuperAdmin' in incoming()) || incoming().isSuperAdmin == existing().isSuperAdmin)
         )
       );
@@ -252,67 +308,183 @@ service cloud.firestore {
     match /login_directory/{username} {
       allow get: if username is string && username.size() > 0 && username.size() <= 160;
       allow list: if isPlatformSuperAdmin();
-      allow create, update: if isSignedIn() && (
+      allow create: if isSignedIn() && (
         isPlatformSuperAdmin() ||
-        (hasActiveMembership() && membershipData().permissionLevel == 'level_2_client_super_admin') ||
+        (hasActiveMembership() && isWritableMember() && membershipData().permissionLevel == 'level_2_client_super_admin') ||
         incoming().uid == request.auth.uid
+      );
+      allow update: if isSignedIn() && (
+        isPlatformSuperAdmin() ||
+        (hasActiveMembership() && isWritableMember() && membershipData().permissionLevel == 'level_2_client_super_admin') ||
+        (incoming().uid == request.auth.uid && existing().uid == request.auth.uid)
       );
       allow delete: if isSignedIn() && (
         isPlatformSuperAdmin() ||
-        (hasActiveMembership() && membershipData().permissionLevel == 'level_2_client_super_admin')
+        (hasActiveMembership() && isWritableMember() && membershipData().permissionLevel == 'level_2_client_super_admin')
       );
     }
 
     // ------------------------------------------------------------------------
-    // Strict Tenant-Isolated Organizations Hierarchy
+    // Strict Tenant-Isolated Organizations Hierarchy (Explicit Per-Collection RBAC)
     // ------------------------------------------------------------------------
     match /organizations/{clientId} {
       allow get: if isValidId(clientId) && belongsToTenant(clientId);
       allow list: if belongsToTenant(clientId);
-      allow create, update: if isValidId(clientId) && belongsToTenant(clientId) && isWritableMember();
+      allow create, update: if isValidId(clientId) && isClientAdminForTenant(clientId);
       allow delete: if isValidId(clientId) && isPlatformSuperAdmin();
 
-      // Quick Notes Subcollection (Schema & Tenant Enforced)
+      // Quick Notes Subcollection (Schema, Tenant & Campus Enforced)
       match /accountant_notes/{noteId} {
-        allow get: if isValidId(clientId) && isValidId(noteId) && belongsToTenant(clientId);
-        allow list: if belongsToTenant(clientId) && existing().clientId == clientId;
+        allow get: if isValidId(clientId) && isValidId(noteId) && belongsToTenant(clientId) && canAccessCampus(clientId, existing().campusId);
+        allow list: if belongsToTenant(clientId) && existing().clientId == clientId && canAccessCampus(clientId, existing().campusId);
         allow create: if isValidId(clientId)
           && isValidId(noteId)
           && belongsToTenant(clientId)
           && isWritableMember()
-          && isValidAccountantQuickNote(incoming(), clientId);
+          && isValidAccountantQuickNote(incoming(), clientId)
+          && canAccessCampus(clientId, incoming().campusId);
         allow update: if isValidId(clientId)
           && isValidId(noteId)
           && belongsToTenant(clientId)
           && isWritableMember()
           && isValidAccountantQuickNote(incoming(), clientId)
           && incoming().clientId == existing().clientId
-          && incoming().createdAt == existing().createdAt;
-        allow delete: if isValidId(clientId) && isValidId(noteId) && belongsToTenant(clientId) && isWritableMember();
-      }
-
-      // Immutable Organization Audit Trail (Update/Delete restricted to Platform Super Admin)
-      match /audit/{logId} {
-        allow get: if isValidId(clientId) && isValidId(logId) && belongsToTenant(clientId);
-        allow list: if belongsToTenant(clientId);
-        allow create: if isValidId(clientId) && isValidId(logId) && belongsToTenant(clientId);
-        allow update, delete: if isValidId(clientId) && isValidId(logId) && isPlatformSuperAdmin();
-      }
-
-      // Operational Subcollections (Vouchers, Petty Cash, Campuses, COA, Snapshots, Settings, Cash Counts)
-      match /{subcollection}/{docId} {
-        allow get: if isValidId(clientId) && isValidId(docId) && belongsToTenant(clientId);
-        allow list: if belongsToTenant(clientId);
-        allow create, update: if isValidId(clientId)
-          && isValidId(docId)
-          && subcollection in ['vouchers', 'petty_cash', 'campuses', 'account_heads', 'trash', 'snapshots', 'settings', 'cash_reconciliations', 'users']
-          && belongsToTenant(clientId)
-          && isWritableMember();
+          && incoming().createdAt == existing().createdAt
+          && canAccessCampus(clientId, existing().campusId)
+          && canAccessCampus(clientId, incoming().campusId);
         allow delete: if isValidId(clientId)
-          && isValidId(docId)
-          && subcollection in ['vouchers', 'petty_cash', 'campuses', 'account_heads', 'trash', 'snapshots', 'settings', 'cash_reconciliations', 'users']
+          && isValidId(noteId)
           && belongsToTenant(clientId)
-          && isWritableMember();
+          && isWritableMember()
+          && canAccessCampus(clientId, existing().campusId);
+      }
+
+      // Strictly Immutable Organization Audit Trail (Append-Only for All Roles)
+      match /audit/{logId} {
+        allow get: if isValidId(clientId) && isValidId(logId) && isAuditorForTenant(clientId);
+        allow list: if isAuditorForTenant(clientId);
+        allow create: if isValidId(clientId) && isValidId(logId) && belongsToTenant(clientId);
+        allow update, delete: if false;
+      }
+
+      // Vouchers (Campus-Isolated, Segregation of Duties, Posted Immutability)
+      match /vouchers/{voucherId} {
+        allow get, list: if belongsToTenant(clientId) && (
+          isClientAdminForTenant(clientId) ||
+          !('campusId' in existing()) ||
+          canAccessCampus(clientId, existing().campusId)
+        );
+        allow create: if isValidId(voucherId)
+          && belongsToTenant(clientId)
+          && isWritableMember()
+          && ('campusId' in incoming() && canAccessCampus(clientId, incoming().campusId))
+          && (!('status' in incoming()) || !(incoming().status in ['Posted', 'Approved', 'Rejected']))
+          && (!('createdByUid' in incoming()) || incoming().createdByUid == request.auth.uid);
+        allow update: if isValidId(voucherId)
+          && belongsToTenant(clientId)
+          && isWritableMember()
+          && (!('campusId' in existing()) || canAccessCampus(clientId, existing().campusId))
+          && (!('campusId' in incoming()) || canAccessCampus(clientId, incoming().campusId))
+          && (!('status' in existing()) || existing().status != 'Posted')
+          && (
+            !('status' in incoming()) ||
+            !(incoming().status in ['Posted', 'Approved', 'Rejected']) ||
+            incoming().status == existing().status ||
+            (
+              isApproverForTenant(clientId) &&
+              (!('createdByUid' in existing()) || existing().createdByUid != request.auth.uid)
+            )
+          );
+        allow delete: if isValidId(voucherId)
+          && isClientAdminForTenant(clientId)
+          && (!('status' in existing()) || existing().status != 'Posted');
+      }
+
+      // Petty Cash (Campus-Isolated, Admin-Only Delete)
+      match /petty_cash/{pettyCashId} {
+        allow get, list: if belongsToTenant(clientId) && (
+          isClientAdminForTenant(clientId) ||
+          !('campusId' in existing()) ||
+          canAccessCampus(clientId, existing().campusId)
+        );
+        allow create: if isValidId(pettyCashId)
+          && belongsToTenant(clientId)
+          && isWritableMember()
+          && ('campusId' in incoming() && canAccessCampus(clientId, incoming().campusId));
+        allow update: if isValidId(pettyCashId)
+          && belongsToTenant(clientId)
+          && isWritableMember()
+          && (!('campusId' in existing()) || canAccessCampus(clientId, existing().campusId))
+          && (!('campusId' in incoming()) || canAccessCampus(clientId, incoming().campusId));
+        allow delete: if isValidId(pettyCashId) && isClientAdminForTenant(clientId);
+      }
+
+      // Cash Reconciliations (Campus-Isolated, Admin-Only Delete)
+      match /cash_reconciliations/{recId} {
+        allow get, list: if belongsToTenant(clientId) && (
+          isClientAdminForTenant(clientId) ||
+          !('campusId' in existing()) ||
+          canAccessCampus(clientId, existing().campusId)
+        );
+        allow create: if isValidId(recId)
+          && belongsToTenant(clientId)
+          && isWritableMember()
+          && ('campusId' in incoming() && canAccessCampus(clientId, incoming().campusId));
+        allow update: if isValidId(recId)
+          && belongsToTenant(clientId)
+          && isWritableMember()
+          && (!('campusId' in existing()) || canAccessCampus(clientId, existing().campusId))
+          && (!('campusId' in incoming()) || canAccessCampus(clientId, incoming().campusId));
+        allow delete: if isValidId(recId) && isClientAdminForTenant(clientId);
+      }
+
+      // Campuses & Chart of Accounts (Tenant-Scoped Read, Admin-Only Write)
+      match /campuses/{campusId} {
+        allow get, list: if belongsToTenant(clientId);
+        allow create, update, delete: if isValidId(campusId) && isClientAdminForTenant(clientId);
+      }
+
+      match /account_heads/{headId} {
+        allow get, list: if belongsToTenant(clientId);
+        allow create, update, delete: if isValidId(headId) && isClientAdminForTenant(clientId);
+      }
+
+      // Organization Admin Collections (Settings, Users, Trash)
+      match /users/{userId} {
+        allow get, list: if belongsToTenant(clientId);
+        allow create, update, delete: if isValidId(userId) && isClientAdminForTenant(clientId);
+      }
+
+      match /settings/{docId} {
+        allow get, list: if belongsToTenant(clientId);
+        allow create, update, delete: if isValidId(docId) && isClientAdminForTenant(clientId);
+      }
+
+      match /trash/{trashId} {
+        allow get, list: if isClientAdminForTenant(clientId);
+        allow create, update, delete: if isValidId(trashId) && isClientAdminForTenant(clientId);
+      }
+
+      // Snapshots (Admin Full Write; Writable Members May Only Bump live_state Heartbeat)
+      match /snapshots/{snapshotId} {
+        allow get, list: if belongsToTenant(clientId);
+        allow create, delete: if isValidId(snapshotId) && isClientAdminForTenant(clientId);
+        allow update: if isValidId(snapshotId) && (
+          isClientAdminForTenant(clientId) ||
+          (
+            snapshotId == 'live_state' &&
+            belongsToTenant(clientId) &&
+            isWritableMember() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['clientId', 'updatedAt', 'updatedBy', 'lastEntityChange'])
+          )
+        );
+      }
+
+      // Server-Authoritative Financial Control Docs (Read-Only from Browser SDK)
+      match /{serverOnlyCol}/{docId} {
+        allow get, list: if serverOnlyCol in ['periods', 'invoices', 'counters', 'voucher_numbers', 'cash_balances', 'reversals']
+          && belongsToTenant(clientId);
+        allow create, update, delete: if false;
       }
     }
 
@@ -345,38 +517,49 @@ service cloud.firestore {
       allow get, list: if isSignedIn();
       allow create, update: if isSignedIn() && isValidId(configId) && (
         isPlatformSuperAdmin() ||
-        (hasActiveMembership() && membershipData().permissionLevel == 'level_2_client_super_admin')
+        (hasActiveMembership() && isWritableMember() && membershipData().permissionLevel == 'level_2_client_super_admin')
       );
       allow delete: if isPlatformSuperAdmin();
     }
 
     // ------------------------------------------------------------------------
-    // Campus Credentials Vault (Strictly Scoped to Tenant / Bound Campus)
+    // Campus Credentials Vault (No Plaintext Passwords or Tokens Allowed)
     // ------------------------------------------------------------------------
     match /campus_credentials/{credentialId} {
       allow get: if isSignedIn() && isValidId(credentialId) && (
         isPlatformSuperAdmin() ||
         (hasActiveMembership() && (
-          ('clientId' in existing() && existing().clientId == membershipData().clientId) ||
           membershipData().campusId == credentialId ||
-          membershipData().permissionLevel == 'level_2_client_super_admin'
+          ('clientId' in existing() && isClientAdminForTenant(existing().clientId))
         ))
       );
       allow list: if isSignedIn() && (
         isPlatformSuperAdmin() ||
-        (hasActiveMembership() && (
-          ('clientId' in existing() && existing().clientId == membershipData().clientId) ||
-          membershipData().permissionLevel == 'level_2_client_super_admin'
-        ))
+        (hasActiveMembership() && 'clientId' in existing() && isClientAdminForTenant(existing().clientId))
       );
-      allow create, update, delete: if isSignedIn() && isValidId(credentialId) && (
+      allow create, update: if isSignedIn() && isValidId(credentialId) &&
+        !('password' in incoming()) &&
+        !('dynamicToken' in incoming()) && (
+          isPlatformSuperAdmin() ||
+          (
+            hasActiveMembership() &&
+            isWritableMember() &&
+            membershipData().permissionLevel == 'level_2_client_super_admin' &&
+            (!('clientId' in incoming()) || incoming().clientId == membershipData().clientId)
+          )
+        );
+      allow delete: if isSignedIn() && isValidId(credentialId) && (
         isPlatformSuperAdmin() ||
-        (
-          hasActiveMembership() &&
-          membershipData().permissionLevel == 'level_2_client_super_admin' &&
-          (request.method == 'delete' || !('clientId' in incoming()) || incoming().clientId == membershipData().clientId)
-        )
+        (hasActiveMembership() && isWritableMember() && membershipData().permissionLevel == 'level_2_client_super_admin')
       );
+    }
+
+    // ------------------------------------------------------------------------
+    // Server Security Audit Logs (Strictly Immutable, Platform Admin Read-Only)
+    // ------------------------------------------------------------------------
+    match /security_audit_logs/{logId} {
+      allow get, list: if isPlatformSuperAdmin();
+      allow create, update, delete: if false;
     }
 
     // ------------------------------------------------------------------------
@@ -385,7 +568,7 @@ service cloud.firestore {
     match /campus_login_activities/{activityId} {
       allow get, list: if isSignedIn() && (
         isPlatformSuperAdmin() ||
-        (hasActiveMembership() && 'clientId' in existing() && existing().clientId == membershipData().clientId)
+        (hasActiveMembership() && 'clientId' in existing() && isAuditorForTenant(existing().clientId))
       );
       allow create: if isValidId(activityId)
         && incoming().keys().hasAll(['id', 'timestamp'])
@@ -403,28 +586,71 @@ service cloud.firestore {
     }
 
     // ------------------------------------------------------------------------
-    // Legacy Top-Level Collections (Scoped by Tenant ClientId)
+    // Legacy Top-Level Activity Logs (Strictly Immutable)
+    // ------------------------------------------------------------------------
+    match /activity_logs/{docId} {
+      allow get: if isSignedIn() && (isPlatformSuperAdmin() || ('clientId' in existing() && isAuditorForTenant(existing().clientId)));
+      allow list: if isSignedIn() && (isPlatformSuperAdmin() || ('clientId' in existing() && isAuditorForTenant(existing().clientId)));
+      allow create: if isSignedIn() && isValidId(docId) && (isPlatformSuperAdmin() || ('clientId' in incoming() && belongsToTenant(incoming().clientId)));
+      allow update, delete: if false;
+    }
+
+    // ------------------------------------------------------------------------
+    // Legacy Top-Level Operational Collections (Tenant & Campus Scoped)
     // ------------------------------------------------------------------------
     match /{legacyCollection}/{docId} {
       allow get: if isSignedIn()
-        && legacyCollection in ['campuses', 'vouchers', 'petty_cash', 'activity_logs', 'bank_reconciliations', 'cash_reconciliations']
-        && (isPlatformSuperAdmin() || ('clientId' in existing() && belongsToTenant(existing().clientId)));
+        && legacyCollection in ['campuses', 'vouchers', 'petty_cash', 'bank_reconciliations', 'cash_reconciliations']
+        && (
+          isPlatformSuperAdmin() || (
+            'clientId' in existing() && belongsToTenant(existing().clientId) && (
+              !(legacyCollection in ['vouchers', 'petty_cash', 'cash_reconciliations']) ||
+              !('campusId' in existing()) ||
+              canAccessCampus(existing().clientId, existing().campusId)
+            )
+          )
+        );
       allow list: if isSignedIn()
-        && legacyCollection in ['campuses', 'vouchers', 'petty_cash', 'activity_logs', 'bank_reconciliations', 'cash_reconciliations']
-        && (isPlatformSuperAdmin() || ('clientId' in existing() && existing().clientId == membershipData().clientId));
+        && legacyCollection in ['campuses', 'vouchers', 'petty_cash', 'bank_reconciliations', 'cash_reconciliations']
+        && (
+          isPlatformSuperAdmin() || (
+            'clientId' in existing() && existing().clientId == membershipData().clientId && (
+              !(legacyCollection in ['vouchers', 'petty_cash', 'cash_reconciliations']) ||
+              !('campusId' in existing()) ||
+              canAccessCampus(existing().clientId, existing().campusId)
+            )
+          )
+        );
       allow create: if isSignedIn()
         && isValidId(docId)
-        && legacyCollection in ['campuses', 'vouchers', 'petty_cash', 'activity_logs', 'bank_reconciliations', 'cash_reconciliations']
+        && legacyCollection in ['campuses', 'vouchers', 'petty_cash', 'bank_reconciliations', 'cash_reconciliations']
         && isWritableMember()
-        && (isPlatformSuperAdmin() || ('clientId' in incoming() && belongsToTenant(incoming().clientId)));
+        && (
+          isPlatformSuperAdmin() || (
+            'clientId' in incoming() && belongsToTenant(incoming().clientId) && (
+              !(legacyCollection in ['vouchers', 'petty_cash', 'cash_reconciliations']) ||
+              ('campusId' in incoming() && canAccessCampus(incoming().clientId, incoming().campusId))
+            )
+          )
+        );
       allow update: if isSignedIn()
         && isValidId(docId)
-        && legacyCollection in ['campuses', 'vouchers', 'petty_cash', 'activity_logs', 'bank_reconciliations', 'cash_reconciliations']
+        && legacyCollection in ['campuses', 'vouchers', 'petty_cash', 'bank_reconciliations', 'cash_reconciliations']
         && isWritableMember()
-        && (isPlatformSuperAdmin() || ('clientId' in existing() && belongsToTenant(existing().clientId) && incoming().clientId == existing().clientId));
+        && (
+          isPlatformSuperAdmin() || (
+            'clientId' in existing() && belongsToTenant(existing().clientId) && incoming().clientId == existing().clientId && (
+              !(legacyCollection in ['vouchers', 'petty_cash', 'cash_reconciliations']) ||
+              (
+                (!('campusId' in existing()) || canAccessCampus(existing().clientId, existing().campusId)) &&
+                (!('campusId' in incoming()) || canAccessCampus(existing().clientId, incoming().campusId))
+              )
+            )
+          )
+        );
       allow delete: if isSignedIn()
         && isValidId(docId)
-        && legacyCollection in ['campuses', 'vouchers', 'petty_cash', 'activity_logs', 'bank_reconciliations', 'cash_reconciliations']
+        && legacyCollection in ['campuses', 'vouchers', 'petty_cash', 'bank_reconciliations', 'cash_reconciliations']
         && (isPlatformSuperAdmin() || ('clientId' in existing() && isClientAdminForTenant(existing().clientId)));
     }
   }

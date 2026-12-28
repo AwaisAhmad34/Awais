@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { TenantContext } from '../../services/tenantIsolationService';
+import { sanitizePlainText } from '../inputSecurity';
 export type Context = TenantContext;
 export type RecordData = Record<string, any>;
 export class ApiError extends Error {
@@ -14,11 +15,43 @@ export function tenantFor(context: Context, requested?: unknown): string {
   if (requested && requested !== context.clientId) throw new ApiError(403, 'TENANT_ACCESS_DENIED');
   return identifier(context.clientId);
 }
+const VIEWER_ROLE_REGEX = /^(viewer|auditor|senior_auditor|internal_auditor|read_only|readonly|observer)$/i;
+const APPROVER_ROLE_REGEX = /^approver$/i;
+
+export function isViewer(context: Context): boolean {
+  if (context.isPlatformAdmin) return false;
+  return context.readOnly === true || VIEWER_ROLE_REGEX.test(String(context.userRole || ''));
+}
+export function isAuditor(context: Context): boolean {
+  return manages(context) || /^(auditor|senior_auditor|internal_auditor)$/i.test(String(context.userRole || ''));
+}
 export function manages(context: Context) {
-  return context.isPlatformAdmin || context.permissionLevel === 'level_2_client_super_admin';
+  return !isViewer(context) && (context.isPlatformAdmin || context.permissionLevel === 'level_2_client_super_admin');
+}
+export function isApprover(context: Context): boolean {
+  if (isViewer(context)) return false;
+  return (
+    context.isPlatformAdmin ||
+    context.permissionLevel === 'level_2_client_super_admin' ||
+    context.permissionLevel === 'level_3_main_campus_admin' ||
+    APPROVER_ROLE_REGEX.test(String(context.userRole || ''))
+  );
+}
+export function requireWritable(context: Context) {
+  if (isViewer(context)) throw new ApiError(403, 'READ_ONLY_ACCESS', 'Viewer/auditor accounts have read-only access.');
 }
 export function requireManager(context: Context) {
+  requireWritable(context);
   if (!manages(context)) throw new ApiError(403, 'MANAGER_REQUIRED');
+}
+export function requireApprover(context: Context) {
+  requireWritable(context);
+  if (!isApprover(context)) throw new ApiError(403, 'APPROVER_REQUIRED', 'Only authorized approvers can post or reject vouchers.');
+}
+export function requireNotCreator(context: Context, createdBy: unknown) {
+  if (typeof createdBy === 'string' && createdBy === context.userId) {
+    throw new ApiError(403, 'SEGREGATION_OF_DUTIES_VIOLATION', 'Approvers cannot approve or reject vouchers they created.');
+  }
 }
 export function authorizedCampuses(context: Context, campuses: RecordData[]): string[] {
   if (context.isPlatformAdmin || context.isClientAdmin) return campuses.filter(c => c.status === 'active').map(c => c.id);
@@ -53,7 +86,7 @@ export function cents(value: unknown) {
   return Math.round(value * 100);
 }
 export function voucherPayload(body: RecordData) {
-  const allowed = ['voucherNo','campusId','date','voucherType','narration','entries','status'];
+  const allowed = ['voucherNo','campusId','date','voucherType','narration','entries','status','allowNegativeBalance'];
   for (const key of Object.keys(body)) if (!allowed.includes(key)) throw new ApiError(400, 'UNKNOWN_FIELD', `Field not accepted: ${key}`);
   if (!['BPV','BRV','CPV','CRV','JV'].includes(body.voucherType)) throw new ApiError(400, 'INVALID_VOUCHER_TYPE');
   if (!Array.isArray(body.entries) || body.entries.length < 2 || body.entries.length > 100) throw new ApiError(400, 'INVALID_ENTRIES');
@@ -62,12 +95,35 @@ export function voucherPayload(body: RecordData) {
     const dr = cents(entry.debit ?? 0), cr = cents(entry.credit ?? 0);
     if ((dr > 0) === (cr > 0)) throw new ApiError(400, 'INVALID_ENTRY', 'Each entry requires either a debit or a credit.');
     debit += dr; credit += cr;
-    return { accountCode: textField(entry.accountCode, 'Account code', 40), debit: dr / 100, credit: cr / 100, description: String(entry.description || '').slice(0,500) };
+    return {
+      accountCode: textField(entry.accountCode, 'Account code', 40),
+      debit: dr / 100,
+      credit: cr / 100,
+      debitCents: dr,
+      creditCents: cr,
+      description: sanitizePlainText(entry.description || '', 500),
+    };
   });
   if (debit !== credit || debit <= 0 || !Number.isSafeInteger(debit)) throw new ApiError(400, 'UNBALANCED_VOUCHER');
   const status = body.status || 'Draft';
   if (!['Draft','Pending','Posted','Rejected'].includes(status)) throw new ApiError(400, 'INVALID_STATUS');
-  return { voucherNo: textField(body.voucherNo,'Voucher number',80), campusId: identifier(body.campusId), date: dateField(body.date), voucherType: body.voucherType, narration: String(body.narration || '').slice(0,2000), entries, totalDebit: debit/100, totalCredit: credit/100, status };
+  const rawNo = typeof body.voucherNo === 'string' ? body.voucherNo.trim() : '';
+  const voucherNo = !rawNo || rawNo.toUpperCase() === 'AUTO' ? 'AUTO' : sanitizePlainText(rawNo, 80);
+  if (!voucherNo) throw new ApiError(400, 'INVALID_FIELD', 'Voucher number is required (maximum 80 characters).');
+  return {
+    voucherNo,
+    campusId: identifier(body.campusId),
+    date: dateField(body.date),
+    voucherType: body.voucherType,
+    narration: sanitizePlainText(body.narration || '', 2000),
+    entries,
+    totalDebit: debit / 100,
+    totalCredit: credit / 100,
+    totalDebitCents: debit,
+    totalCreditCents: credit,
+    status,
+    ...(body.allowNegativeBalance === true ? { allowNegativeBalance: true } : {}),
+  };
 }
 export function numberKey(campusId: string, number: string) {
   return createHash('sha256').update(campusId + '\0' + number.trim().toUpperCase()).digest('hex');

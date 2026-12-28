@@ -23,6 +23,7 @@ import {
   sortTemplateItemsParentsFirst,
 } from '../utils/coaTemplates';
 import { COA_MAIN_CATEGORIES } from '../utils/coaHierarchy';
+import { validateImportFile, validateUploadedTextContentClient } from '../utils/fileUploadGuard';
 
 export interface CoaBulkTemplateImportModalProps {
   isOpen: boolean;
@@ -185,9 +186,24 @@ export const CoaBulkTemplateImportModal: React.FC<CoaBulkTemplateImportModalProp
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    const fileCheck = validateImportFile(file, {
+      allowedExtensions: ['.csv', '.json', '.txt'],
+      maxBytes: 5 * 1024 * 1024,
+    });
+    if (!fileCheck.valid) {
+      setImportError(fileCheck.error || 'Unsupported file type.');
+      e.target.value = '';
+      return;
+    }
     const reader = new FileReader();
     reader.onload = () => {
       const content = typeof reader.result === 'string' ? reader.result : '';
+      const contentCheck = validateUploadedTextContentClient(file.name, content);
+      if (!contentCheck.valid) {
+        setImportError(contentCheck.error || 'Invalid file content.');
+        return;
+      }
+      setImportError(null);
       setCustomText(content);
       setSourceTab('custom');
       setDeselectedCodes({});

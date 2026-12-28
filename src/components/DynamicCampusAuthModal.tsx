@@ -289,19 +289,20 @@ export const DynamicCampusAuthModal: React.FC<DynamicCampusAuthModalProps> = ({
       resetUserPassword,
       syncMissingUsersToEngine: true,
       syncToCloud: true,
+      transientPasswordByCampusId: { [campusId]: newPass },
     });
 
     logActivity(
       'CAMPUS_UPDATE',
       'Campus',
       targetCampus.code,
-      `Rotated dynamic credentials for ${targetCampus.name}. New Password: ${newPass}`,
+      `Rotated campus access password for ${targetCampus.name} via Firebase Authentication.`,
       campusId
     );
 
     showToast(
       'success',
-      `Rotated dynamic password for ${targetCampus.name} (${targetCampus.code}) -> Synced to Firestore Database!`
+      `Rotated password for ${targetCampus.name} (${targetCampus.code}) in Firebase Authentication. Issue a password reset link or share it out-of-band.`
     );
   };
 
@@ -321,8 +322,8 @@ export const DynamicCampusAuthModal: React.FC<DynamicCampusAuthModalProps> = ({
       return;
     }
 
-    if (!customPassword.trim() || customPassword.length < 5) {
-      setPassError('Password must be at least 5 characters long.');
+    if (!customPassword.trim() || customPassword.length < 12) {
+      setPassError('Password must be at least 12 characters long.');
       return;
     }
     if (customPassword !== confirmPassword) {
@@ -354,6 +355,7 @@ export const DynamicCampusAuthModal: React.FC<DynamicCampusAuthModalProps> = ({
       resetUserPassword,
       syncMissingUsersToEngine: true,
       syncToCloud: true,
+      transientPasswordByCampusId: { [targetCampus.id]: customPassword.trim() },
     });
 
     logActivity(
@@ -417,8 +419,8 @@ export const DynamicCampusAuthModal: React.FC<DynamicCampusAuthModalProps> = ({
     }
 
     if (ownerNewPassword.trim()) {
-      if (ownerNewPassword.length < 6) {
-        setOwnerPassError('Master password must be at least 6 characters long.');
+      if (ownerNewPassword.length < 12) {
+        setOwnerPassError('Master password must be at least 12 characters long.');
         return;
       }
       if (ownerNewPassword !== ownerConfirmPassword) {
@@ -538,7 +540,7 @@ export const DynamicCampusAuthModal: React.FC<DynamicCampusAuthModalProps> = ({
 
     const authRes = await authenticateDynamicCampusLogin({
       usernameOrCode: targetCred.username,
-      password: simPassword || targetCred.password,
+      password: simPassword,
       credentialsList: credentials,
       campuses,
     });
@@ -578,20 +580,19 @@ export const DynamicCampusAuthModal: React.FC<DynamicCampusAuthModalProps> = ({
       .map((c) => {
         const canView = isPasswordVisibleForUser(c.campusId);
         const passText = canView
-          ? c.password
+          ? 'Managed securely in Firebase Auth (use Admin Reset)'
           : '[RESTRICTED — ACCESSIBLE ONLY TO DESIGNATED PARENT CAMPUS ADMINISTRATOR]';
         return `=========================================
-CAMPUS DATABASE AUTHENTICATION SLIP
+CAMPUS ACCESS SUMMARY SLIP
 =========================================
 Branch: ${c.campusName} (${c.campusCode})
 City: ${c.city || 'Punjab'}
 Accountant: ${c.accountantName || 'Designated Accountant'}
 ------------------------------------------
 Campus Portal Username: ${c.username}
-Executive Password:     ${passText}
+Password Status:        ${passText}
 Role Scope:             ${c.role}
 Database ID:            ${firebaseConfig.firestoreDatabaseId}
-Dynamic Token:          ${c.dynamicToken}
 Status:                 ${c.status.toUpperCase()}
 Generated:              ${new Date(c.generatedAt).toLocaleDateString()}
 =========================================`;
@@ -856,29 +857,10 @@ Generated:              ${new Date(c.generatedAt).toLocaleDateString()}
                             <td className="p-3">
                               {canViewExecutivePassword ? (
                                 <div className="flex items-center gap-1.5">
-                                  <span className="font-mono font-black text-slate-900 dark:text-white bg-slate-100 dark:bg-slate-800 px-2.5 py-0.5 rounded border border-slate-300 dark:border-slate-700">
-                                    {isVisible ? cred.password : '••••••••••••'}
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                                    <Lock className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
+                                    <span>Hashed in Auth</span>
                                   </span>
-                                  <button
-                                    type="button"
-                                    onClick={() => handleTogglePassword(cred.id, cred.campusId)}
-                                    className="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer p-0.5"
-                                    title={isVisible ? 'Hide password' : 'Show password'}
-                                  >
-                                    {isVisible ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => handleCopyText(cred.password, `pass-${cred.id}`, cred.campusId)}
-                                    className="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer p-0.5"
-                                    title="Copy password"
-                                  >
-                                    {copiedId === `pass-${cred.id}` ? (
-                                      <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                                    ) : (
-                                      <Copy className="w-3.5 h-3.5" />
-                                    )}
-                                  </button>
                                 </div>
                               ) : (
                                 <div className="flex items-center gap-1.5">
@@ -889,7 +871,7 @@ Generated:              ${new Date(c.generatedAt).toLocaleDateString()}
                                     className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800"
                                     title={
                                       parentCampusObj
-                                        ? `Restricted: Executive password only shown to designated Parent Campus (${parentCampusObj.name})`
+                                        ? `Restricted: Password management only available to designated Parent Campus (${parentCampusObj.name})`
                                         : 'Restricted: Visible to Main Parent Campus only'
                                     }
                                   >
@@ -1185,8 +1167,7 @@ Generated:              ${new Date(c.generatedAt).toLocaleDateString()}
                     value={simCampusId}
                     onChange={(e) => {
                       setSimCampusId(e.target.value);
-                      const found = credentials.find((c) => c.campusId === e.target.value);
-                      if (found) setSimPassword(found.password);
+                      setSimPassword('');
                     }}
                     className="w-full text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-indigo-500 cursor-pointer"
                   >

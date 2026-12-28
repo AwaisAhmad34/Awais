@@ -4522,7 +4522,7 @@ test('Update 38: Quick notes cross-link vouchers & cash counts accurately and Fi
   assert.ok(rulesSrc.includes('match /organizations/{clientId}'));
   assert.ok(rulesSrc.includes('match /accountant_notes/{noteId}'));
   assert.ok(rulesSrc.includes('isValidAccountantQuickNote(incoming(), clientId)'));
-  assert.ok(rulesSrc.includes('allow update, delete: if isValidId(clientId) && isValidId(logId) && isPlatformSuperAdmin();'));
+  assert.match(rulesSrc, /match \/audit\/\{logId\}[\s\S]*?allow update, delete: if false;/); // organization audit immutable for all roles
   assert.ok(rulesSrc.includes('allow update, delete: if false;')); // campus_login_activities immutable
   assert.ok(rulesSrc.includes('allow list: if isPlatformSuperAdmin();')); // login_directory non-listable
 

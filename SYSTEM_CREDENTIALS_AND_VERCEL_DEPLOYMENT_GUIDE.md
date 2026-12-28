@@ -1,27 +1,22 @@
 # Master System Credentials & Vercel Production Deployment Directory
 
-**Document Version:** 4.5-Production  
+**Document Version:** 4.6-Hardened  
 **Compliance Standard:** IAS-1 (Presentation of Financial Statements), GAAP Double-Entry, ISO 9001:2015  
-**PDF Directory File:** [`public/SYSTEM_CREDENTIALS_DIRECTORY.pdf`](./public/SYSTEM_CREDENTIALS_DIRECTORY.pdf)
+**Security Notice:** Static credentials PDF removed. Passwords are stored exclusively as salted hashes inside Firebase Authentication.
 
 ---
 
-## 1. Master System Credentials Table
+## 1. Account Provisioning & Clearance Tiers
 
-Use the following credentials to authenticate into the system across any deployment tier (Local, Cloud Run Preview, or Vercel Production):
+Default shared passwords have been removed from this repository. Create and manage user accounts exclusively through the authenticated Admin Hub or Firebase Authentication console, and issue password reset links instead of sharing plaintext passwords.
 
-| Clearance Tier | Username | Password | Organization / Branch | Scope & Authorized Modules |
-| :--- | :--- | :--- | :--- | :--- |
-| **Level 1: Platform Super Admin** *(Site Owner)* | `admin` | `admin` | Global Platform *(All Clients)* | **Full Root Control:** Platform Site Admin Hub (25 Modules), Client Organization Governance, Module Whitelisting, Global Recycle Bin, Permission Engine, Cloud Sync, Edit/Delete Any Main or Sub-Campus. |
-| **Level 2: Client Super Admin** *(Aplus School System)* | `client.admin` | `campus` | Aplus School System | **Tenant Management:** Client Owner Management Hub, Sub-Campus Registration (within subscription limit), Campus Accountant Assignment, Consolidated P&L, Branch Ledger Inspection. |
-| **Level 2: Client Super Admin** *(Apex Grammar Academy)* | `apex.admin` | `campus` | Apex Grammar Academy | **Tenant Management:** Isolated workspace for Apex Academy, Sub-Campus Management, Independent Cashbooks & Reporting. |
-| **Level 3 & 4: Branch Accountant** *(Khiali Main Branch)* | `main` | `campus` | Khiali Campus *(Main Branch)* | **Branch Operations:** Cash & Bank Voucher Entry (BPV, BRV, CPV, CRV, JV), Petty Cash Imprest Float, 7-Day Physical Cash Vault Audit, Bank Reconciliation. |
-| **Level 3 & 4: Branch Accountant** *(People's Colony Branch)* | `peoples` | `campus` | People's Colony Campus | **Branch Operations:** Daily Petty Cash Disbursements, Voucher Queue, Physical Vault Counting. |
-| **Level 3 & 4: Branch Accountant** *(DC Colony Branch)* | `dc` | `campus` | DC Colony Campus | **Branch Operations:** Cash Reconciliation, Voucher Submissions, Local Branch Ledger. |
-| **Level 3 & 4: Branch Accountant** *(Model Town Branch)* | `model` | `campus` | Model Town Campus | **Branch Operations:** Petty Cash Replenishments, Daily Voucher Submissions, Branch Reports. |
-| **Level 3 & 4: Branch Accountant** *(Cantt Branch)* | `cantt` | `campus` | Cantt Campus | **Branch Operations:** Double-entry Bookkeeping, Vouchers, Local Balance Sheet. |
-| **Level 3 & 4: Branch Accountant** *(City Campus Branch)* | `city` | `campus` | City Campus | **Branch Operations:** Daily Cashbook, Local Bank Reconciliations, Expense Logs. |
-| **Level 5: Senior Internal Auditor** *(Compliance Officer)* | `auditor` | `campus` | Global Audit Review | **Read-Only Oversight:** Multi-Campus Transaction Ledgers, Bank Reconciliations, Physical Cash Vault Certificates, Forensic Audit Trail. |
+| Clearance Tier | Account Role | Organization / Branch | Scope & Authorized Modules |
+| :--- | :--- | :--- | :--- |
+| **Level 1: Platform Super Admin** *(Site Owner)* | Managed via bootstrap/Firebase Auth | Global Platform *(All Clients)* | **Full Root Control:** Platform Site Admin Hub (25 Modules), Client Organization Governance, Module Whitelisting, Global Recycle Bin, Permission Engine, Cloud Sync. |
+| **Level 2: Client Super Admin** | Managed via Firebase Auth | Client Organization | **Tenant Management:** Client Owner Management Hub, Sub-Campus Registration (within subscription limit), Campus Accountant Assignment, Consolidated P&L. |
+| **Level 3: Main Campus Admin** | Managed via Firebase Auth | Assigned Main Campus | **Branch Operations:** Cash & Bank Voucher Entry (BPV, BRV, CPV, CRV, JV), Petty Cash Imprest Float, Cash Vault Audit, Bank Reconciliation. |
+| **Level 4: Sub-Campus Admin** | Managed via Firebase Auth | Assigned Sub-Campus | **Branch Operations:** Daily Petty Cash Disbursements, Voucher Queue, Local Branch Ledger & Reconciliations. |
+| **Level 5: Senior Internal Auditor / Staff** | Managed via Firebase Auth | Scoped Audit / Department | **Read-Only Oversight:** Multi-Campus Transaction Ledgers, Bank Reconciliations, Physical Cash Vault Certificates, Audit Trail. |
 
 ---
 

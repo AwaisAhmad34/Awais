@@ -23,6 +23,12 @@ import {
   ImportCategoryTab,
   AccountHead,
 } from '../core/aplusEngine';
+import { validateImportFile, validateUploadedTextContentClient } from '../utils/fileUploadGuard';
+import {
+  encryptBackupInBrowser,
+  verifyAndDecryptBackupInBrowser,
+  type BrowserEncryptedBackup,
+} from '../utils/clientBackupCrypto';
 import {
   pushMasterCloudSnapshot,
   pullMasterCloudSnapshot,
@@ -127,8 +133,12 @@ export const SuperAdminImportModal: React.FC<SuperAdminImportModalProps> = ({
     message: string;
   } | null>(null);
   const [busy, setBusy] = useState<boolean>(false);
+  const [encPassphrase, setEncPassphrase] = useState<string>('');
+  const [encBusy, setEncBusy] = useState<boolean>(false);
+  const [encVerifyResult, setEncVerifyResult] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const encVerifyInputRef = useRef<HTMLInputElement>(null);
 
   React.useEffect(() => {
     if (isOpen && initialTab) {
@@ -587,11 +597,23 @@ export const SuperAdminImportModal: React.FC<SuperAdminImportModalProps> = ({
     const file = e.target.files?.[0];
     if (!file) return;
 
+    const allowedExtensions = activeTab === 'all' ? ['.json'] : ['.csv', '.json', '.txt'];
+    const fileCheck = validateImportFile(file, {
+      allowedExtensions,
+      maxBytes: 10 * 1024 * 1024,
+    });
+    if (!fileCheck.valid) {
+      showStatus('error', fileCheck.error || 'Unsupported import file.');
+      e.target.value = '';
+      return;
+    }
+
     const reader = new FileReader();
     reader.onload = (ev) => {
       const content = String(ev.target?.result || '').trim();
-      if (!content) {
-        showStatus('error', 'Uploaded file is empty.');
+      const contentCheck = validateUploadedTextContentClient(file.name, content);
+      if (!contentCheck.valid) {
+        showStatus('error', contentCheck.error || 'Invalid uploaded file content.');
         return;
       }
 
@@ -1121,6 +1143,114 @@ export const SuperAdminImportModal: React.FC<SuperAdminImportModalProps> = ({
                     <CloudUpload className="w-4 h-4 text-emerald-400" />
                     <span>Save All Things to Firebase Cloud</span>
                   </button>
+                </div>
+
+                {/* Encrypted Backup Download & Verify (AES-256-GCM) */}
+                <div className="mt-3 p-3.5 bg-white dark:bg-slate-900 rounded-xl border border-emerald-200 dark:border-emerald-800/70 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="text-xs font-black text-emerald-900 dark:text-emerald-200 flex items-center gap-1.5">
+                      <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                      <span>Encrypted Backup &amp; Integrity Verify (AES-256-GCM)</span>
+                    </div>
+                    <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                      Passphrase stays in memory only
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      type="password"
+                      value={encPassphrase}
+                      onChange={(e) => {
+                        setEncPassphrase(e.target.value);
+                        setEncVerifyResult(null);
+                      }}
+                      placeholder="Backup passphrase (12+ characters)..."
+                      autoComplete="new-password"
+                      className="flex-1 min-w-[210px] px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
+                    />
+                    <button
+                      type="button"
+                      disabled={encBusy || encPassphrase.length < 12}
+                      onClick={async () => {
+                        setEncBusy(true);
+                        setEncVerifyResult(null);
+                        try {
+                          const state = exportSystemState('all');
+                          const envelope = await encryptBackupInBrowser(state, encPassphrase);
+                          triggerDownload(
+                            `Accord_Encrypted_Backup_${new Date().toISOString().slice(0, 10)}.enc.json`,
+                            JSON.stringify(envelope, null, 2),
+                            'application/json'
+                          );
+                          logActivity?.(
+                            'ENCRYPTED_BACKUP_EXPORT',
+                            'System',
+                            `enc-backup-${Date.now()}`,
+                            `Downloaded AES-256-GCM encrypted system backup (sha256: ${envelope.sha256.slice(0, 12)}...).`
+                          );
+                          showStatus('success', `Encrypted backup downloaded (SHA-256: ${envelope.sha256.slice(0, 12)}...). Keep your passphrase safe!`);
+                        } catch (err: any) {
+                          showStatus('error', err?.message || 'Could not create encrypted backup.');
+                        } finally {
+                          setEncBusy(false);
+                        }
+                      }}
+                      className="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>{encBusy ? 'Encrypting...' : 'Download Encrypted Backup'}</span>
+                    </button>
+                    <input
+                      ref={encVerifyInputRef}
+                      type="file"
+                      accept=".json,.enc"
+                      className="hidden"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = '';
+                        if (!file) return;
+                        if (encPassphrase.length < 12) {
+                          showStatus('error', 'Enter your 12+ character passphrase first to verify the encrypted backup.');
+                          return;
+                        }
+                        const check = validateImportFile(file, { allowedExtensions: ['.json', '.enc'], maxBytes: 25 * 1024 * 1024 });
+                        if (!check.valid) {
+                          showStatus('error', check.error || 'Unsupported backup file.');
+                          return;
+                        }
+                        setEncBusy(true);
+                        try {
+                          const text = await file.text();
+                          const envelope = JSON.parse(text) as BrowserEncryptedBackup;
+                          const { data, recordSummary } = await verifyAndDecryptBackupInBrowser<any>(envelope, encPassphrase);
+                          const txCount = Array.isArray(data?.transactions) ? data.transactions.length : 0;
+                          const pcCount = Array.isArray(data?.pettyCashTransactions) ? data.pettyCashTransactions.length : 0;
+                          const msg = `Verified OK (${new Date(recordSummary.createdAt).toLocaleDateString()} · ${txCount} vouchers · ${pcCount} petty cash · SHA-256: ${recordSummary.sha256.slice(0, 12)}...)`;
+                          setEncVerifyResult(msg);
+                          showStatus('success', msg);
+                        } catch (err: any) {
+                          setEncVerifyResult(null);
+                          showStatus('error', err?.message || 'Backup verification failed.');
+                        } finally {
+                          setEncBusy(false);
+                        }
+                      }}
+                    />
+                    <button
+                      type="button"
+                      disabled={encBusy || encPassphrase.length < 12}
+                      onClick={() => encVerifyInputRef.current?.click()}
+                      className="px-3.5 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-50 text-slate-800 dark:text-slate-100 text-xs font-bold flex items-center gap-1.5 cursor-pointer border border-slate-200 dark:border-slate-700"
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                      <span>Verify Encrypted File</span>
+                    </button>
+                  </div>
+                  {encVerifyResult && (
+                    <p className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+                      {encVerifyResult}
+                    </p>
+                  )}
                 </div>
               </div>
             </div>

@@ -6,6 +6,11 @@ import {
   signOut,
   onAuthStateChanged,
   sendPasswordResetEmail,
+  getMultiFactorResolver,
+  multiFactor,
+  TotpMultiFactorGenerator,
+  type MultiFactorResolver,
+  type TotpSecret,
   type User,
 } from 'firebase/auth';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
@@ -33,6 +38,166 @@ let authResolving = false;
 let interactiveAuthInProgress = false;
 const pendingRestoreByUid = new Map<string, Promise<any>>();
 const authStateSubscribers = new Set<(state: AuthResolutionState) => void>();
+
+export class MfaRequiredError extends Error {
+  code = 'auth/multi-factor-auth-required';
+  resolver: MultiFactorResolver;
+  identifier: string;
+  constructor(resolver: MultiFactorResolver, identifier: string) {
+    super('Enter the 6-digit verification code from your authenticator app to complete sign-in.');
+    this.name = 'MfaRequiredError';
+    this.resolver = resolver;
+    this.identifier = identifier;
+  }
+}
+
+async function checkServerLoginLockout(identifier: string): Promise<{
+  locked: boolean;
+  retryAfterSeconds: number;
+  delayMs: number;
+}> {
+  if (typeof fetch !== 'function') {
+    return { locked: false, retryAfterSeconds: 0, delayMs: 0 };
+  }
+  try {
+    const res = await fetch('/api/auth/login-guard/check', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'AccordLedger' },
+      credentials: 'include',
+      body: JSON.stringify({ identifier }),
+    });
+    if (!res.ok) return { locked: false, retryAfterSeconds: 0, delayMs: 0 };
+    const data = await res.json().catch(() => ({}));
+    return {
+      locked: Boolean(data.locked),
+      retryAfterSeconds: Number(data.retryAfterSeconds) || 0,
+      delayMs: Number(data.delayMs) || 0,
+    };
+  } catch {
+    return { locked: false, retryAfterSeconds: 0, delayMs: 0 };
+  }
+}
+
+async function recordServerLoginFailure(identifier: string): Promise<{
+  locked: boolean;
+  retryAfterSeconds: number;
+}> {
+  if (typeof fetch !== 'function') {
+    return { locked: false, retryAfterSeconds: 0 };
+  }
+  try {
+    const res = await fetch('/api/auth/login-guard/record', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'AccordLedger' },
+      credentials: 'include',
+      body: JSON.stringify({ identifier }),
+    });
+    const data = await res.json().catch(() => ({}));
+    return {
+      locked: res.status === 429 || Boolean(data.locked),
+      retryAfterSeconds: Number(data.retryAfterSeconds) || 0,
+    };
+  } catch {
+    return { locked: false, retryAfterSeconds: 0 };
+  }
+}
+
+async function establishServerSessionCookie(user: User, identifier?: string): Promise<void> {
+  if (typeof fetch !== 'function') return;
+  try {
+    const idToken = await user.getIdToken();
+    await fetch('/api/auth/session', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${idToken}`,
+        'X-Requested-With': 'AccordLedger',
+      },
+      credentials: 'include',
+      body: JSON.stringify({ identifier }),
+    });
+  } catch {
+    // Non-fatal in preview environments where cookies may be blocked; Bearer auth stays active
+  }
+}
+
+export async function completeTotpSignIn(
+  resolver: MultiFactorResolver,
+  verificationCode: string,
+  identifier?: string
+) {
+  const cleanCode = String(verificationCode || '').replace(/\s+/g, '');
+  if (!/^\d{6}$/.test(cleanCode)) {
+    throw new Error('Please enter a valid 6-digit code from your authenticator app.');
+  }
+  const totpHint = resolver.hints.find((h) => h.factorId === TotpMultiFactorGenerator.FACTOR_ID);
+  if (!totpHint) {
+    throw new Error('No authenticator app factor is registered for this account.');
+  }
+
+  interactiveAuthInProgress = true;
+  try {
+    const assertion = TotpMultiFactorGenerator.assertionForSignIn(totpHint.uid, cleanCode);
+    const credential = await resolver.resolveSignIn(assertion);
+    await establishServerSessionCookie(credential.user, identifier);
+    const profile = await restoreAccount(credential.user);
+    authResolvedOnce = true;
+    authResolving = false;
+    if (latestProfileCallback) latestProfileCallback(profile);
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('aplus-verified-login'));
+    }
+    notifyAuthStateSubscribers();
+    return profile;
+  } catch (err: any) {
+    verifiedProfile = null;
+    if (identifier) {
+      await recordServerLoginFailure(identifier).catch(() => {});
+    }
+    throw new Error(mapFirebaseAuthErrorMessage(err));
+  } finally {
+    interactiveAuthInProgress = false;
+  }
+}
+
+export async function startTotpEnrollment(): Promise<{ secret: TotpSecret; otpAuthUrl: string }> {
+  const user = auth.currentUser;
+  if (!user) throw new Error('You must be signed in to enable two-factor authentication.');
+  const session = await multiFactor(user).getSession();
+  const secret = await TotpMultiFactorGenerator.generateSecret(session);
+  const otpAuthUrl = secret.generateQrCodeUrl(user.email || user.uid, 'Accord Ledger');
+  return { secret, otpAuthUrl };
+}
+
+export async function finishTotpEnrollment(
+  secret: TotpSecret,
+  verificationCode: string,
+  displayName: string = 'Authenticator App'
+): Promise<void> {
+  const user = auth.currentUser;
+  if (!user) throw new Error('You must be signed in to enable two-factor authentication.');
+  const cleanCode = String(verificationCode || '').replace(/\s+/g, '');
+  if (!/^\d{6}$/.test(cleanCode)) {
+    throw new Error('Please enter a valid 6-digit verification code.');
+  }
+  const assertion = TotpMultiFactorGenerator.assertionForEnrollment(secret, cleanCode);
+  await multiFactor(user).enroll(assertion, displayName);
+}
+
+export function getEnrolledMfaFactors() {
+  const user = auth.currentUser;
+  if (!user) return [];
+  try {
+    return multiFactor(user).enrolledFactors.map((f) => ({
+      uid: f.uid,
+      factorId: f.factorId,
+      displayName: f.displayName || 'Authenticator App',
+      enrollmentTime: f.enrollmentTime,
+    }));
+  } catch {
+    return [];
+  }
+}
 
 export function getVerifiedProfile() {
   return verifiedProfile;
@@ -106,6 +271,8 @@ export function mapFirebaseAuthErrorMessage(err: any): string {
       return 'Network error while contacting the authentication server. Check your connection and try again.';
     case 'auth/popup-closed-by-user':
       return 'Google sign-in popup was closed before completing authentication.';
+    case 'auth/invalid-verification-code':
+      return 'Invalid 6-digit authenticator code. Please try again.';
     case 'auth/invalid-credential':
     case 'auth/wrong-password':
     case 'auth/user-not-found':
@@ -370,10 +537,25 @@ export async function authenticateAccount(emailOrUsername: string, password: str
     throw new Error('Please enter both your email or username and password.');
   }
 
+  // Enforce server-side account lockout and progressive delay before attempting login
+  const lockout = await checkServerLoginLockout(cleanInput);
+  if (lockout.locked) {
+    const mins = Math.ceil(lockout.retryAfterSeconds / 60);
+    throw new Error(
+      `Account temporarily locked after repeated failed attempts. Please wait ${
+        lockout.retryAfterSeconds >= 90 ? `${mins} minutes` : `${lockout.retryAfterSeconds} seconds`
+      } before trying again.`
+    );
+  }
+  if (lockout.delayMs > 0) {
+    await new Promise((resolve) => setTimeout(resolve, Math.min(lockout.delayMs, 3000)));
+  }
+
   interactiveAuthInProgress = true;
   try {
     const candidateEmails = await collectCandidateEmailsForUsername(cleanInput);
     if (candidateEmails.length === 0) {
+      await recordServerLoginFailure(cleanInput);
       throw new Error('Invalid email or password.');
     }
 
@@ -387,6 +569,10 @@ export async function authenticateAccount(emailOrUsername: string, password: str
         authenticatedUser = credential.user;
         break;
       } catch (authErr: any) {
+        if (authErr?.code === 'auth/multi-factor-auth-required') {
+          const resolver = getMultiFactorResolver(auth, authErr);
+          throw new MfaRequiredError(resolver, cleanInput);
+        }
         lastAuthErr = authErr;
         const code = String(authErr?.code || '');
         const isRetryableLookupFailure =
@@ -395,6 +581,7 @@ export async function authenticateAccount(emailOrUsername: string, password: str
           code === 'auth/wrong-password' ||
           code === 'auth/invalid-email';
         if (!isRetryableLookupFailure) {
+          await recordServerLoginFailure(cleanInput);
           await signOut(auth).catch(() => {});
           throw new Error(mapFirebaseAuthErrorMessage(authErr));
         }
@@ -402,9 +589,21 @@ export async function authenticateAccount(emailOrUsername: string, password: str
     }
 
     if (!authenticatedUser) {
+      const failStatus = await recordServerLoginFailure(cleanInput);
       await signOut(auth).catch(() => {});
+      if (failStatus.locked) {
+        const mins = Math.ceil(failStatus.retryAfterSeconds / 60);
+        throw new Error(
+          `Too many failed attempts. Please wait ${
+            failStatus.retryAfterSeconds >= 90 ? `${mins} minutes` : `${failStatus.retryAfterSeconds} seconds`
+          } before trying again.`
+        );
+      }
       throw new Error(mapFirebaseAuthErrorMessage(lastAuthErr));
     }
+
+    // Exchange ID token for short-lived HttpOnly server session cookie (also clears lockout counter server-side)
+    await establishServerSessionCookie(authenticatedUser, cleanInput);
 
     // Resolve authoritative user profile & campus mappings outside retry loop so domain errors surface directly
     const profile = await restoreAccount(authenticatedUser);
@@ -417,6 +616,9 @@ export async function authenticateAccount(emailOrUsername: string, password: str
     notifyAuthStateSubscribers();
     return profile;
   } catch (err) {
+    if (err instanceof MfaRequiredError) {
+      throw err;
+    }
     verifiedProfile = null;
     authResolvedOnce = true;
     authResolving = false;
@@ -438,6 +640,7 @@ export async function signInWithGoogle() {
     const provider = new GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
     const credential = await signInWithPopup(auth, provider);
+    await establishServerSessionCookie(credential.user, credential.user.email || undefined);
     const profile = await restoreAccount(credential.user);
     authResolvedOnce = true;
     authResolving = false;
@@ -502,12 +705,27 @@ export async function checkPlatformOwnerStatus(): Promise<{ initialized: boolean
 }
 
 /**
- * Sends a verified password recovery email
+ * Sends a password recovery email without revealing whether the account exists.
  */
 export async function sendAccountPasswordRecovery(emailOrUsername: string): Promise<string> {
-  const email = await resolveUserEmailAsync(emailOrUsername);
-  await sendPasswordResetEmail(auth, email);
-  return `Password reset link sent to ${email}. Please check your inbox.`;
+  const genericMessage = 'If an account matches that email address, a password reset link has been sent.';
+  try {
+    await fetch('/api/auth/password-reset-request', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'AccordLedger' },
+      body: JSON.stringify({}),
+    }).catch(() => {});
+
+    const email = await resolveUserEmailAsync(emailOrUsername);
+    await sendPasswordResetEmail(auth, email);
+  } catch (err: any) {
+    const code = String(err?.code || '');
+    // Rate limits or network errors can be surfaced; missing users stay uniform
+    if (code === 'auth/too-many-requests') {
+      throw new Error('Too many password reset requests. Please try again later.');
+    }
+  }
+  return genericMessage;
 }
 
 /**
@@ -719,6 +937,13 @@ export async function provisionInitialPlatformOwner(
 
 export async function logoutAccount() {
   verifiedProfile = null;
+  if (typeof fetch === 'function') {
+    await fetch('/api/auth/logout', {
+      method: 'POST',
+      headers: { 'X-Requested-With': 'AccordLedger' },
+      credentials: 'include',
+    }).catch(() => {});
+  }
   if (typeof window !== 'undefined') {
     try {
       localStorage.removeItem('ams_current_user_v5_clean');

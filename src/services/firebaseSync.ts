@@ -527,6 +527,7 @@ export function initFirebaseCloudSync() {
       const payload = {
         ...sanitizeForFirestore(voucher),
         clientId,
+        ...(auth.currentUser?.uid && !voucher.createdByUid ? { createdByUid: auth.currentUser.uid } : {}),
         revision: newRevision,
         updatedAt: new Date().toISOString(),
       };
@@ -1926,14 +1927,48 @@ function cleanupSubscriptions() {
   activeUnsubscribers = [];
 }
 
+function isClientAdminProfile(profile: any): boolean {
+  if (!profile) return false;
+  return Boolean(
+    profile.isPlatformAdmin ||
+      profile.permissionLevel === 'level_1_platform_super_admin' ||
+      profile.permissionLevel === 'level_2_client_super_admin'
+  );
+}
+
+function getCampusScopedCollectionQuery(orgId: string, collectionName: string) {
+  const colRef = collection(db, 'organizations', orgId, collectionName);
+  const profile: any = getVerifiedProfile();
+  if (!profile || isClientAdminProfile(profile)) return colRef;
+
+  const ownCampusId = String(profile.campusId || '').trim();
+  if (!ownCampusId || ownCampusId === 'all') return colRef;
+
+  const delegated = Array.isArray(profile.delegatedCampusIds)
+    ? profile.delegatedCampusIds.map((c: any) => String(c || '').trim()).filter(Boolean)
+    : [];
+  const allowedList = Array.from(new Set([ownCampusId, ...delegated]));
+
+  if (allowedList.length === 1) {
+    return query(colRef, where('campusId', '==', allowedList[0]));
+  }
+  if (allowedList.length > 1 && allowedList.length <= 30) {
+    return query(colRef, where('campusId', 'in', allowedList));
+  }
+  return colRef;
+}
+
 async function fetchOrgCollectionsFromFirestore(orgId: string) {
+  const canReadTrash = isClientAdminProfile(getVerifiedProfile());
   const [liveSnapRes, vouchersRes, pettyRes, campusesRes, coaRes, trashRes] = await Promise.allSettled([
     getDoc(doc(db, 'organizations', orgId, 'snapshots', 'live_state')),
-    getDocs(collection(db, 'organizations', orgId, 'vouchers')),
-    getDocs(collection(db, 'organizations', orgId, 'petty_cash')),
+    getDocs(getCampusScopedCollectionQuery(orgId, 'vouchers')),
+    getDocs(getCampusScopedCollectionQuery(orgId, 'petty_cash')),
     getDocs(collection(db, 'organizations', orgId, 'campuses')),
     getDocs(collection(db, 'organizations', orgId, 'account_heads')),
-    getDocs(collection(db, 'organizations', orgId, 'trash')),
+    canReadTrash
+      ? getDocs(collection(db, 'organizations', orgId, 'trash'))
+      : Promise.resolve({ docs: [] as Array<{ id: string }> }),
   ]);
 
   if (liveSnapRes.status === 'rejected') console.warn(`[CloudSync] live_state read notice (${orgId}):`, liveSnapRes.reason?.message);
@@ -2733,7 +2768,7 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
 
     for (const listenOrgId of listenOrgIds) {
       const unsubVouchers = onSnapshot(
-        collection(db, 'organizations', listenOrgId, 'vouchers'),
+        getCampusScopedCollectionQuery(listenOrgId, 'vouchers'),
         (snap) => {
           const cur = window.__APLUS_GET_CURRENT_STATE__?.();
           const cList = cur?.campuses || [];
@@ -2772,7 +2807,7 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
 
       // 3D. Petty Cash Real-Time Listener (merges incremental docs & canonicalizes campusId)
       const unsubPetty = onSnapshot(
-        collection(db, 'organizations', listenOrgId, 'petty_cash'),
+        getCampusScopedCollectionQuery(listenOrgId, 'petty_cash'),
         (snap) => {
           const cur = window.__APLUS_GET_CURRENT_STATE__?.();
           const cList = cur?.campuses || [];

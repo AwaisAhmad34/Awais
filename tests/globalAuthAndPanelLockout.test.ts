@@ -71,7 +71,8 @@ test('global user sync, login directory lookup, and secure authentication enforc
 
   const platformRoutes = readSource('src/server/platformOwnerRoutes.ts');
   assert.ok(platformRoutes.includes('verifyPlatformAdminCaller'));
-  assert.ok(platformRoutes.includes('ACCOUNT_DISABLED'));
+  assert.ok(platformRoutes.includes("dirStatus === 'suspended' || dirStatus === 'inactive'"));
+  assert.ok(platformRoutes.includes('return res.json({ found: false });'));
 });
 
 test('no unregistered bypass, no seeded auto-creation, and compulsory registered login across all levels', () => {

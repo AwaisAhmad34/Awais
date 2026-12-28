@@ -32,7 +32,12 @@
         "narration": { "type": "string" },
         "totalDebit": { "type": "number" },
         "totalCredit": { "type": "number" },
-        "status": { "type": "string" }
+        "status": { "type": "string" },
+        "createdByUid": { "type": "string" },
+        "approvedBy": { "type": "string" },
+        "approvedAt": { "type": "string" },
+        "rejectedBy": { "type": "string" },
+        "rejectedAt": { "type": "string" }
       },
       "required": ["id", "voucherNo", "voucherType", "campusId", "date"]
     },
@@ -74,7 +79,7 @@
     },
     "CampusCredential": {
       "title": "CampusCredential",
-      "description": "Dynamic authentication credentials and security access profile synchronized across campuses",
+      "description": "Campus access metadata profile synchronized across campuses (no plaintext passwords or tokens stored)",
       "type": "object",
       "properties": {
         "id": { "type": "string" },
@@ -82,13 +87,11 @@
         "campusCode": { "type": "string" },
         "campusName": { "type": "string" },
         "username": { "type": "string" },
-        "password": { "type": "string" },
         "role": { "type": "string" },
         "status": { "type": "string" },
-        "dynamicToken": { "type": "string" },
         "lastSyncedAt": { "type": "string" }
       },
-      "required": ["id", "campusId", "username", "password"]
+      "required": ["id", "campusId", "username"]
     },
     "ExpensePattern": {
       "title": "ExpensePattern",
@@ -133,8 +136,11 @@
         "username": { "type": "string" },
         "email": { "type": "string" },
         "permissionLevel": { "type": "string" },
+        "role": { "type": "string" },
+        "readOnly": { "type": "boolean" },
         "clientId": { "type": "string" },
         "campusId": { "type": "string" },
+        "delegatedCampusIds": { "type": "array", "items": { "type": "string" } },
         "status": { "type": "string" },
         "isPlatformAdmin": { "type": "boolean" },
         "createdAt": { "type": "string" }
@@ -152,10 +158,12 @@
         "name": { "type": "string" },
         "email": { "type": "string" },
         "role": { "type": "string" },
+        "readOnly": { "type": "boolean" },
         "permissionLevel": { "type": "string" },
         "isSuperAdmin": { "type": "boolean" },
         "clientId": { "type": "string" },
         "campusId": { "type": "string" },
+        "delegatedCampusIds": { "type": "array", "items": { "type": "string" } },
         "status": { "type": "string" },
         "syncedToCloud": { "type": "boolean" },
         "createdAt": { "type": "string" },

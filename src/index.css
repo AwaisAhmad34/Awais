@@ -123,12 +123,12 @@
   .voucher-print-header {
     border-bottom: 1.5pt solid #000 !important;
     padding: 0 0 2.5mm 0 !important;
-    margin-bottom: 3mm !important;
+    margin-bottom: 3.5mm !important;
   }
   .voucher-print-footer {
     border-top: 1.5pt solid #000 !important;
     padding: 2.5mm 0 0 0 !important;
-    margin-top: 3mm !important;
+    margin-top: 3.5mm !important;
   }
 
   table {
@@ -152,9 +152,20 @@
     break-before: page !important;
   }
   .break-inside-avoid,
-  .voucher-page-wrapper {
+  .voucher-page-wrapper,
+  .signature-block,
+  .print-keep-together {
     page-break-inside: avoid !important;
     break-inside: avoid !important;
+  }
+  #printable-voucher-document .grid,
+  .official-voucher-document .grid {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+  #printable-voucher-document {
+    font-size: 9.5pt !important;
+    line-height: 1.35 !important;
   }
   .table-screen-scroll,
   .table-screen-scroll-compact {

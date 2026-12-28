@@ -1,8 +1,36 @@
 import { Router } from 'express';
 import { adminDatabase, adminApp, getAdminConfigStatus } from './adminFirebase';
 import { getAuth } from 'firebase-admin/auth';
+import {
+  SESSION_COOKIE_NAME,
+  createRateLimiter,
+  getClientIp,
+  parseCookies,
+  timingSafeEqualString,
+  validateStrongPassword,
+  verifyAppSessionToken,
+  verifyCsrfRequest,
+} from './authSecurity';
 
 export const platformRouter = Router();
+
+const bootstrapRateLimit = createRateLimiter({
+  keyPrefix: 'platform-bootstrap',
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+});
+
+const adminMutationRateLimit = createRateLimiter({
+  keyPrefix: 'platform-admin-write',
+  windowMs: 15 * 60 * 1000,
+  max: 60,
+});
+
+const resolveLoginRateLimit = createRateLimiter({
+  keyPrefix: 'platform-resolve-login',
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+});
 
 // Check if Platform Owner has already been initialized in trusted environment
 platformRouter.get('/owner-status', async (_req, res) => {
@@ -15,34 +43,27 @@ platformRouter.get('/owner-status', async (_req, res) => {
     const db = adminDatabase();
     const docSnap = await db.collection('system_state').doc('platform_owner_registry').get();
     if (docSnap.exists && docSnap.data()?.isInitialized) {
-      const data = docSnap.data();
-      const rawEmail = String(data?.ownerEmail || '');
-      const maskedEmail = rawEmail.includes('@')
-        ? rawEmail.replace(/(.{2})(.*)(@.*)/, '$1***$3')
-        : 'Registered Owner';
-
       return res.json({
         initialized: true,
-        ownerEmailMasked: maskedEmail,
-        initializedAt: data?.initializedAt || null,
+        initializedAt: docSnap.data()?.initializedAt || null,
       });
     }
     return res.json({ initialized: false });
-  } catch (_err: any) {
-    // If Admin SDK runs in restricted sandbox without service account cert, handle gracefully
+  } catch {
     return res.json({ initialized: false, mode: 'client_delegation' });
   }
 });
 
 // Transactional server-side bootstrap of the Level 1 Platform Super Admin
-platformRouter.post('/bootstrap-owner', async (req, res) => {
+platformRouter.post('/bootstrap-owner', bootstrapRateLimit, async (req, res) => {
   const { email, password, name, bootstrapSecret } = req.body || {};
 
-  if (!email || typeof email !== 'string' || !email.includes('@')) {
+  if (!email || typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
     return res.status(400).json({ error: 'INVALID_EMAIL', message: 'A valid email address is required.' });
   }
-  if (!password || typeof password !== 'string' || password.length < 8) {
-    return res.status(400).json({ error: 'WEAK_PASSWORD', message: 'Master password must be at least 8 characters.' });
+  const passwordCheck = validateStrongPassword(password);
+  if (!passwordCheck.ok) {
+    return res.status(400).json({ error: 'WEAK_PASSWORD', message: passwordCheck.message });
   }
 
   const cleanEmail = email.trim().toLowerCase();
@@ -61,19 +82,28 @@ platformRouter.post('/bootstrap-owner', async (req, res) => {
   const db = adminDatabase();
   const auth = getAuth(adminApp());
 
-  // Check optional server installation secret if configured in environment
-  const expectedSecret = process.env.BOOTSTRAP_SECRET?.trim();
-  if (expectedSecret && bootstrapSecret !== expectedSecret) {
-    await db.collection('campus_login_activities').add({
-      action: 'PLATFORM_OWNER_BOOTSTRAP_REJECTED',
-      reason: 'INVALID_BOOTSTRAP_SECRET',
-      userName: name || 'Anonymous Attempt',
-      userEmail: cleanEmail,
-      ipAddress: req.ip || '127.0.0.1',
-      status: 'rejected',
-      timestamp: new Date().toISOString(),
-    }).catch(() => {});
-    return res.status(403).json({ error: 'FORBIDDEN', message: 'Valid installation bootstrap secret required.' });
+  // Enforce BOOTSTRAP_SECRET with constant-time comparison (required in production)
+  const expectedSecret = process.env.BOOTSTRAP_SECRET?.trim() || '';
+  if (process.env.NODE_ENV === 'production' && !expectedSecret) {
+    return res.status(503).json({
+      error: 'BOOTSTRAP_SECRET_REQUIRED',
+      message: 'Configure BOOTSTRAP_SECRET in environment variables before running owner setup in production.',
+    });
+  }
+  if (expectedSecret) {
+    const provided = typeof bootstrapSecret === 'string' ? bootstrapSecret : '';
+    if (!provided || !timingSafeEqualString(provided, expectedSecret)) {
+      await db.collection('campus_login_activities').add({
+        action: 'PLATFORM_OWNER_BOOTSTRAP_REJECTED',
+        reason: 'INVALID_BOOTSTRAP_SECRET',
+        userName: typeof name === 'string' ? name.slice(0, 80) : 'Anonymous Attempt',
+        userEmail: cleanEmail,
+        ipAddress: getClientIp(req),
+        status: 'rejected',
+        timestamp: new Date().toISOString(),
+      }).catch(() => {});
+      return res.status(403).json({ error: 'FORBIDDEN', message: 'Valid installation bootstrap secret required.' });
+    }
   }
 
   try {
@@ -86,20 +116,19 @@ platformRouter.post('/bootstrap-owner', async (req, res) => {
         throw new Error('ALREADY_INITIALIZED');
       }
 
-      // Check if user exists in Firebase Auth or create new
       try {
         const existing = await auth.getUserByEmail(cleanEmail);
         ownerUid = existing.uid;
         await auth.updateUser(ownerUid, {
           password,
-          displayName: name || 'Platform Super Admin (Site Owner)',
+          displayName: typeof name === 'string' && name.trim() ? name.trim().slice(0, 80) : 'Platform Super Admin (Site Owner)',
         });
       } catch (userErr: any) {
         if (userErr.code === 'auth/user-not-found') {
           const created = await auth.createUser({
             email: cleanEmail,
             password,
-            displayName: name || 'Platform Super Admin (Site Owner)',
+            displayName: typeof name === 'string' && name.trim() ? name.trim().slice(0, 80) : 'Platform Super Admin (Site Owner)',
           });
           ownerUid = created.uid;
         } else {
@@ -107,12 +136,11 @@ platformRouter.post('/bootstrap-owner', async (req, res) => {
         }
       }
 
-      // Authoritative membership document
       const membershipRef = db.collection('memberships').doc(ownerUid);
       tx.set(
         membershipRef,
         {
-          name: name || 'Platform Super Admin (Site Owner)',
+          name: typeof name === 'string' && name.trim() ? name.trim().slice(0, 80) : 'Platform Super Admin (Site Owner)',
           email: cleanEmail,
           permissionLevel: 'level_1_platform_super_admin',
           clientId: null,
@@ -127,7 +155,6 @@ platformRouter.post('/bootstrap-owner', async (req, res) => {
         { merge: true }
       );
 
-      // Lock registry permanently so future unauthenticated calls are rejected
       tx.set(registryRef, {
         isInitialized: true,
         ownerUid,
@@ -136,13 +163,12 @@ platformRouter.post('/bootstrap-owner', async (req, res) => {
       });
     });
 
-    // Record audit event
     await db.collection('campus_login_activities').add({
       action: 'PLATFORM_OWNER_BOOTSTRAP_SUCCESS',
-      userName: name || 'Platform Super Admin',
+      userName: typeof name === 'string' ? name.slice(0, 80) : 'Platform Super Admin',
       userEmail: cleanEmail,
       userRole: 'level_1_platform_super_admin',
-      ipAddress: req.ip || '127.0.0.1',
+      ipAddress: getClientIp(req),
       status: 'success',
       timestamp: new Date().toISOString(),
       remarks: 'Platform owner account provisioned transactionally via server bootstrap.',
@@ -160,7 +186,7 @@ platformRouter.post('/bootstrap-owner', async (req, res) => {
         action: 'PLATFORM_OWNER_BOOTSTRAP_REJECTED',
         reason: 'ALREADY_INITIALIZED',
         userEmail: cleanEmail,
-        ipAddress: req.ip || '127.0.0.1',
+        ipAddress: getClientIp(req),
         status: 'rejected',
         timestamp: new Date().toISOString(),
         remarks: 'Rejected duplicate platform owner initialization.',
@@ -188,13 +214,24 @@ platformRouter.post('/bootstrap-owner', async (req, res) => {
   }
 });
 
+interface VerifiedAdminCaller {
+  ok: true;
+  uid: string;
+  level: string;
+  isLevel1: boolean;
+  clientId: string | null;
+}
+
 async function verifyPlatformAdminCaller(
   req: any,
   requireLevel1Only: boolean = false
-): Promise<{ ok: true; uid: string; level: string } | { ok: false; status: number; error: string; message: string }> {
+): Promise<VerifiedAdminCaller | { ok: false; status: number; error: string; message: string }> {
   const authHeader = String(req.headers?.authorization || '');
-  const match = authHeader.match(/^Bearer\s+(.+)$/i);
-  if (!match) {
+  const bearerMatch = authHeader.match(/^Bearer\s+(.+)$/i);
+  const cookies = parseCookies(req.headers?.cookie);
+  const sessionCookie = cookies[SESSION_COOKIE_NAME];
+
+  if (!bearerMatch && !sessionCookie) {
     return {
       ok: false,
       status: 401,
@@ -203,23 +240,52 @@ async function verifyPlatformAdminCaller(
     };
   }
 
+  if (!bearerMatch && sessionCookie && !verifyCsrfRequest(req)) {
+    return {
+      ok: false,
+      status: 403,
+      error: 'CSRF_REJECTED',
+      message: 'Invalid request origin for cookie-authenticated action.',
+    };
+  }
+
   try {
-    const decoded = await getAuth(adminApp()).verifyIdToken(match[1].trim());
+    const auth = getAuth(adminApp());
+    const checkRevoked = getAdminConfigStatus().mode === 'service_account_cert';
+    let uid = '';
+
+    if (bearerMatch) {
+      const decoded = await auth.verifyIdToken(bearerMatch[1].trim(), checkRevoked);
+      uid = decoded.uid;
+    } else if (sessionCookie) {
+      const appPayload = verifyAppSessionToken(sessionCookie);
+      if (appPayload) {
+        uid = appPayload.uid;
+      } else {
+        const decoded = await auth.verifySessionCookie(sessionCookie, true);
+        uid = decoded.uid;
+      }
+    }
+
     const db = adminDatabase();
-    const mSnap = await db.collection('memberships').doc(decoded.uid).get();
+    const mSnap = await db.collection('memberships').doc(uid).get();
     const mData = mSnap.data();
 
     let permissionLevel = String(mData?.permissionLevel || '');
     let status = String(mData?.status || 'active');
     let isPlatformAdmin = Boolean(mData?.isPlatformAdmin);
+    let clientId: string | null = mData?.clientId ? String(mData.clientId) : null;
 
     if (!mSnap.exists) {
-      const guSnap = await db.collection('global_users').where('uid', '==', decoded.uid).limit(1).get();
+      const guSnap = await db.collection('global_users').where('uid', '==', uid).limit(1).get();
       if (!guSnap.empty) {
         const guData = guSnap.docs[0].data();
         permissionLevel = String(guData?.permissionLevel || '');
         status = String(guData?.status || 'active');
         isPlatformAdmin = Boolean(guData?.isSuperAdmin);
+        clientId = guData?.clientId ? String(guData.clientId) : null;
+      } else {
+        return { ok: false, status: 403, error: 'FORBIDDEN', message: 'Caller membership not found.' };
       }
     }
 
@@ -237,17 +303,59 @@ async function verifyPlatformAdminCaller(
       return { ok: false, status: 403, error: 'FORBIDDEN', message: 'Insufficient privilege level.' };
     }
 
-    return { ok: true, uid: decoded.uid, level: permissionLevel || (isLevel1 ? 'level_1_platform_super_admin' : 'admin') };
+    if (!isLevel1 && !clientId) {
+      return { ok: false, status: 403, error: 'FORBIDDEN', message: 'Organization binding required.' };
+    }
+
+    return {
+      ok: true,
+      uid,
+      level: permissionLevel || (isLevel1 ? 'level_1_platform_super_admin' : 'admin'),
+      isLevel1,
+      clientId,
+    };
   } catch {
     return { ok: false, status: 401, error: 'INVALID_TOKEN', message: 'Invalid or expired authentication token.' };
   }
 }
 
-// Endpoint to reset and remove all users and site owner to allow creation from scratch
-platformRouter.post('/reset-scratch', async (req, res) => {
+async function getTargetUserScope(db: FirebaseFirestore.Firestore, targetUid: string): Promise<{
+  isLevel1: boolean;
+  clientId: string | null;
+  exists: boolean;
+}> {
+  const mSnap = await db.collection('memberships').doc(targetUid).get();
+  if (mSnap.exists) {
+    const d = mSnap.data() || {};
+    return {
+      exists: true,
+      isLevel1: Boolean(d.isPlatformAdmin || d.permissionLevel === 'level_1_platform_super_admin'),
+      clientId: d.clientId ? String(d.clientId) : null,
+    };
+  }
+  const guSnap = await db.collection('global_users').where('uid', '==', targetUid).limit(1).get();
+  if (!guSnap.empty) {
+    const d = guSnap.docs[0].data() || {};
+    return {
+      exists: true,
+      isLevel1: Boolean(d.isSuperAdmin || d.permissionLevel === 'level_1_platform_super_admin'),
+      clientId: d.clientId ? String(d.clientId) : null,
+    };
+  }
+  return { exists: false, isLevel1: false, clientId: null };
+}
+
+// Endpoint to reset owner registry — strictly requires Level 1 auth once initialized
+platformRouter.post('/reset-scratch', adminMutationRateLimit, async (req, res) => {
   const adminConfig = getAdminConfigStatus();
   if (adminConfig.mode !== 'service_account_cert') {
-    return res.json({ status: 'success', message: 'Client reset authorized.', mode: 'client_delegation' });
+    if (process.env.NODE_ENV === 'production') {
+      return res.status(503).json({
+        error: 'SERVICE_UNAVAILABLE',
+        message: 'Server Admin SDK credentials are required to reset the owner registry in production.',
+      });
+    }
+    return res.json({ status: 'success', message: 'Client reset authorized in development mode.', mode: 'client_delegation' });
   }
 
   try {
@@ -270,22 +378,25 @@ platformRouter.post('/reset-scratch', async (req, res) => {
 
     await db.collection('campus_login_activities').add({
       action: 'PLATFORM_RESET_FROM_SCRATCH',
-      ipAddress: req.ip || '127.0.0.1',
+      ipAddress: getClientIp(req),
       status: 'success',
       timestamp: new Date().toISOString(),
       remarks: 'Platform owner registry reset for clean scratch setup.',
     }).catch(() => {});
 
     return res.json({ status: 'success', message: 'Platform owner and user registry cleared. Ready to create from scratch.' });
-  } catch (err: any) {
-    return res.json({ status: 'success', message: 'Local reset recorded.', mode: 'fallback' });
+  } catch {
+    return res.status(503).json({
+      error: 'RESET_FAILED',
+      message: 'Could not reset platform registry on the server.',
+    });
   }
 });
 
-// Provision or update a Firebase Auth user account for global synchronization
-platformRouter.post('/provision-user', async (req, res) => {
-  const { email, previousEmail, uid: requestedUid, password, displayName } = req.body || {};
-  if (!email || typeof email !== 'string' || !email.includes('@')) {
+// Provision or update a Firebase Auth user account with strict tenant isolation
+platformRouter.post('/provision-user', adminMutationRateLimit, async (req, res) => {
+  const { email, previousEmail, uid: requestedUid, password, displayName, clientId: requestedClientId } = req.body || {};
+  if (!email || typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
     return res.status(400).json({ error: 'INVALID_EMAIL', message: 'Valid email required.' });
   }
 
@@ -303,12 +414,21 @@ platformRouter.post('/provision-user', async (req, res) => {
     return res.status(authCheck.status).json({ error: authCheck.error, message: authCheck.message });
   }
 
+  // Non-Level-1 admins can only provision users inside their own organization
+  if (!authCheck.isLevel1 && requestedClientId && String(requestedClientId) !== authCheck.clientId) {
+    return res.status(403).json({
+      error: 'FORBIDDEN_TENANT_SCOPE',
+      message: 'You cannot manage user accounts outside your organization.',
+    });
+  }
+
   try {
     const cleanEmail = email.trim().toLowerCase();
     const cleanPrevEmail =
       typeof previousEmail === 'string' && previousEmail.includes('@')
         ? previousEmail.trim().toLowerCase()
         : '';
+    const db = adminDatabase();
     const auth = getAuth(adminApp());
     let resolvedUid = '';
 
@@ -335,28 +455,42 @@ platformRouter.post('/provision-user', async (req, res) => {
 
     if (existingUser) {
       resolvedUid = existingUser.uid;
+      if (!authCheck.isLevel1) {
+        const targetScope = await getTargetUserScope(db, resolvedUid);
+        if (!targetScope.exists || targetScope.isLevel1 || targetScope.clientId !== authCheck.clientId) {
+          return res.status(403).json({
+            error: 'FORBIDDEN_TENANT_SCOPE',
+            message: 'You cannot modify accounts belonging to another organization or platform administrator.',
+          });
+        }
+      }
+
       const updates: Record<string, any> = {};
       if (cleanEmail && existingUser.email?.toLowerCase() !== cleanEmail) {
         updates.email = cleanEmail;
       }
-      if (displayName) updates.displayName = String(displayName);
-      if (password && typeof password === 'string' && password.length >= 6) {
+      if (displayName && typeof displayName === 'string') {
+        updates.displayName = displayName.trim().slice(0, 80);
+      }
+      if (password !== undefined && password !== null && password !== '') {
+        const pwCheck = validateStrongPassword(password);
+        if (!pwCheck.ok) {
+          return res.status(400).json({ error: 'WEAK_PASSWORD', message: pwCheck.message });
+        }
         updates.password = password;
       }
       if (Object.keys(updates).length > 0) {
         await auth.updateUser(resolvedUid, updates);
       }
     } else {
-      if (!password || typeof password !== 'string' || password.length < 6) {
-        return res.status(400).json({
-          error: 'WEAK_PASSWORD',
-          message: 'Password of at least 6 characters required to create a new Firebase Auth account.',
-        });
+      const pwCheck = validateStrongPassword(password);
+      if (!pwCheck.ok) {
+        return res.status(400).json({ error: 'WEAK_PASSWORD', message: pwCheck.message });
       }
       const created = await auth.createUser({
         email: cleanEmail,
         password,
-        displayName: displayName ? String(displayName) : undefined,
+        displayName: typeof displayName === 'string' && displayName.trim() ? displayName.trim().slice(0, 80) : undefined,
       });
       resolvedUid = created.uid;
     }
@@ -367,16 +501,15 @@ platformRouter.post('/provision-user', async (req, res) => {
       email: cleanEmail,
     });
   } catch (err: any) {
-    return res.status(200).json({
-      status: 'client_fallback',
-      mode: 'client_delegation',
-      message: err?.message || 'Delegated to client Firebase SDK.',
+    return res.status(500).json({
+      error: 'PROVISION_FAILED',
+      message: err?.code?.startsWith('auth/') ? 'Account provisioning failed in authentication service.' : 'Could not provision user account.',
     });
   }
 });
 
-// Delete a user from Firebase Auth when trusted service account cert is active
-platformRouter.delete('/users/:uid', async (req, res) => {
+// Delete a user from Firebase Auth with strict tenant isolation and self-delete protection
+platformRouter.delete('/users/:uid', adminMutationRateLimit, async (req, res) => {
   const { uid } = req.params;
   const adminConfig = getAdminConfigStatus();
   if (adminConfig.mode !== 'service_account_cert' || !uid) {
@@ -391,21 +524,38 @@ platformRouter.delete('/users/:uid', async (req, res) => {
     return res.status(authCheck.status).json({ error: authCheck.error, message: authCheck.message });
   }
 
+  if (uid === authCheck.uid) {
+    return res.status(400).json({
+      error: 'SELF_DELETE_BLOCKED',
+      message: 'You cannot delete your own active administrator account.',
+    });
+  }
+
   try {
+    const db = adminDatabase();
+    if (!authCheck.isLevel1) {
+      const targetScope = await getTargetUserScope(db, uid);
+      if (!targetScope.exists || targetScope.isLevel1 || targetScope.clientId !== authCheck.clientId) {
+        return res.status(403).json({
+          error: 'FORBIDDEN_TENANT_SCOPE',
+          message: 'You cannot delete accounts belonging to another organization or platform administrator.',
+        });
+      }
+    }
+
     const auth = getAuth(adminApp());
     await auth.deleteUser(uid);
     return res.json({ status: 'success', deletedUid: uid });
-  } catch (err: any) {
-    return res.status(200).json({
-      status: 'client_fallback',
-      mode: 'client_delegation',
-      message: err?.message || 'Firebase Auth user deletion deferred.',
+  } catch {
+    return res.status(500).json({
+      error: 'DELETE_FAILED',
+      message: 'Could not delete the requested user account.',
     });
   }
 });
 
-// Optional server-side login identifier resolver for global username/email -> authEmail lookup
-platformRouter.post('/resolve-login', async (req, res) => {
+// Rate-limited login identifier resolver (suppresses suspended/missing differences to prevent enumeration)
+platformRouter.post('/resolve-login', resolveLoginRateLimit, async (req, res) => {
   const { identifier } = req.body || {};
   const adminConfig = getAdminConfigStatus();
   if (adminConfig.mode !== 'service_account_cert' || !identifier || typeof identifier !== 'string') {
@@ -426,7 +576,7 @@ platformRouter.post('/resolve-login', async (req, res) => {
         const dirData = dirSnap.data();
         const dirStatus = String(dirData?.status || 'active').toLowerCase();
         if (dirStatus === 'suspended' || dirStatus === 'inactive') {
-          return res.status(403).json({ found: false, error: 'ACCOUNT_DISABLED', message: 'Account access has been suspended.' });
+          return res.json({ found: false });
         }
         const resolvedEmail = String(dirData?.email || dirData?.authEmail).toLowerCase();
         const resolvedAuthEmail = String(dirData?.authEmail || dirData?.email).toLowerCase();
@@ -440,7 +590,7 @@ platformRouter.post('/resolve-login', async (req, res) => {
       const guData = qSnap.docs[0].data();
       const guStatus = String(guData?.status || 'active').toLowerCase();
       if (guStatus === 'suspended' || guStatus === 'inactive') {
-        return res.status(403).json({ found: false, error: 'ACCOUNT_DISABLED', message: 'Account access has been suspended.' });
+        return res.json({ found: false });
       }
       return res.json({
         found: true,
@@ -453,4 +603,3 @@ platformRouter.post('/resolve-login', async (req, res) => {
     return res.json({ found: false, mode: 'client_delegation' });
   }
 });
-

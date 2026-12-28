@@ -1585,7 +1585,6 @@ export const IntegrationsApiView: React.FC<{
   triggerToast: (type: 'success' | 'error' | 'warning' | 'info', message: string) => void;
 }> = ({ triggerToast }) => {
   const [webhookUrl, setWebhookUrl] = useState('https://api.aplus.edu.pk/webhooks/vouchers');
-  const [apiKey] = useState('apl_live_9f82a3c7104b9e28d4');
 
   const handleTestPing = () => {
     triggerToast('success', 'Test webhook sent: HTTP 200 OK received from endpoint.');

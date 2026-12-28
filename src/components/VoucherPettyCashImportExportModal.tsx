@@ -19,6 +19,7 @@ import { useTenantAuth } from '../context/TenantAuthContext';
 import { getStoredSchoolClients } from '../services/platformSiteAdminService';
 import { isUserReadOnlyRole } from '../services/rolePresets';
 import { resolveOrganizationBrand } from '../utils/organizationBrand';
+import { validateImportFile, validateUploadedTextContentClient } from '../utils/fileUploadGuard';
 import {
   buildPettyCashCsv,
   buildPettyCashJson,
@@ -332,11 +333,21 @@ export const VoucherPettyCashImportExportModal: React.FC<
   const handleFilePicked = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    const fileCheck = validateImportFile(file, {
+      allowedExtensions: ['.csv', '.json'],
+      maxBytes: 5 * 1024 * 1024,
+    });
+    if (!fileCheck.valid) {
+      setStatusBanner({ type: 'error', message: fileCheck.error || 'Unsupported import file.' });
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      return;
+    }
     const reader = new FileReader();
     reader.onload = (ev) => {
       const content = String(ev.target?.result || '');
-      if (!content.trim()) {
-        setStatusBanner({ type: 'error', message: 'Selected file is empty.' });
+      const contentCheck = validateUploadedTextContentClient(file.name, content);
+      if (!contentCheck.valid) {
+        setStatusBanner({ type: 'error', message: contentCheck.error || 'Invalid file content.' });
         return;
       }
       setRawInput(content);

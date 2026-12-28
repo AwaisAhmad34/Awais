@@ -37,6 +37,7 @@ export interface TenantContext {
   delegatedCampusIds?: string[]; // Sub-campuses under supervision
   isPlatformAdmin: boolean;
   isClientAdmin: boolean;
+  readOnly?: boolean;
   ipOrOrigin?: string;
 }
 

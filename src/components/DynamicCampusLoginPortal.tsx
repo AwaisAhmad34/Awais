@@ -19,6 +19,8 @@ import { getStoredSchoolClients } from '../services/platformSiteAdminService';
 import { recordCampusLoginActivity } from '../services/campusLoginActivityService';
 import {
   authenticateAccount,
+  completeTotpSignIn,
+  MfaRequiredError,
   sendAccountPasswordRecovery,
   mapFirebaseAuthErrorMessage,
 } from '../services/secureAuthentication';
@@ -50,6 +52,11 @@ export const DynamicCampusLoginPortal: React.FC<DynamicCampusLoginPortalProps> =
   const [recoveryEmail, setRecoveryEmail] = useState('');
   const [recoveryStatus, setRecoveryStatus] = useState<string | null>(null);
   const [isSendingRecovery, setIsSendingRecovery] = useState(false);
+
+  // Optional 2FA (TOTP) Challenge State
+  const [mfaError, setMfaError] = useState<MfaRequiredError | null>(null);
+  const [mfaCode, setMfaCode] = useState('');
+  const [isVerifyingMfa, setIsVerifyingMfa] = useState(false);
 
   const recoveryFirstInputRef = useRef<HTMLInputElement>(null);
 
@@ -98,6 +105,106 @@ export const DynamicCampusLoginPortal: React.FC<DynamicCampusLoginPortalProps> =
     if (successNotice) setSuccessNotice(null);
   };
 
+  const finalizeVerifiedLogin = (profile: any, cleanInput: string) => {
+    setSuccessNotice('Authentication verified. Opening dashboard workspace...');
+
+    const isSuper = profile.permissionLevel === 'level_1_platform_super_admin';
+
+    let targetUser = users?.find(
+      (u: any) =>
+        u.id === profile.id ||
+        (profile.email && u.email?.toLowerCase() === profile.email.toLowerCase()) ||
+        (profile.username && u.username?.toLowerCase() === profile.username.toLowerCase())
+    );
+
+    const rawBranchCid =
+      profile.campusId && profile.campusId !== 'all'
+        ? profile.campusId
+        : targetUser?.campusId && targetUser.campusId !== 'all'
+        ? targetUser.campusId
+        : Array.isArray(profile.permittedCampusIds)
+        ? profile.permittedCampusIds.find((x: any) => x && x !== 'all')
+        : null;
+    const isLevel2Profile =
+      profile.permissionLevel === 'level_2_client_super_admin' ||
+      (profile.permissionLevel as string) === 'level_2_client_admin' ||
+      profile.role === 'level_2_client_super_admin' ||
+      (profile.role as string) === 'level_2_client_admin';
+    const resolvedBranchCid =
+      !isSuper && !isLevel2Profile && rawBranchCid
+        ? resolveCanonicalCampusId(String(rawBranchCid), campuses || [])
+        : profile.campusId ?? targetUser?.campusId ?? null;
+    const resolvedPermitted =
+      Array.isArray(profile.permittedCampusIds) && profile.permittedCampusIds.length > 0
+        ? profile.permittedCampusIds
+        : Array.isArray(targetUser?.permittedCampusIds) && targetUser.permittedCampusIds.length > 0
+        ? targetUser.permittedCampusIds
+        : !isSuper && !isLevel2Profile && resolvedBranchCid
+        ? [resolvedBranchCid]
+        : ['all'];
+
+    const resolvedUserObj = {
+      id: targetUser?.id || profile.id,
+      uid: profile.uid,
+      username: profile.username || targetUser?.username || profile.email?.split('@')[0] || 'user',
+      name: profile.name || targetUser?.name || 'Campus Administrator',
+      email: profile.email || targetUser?.email || `${profile.username}@institution.edu.pk`,
+      role: profile.role || targetUser?.role || (isSuper ? 'level_1_platform_super_admin' : 'level_2_client_super_admin'),
+      permissionLevel: profile.permissionLevel,
+      isSuperAdmin: Boolean(isSuper || profile.isSuperAdmin),
+      status: 'active',
+      clientId: profile.clientId ?? targetUser?.clientId ?? null,
+      campusId: resolvedBranchCid,
+      campusName: profile.campusName || targetUser?.campusName || undefined,
+      permittedCampusIds: resolvedPermitted,
+      delegatedSubCampusIds: profile.delegatedCampusIds || profile.delegatedSubCampusIds || targetUser?.delegatedSubCampusIds || [],
+      allowedModules: profile.allowedModules || targetUser?.allowedModules || ['all'],
+      designation: profile.designation || targetUser?.designation || profile.role,
+      departmentalRole: profile.departmentalRole || targetUser?.departmentalRole,
+      readOnly: Boolean(profile.readOnly || targetUser?.readOnly),
+    };
+
+    if (!targetUser && addUser) {
+      targetUser = addUser(resolvedUserObj);
+    } else if (targetUser && updateUser) {
+      updateUser(targetUser.id, resolvedUserObj);
+    }
+
+    if (
+      !isSuper &&
+      !isLevel2Profile &&
+      resolvedUserObj.campusId &&
+      resolvedUserObj.campusId !== 'all' &&
+      setCurrentCampusId
+    ) {
+      setCurrentCampusId(resolvedUserObj.campusId);
+    }
+
+    const effectiveId = targetUser?.id || resolvedUserObj.id;
+    if (loginAsUser) {
+      (loginAsUser as any)(effectiveId, isSuper, { ...resolvedUserObj, id: effectiveId });
+    }
+
+    try {
+      const userCamp = campuses.find((c) => c.id === profile.campusId) || campuses[0];
+      recordCampusLoginActivity({
+        campusId: profile.campusId || userCamp?.id || 'campus-khiali',
+        campusName: userCamp?.name || (isSuper ? 'Platform Central Command' : 'Main Campus'),
+        campusCode: userCamp?.code || 'HQ',
+        clientId: profile.clientId || (isSuper ? undefined : 'client-aplus'),
+        clientName: matchingClient?.name || (isSuper ? 'Accord Ledger Site Owner' : 'Accord Ledger'),
+        userName: profile.name || profile.username,
+        userRole: profile.role || profile.permissionLevel,
+        userEmail: profile.email || cleanInput,
+        ipAddress: 'Verified Session',
+        device: navigator.userAgent.slice(0, 45),
+        status: 'success',
+        method: 'portal_login',
+        remarks: `Authenticated (${profile.permissionLevel})`,
+      });
+    } catch {}
+  };
+
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
@@ -119,105 +226,15 @@ export const DynamicCampusLoginPortal: React.FC<DynamicCampusLoginPortalProps> =
 
     try {
       const profile = await authenticateAccount(cleanInput, cleanPass);
-
-      setSuccessNotice('Authentication verified. Opening dashboard workspace...');
-
-      const isSuper = profile.permissionLevel === 'level_1_platform_super_admin';
-
-      let targetUser = users?.find(
-        (u: any) =>
-          u.id === profile.id ||
-          (profile.email && u.email?.toLowerCase() === profile.email.toLowerCase()) ||
-          (profile.username && u.username?.toLowerCase() === profile.username.toLowerCase())
-      );
-
-      const rawBranchCid =
-        profile.campusId && profile.campusId !== 'all'
-          ? profile.campusId
-          : targetUser?.campusId && targetUser.campusId !== 'all'
-          ? targetUser.campusId
-          : Array.isArray(profile.permittedCampusIds)
-          ? profile.permittedCampusIds.find((x: any) => x && x !== 'all')
-          : null;
-      const isLevel2Profile =
-        profile.permissionLevel === 'level_2_client_super_admin' ||
-        (profile.permissionLevel as string) === 'level_2_client_admin' ||
-        profile.role === 'level_2_client_super_admin' ||
-        (profile.role as string) === 'level_2_client_admin';
-      const resolvedBranchCid =
-        !isSuper && !isLevel2Profile && rawBranchCid
-          ? resolveCanonicalCampusId(String(rawBranchCid), campuses || [])
-          : profile.campusId ?? targetUser?.campusId ?? null;
-      const resolvedPermitted =
-        Array.isArray(profile.permittedCampusIds) && profile.permittedCampusIds.length > 0
-          ? profile.permittedCampusIds
-          : Array.isArray(targetUser?.permittedCampusIds) && targetUser.permittedCampusIds.length > 0
-          ? targetUser.permittedCampusIds
-          : !isSuper && !isLevel2Profile && resolvedBranchCid
-          ? [resolvedBranchCid]
-          : ['all'];
-
-      const resolvedUserObj = {
-        id: targetUser?.id || profile.id,
-        uid: profile.uid,
-        username: profile.username || targetUser?.username || profile.email?.split('@')[0] || 'user',
-        name: profile.name || targetUser?.name || 'Campus Administrator',
-        email: profile.email || targetUser?.email || `${profile.username}@institution.edu.pk`,
-        role: profile.role || targetUser?.role || (isSuper ? 'level_1_platform_super_admin' : 'level_2_client_super_admin'),
-        permissionLevel: profile.permissionLevel,
-        isSuperAdmin: Boolean(isSuper || profile.isSuperAdmin),
-        status: 'active',
-        clientId: profile.clientId ?? targetUser?.clientId ?? null,
-        campusId: resolvedBranchCid,
-        campusName: profile.campusName || targetUser?.campusName || undefined,
-        permittedCampusIds: resolvedPermitted,
-        delegatedSubCampusIds: profile.delegatedCampusIds || profile.delegatedSubCampusIds || targetUser?.delegatedSubCampusIds || [],
-        allowedModules: profile.allowedModules || targetUser?.allowedModules || ['all'],
-        designation: profile.designation || targetUser?.designation || profile.role,
-        departmentalRole: profile.departmentalRole || targetUser?.departmentalRole,
-        readOnly: Boolean(profile.readOnly || targetUser?.readOnly),
-      };
-
-      if (!targetUser && addUser) {
-        targetUser = addUser(resolvedUserObj);
-      } else if (targetUser && updateUser) {
-        updateUser(targetUser.id, resolvedUserObj);
-      }
-
-      if (
-        !isSuper &&
-        !isLevel2Profile &&
-        resolvedUserObj.campusId &&
-        resolvedUserObj.campusId !== 'all' &&
-        setCurrentCampusId
-      ) {
-        setCurrentCampusId(resolvedUserObj.campusId);
-      }
-
-      const effectiveId = targetUser?.id || resolvedUserObj.id;
-      if (loginAsUser) {
-        (loginAsUser as any)(effectiveId, isSuper, { ...resolvedUserObj, id: effectiveId });
-      }
-
-      try {
-        const userCamp = campuses.find((c) => c.id === profile.campusId) || campuses[0];
-        recordCampusLoginActivity({
-          campusId: profile.campusId || userCamp?.id || 'campus-khiali',
-          campusName: userCamp?.name || (isSuper ? 'Platform Central Command' : 'Main Campus'),
-          campusCode: userCamp?.code || 'HQ',
-          clientId: profile.clientId || (isSuper ? undefined : 'client-aplus'),
-          clientName: matchingClient?.name || (isSuper ? 'Accord Ledger Site Owner' : 'Accord Ledger'),
-          userName: profile.name || profile.username,
-          userRole: profile.role || profile.permissionLevel,
-          userEmail: profile.email || cleanInput,
-          ipAddress: 'Verified Session',
-          device: navigator.userAgent.slice(0, 45),
-          status: 'success',
-          method: 'portal_login',
-          remarks: `Authenticated (${profile.permissionLevel})`,
-        });
-      } catch {}
+      finalizeVerifiedLogin(profile, cleanInput);
     } catch (err: any) {
+      if (err instanceof MfaRequiredError) {
+        setMfaError(err);
+        setMfaCode('');
+        setErrorMessage(null);
+        setIsAuthenticating(false);
+        return;
+      }
       const friendlyError =
         err?.message || mapFirebaseAuthErrorMessage(err) || 'Invalid email or password.';
       console.warn('Sign-in failure:', friendlyError);
@@ -239,6 +256,23 @@ export const DynamicCampusLoginPortal: React.FC<DynamicCampusLoginPortalProps> =
       } catch {}
     } finally {
       setIsAuthenticating(false);
+    }
+  };
+
+  const handleMfaSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!mfaError) return;
+    setErrorMessage(null);
+    setIsVerifyingMfa(true);
+    try {
+      const profile = await completeTotpSignIn(mfaError.resolver, mfaCode, mfaError.identifier);
+      setMfaError(null);
+      setMfaCode('');
+      finalizeVerifiedLogin(profile, mfaError.identifier);
+    } catch (err: any) {
+      setErrorMessage(err?.message || 'Invalid verification code.');
+    } finally {
+      setIsVerifyingMfa(false);
     }
   };
 
@@ -349,7 +383,57 @@ export const DynamicCampusLoginPortal: React.FC<DynamicCampusLoginPortalProps> =
               </div>
             )}
 
-            {/* Credential-Based Institutional Terminal Sign-In */}
+            {/* Optional 2FA (TOTP) Verification Step */}
+            {mfaError ? (
+              <form onSubmit={handleMfaSubmit} className="space-y-4 relative">
+                <div className="p-3.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800 text-xs text-indigo-900 dark:text-indigo-200">
+                  Two-factor authentication is enabled on this account. Enter the 6-digit code from your authenticator app to finish signing in.
+                </div>
+                <div>
+                  <label
+                    htmlFor="login-mfa-code"
+                    className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5"
+                  >
+                    6-Digit Authenticator Code
+                  </label>
+                  <input
+                    id="login-mfa-code"
+                    name="mfaCode"
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    maxLength={6}
+                    value={mfaCode}
+                    onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    placeholder="123456"
+                    className="w-full text-center text-lg tracking-[0.4em] font-mono bg-[#F8FAFC] dark:bg-slate-800/80 border border-[#E2E8F0] dark:border-slate-700 rounded-xl px-4 py-3 text-slate-900 dark:text-slate-100 focus:outline-hidden focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15"
+                    required
+                  />
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMfaError(null);
+                      setMfaCode('');
+                      setErrorMessage(null);
+                    }}
+                    className="min-h-[44px] px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+                  >
+                    Back
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isVerifyingMfa || mfaCode.length !== 6}
+                    className="flex-1 min-h-[44px] py-3 px-4 rounded-xl aurora-sidebar-active disabled:opacity-50 text-white font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer"
+                  >
+                    <span>{isVerifyingMfa ? 'Verifying code...' : 'Verify & Sign In'}</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                </div>
+              </form>
+            ) : (
+            /* Credential-Based Institutional Terminal Sign-In */
             <form onSubmit={handleLoginSubmit} className="space-y-4 relative" noValidate={false}>
               <div>
                 <label
@@ -452,6 +536,7 @@ export const DynamicCampusLoginPortal: React.FC<DynamicCampusLoginPortalProps> =
                 <ArrowRight className="w-4 h-4" />
               </button>
             </form>
+            )}
 
             {/* Tenant Security Notice */}
             <div className="mt-6 pt-4 border-t border-[#F1F5F9] dark:border-slate-800 space-y-2 text-slate-500 dark:text-slate-400 text-xs">

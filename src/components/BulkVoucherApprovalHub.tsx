@@ -1323,6 +1323,29 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
               </button>
             )}
 
+            {(dateFilter !== 'ALL' ||
+              dateFrom ||
+              dateTo ||
+              voucherTypeFilter !== 'ALL' ||
+              searchQuery.trim() !== '' ||
+              activeSelectedAccounts.length > 0) && (
+              <button
+                type="button"
+                data-testid="reset-all-filters-btn"
+                onClick={() => {
+                  applyDatePreset('ALL');
+                  setVoucherTypeFilter('ALL');
+                  setSearchQuery('');
+                  setSelectedAccounts([]);
+                }}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 dark:hover:bg-rose-900/60 border border-rose-200 dark:border-rose-800/70 text-rose-700 dark:text-rose-300 text-[11px] font-bold transition-colors cursor-pointer"
+                title="Reset search, voucher type, account, and date filters"
+              >
+                <X className="w-3 h-3" />
+                <span>Reset All Filters</span>
+              </button>
+            )}
+
             <PettyCashAccountFilter
               options={availableAccountOptions}
               selected={activeSelectedAccounts}

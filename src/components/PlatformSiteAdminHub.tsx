@@ -3675,25 +3675,17 @@ export const PlatformSiteAdminHub: React.FC<{
                 </p>
               </div>
 
-              {/* Master System Credentials PDF Download Card */}
+              {/* Account Provisioning Security Notice */}
               <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800 shadow-xs">
                 <div className="space-y-0.5">
                   <span className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                    <Download className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                    <span>Official Production Credentials Directory (Print-Ready PDF)</span>
+                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                    <span>Static Credentials Directory Removed for Security</span>
                   </span>
                   <p className="text-[11px] text-indigo-700 dark:text-indigo-300">
-                    Comprehensive credentials directory covering all 5 clearance tiers for testing, institutional audits, and Vercel production deployment.
+                    All user accounts are managed exclusively in Firebase Authentication with hashed passwords. Use password reset links to onboard or recover access.
                   </p>
                 </div>
-                <a
-                  href="/SYSTEM_CREDENTIALS_DIRECTORY.pdf"
-                  download="SYSTEM_CREDENTIALS_DIRECTORY.pdf"
-                  className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm transition-all cursor-pointer shrink-0"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  <span>Download Credentials PDF</span>
-                </a>
               </div>
 
               {/* Default Access Policy Reference Table (From User Prompt Section 3) */}
