@@ -617,7 +617,7 @@ export const FloatingAccountantNotesWidget: React.FC = () => {
   const exportContext = useMemo<AccountantNotesExportContext>(
     () => ({
       notes: visibleNotes,
-      schoolName: orgSettings?.schoolName || 'A+ School System',
+      schoolName: orgSettings?.schoolName || 'Accord Ledger',
       campusScopeLabel: headerScopeLabel,
       statusFilterLabel,
       priorityFilterLabel,

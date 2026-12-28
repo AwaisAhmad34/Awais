@@ -651,11 +651,11 @@ Generated:              ${new Date(c.generatedAt).toLocaleDateString()}
                 <span>Security Vault</span>
                 <span>·</span>
                 <span className="flex items-center gap-1">
-                  <Database className="w-3 h-3 text-emerald-400" />
+                  <Database className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
                   <span>Firestore DB: {firebaseConfig.firestoreDatabaseId}</span>
                 </span>
               </div>
-              <h2 className="text-base sm:text-lg font-black tracking-tight text-white">
+              <h2 className="text-base sm:text-lg font-black tracking-tight text-slate-900 dark:text-white">
                 Platform Site Admin & Campus Database Vault
               </h2>
             </div>

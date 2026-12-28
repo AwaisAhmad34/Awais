@@ -132,6 +132,7 @@ export const ModernErpSuite: React.FC<{
     getNextVoucherNumber,
     getNextPettyCashNumber,
     currentUser,
+    orgSettings,
     logActivity,
   } = useAccounting();
 
@@ -652,33 +653,33 @@ export const ModernErpSuite: React.FC<{
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-6">
       {/* Modernized ERP Unified Navigation Header */}
-      <div className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white border-b border-[#E8ECF4] dark:border-slate-800 rounded-2xl border border-[#E8ECF4] dark:border-slate-800 p-5 shadow-sm">
+      <div className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white rounded-2xl border border-[#E8ECF4] dark:border-slate-800 p-5 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[#E8ECF4] dark:border-slate-800">
           <div>
-            <div className="flex items-center gap-2 text-xs font-semibold text-blue-400 uppercase tracking-wider">
-              <span>A+ School System</span>
+            <div className="flex items-center gap-2 text-xs font-semibold text-indigo-600 dark:text-blue-400 uppercase tracking-wider">
+              <span>{orgSettings?.schoolName || 'Accord Ledger'}</span>
               <span aria-hidden="true">·</span>
               <span>Modernized 360° Institutional ERP & General Ledger Suite</span>
             </div>
-            <h1 className="text-xl sm:text-2xl font-black tracking-tight text-white mt-0.5">
+            <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white mt-0.5">
               {erpTabs.find((t) => t.id === activeTab)?.label || '360° ERP Command Center'}
             </h1>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
             <div className="flex items-center gap-2 bg-slate-100 dark:bg-slate-800 border border-[#E2E8F0] dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs">
-              <Building2 className="w-4 h-4 text-blue-400" />
+              <Building2 className="w-4 h-4 text-slate-500 dark:text-blue-400" />
               <select
                 value={currentCampusId}
                 onChange={(e) => setCurrentCampusId(e.target.value)}
-                className="bg-transparent text-white font-bold focus:outline-none cursor-pointer"
+                className="bg-transparent text-slate-800 dark:text-white font-bold focus:outline-none cursor-pointer"
                 aria-label="Select ERP Campus Branch"
               >
-                <option value="all" className="text-slate-900 dark:text-white">
+                <option value="all" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">
                   All Campuses (Consolidated ERP)
                 </option>
                 {campuses.map((c) => (
-                  <option key={c.id} value={c.id} className="text-slate-900 dark:text-white">
+                  <option key={c.id} value={c.id} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">
                     {c.name} ({c.code})
                   </option>
                 ))}

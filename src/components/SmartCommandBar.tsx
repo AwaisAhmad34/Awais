@@ -541,7 +541,7 @@ export const SmartCommandBar: React.FC<SmartCommandBarProps> = ({
                       }`}
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <div className={`p-1.5 rounded-lg ${isSelected ? 'bg-white dark:bg-slate-900/20 text-white' : 'bg-amber-50 dark:bg-amber-950/50 text-amber-600'}`}>
+                        <div className={`p-1.5 rounded-lg ${isSelected ? 'bg-white/20 text-white' : 'bg-amber-50 dark:bg-amber-950/50 text-amber-600'}`}>
                           <Building2 className="w-3.5 h-3.5" />
                         </div>
                         <div>
@@ -568,7 +568,7 @@ export const SmartCommandBar: React.FC<SmartCommandBarProps> = ({
                       }`}
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <div className={`p-1.5 rounded-lg ${isSelected ? 'bg-white dark:bg-slate-900/20 text-white' : 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400'}`}>
+                        <div className={`p-1.5 rounded-lg ${isSelected ? 'bg-white/20 text-white' : 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400'}`}>
                           <Calendar className="w-3.5 h-3.5" />
                         </div>
                         <div>
@@ -595,7 +595,7 @@ export const SmartCommandBar: React.FC<SmartCommandBarProps> = ({
                       }`}
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <div className={`p-1.5 rounded-lg ${isSelected ? 'bg-white dark:bg-slate-900/20 text-white' : 'bg-violet-50 dark:bg-violet-950/50 text-violet-600 dark:text-violet-400'}`}>
+                        <div className={`p-1.5 rounded-lg ${isSelected ? 'bg-white/20 text-white' : 'bg-violet-50 dark:bg-violet-950/50 text-violet-600 dark:text-violet-400'}`}>
                           <Zap className="w-3.5 h-3.5 fill-current" />
                         </div>
                         <div>

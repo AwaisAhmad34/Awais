@@ -690,7 +690,7 @@ export const PhysicalCashReconciliation: React.FC<{
   const handlePrintCertificate = async () => {
     if (!printSheetRef.current) return;
     await printOrDownloadElement(printSheetRef.current, {
-      title: `${orgSettings?.schoolName || 'A+ School System'} — Physical Cash Reconciliation Certificate`,
+      title: `${orgSettings?.schoolName || 'Accord Ledger'} — Physical Cash Reconciliation Certificate`,
       fallbackFileName: `Physical_Cash_Reconciliation_${countDate}`,
       orientation: 'portrait',
     });
@@ -1073,7 +1073,7 @@ export const PhysicalCashReconciliation: React.FC<{
         <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b-2 border-slate-900">
           <div>
             <div className="text-[10px] font-mono font-bold uppercase tracking-widest text-slate-600">
-              {orgSettings?.schoolName || 'A+ School System'} • Treasury Verification Standard
+              {orgSettings?.schoolName || 'Accord Ledger'} • Treasury Verification Standard
             </div>
             <h2 className="text-xl font-black text-slate-900 mt-0.5">
               Physical Cash Reconciliation & Currency Denomination Statement

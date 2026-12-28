@@ -841,25 +841,25 @@ export const CampusMonthlyBudgetExpenditureChart: React.FC<CampusMonthlyBudgetEx
                                   <span
                                     className={`font-mono font-bold ${
                                       isOver
-                                        ? 'text-rose-400'
+                                        ? 'text-rose-600 dark:text-rose-400'
                                         : isNear
-                                        ? 'text-amber-400'
-                                        : 'text-emerald-400'
+                                        ? 'text-amber-600 dark:text-amber-400'
+                                        : 'text-emerald-600 dark:text-emerald-400'
                                     }`}
                                   >
                                     {data.utilizationRate}%
                                   </span>
                                 </div>
                               </div>
-                              <div className="pt-2 border-t border-[#E8ECF4] dark:border-slate-800 flex items-center justify-between text-[11px] text-slate-400">
+                              <div className="pt-2 border-t border-[#E8ECF4] dark:border-slate-800 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
                                 <span>{data.voucherCount} Vouchers Recorded</span>
                                 <span
                                   className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase ${
                                     isOver
-                                      ? 'bg-rose-500/20 text-rose-300'
+                                      ? 'bg-rose-50 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300'
                                       : isNear
-                                      ? 'bg-amber-500/20 text-amber-300'
-                                      : 'bg-emerald-500/20 text-emerald-300'
+                                      ? 'bg-amber-50 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300'
+                                      : 'bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'
                                   }`}
                                 >
                                   {data.status.replace('_', ' ')}
@@ -1158,7 +1158,7 @@ export const CampusMonthlyBudgetExpenditureChart: React.FC<CampusMonthlyBudgetEx
                     </td>
 
                     {/* Top Cost Category */}
-                    <td className="py-3 px-4 text-slate-400 truncate max-w-44">
+                    <td className="py-3 px-4 text-slate-500 dark:text-slate-400 truncate max-w-44">
                       {campus.topExpenseHead || 'Operating Expenses'}
                     </td>
 
@@ -1167,10 +1167,10 @@ export const CampusMonthlyBudgetExpenditureChart: React.FC<CampusMonthlyBudgetEx
                       <span
                         className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${
                           campus.status === 'over_budget'
-                            ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
+                            ? 'bg-rose-50 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-500/30'
                             : campus.status === 'near_limit'
-                            ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                            : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                            ? 'bg-amber-50 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-500/30'
+                            : 'bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30'
                         }`}
                       >
                         {campus.status === 'over_budget' && <AlertTriangle className="w-3 h-3" />}

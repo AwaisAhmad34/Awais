@@ -109,7 +109,7 @@ export const FinancialHealthAndSuggestions: React.FC<{
   const [loginFooterR, setLoginFooterR] = useState(orgSettings?.loginFooterRight || '');
   const [ftrLeftText, setFtrLeftText] = useState(
     orgSettings?.footerLeftText ??
-      `${orgSettings?.schoolName || 'Aplus School System'} • Multi-Campus Voucher & Petty Cash Management System`
+      `${orgSettings?.schoolName || 'Accord Ledger'} • Multi-Campus Voucher & Petty Cash Management System`
   );
   const [ftrRightText, setFtrRightText] = useState(
     orgSettings?.footerRightText ??
@@ -273,11 +273,11 @@ export const FinancialHealthAndSuggestions: React.FC<{
         {/* Top Production Enterprise Header (Reset Button Removed, Replaced with Hosting & Cloud Launch Controls) */}
         <div className="bg-gradient-to-r from-violet-50/90 via-white to-sky-50/80 dark:from-slate-900 dark:via-slate-900 dark:to-indigo-950/40 text-slate-900 dark:text-white px-5 py-4 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-300 shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-500/20 border border-emerald-200 dark:border-emerald-400/30 flex items-center justify-center text-emerald-600 dark:text-emerald-300 shrink-0">
               <Rocket className="w-5 h-5" />
             </div>
             <div>
-              <div className="flex items-center gap-2 text-[11px] font-bold text-emerald-400 uppercase tracking-wider">
+              <div className="flex items-center gap-2 text-[11px] font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">
                 <span>Enterprise Production & Cloud Hosting Command Center</span>
                 <span aria-hidden="true">·</span>
                 <span>
@@ -285,7 +285,7 @@ export const FinancialHealthAndSuggestions: React.FC<{
                   {(pettyCashTransactions || []).length} Petty Cash Slips
                 </span>
               </div>
-              <h2 className="text-base sm:text-lg font-black tracking-tight text-white">
+              <h2 className="text-base sm:text-lg font-black tracking-tight text-slate-900 dark:text-white">
                 Production-Ready Financial ERP — Campuses, COA, Vouchers, 360° ERP & Hosting Guide
               </h2>
             </div>
@@ -325,7 +325,7 @@ export const FinancialHealthAndSuggestions: React.FC<{
                 setLoginFooterR(orgSettings?.loginFooterRight || '');
                 setFtrLeftText(
                   orgSettings?.footerLeftText ??
-                    `${orgSettings?.schoolName || 'Aplus School System'} • Multi-Campus Voucher & Petty Cash Management System`
+                    `${orgSettings?.schoolName || 'Accord Ledger'} • Multi-Campus Voucher & Petty Cash Management System`
                 );
                 setFtrRightText(
                   orgSettings?.footerRightText ??

@@ -338,11 +338,11 @@ export const ExpenseCategorySuggesterWidget: React.FC<ExpenseCategorySuggesterWi
       {/* Header Bar */}
       <div className="bg-gradient-to-r from-indigo-900 via-slate-900 to-indigo-950 text-white px-5 py-4 flex flex-wrap items-center justify-between gap-4 border-b border-indigo-200 dark:border-indigo-800">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0">
-            <Sparkles className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+          <div className="w-10 h-10 rounded-xl bg-indigo-500/25 border border-indigo-400/40 flex items-center justify-center text-indigo-200 shrink-0">
+            <Sparkles className="w-5 h-5 text-indigo-200" />
           </div>
           <div>
-            <div className="flex items-center gap-2 text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider">
+            <div className="flex items-center gap-2 text-[11px] font-semibold text-indigo-200 uppercase tracking-wider">
               <span>Smart Accounting AI</span>
               <span>·</span>
               <span>Historical Pattern Recognition</span>

@@ -230,8 +230,8 @@ export const FullTransactionLedgerPdfExport: React.FC<FullTransactionLedgerPdfEx
 
       await generateElementPdf(printDocumentRef.current, filename, pageOrientation, 0.95, {
         addPageNumbers: true,
-        docTitle: 'Aplus School System — Full Transaction Ledger',
-        institutionName: orgSettings?.schoolName || 'Aplus School System',
+        docTitle: 'Accord Ledger — Full Transaction Ledger',
+        institutionName: orgSettings?.schoolName || 'Accord Ledger',
       });
       showToast('Downloaded formatted print-ready PDF ledger document!');
     } catch (err) {

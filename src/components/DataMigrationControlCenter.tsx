@@ -223,13 +223,13 @@ export const DataMigrationControlCenter: React.FC<DataMigrationControlCenterProp
               <Database className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-white flex items-center gap-2">
+              <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
                 <span>Multi-Client Persistent Cloud Migration Center</span>
                 <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 uppercase">
                   Authoritative Store
                 </span>
               </h2>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 Non-destructively inspect, validate, and commit local ledger records to tenant-isolated cloud paths.
               </p>
             </div>

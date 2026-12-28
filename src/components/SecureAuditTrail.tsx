@@ -613,7 +613,7 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
     const el = document.getElementById('secure-audit-printable-area');
     if (el) {
       printOrDownloadElement(el, {
-        title: `${orgSettings.schoolName || 'A+ School System'} — Certified Forensic Audit Trail`,
+        title: `${orgSettings.schoolName || 'Accord Ledger'} — Certified Forensic Audit Trail`,
         fallbackFileName: `Secure_Audit_Trail_${new Date().toISOString().slice(0, 10)}`,
         orientation: 'landscape',
       });
@@ -646,18 +646,18 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
       <div className="bg-gradient-to-r from-violet-50 via-white to-sky-50 dark:from-slate-900 dark:via-slate-900 dark:to-indigo-950/40 text-slate-900 dark:text-white p-6 rounded-3xl border border-[#E8ECF4] dark:border-slate-800 shadow-xl space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-2xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-400 shadow-inner">
+            <div className="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-500/20 border border-emerald-200 dark:border-emerald-400/30 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shadow-inner">
               <ShieldCheck className="w-6 h-6" />
             </div>
             <div>
-              <div className="flex items-center gap-2 text-xs font-mono text-emerald-400 font-bold uppercase tracking-wider">
+              <div className="flex items-center gap-2 text-xs font-mono text-emerald-700 dark:text-emerald-400 font-bold uppercase tracking-wider">
                 <span>IAS 1 Compliant</span>
                 <span>·</span>
                 <span>Immutable RBAC Governance & Voucher Journal</span>
               </div>
-              <h1 className="text-xl sm:text-2xl font-black tracking-tight text-white flex items-center gap-2.5">
+              <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white flex items-center gap-2.5 flex-wrap">
                 <span>Forensic Secure Audit Trail</span>
-                <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-blue-500/20 border border-blue-400/30 text-blue-300">
+                <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-500/20 border border-blue-200 dark:border-blue-400/30 text-blue-700 dark:text-blue-300">
                   SHA-256 Signatures
                 </span>
               </h1>
@@ -671,7 +671,7 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
               className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-2 shadow-xs transition-colors cursor-pointer"
               title="Verify cryptographic integrity of all audit entries"
             >
-              <Fingerprint className="w-4 h-4 text-emerald-700 dark:text-emerald-300" />
+              <Fingerprint className="w-4 h-4 text-white" />
               <span>Verify Cryptographic Integrity</span>
             </button>
 
@@ -937,7 +937,7 @@ export const SecureAuditTrail: React.FC<SecureAuditTrailProps> = ({
         <div className="px-5 py-4 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-sm font-black text-slate-900 dark:text-white">
-              {orgSettings.schoolName || 'A+ School System'} — Forensic Audit Trail Log
+              {orgSettings.schoolName || 'Accord Ledger'} — Forensic Audit Trail Log
             </h2>
             <p className="text-[11px] text-slate-500 dark:text-slate-400">
               Chronological register of role assignments, permission matrix changes, voucher operations, and account head security bound to Actors and UTC timestamps.

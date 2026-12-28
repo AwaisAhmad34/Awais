@@ -900,7 +900,7 @@ export const AplusSystemManual: React.FC<AplusSystemManualProps> = ({
                         addPageNumbers: true,
                         margin: 8,
                         docTitle:
-                          'Aplus School System — Complete System Documentation & User Manual',
+                          'Accord Ledger — Complete System Documentation & User Manual',
                         institutionName: orgSettings.schoolName,
                       }
                     );
@@ -984,7 +984,7 @@ export const AplusSystemManual: React.FC<AplusSystemManualProps> = ({
                         Organization
                       </th>
                       <td className="px-3 py-2 font-bold text-slate-900 dark:text-white">
-                        {orgSettings.schoolName || 'A+ School System'}
+                        {orgSettings.schoolName || 'Accord Ledger'}
                       </td>
                       <th className="bg-slate-100 dark:bg-slate-800 px-3 py-2 font-bold text-slate-700 dark:text-slate-200">
                         Active Campuses

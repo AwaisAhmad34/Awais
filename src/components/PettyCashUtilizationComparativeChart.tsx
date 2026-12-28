@@ -175,19 +175,19 @@ export const PettyCashUtilizationComparativeChart: React.FC<
   return (
     <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
       {/* Header bar */}
-      <div className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white border-b border-[#E8ECF4] dark:border-slate-800 px-5 py-4 border-b border-[#E8ECF4] dark:border-slate-800">
+      <div className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white border-b border-[#E8ECF4] dark:border-slate-800 px-5 py-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/30 flex items-center justify-center text-amber-300 shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-500/20 border border-amber-200 dark:border-amber-400/30 flex items-center justify-center text-amber-600 dark:text-amber-300 shrink-0">
               <Wallet className="w-5 h-5" />
             </div>
             <div>
-              <div className="flex items-center gap-2 text-[11px] font-bold text-amber-400 uppercase tracking-wider">
+              <div className="flex items-center gap-2 text-[11px] font-bold text-amber-700 dark:text-amber-400 uppercase tracking-wider">
                 <span>Multi-Campus Imprest Analytics</span>
                 <span aria-hidden="true">·</span>
                 <span>Side-by-Side Comparison</span>
               </div>
-              <h3 className="text-base font-black tracking-tight text-white">
+              <h3 className="text-base font-black tracking-tight text-slate-900 dark:text-white">
                 Petty Cash Utilization & Imprest Absorption Rates Across All Campuses
               </h3>
             </div>

@@ -119,7 +119,7 @@ export const FloatingQuickActionMenu: React.FC<FloatingQuickActionMenuProps> = (
               className="w-full text-left px-3 py-2 rounded-xl aurora-sidebar-active text-white font-semibold text-xs flex items-center justify-between gap-2 transition-all cursor-pointer group"
             >
               <div className="flex items-center gap-2">
-                <div className="p-1 rounded-lg bg-white dark:bg-slate-900/20 text-white font-bold">
+                <div className="p-1 rounded-lg bg-white/20 text-white font-bold">
                   <Zap className="w-3.5 h-3.5 fill-current" />
                 </div>
                 <div>
@@ -129,7 +129,7 @@ export const FloatingQuickActionMenu: React.FC<FloatingQuickActionMenuProps> = (
                   </div>
                 </div>
               </div>
-              <kbd className="text-[9px] font-mono bg-white dark:bg-slate-900/20 px-1.5 py-0.5 rounded text-white">
+              <kbd className="text-[9px] font-mono bg-white/20 px-1.5 py-0.5 rounded text-white">
                 Alt+N
               </kbd>
             </button>
@@ -291,7 +291,7 @@ export const FloatingQuickActionMenu: React.FC<FloatingQuickActionMenuProps> = (
             title="Quick Action Menu (Sidebar Minimized) — Alt+Q"
             aria-label="Toggle Quick Action Menu"
           >
-            <div className="p-1 rounded-lg bg-white dark:bg-slate-900/20 text-white shrink-0">
+            <div className="p-1 rounded-lg bg-white/20 text-white shrink-0">
               <Zap className="w-3.5 h-3.5 fill-current" />
             </div>
             <span>Quick Actions</span>

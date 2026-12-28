@@ -379,7 +379,7 @@ export const PrintableVoucherA4Layout: React.FC<PrintableVoucherA4LayoutProps> =
             />
             <div className="min-w-0">
               <div className="text-[9px] font-bold uppercase tracking-widest text-slate-600 font-sans">
-                {orgSettings?.schoolName || 'A+ School System'} •{' '}
+                {orgSettings?.schoolName || 'Accord Ledger'} •{' '}
                 {meta.voucherCategoryLabel}
               </div>
               <h1 className="a4-voucher-title font-sans font-extrabold text-slate-950 tracking-tight leading-tight mt-0.5">
