@@ -555,7 +555,8 @@ test('Update 12: .no-scrollbar class, Accord Ledger platform branding, and Platf
   assert.ok(css.includes('.no-scrollbar::-webkit-scrollbar'));
   assert.ok(html.includes('<html lang="en" class="no-scrollbar">'));
   assert.ok(app.includes('no-scrollbar'));
-  assert.ok(engine.includes('no-scrollbar'));
+  assert.ok(css.includes('.smooth-scroll'));
+  assert.ok(engine.includes('smooth-scroll'));
 
   // 2. Accord Ledger platform name across HTML, Platform settings, and Login Page
   assert.ok(html.includes('Accord Ledger'));

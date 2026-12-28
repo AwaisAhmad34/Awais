@@ -256,6 +256,11 @@
 /* ========================================================================== */
 
 @layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+  }
+
   body {
     font-family: 'Plus Jakarta Sans', 'Public Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
     background-color: #f8f9fc;
@@ -268,6 +273,12 @@
     background-color: #090d16;
     color: #f1f5f9;
   }
+}
+
+.smooth-scroll {
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
 }
 
 .aurora-page-bg {
@@ -795,6 +806,11 @@ tr.ledger-row-hover:hover .ledger-cell-shift {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html,
+  .scroll-smooth,
+  .smooth-scroll {
+    scroll-behavior: auto !important;
+  }
   .aurora-modal-enter,
   .aurora-panel-enter,
   .aurora-success-pop,
@@ -829,7 +845,8 @@ tr.ledger-row-hover:hover .ledger-cell-shift {
 
 html,
 body,
-#root {
+#root,
+.smooth-scroll {
   scrollbar-width: thin;
   scrollbar-color: rgba(148, 163, 184, 0.45) transparent;
 }

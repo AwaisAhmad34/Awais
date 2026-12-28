@@ -630,7 +630,7 @@ export const PettyCashCategoryAnalytics: React.FC<{
       <div className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white border-b border-[#E8ECF4] dark:border-slate-800 p-3.5 rounded-xl shadow-xl border border-[#E2E8F0] dark:border-slate-700 text-xs min-w-[250px]">
         <div className="flex items-center justify-between border-b border-[#E2E8F0] dark:border-slate-700 pb-2 mb-2">
           <span className="font-bold text-slate-900 dark:text-white">{label}</span>
-          <span className="font-mono font-bold text-emerald-400">{formatPKR(monthTotal)}</span>
+          <span className="font-mono font-bold text-emerald-700 dark:text-emerald-400">{formatPKR(monthTotal)}</span>
         </div>
         {nonZero.length === 0 ? (
           <p className="text-slate-400 py-1">No petty cash spend recorded in {label}</p>
@@ -648,8 +648,8 @@ export const PettyCashCategoryAnalytics: React.FC<{
                     <span className="text-slate-700 dark:text-slate-200 truncate">{entry.name}</span>
                   </div>
                   <div className="flex items-center gap-2 shrink-0 font-mono">
-                    <span className="font-semibold text-white">{formatPKR(Number(entry.value))}</span>
-                    <span className="text-[10px] text-slate-400 w-10 text-right">({pct}%)</span>
+                    <span className="font-semibold text-slate-900 dark:text-white">{formatPKR(Number(entry.value))}</span>
+                    <span className="text-[10px] text-slate-500 dark:text-slate-400 w-10 text-right">({pct}%)</span>
                   </div>
                 </div>
               );
@@ -661,21 +661,21 @@ export const PettyCashCategoryAnalytics: React.FC<{
   };
 
   return (
-    <section className="max-w-7xl mx-auto px-4 sm:px-6 mb-6 print:hidden">
+    <section className="max-w-7xl mx-auto px-4 sm:px-6 mb-2 print:hidden">
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs overflow-hidden">
         {/* Header Bar */}
-        <div className="bg-gradient-to-r from-violet-50/85 via-white to-sky-50/80 dark:from-slate-900 dark:via-slate-900 dark:to-indigo-950/40 text-slate-900 dark:text-white px-5 py-4 flex flex-wrap items-center justify-between gap-4">
+        <div className="bg-gradient-to-r from-violet-50/85 via-white to-sky-50/80 dark:from-slate-900 dark:via-slate-900 dark:to-indigo-950/40 text-slate-900 dark:text-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-blue-500/20 border border-blue-400/30 flex items-center justify-center text-blue-300 shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-indigo-100/90 dark:bg-blue-500/20 border border-indigo-200 dark:border-blue-400/30 flex items-center justify-center text-indigo-600 dark:text-blue-300 shrink-0">
               <BarChart3 className="w-5 h-5" />
             </div>
             <div>
-              <div className="flex items-center gap-2 text-[11px] font-medium text-blue-300 uppercase tracking-wider">
+              <div className="flex items-center gap-2 text-[11px] font-semibold text-indigo-600 dark:text-blue-300 uppercase tracking-wider">
                 <span>Imprest Petty Cash Analytics</span>
                 <span aria-hidden="true">·</span>
                 <span>500-Series COA Category Breakdown</span>
               </div>
-              <h2 className="text-base sm:text-lg font-black tracking-tight text-white">
+              <h2 className="text-base sm:text-lg font-black tracking-tight text-slate-900 dark:text-white">
                 Monthly Petty Cash Expenses by Category (Recharts Visualization)
               </h2>
             </div>
@@ -684,18 +684,18 @@ export const PettyCashCategoryAnalytics: React.FC<{
           <div className="flex flex-wrap items-center gap-2">
             {/* Campus Selector */}
             <div className="flex items-center gap-1.5 bg-[#F8FAFC] dark:bg-slate-950 border border-[#E2E8F0] dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs">
-              <Building2 className="w-3.5 h-3.5 text-slate-400" />
+              <Building2 className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
               <select
                 value={currentCampusId}
                 onChange={(e) => setCurrentCampusId(e.target.value)}
-                className="bg-transparent text-white font-semibold focus:outline-none cursor-pointer"
+                className="bg-transparent text-slate-800 dark:text-white font-semibold focus:outline-none cursor-pointer"
                 aria-label="Filter Petty Cash Analytics by Campus"
               >
-                <option value="all" className="text-slate-900 dark:text-white">
+                <option value="all" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">
                   All Campuses (Consolidated)
                 </option>
                 {campuses.map((c) => (
-                  <option key={c.id} value={c.id} className="text-slate-900 dark:text-white">
+                  <option key={c.id} value={c.id} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">
                     {c.name} ({c.code})
                   </option>
                 ))}
@@ -704,18 +704,18 @@ export const PettyCashCategoryAnalytics: React.FC<{
 
             {/* Month Filter */}
             <div className="flex items-center gap-1.5 bg-[#F8FAFC] dark:bg-slate-950 border border-[#E2E8F0] dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs">
-              <Calendar className="w-3.5 h-3.5 text-slate-400" />
+              <Calendar className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
               <select
                 value={selectedMonth}
                 onChange={(e) => setSelectedMonth(e.target.value)}
-                className="bg-transparent text-white font-semibold focus:outline-none cursor-pointer"
+                className="bg-transparent text-slate-800 dark:text-white font-semibold focus:outline-none cursor-pointer"
                 aria-label="Filter Petty Cash Analytics by Month"
               >
-                <option value="ALL" className="text-slate-900 dark:text-white">
+                <option value="ALL" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">
                   All Months ({availableMonths.length || 1} Months)
                 </option>
                 {availableMonths.map((ym) => (
-                  <option key={ym} value={ym} className="text-slate-900 dark:text-white">
+                  <option key={ym} value={ym} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">
                     {formatMonthLabel(ym)}
                   </option>
                 ))}
@@ -1220,7 +1220,7 @@ export const PettyCashCategoryAnalytics: React.FC<{
 
             <div className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white border-b border-[#E8ECF4] dark:border-slate-800 px-4 py-3 flex items-center justify-between text-xs font-mono">
               <span className="font-bold text-slate-600 dark:text-slate-300">TOTAL CATEGORIZED</span>
-              <span className="font-black text-emerald-400 text-sm">
+              <span className="font-black text-emerald-700 dark:text-emerald-400 text-sm">
                 {formatPKR(totalSpentInScope)}
               </span>
             </div>
