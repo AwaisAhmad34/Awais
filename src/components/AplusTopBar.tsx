@@ -133,20 +133,9 @@ export const AplusTopBar: React.FC<AplusTopBarProps> = ({
     getStoredCashReconciliations()
   );
   const cashToastDismissKey = `aplus_cash_toast_dismissed_v1:${currentCampusId || 'all'}:${new Date().toISOString().slice(0, 10)}`;
-  const [isCashToastDismissed, setIsCashToastDismissed] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    try {
-      return window.localStorage.getItem(`aplus_cash_toast_dismissed_v1:${currentCampusId || 'all'}:${new Date().toISOString().slice(0, 10)}`) === '1';
-    } catch {
-      return false;
-    }
-  });
+  const [isCashToastDismissed, setIsCashToastDismissed] = useState<boolean>(true);
   useEffect(() => {
-    try {
-      setIsCashToastDismissed(window.localStorage.getItem(cashToastDismissKey) === '1');
-    } catch {
-      setIsCashToastDismissed(false);
-    }
+    setIsCashToastDismissed(true);
   }, [cashToastDismissKey]);
   const dismissCashToast = () => {
     setIsCashToastDismissed(true);
@@ -734,7 +723,7 @@ export const AplusTopBar: React.FC<AplusTopBarProps> = ({
   useEffect(() => {
     const meta = {
       pendingCount,
-      cashReconDue: cashReconciliationAlert.isDue,
+      cashReconDue: false,
       busy,
       isPlatformSiteAdmin,
       isAuthorizedForCampusDb,
@@ -744,7 +733,6 @@ export const AplusTopBar: React.FC<AplusTopBarProps> = ({
     window.dispatchEvent(new CustomEvent('aplus-tool-meta', { detail: meta }));
   }, [
     pendingCount,
-    cashReconciliationAlert.isDue,
     busy,
     isPlatformSiteAdmin,
     isAuthorizedForCampusDb,
@@ -1250,6 +1238,7 @@ export const AplusTopBar: React.FC<AplusTopBarProps> = ({
           </div>
         </div>
       ) : (
+        false &&
         cashReconciliationAlert.isDue &&
         !isCashToastDismissed && (
           <div
