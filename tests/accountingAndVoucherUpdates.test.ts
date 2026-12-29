@@ -6454,7 +6454,7 @@ test('Update 53: Quota-safe 10-second auto-sync with cross-view toggle on Petty 
   assert.ok(engineSrc.includes('_veAuto10s'));
   assert.ok(engineSrc.includes('fn({deltaOnly:!0})'));
   assert.equal(engineSrc.split('aplus-auto-sync-10s-changed').length - 1, 6);
-  assert.ok(engineSrc.includes('Auto 10s'));
+  assert.ok(engineSrc.includes('Auto 5s'));
   assert.ok(engineSrc.includes('Auto Off'));
 });
 

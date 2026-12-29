@@ -734,6 +734,29 @@ export const AplusTopBar: React.FC<AplusTopBarProps> = ({
     };
   }, []);
 
+  // Silent global background auto-sync every 5 seconds across all views
+  useEffect(() => {
+    let inFlight = false;
+    const intervalId = window.setInterval(() => {
+      if (inFlight) return;
+      if (typeof navigator !== 'undefined' && !navigator.onLine) return;
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      try {
+        if (window.localStorage.getItem('aplus_auto_sync_10s_enabled') === 'false') return;
+      } catch {
+        // Proceed when storage is restricted
+      }
+      if (!currentUser) return;
+      inFlight = true;
+      void Promise.resolve(triggerInstantCloudSyncAndLoad({ deltaOnly: true }))
+        .catch(() => {})
+        .finally(() => {
+          inFlight = false;
+        });
+    }, 5000);
+    return () => window.clearInterval(intervalId);
+  }, [currentUser]);
+
   useEffect(() => {
     const meta = {
       pendingCount,
