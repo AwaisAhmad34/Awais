@@ -821,27 +821,6 @@ export const MultiFormatReportsHub: React.FC<{
     subtitle?: string;
   }) => (
     <div className="border-b-2 border-black pb-4 mb-5">
-      <div
-        className="report-top-org-header flex flex-wrap items-center justify-between gap-2 border-b border-black pb-1.5 mb-3 text-[10px] font-sans text-black"
-        aria-label="Report Organization and Campus Header"
-      >
-        <div className="flex flex-col min-w-0">
-          <span className="font-black uppercase tracking-wider text-[11px] text-black">
-            {resolvedOrgBrand.name}
-          </span>
-          <span className="font-bold text-black">
-            Campus: {campusLabel}
-          </span>
-        </div>
-        <div className="text-right font-mono shrink-0">
-          <div className="font-bold uppercase">
-            FY {activePeriod?.fiscalYear || '2026-2027'}
-          </div>
-          <div>
-            Period: {dateFrom} to {dateTo}
-          </div>
-        </div>
-      </div>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           {resolvedOrgBrand.logoUrl ? (

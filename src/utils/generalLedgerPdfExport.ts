@@ -469,9 +469,7 @@ function drawSingleLedgerTable(
     if (y + needed > bottomLimit) {
       doc.addPage();
       drawPageFrame(doc, pageW, pageH, outerMargin);
-      y = showAccountBanner
-        ? outerMargin + 5
-        : drawTopOrgBar(doc, meta, x, outerMargin + 4, contentW);
+      y = outerMargin + 5;
       if (showAccountBanner) {
         y = drawAccountBanner(doc, ledger, x, y, contentW);
       }
@@ -710,7 +708,7 @@ export function buildSingleAccountLedgerPdfDoc(
   const bottomLimit = pageH - outerMargin - 8;
 
   drawPageFrame(doc, pageW, pageH, outerMargin);
-  let y = drawTopOrgBar(doc, payload, x, outerMargin + 4, contentW);
+  let y = outerMargin + 5;
   const accSubtitle = `Account Title: [${payload.ledger.head.code}] ${payload.ledger.head.name} (${payload.ledger.head.category})`;
   y = drawTitleBand(
     doc,
@@ -743,7 +741,7 @@ export function buildSingleAccountLedgerPdfDoc(
   if (y + 8 + sigH > bottomLimit) {
     doc.addPage();
     drawPageFrame(doc, pageW, pageH, outerMargin);
-    y = drawTopOrgBar(doc, payload, x, outerMargin + 4, contentW);
+    y = outerMargin + 5;
   }
   drawSignatureBlock(
     doc,

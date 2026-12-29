@@ -468,9 +468,9 @@ test('Update 8: top-top organization/campus report header and contained short Pa
   const vwStart = engine.indexOf('var Vw=');
   const vwEnd = engine.indexOf('Hw=e=>');
   const vwCode = engine.slice(vwStart, vwEnd);
-  assert.ok(vwCode.includes('report-top-org-header'));
-  assert.ok(vwCode.includes('Campus: '));
-  assert.ok(hub.includes('report-top-org-header'));
+  assert.ok(vwCode.includes('hideTopOrgBar:_hideTopOrgBar=!0'));
+  assert.ok(vwCode.includes('!_hideTopOrgBar&&'));
+  assert.equal(hub.includes('report-top-org-header'), false);
 
   // 2. Opening B/F rows keep Particulars/Narration strictly in its own column with short text (no colSpan:2)
   assert.equal(engine.includes('Balance Brought Forward from Previous Period'), false);
