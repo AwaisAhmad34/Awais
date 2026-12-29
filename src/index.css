@@ -181,6 +181,26 @@
   .table-screen-scroll-compact > table > thead {
     position: static !important;
   }
+  .official-report-header,
+  .official-report-signatures-block,
+  #financial-report-sheet {
+    background-color: #ffffff !important;
+    color: #000000 !important;
+  }
+  .official-report-header img {
+    width: 56px !important;
+    height: 56px !important;
+    max-width: 56px !important;
+    max-height: 56px !important;
+    object-fit: contain !important;
+  }
+  .official-report-signatures-block table,
+  .official-report-signatures-block th,
+  .official-report-signatures-block td {
+    background-color: #ffffff !important;
+    color: #000000 !important;
+    border-color: #000000 !important;
+  }
 }
 
 .a4-preview-canvas {

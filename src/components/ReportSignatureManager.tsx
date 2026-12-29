@@ -163,57 +163,57 @@ export function createDefaultPersonsList(): SignatoryPersonSlot[] {
     {
       id: 'sig-1',
       roleTitle: 'Prepared By',
-      personName: 'Accounts Officer',
-      designation: 'Campus Accounts',
+      personName: '',
+      designation: '',
       visible: true,
     },
     {
       id: 'sig-2',
       roleTitle: 'Checked By',
       personName: '',
-      designation: 'Internal Audit',
+      designation: '',
       visible: true,
     },
     {
       id: 'sig-3',
       roleTitle: 'Verified By',
       personName: '',
-      designation: 'Finance Manager',
+      designation: '',
       visible: true,
     },
     {
       id: 'sig-4',
       roleTitle: 'Recommended By',
       personName: '',
-      designation: 'Campus Principal / Head',
+      designation: '',
       visible: true,
     },
     {
       id: 'sig-5',
       roleTitle: 'Approved By',
-      personName: 'Authorized Controller',
-      designation: 'Director Finance',
+      personName: '',
+      designation: '',
       visible: true,
     },
     {
       id: 'sig-6',
       roleTitle: 'Counter-Signed By',
       personName: '',
-      designation: 'Chairman / CEO',
+      designation: '',
       visible: true,
     },
     {
       id: 'sig-7',
       roleTitle: 'Internal Auditor',
       personName: '',
-      designation: 'Audit Committee',
+      designation: '',
       visible: true,
     },
     {
       id: 'sig-8',
       roleTitle: 'External Auditor',
       personName: '',
-      designation: 'Statutory Auditor',
+      designation: '',
       visible: true,
     },
   ];
@@ -228,7 +228,7 @@ export function createDefaultSignatureRule(
     personCount,
     layoutStyle: 'boxed_table',
     includeDateColumn: true,
-    includeStampBox: true,
+    includeStampBox: false,
     persons: createDefaultPersonsList(),
   };
 }
@@ -353,6 +353,7 @@ export const DynamicReportSignatureBlock: React.FC<{
   reportKey?: RelevantReportKey;
   campusIdOverride?: string;
 }> = ({
+  preparedBy,
   dateText = new Date().toLocaleDateString('en-GB', {
     day: '2-digit',
     month: 'short',
@@ -365,7 +366,7 @@ export const DynamicReportSignatureBlock: React.FC<{
   reportKey,
   campusIdOverride,
 }) => {
-  const { currentCampusId, campuses, orgSettings } = useAccounting();
+  const { currentCampusId, campuses, currentUser } = useAccounting();
   const [sigConfig, setSigConfig] = useState<SignatureMasterConfig>(() =>
     getStoredSignatureConfig()
   );
@@ -401,6 +402,13 @@ export const DynamicReportSignatureBlock: React.FC<{
     return visibleList.slice(0, Math.max(0, Math.min(8, rule.personCount)));
   }, [rule]);
 
+  const accountantName = String(
+    currentUser?.name || currentUser?.username || preparedBy || ''
+  ).trim();
+
+  const isPreparedBySlot = (p: SignatoryPersonSlot) =>
+    p.id === 'sig-1' || (p.roleTitle || '').trim().toLowerCase().includes('prepared');
+
   if (rule.personCount === 0 || activePersons.length === 0) {
     return null;
   }
@@ -410,31 +418,32 @@ export const DynamicReportSignatureBlock: React.FC<{
       className={`official-report-signatures-block mt-8 break-inside-avoid text-black font-sans ${className}`}
     >
       {rule.layoutStyle === 'boxed_table' ? (
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="flex-1 min-w-[320px] table-screen-scroll-compact">
-            <table className="w-full border-collapse border-2 border-black text-xs font-sans">
-              <thead>
-                <tr className="border-b-2 border-black font-bold text-center bg-white text-black">
-                  {activePersons.map((p, idx) => (
-                    <th
-                      key={p.id}
-                      className={`${
-                        idx < activePersons.length - 1 || rule.includeDateColumn
-                          ? 'border-r-2 border-black'
-                          : ''
-                      } py-1.5 px-2`}
-                    >
-                      {p.roleTitle}
-                    </th>
-                  ))}
-                  {rule.includeDateColumn && (
-                    <th className="py-1.5 px-2">Date</th>
-                  )}
-                </tr>
-              </thead>
-              <tbody>
-                <tr className="text-center h-14 bg-white text-black">
-                  {activePersons.map((p, idx) => (
+        <div className="w-full table-screen-scroll-compact">
+          <table className="w-full border-collapse border-2 border-black text-xs font-sans">
+            <thead>
+              <tr className="border-b-2 border-black font-bold text-center bg-white text-black">
+                {activePersons.map((p, idx) => (
+                  <th
+                    key={p.id}
+                    className={`${
+                      idx < activePersons.length - 1 || rule.includeDateColumn
+                        ? 'border-r-2 border-black'
+                        : ''
+                    } py-1.5 px-2`}
+                  >
+                    {p.roleTitle}
+                  </th>
+                ))}
+                {rule.includeDateColumn && (
+                  <th className="py-1.5 px-2">Date</th>
+                )}
+              </tr>
+            </thead>
+            <tbody>
+              <tr className="text-center h-14 bg-white text-black">
+                {activePersons.map((p, idx) => {
+                  const displayName = isPreparedBySlot(p) ? accountantName : '';
+                  return (
                     <td
                       key={p.id}
                       className={`${
@@ -443,41 +452,22 @@ export const DynamicReportSignatureBlock: React.FC<{
                           : ''
                       } py-2 px-2 align-middle`}
                     >
-                      {p.personName && (
+                      {displayName && (
                         <div className="font-bold text-[11px] text-black leading-tight">
-                          {p.personName}
-                        </div>
-                      )}
-                      {p.designation && (
-                        <div className="text-[9px] font-semibold text-slate-600 uppercase mt-0.5">
-                          {p.designation}
+                          {displayName}
                         </div>
                       )}
                     </td>
-                  ))}
-                  {rule.includeDateColumn && (
-                    <td className="py-2 px-2 font-medium font-mono text-[11px] align-middle">
-                      {dateText}
-                    </td>
-                  )}
-                </tr>
-              </tbody>
-            </table>
-          </div>
-
-          {rule.includeStampBox && (
-            <div className="w-36 h-20 border-2 border-black text-center flex flex-col justify-between p-1 bg-white shrink-0">
-              <span className="text-[9px] font-bold text-black uppercase tracking-wider">
-                Official Stamp
-              </span>
-              <div className="text-[9px] font-black text-gray-400 uppercase leading-none">
-                [ AFFIX SEAL ]
-              </div>
-              <span className="text-[9px] text-black font-mono">
-                Ref: {(campusRef || 'MAIN').slice(0, 12).toUpperCase()}
-              </span>
-            </div>
-          )}
+                  );
+                })}
+                {rule.includeDateColumn && (
+                  <td className="py-2 px-2 font-medium font-mono text-[11px] align-middle">
+                    {dateText}
+                  </td>
+                )}
+              </tr>
+            </tbody>
+          </table>
         </div>
       ) : (
         <div className="pt-6 border-t-2 border-black">
@@ -490,21 +480,19 @@ export const DynamicReportSignatureBlock: React.FC<{
               )}, minmax(110px, 1fr))`,
             }}
           >
-            {activePersons.map((p) => (
-              <div key={p.id} className="pt-8 border-t border-black">
-                {p.personName && (
-                  <div className="text-[11px] font-black text-black mb-0.5">
-                    {p.personName}
-                  </div>
-                )}
-                <div className="uppercase tracking-wider">{p.roleTitle}</div>
-                {p.designation && (
-                  <div className="text-[9px] font-normal text-slate-600">
-                    {p.designation}
-                  </div>
-                )}
-              </div>
-            ))}
+            {activePersons.map((p) => {
+              const displayName = isPreparedBySlot(p) ? accountantName : '';
+              return (
+                <div key={p.id} className="pt-8 border-t border-black">
+                  {displayName && (
+                    <div className="text-[11px] font-black text-black mb-0.5">
+                      {displayName}
+                    </div>
+                  )}
+                  <div className="uppercase tracking-wider">{p.roleTitle}</div>
+                </div>
+              );
+            })}
             {rule.includeDateColumn && (
               <div className="pt-8 border-t border-black">
                 <div className="text-[11px] font-mono font-bold text-black mb-0.5">
@@ -667,7 +655,7 @@ export const ReportSignatureConfigPanel: React.FC<{
           id: `sig-${Date.now()}`,
           roleTitle: `Signatory #${nextNum}`,
           personName: '',
-          designation: 'Authorized Officer',
+          designation: '',
           visible: true,
         },
       ];
@@ -872,22 +860,6 @@ export const ReportSignatureConfigPanel: React.FC<{
                     className="rounded border-slate-300 dark:border-slate-600"
                   />
                   <span>Show Date Column</span>
-                </label>
-
-                <label className="inline-flex items-center gap-1.5 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={Boolean(currentRule.includeStampBox)}
-                    onChange={(e) =>
-                      updateCurrentRule((r) => ({
-                        ...r,
-                        enabled: true,
-                        includeStampBox: e.target.checked,
-                      }))
-                    }
-                    className="rounded border-slate-300 dark:border-slate-600"
-                  />
-                  <span>Show Official Stamp Box</span>
                 </label>
 
                 <select

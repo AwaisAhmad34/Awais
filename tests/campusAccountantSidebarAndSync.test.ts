@@ -308,4 +308,44 @@ test('Single Account (gl_single) and All Accounts (gl_all) General Ledger stay a
   assert.ok(routesSrc.includes("gl_all: '/general-ledger/all-accounts'"), 'appRoutes should map gl_all');
 });
 
+test('Report signatures keep only accountant Prepared By name and Date, blank all other slots, and remove Official Stamp box', () => {
+  const sigSrc = readSource('src/components/ReportSignatureManager.tsx');
+  assert.ok(!sigSrc.includes('[ AFFIX SEAL ]'), 'Official Stamp [ AFFIX SEAL ] box should be removed');
+  assert.ok(!sigSrc.includes('Show Official Stamp Box'), 'Official Stamp checkbox should be removed');
+  assert.ok(!sigSrc.includes("personName: 'Accounts Officer'"), 'Default Prepared By should not hardcode Accounts Officer');
+  assert.ok(!sigSrc.includes("personName: 'Authorized Controller'"), 'Default Approved By should not hardcode Authorized Controller');
+  assert.ok(sigSrc.includes('includeStampBox: false'), 'Default signature rule should disable stamp box');
+  assert.ok(sigSrc.includes('currentUser?.name || currentUser?.username || preparedBy'), 'Prepared By should use logged-in accountant name');
+  assert.ok(sigSrc.includes("const displayName = isPreparedBySlot(p) ? accountantName : '';"), 'Non-prepared signature cells must stay blank');
+
+  const engineSrc = readSource('src/core/aplusEngine.js');
+  assert.ok(!engineSrc.includes('[ AFFIX SEAL ]'), 'aplusEngine HwOrig should remove [ AFFIX SEAL ]');
+  assert.ok(!engineSrc.includes('includeStampBox:!0'), 'No report call should force includeStampBox:!0');
+  assert.ok(engineSrc.includes('includeStampBox:c=!1'), 'HwOrig should default includeStampBox to false');
+});
+
+test('General Ledger Single & All Accounts PDF downloads use vector jsPDF matching the exact on-screen A4 pattern', () => {
+  const pdfSrc = readSource('src/utils/generalLedgerPdfExport.ts');
+  assert.ok(pdfSrc.includes('export function buildSingleAccountLedgerPdfDoc('), 'Missing Single Account PDF builder');
+  assert.ok(pdfSrc.includes('export function buildAllAccountsLedgerPdfDoc('), 'Missing All Accounts PDF builder');
+  assert.ok(
+    pdfSrc.includes("const headers = [\n    'Prepared By',\n    'Checked By',\n    'Verified By',\n    'Recommended By',\n    'Approved By',\n    'Date',\n  ];"),
+    'PDF signature block should have exact 6 columns'
+  );
+  assert.ok(!pdfSrc.includes('AFFIX SEAL'), 'PDF must not include Official Stamp / AFFIX SEAL');
+  assert.ok(!pdfSrc.includes('OFFICIAL STAMP'), 'PDF must not include OFFICIAL STAMP');
+  assert.ok(pdfSrc.includes('const logoSize = 15;'), 'PDF logo must use a fixed compact size');
+  assert.ok(pdfSrc.includes("doc.text('CAMPUS NAME'"), 'PDF must draw the CAMPUS NAME boxed card');
+
+  const engineSrc = readSource('src/core/aplusEngine.js');
+  assert.ok(engineSrc.includes('downloadSingleAccountLedgerPdf as __downloadSingleGlPdf'), 'aplusEngine should import Single GL PDF exporter');
+  assert.ok(engineSrc.includes('downloadAllAccountsLedgerPdf as __downloadAllGlPdf'), 'aplusEngine should import All GL PDF exporter');
+  assert.ok(engineSrc.includes('window.__APLUS_LAST_ALL_LEDGERS_VIEW__'), 'Uw should sync active filtered accounts & view mode for PDF parity');
+  assert.ok(engineSrc.includes('onclone:_fixClone'), 'Ew fallback PDF exporter should sanitize cloned iframe styles & logo size');
+  assert.ok(!engineSrc.includes('className:`official-report-header text-black font-sans bg-white dark:bg-slate-900'), 'Vw header must not leak dark background');
+
+  const cssSrc = readSource('src/index.css');
+  assert.ok(cssSrc.includes('.official-report-header img'), 'Print CSS should constrain report header logo dimensions');
+});
+
 
