@@ -521,10 +521,10 @@ export const PrintableVoucherA4Layout: React.FC<PrintableVoucherA4LayoutProps> =
                     {entry.description || voucher.narration || ''}
                   </td>
                   <td className="border-r border-slate-800 py-1.5 px-1.5 text-right font-mono text-[0.9em] tracking-tight font-semibold tabular-nums whitespace-nowrap">
-                    {entry.debit > 0 ? formatPKR(entry.debit) : '0.00'}
+                    {entry.debit > 0 ? formatPKR(entry.debit) : '-'}
                   </td>
                   <td className="py-1.5 px-1.5 text-right font-mono text-[0.9em] tracking-tight font-semibold tabular-nums whitespace-nowrap">
-                    {entry.credit > 0 ? formatPKR(entry.credit) : '0.00'}
+                    {entry.credit > 0 ? formatPKR(entry.credit) : '-'}
                   </td>
                 </tr>
               ))}

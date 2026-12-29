@@ -374,7 +374,7 @@ function buildInstitutionalStylesXml(): string {
     '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
     '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">',
     '  <numFmts count="1">',
-    '    <numFmt numFmtId="164" formatCode="#,##0.00"/>',
+    '    <numFmt numFmtId="164" formatCode="#,##0.00;(#,##0.00);&quot;-&quot;"/>',
     '  </numFmts>',
     '  <fonts count="7">',
     '    <font><sz val="10"/><color rgb="FF000000"/><name val="Calibri"/></font>', // 0: normal

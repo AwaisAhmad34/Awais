@@ -210,7 +210,7 @@ export function buildAccountantNotesPdfDocument(context: AccountantNotesExportCo
     { label: 'Medium / Low', value: `${meta.mediumCount} / ${meta.lowCount}`, rgb: [217, 119, 6] as [number, number, number] },
     {
       label: 'Flagged PKR',
-      value: meta.totalFlaggedAmount > 0 ? formatAccountingNumber(meta.totalFlaggedAmount) : '0.00',
+      value: meta.totalFlaggedAmount > 0 ? formatAccountingNumber(meta.totalFlaggedAmount) : '-',
       rgb: [15, 23, 42] as [number, number, number],
     },
   ];

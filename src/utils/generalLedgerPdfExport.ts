@@ -78,10 +78,17 @@ const MONTHS_SHORT = [
 
 function formatMoney(val: number): string {
   const num = Number(val) || 0;
+  if (Object.is(num, -0) || Math.abs(num) < 0.005) return '-';
   return num.toLocaleString('en-PK', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
+}
+
+function formatBalanceWithSide(val: number, side?: string): string {
+  const abs = Math.abs(Number(val) || 0);
+  if (abs < 0.005) return '-';
+  return `${formatMoney(abs)}${side ? ` ${side}` : ''}`;
 }
 
 function formatSlashDate(raw?: string): string {
@@ -484,9 +491,9 @@ function drawSingleLedgerTable(
   // Opening B/F Row (italic)
   const openAmt = Math.abs(Number(ledger.openingBalance) || 0);
   const openSide = ledger.openingSide || 'Dr';
-  const openDr = openSide === 'Dr' && openAmt > 0 ? formatMoney(openAmt) : '0.00';
-  const openCr = openSide === 'Cr' && openAmt > 0 ? formatMoney(openAmt) : '0.00';
-  const openBal = `${formatMoney(openAmt)} ${openSide}`;
+  const openDr = openSide === 'Dr' && openAmt >= 0.005 ? formatMoney(openAmt) : '-';
+  const openCr = openSide === 'Cr' && openAmt >= 0.005 ? formatMoney(openAmt) : '-';
+  const openBal = formatBalanceWithSide(openAmt, openSide);
 
   ensureSpace(6.8, true);
   drawTxRow(
@@ -541,9 +548,9 @@ function drawSingleLedgerTable(
           String(row.voucherNo || '-'),
           narration,
           String(row.ref || '-'),
-          row.debit > 0 ? formatMoney(row.debit) : '0.00',
-          row.credit > 0 ? formatMoney(row.credit) : '0.00',
-          `${formatMoney(Math.abs(row.runningBalance))} ${side}`,
+          row.debit > 0 ? formatMoney(row.debit) : '-',
+          row.credit > 0 ? formatMoney(row.credit) : '-',
+          formatBalanceWithSide(row.runningBalance, side),
         ],
         subCampus,
         false,
@@ -578,7 +585,7 @@ function drawSingleLedgerTable(
   doc.text(formatMoney(ledger.totalDebit), drX + cols[5].w - 1.5, y + 4.9, { align: 'right' });
   doc.text(formatMoney(ledger.totalCredit), crX + cols[6].w - 1.5, y + 4.9, { align: 'right' });
   doc.text(
-    `${formatMoney(Math.abs(ledger.closingBalance))} ${ledger.closingSide || 'Dr'}`,
+    formatBalanceWithSide(ledger.closingBalance, ledger.closingSide || 'Dr'),
     balX + cols[7].w - 1.5,
     y + 4.9,
     { align: 'right' }
@@ -611,8 +618,8 @@ function drawAccountBanner(
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(7.4);
   const titleTxt = `${ledger.head.name} [${ledger.head.category}]`;
-  const closingTxt = `Closing: ${formatMoney(Math.abs(ledger.closingBalance))} ${ledger.closingSide || 'Dr'}`;
-  const openingTxt = `Opening: ${formatMoney(Math.abs(ledger.openingBalance))} ${ledger.openingSide || 'Dr'}`;
+  const closingTxt = `Closing: ${formatBalanceWithSide(ledger.closingBalance, ledger.closingSide || 'Dr')}`;
+  const openingTxt = `Opening: ${formatBalanceWithSide(ledger.openingBalance, ledger.openingSide || 'Dr')}`;
   const maxTitleW = contentW - (afterCode - x) - 62;
   const truncatedTitle = doc.splitTextToSize(titleTxt, Math.max(24, maxTitleW))[0] || titleTxt;
   doc.text(truncatedTitle, afterCode, y + 5.2);
@@ -827,15 +834,11 @@ export function buildAllAccountsLedgerPdfDoc(
           String(item.head.code || ''),
           nameTxt,
           String(item.head.category || ''),
-          item.openingBalance === 0
-            ? '0.00'
-            : `${formatMoney(Math.abs(item.openingBalance))} ${item.openingSide || 'Dr'}`,
-          item.totalDebit > 0 ? formatMoney(item.totalDebit) : '0.00',
-          item.totalCredit > 0 ? formatMoney(item.totalCredit) : '0.00',
-          item.netChange === 0
-            ? '0.00'
-            : `${formatMoney(Math.abs(item.netChange))} ${item.closingSide || ''}`,
-          `${formatMoney(Math.abs(item.closingBalance))} ${item.closingSide || 'Dr'}`,
+          formatBalanceWithSide(item.openingBalance, item.openingSide || 'Dr'),
+          item.totalDebit > 0 ? formatMoney(item.totalDebit) : '-',
+          item.totalCredit > 0 ? formatMoney(item.totalCredit) : '-',
+          formatBalanceWithSide(item.netChange, item.closingSide || ''),
+          formatBalanceWithSide(item.closingBalance, item.closingSide || 'Dr'),
         ];
 
         let cx = x;
