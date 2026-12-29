@@ -469,7 +469,9 @@ function drawSingleLedgerTable(
     if (y + needed > bottomLimit) {
       doc.addPage();
       drawPageFrame(doc, pageW, pageH, outerMargin);
-      y = drawTopOrgBar(doc, meta, x, outerMargin + 4, contentW);
+      y = showAccountBanner
+        ? outerMargin + 5
+        : drawTopOrgBar(doc, meta, x, outerMargin + 4, contentW);
       if (showAccountBanner) {
         y = drawAccountBanner(doc, ledger, x, y, contentW);
       }
@@ -771,7 +773,7 @@ export function buildAllAccountsLedgerPdfDoc(
   const bottomLimit = pageH - outerMargin - 8;
 
   drawPageFrame(doc, pageW, pageH, outerMargin);
-  let y = drawTopOrgBar(doc, payload, x, outerMargin + 4, contentW);
+  let y = outerMargin + 5;
 
   const viewLabel =
     payload.viewMode === 'compact' ? 'Compact Balances Summary' : 'Detailed Account Statements';
@@ -821,7 +823,7 @@ export function buildAllAccountsLedgerPdfDoc(
         if (y + rowH > bottomLimit) {
           doc.addPage();
           drawPageFrame(doc, pageW, pageH, outerMargin);
-          y = drawTopOrgBar(doc, payload, x, outerMargin + 4, contentW);
+          y = outerMargin + 5;
           y = drawTableHeader(doc, cols, x, y, contentW);
         }
 
@@ -884,7 +886,7 @@ export function buildAllAccountsLedgerPdfDoc(
     if (y + totH > bottomLimit) {
       doc.addPage();
       drawPageFrame(doc, pageW, pageH, outerMargin);
-      y = drawTopOrgBar(doc, payload, x, outerMargin + 4, contentW);
+      y = outerMargin + 5;
     }
     doc.setDrawColor(0, 0, 0);
     doc.setLineWidth(0.45);
@@ -946,7 +948,7 @@ export function buildAllAccountsLedgerPdfDoc(
   if (y + 8 + sigH > bottomLimit) {
     doc.addPage();
     drawPageFrame(doc, pageW, pageH, outerMargin);
-    y = drawTopOrgBar(doc, payload, x, outerMargin + 4, contentW);
+    y = outerMargin + 5;
   }
   drawSignatureBlock(
     doc,
