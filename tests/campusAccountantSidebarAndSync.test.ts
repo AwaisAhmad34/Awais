@@ -5,6 +5,9 @@ import path from 'node:path';
 import {
   CAMPUS_ACCOUNTANT_SIDEBAR_MODULES,
   SELECTIVE_ROLE_PRESETS,
+  SYSTEM_SELECTIVE_MODULE_LIST,
+  VOUCHER_TYPE_MODULE_IDS,
+  expandLegacyTransactionModule,
   isCampusAccountantUser,
   isLevel4Or5User,
   isUserPermittedForModule,
@@ -381,4 +384,50 @@ test('Sidebar exposes BPV, BRV, CPV, CRV, and JV directly and opens Voucher Entr
   assert.ok(engineSrc.includes('orientation:`portrait`,ledgers:Array.isArray(_vw.ledgers)'), 'All Accounts GL PDF should export in portrait mode');
 });
 
+test('Selective Role Modules exposes individual BPV/BRV/CPV/CRV/JV checkboxes and enforces per-voucher access', () => {
+  const selectiveIds = SYSTEM_SELECTIVE_MODULE_LIST.map((m) => m.id);
+  assert.ok(!selectiveIds.includes('transaction'), 'Combined transaction checkbox should be replaced by individual voucher entries');
+  for (const id of VOUCHER_TYPE_MODULE_IDS) {
+    assert.ok(selectiveIds.includes(id), `Expected ${id} in SYSTEM_SELECTIVE_MODULE_LIST`);
+  }
 
+  assert.deepEqual(expandLegacyTransactionModule(['pettycash', 'transaction', 'alltransactions']), [
+    'pettycash',
+    'voucher_bpv',
+    'voucher_brv',
+    'voucher_cpv',
+    'voucher_crv',
+    'voucher_jv',
+    'alltransactions',
+  ]);
+  assert.deepEqual(expandLegacyTransactionModule(['pettycash', 'transaction', 'voucher_cpv']), [
+    'pettycash',
+    'voucher_cpv',
+  ]);
+  assert.deepEqual(expandLegacyTransactionModule(['voucher_cpv', 'voucher_crv']), [
+    'voucher_cpv',
+    'voucher_crv',
+  ]);
+
+  const cashOnlyUser = {
+    role: 'Accountant',
+    permissionLevel: 'level_5_departmental_staff',
+    allowedModules: ['pettycash', 'voucher_cpv', 'voucher_crv'],
+  };
+  assert.equal(isUserPermittedForModule('voucher_cpv', cashOnlyUser), true);
+  assert.equal(isUserPermittedForModule('voucher_crv', cashOnlyUser), true);
+  assert.equal(isUserPermittedForModule('voucher_bpv', cashOnlyUser), false);
+  assert.equal(isUserPermittedForModule('voucher_brv', cashOnlyUser), false);
+  assert.equal(isUserPermittedForModule('voucher_jv', cashOnlyUser), false);
+  assert.equal(isUserPermittedForModule('transaction', cashOnlyUser), true);
+
+  const engineSrc = readSource('src/core/aplusEngine.js');
+  for (const id of VOUCHER_TYPE_MODULE_IDS) {
+    assert.ok(engineSrc.includes(`allowed:x(\`${id}\`)`), `Sidebar voucher item ${id} must check individual permission`);
+  }
+
+  const adminSrc = readSource('src/components/PlatformSiteAdminHub.tsx');
+  assert.ok(adminSrc.includes('expandLegacyTransactionModule(defaults)'), 'Role defaults should expand legacy transaction key');
+  assert.ok(adminSrc.includes('expandLegacyTransactionModule(existingMods)'), 'Edit modal should expand legacy transaction key');
+  assert.ok(adminSrc.includes("userFormAllowedModules.filter((m) => m !== 'transaction')"), 'Saving user should strip stale standalone transaction key');
+});

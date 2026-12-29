@@ -59,6 +59,7 @@ import {
   isUserPermittedForModule,
   isCampusAccountantUser,
   CAMPUS_ACCOUNTANT_SIDEBAR_MODULES,
+  VOUCHER_TYPE_MODULE_IDS,
 } from '../services/rolePresets';
 import {
   resolveEffectiveCampusScope,
@@ -173,10 +174,34 @@ export const ALL_SYSTEM_MODULES: ModuleDefinition[] = [
     description: 'Imprest cash float, daily expense slips & Recharts category breakdown',
   },
   {
-    id: 'transaction',
-    label: 'Voucher Entry (BPV/BRV/CPV/CRV/JV)',
+    id: 'voucher_bpv',
+    label: 'BPV — Bank Payment Voucher',
     category: 'Daily Operations',
-    description: 'Create new Four-Voucher Standard & Journal Voucher transactions',
+    description: 'Create Bank Payment Vouchers (BPV)',
+  },
+  {
+    id: 'voucher_brv',
+    label: 'BRV — Bank Receipt Voucher',
+    category: 'Daily Operations',
+    description: 'Create Bank Receipt Vouchers (BRV)',
+  },
+  {
+    id: 'voucher_cpv',
+    label: 'CPV — Cash Payment Voucher',
+    category: 'Daily Operations',
+    description: 'Create Cash Payment Vouchers (CPV)',
+  },
+  {
+    id: 'voucher_crv',
+    label: 'CRV — Cash Receipt Voucher',
+    category: 'Daily Operations',
+    description: 'Create Cash Receipt Vouchers (CRV)',
+  },
+  {
+    id: 'voucher_jv',
+    label: 'JV — Journal Voucher',
+    category: 'Daily Operations',
+    description: 'Create Balanced Journal Vouchers (JV)',
   },
   {
     id: 'alltransactions',
@@ -418,7 +443,10 @@ export function resolveActiveProfileForUser(
       !currentUser.allowedModules.includes('all');
 
     if (isCampusAccountantUser(currentUser)) {
-      const accountantCeiling = new Set<string>(CAMPUS_ACCOUNTANT_SIDEBAR_MODULES);
+      const accountantCeiling = new Set<string>([
+        ...CAMPUS_ACCOUNTANT_SIDEBAR_MODULES,
+        ...VOUCHER_TYPE_MODULE_IDS,
+      ]);
       const expandedModules = hasExplicitSelectiveModules
         ? Array.from(new Set([...currentUser.allowedModules, 'gl_single', 'gl_all']))
         : [...CAMPUS_ACCOUNTANT_SIDEBAR_MODULES];

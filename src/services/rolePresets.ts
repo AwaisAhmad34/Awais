@@ -157,6 +157,32 @@ export const SELECTIVE_ROLE_PRESETS: SelectiveRolePreset[] = [
   },
 ];
 
+export const VOUCHER_TYPE_MODULE_IDS = [
+  'voucher_bpv',
+  'voucher_brv',
+  'voucher_cpv',
+  'voucher_crv',
+  'voucher_jv',
+] as const;
+
+export function expandLegacyTransactionModule(modules: string[]): string[] {
+  if (!Array.isArray(modules) || modules.length === 0) return [];
+  if (modules.includes('all')) return ['all'];
+  const voucherSet = new Set<string>(VOUCHER_TYPE_MODULE_IDS);
+  const hasSpecificVoucher = modules.some((m) => voucherSet.has(m));
+  const out: string[] = [];
+  for (const mod of modules) {
+    if (mod === 'transaction') {
+      if (!hasSpecificVoucher) {
+        out.push(...VOUCHER_TYPE_MODULE_IDS);
+      }
+      continue;
+    }
+    out.push(mod);
+  }
+  return Array.from(new Set(out));
+}
+
 export const SYSTEM_SELECTIVE_MODULE_LIST: Array<{
   id: string;
   label: string;
@@ -164,7 +190,11 @@ export const SYSTEM_SELECTIVE_MODULE_LIST: Array<{
 }> = [
   { id: 'dashboard', label: 'Executive Dashboard & Daily Cash Summary', category: 'Daily Operations' },
   { id: 'pettycash', label: 'Petty Cash Management', category: 'Daily Operations' },
-  { id: 'transaction', label: 'Voucher Entry (BPV / BRV / CPV / CRV / JV)', category: 'Daily Operations' },
+  { id: 'voucher_bpv', label: 'BPV — Bank Payment Voucher', category: 'Daily Operations' },
+  { id: 'voucher_brv', label: 'BRV — Bank Receipt Voucher', category: 'Daily Operations' },
+  { id: 'voucher_cpv', label: 'CPV — Cash Payment Voucher', category: 'Daily Operations' },
+  { id: 'voucher_crv', label: 'CRV — Cash Receipt Voucher', category: 'Daily Operations' },
+  { id: 'voucher_jv', label: 'JV — Journal Voucher', category: 'Daily Operations' },
   { id: 'alltransactions', label: 'Voucher Register & Bulk Approval', category: 'Daily Operations' },
   { id: 'erp_overview', label: '360° ERP Command Center', category: 'Dynamic School ERP' },
   { id: 'erp_fees', label: 'Student Fee & Challan ERP', category: 'Dynamic School ERP' },
@@ -307,7 +337,38 @@ export function isUserPermittedForModule(
     moduleId === 'voucher_jv'
   ) {
     if (isUserReadOnlyRole(user)) return false;
+    if (
+      Array.isArray(user.allowedModules) &&
+      user.allowedModules.length > 0 &&
+      !user.allowedModules.includes('all')
+    ) {
+      const hasSpecificVoucher = VOUCHER_TYPE_MODULE_IDS.some((id) =>
+        user.allowedModules.includes(id)
+      );
+      if (hasSpecificVoucher) {
+        return user.allowedModules.includes(moduleId);
+      }
+      return user.allowedModules.includes('transaction');
+    }
     return isUserPermittedForModule('transaction', user, fallbackProfileModules);
+  }
+
+  if (moduleId === 'transaction' && isUserReadOnlyRole(user)) {
+    return false;
+  }
+
+  if (moduleId === 'transaction') {
+    if (
+      Array.isArray(user.allowedModules) &&
+      user.allowedModules.length > 0 &&
+      !user.allowedModules.includes('all')
+    ) {
+      const hasAnyVoucher =
+        user.allowedModules.includes('transaction') ||
+        VOUCHER_TYPE_MODULE_IDS.some((id) => user.allowedModules.includes(id));
+      if (isCampusAccountantUser(user)) return hasAnyVoucher;
+      return hasAnyVoucher;
+    }
   }
 
   if (isCampusAccountantUser(user)) {

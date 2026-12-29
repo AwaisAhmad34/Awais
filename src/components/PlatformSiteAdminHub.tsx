@@ -112,6 +112,7 @@ import {
 } from '../services/globalUserSyncService';
 import {
   SYSTEM_SELECTIVE_MODULE_LIST,
+  expandLegacyTransactionModule,
   getDefaultModulesForRole,
   isUserReadOnlyRole,
 } from '../services/rolePresets';
@@ -1596,7 +1597,9 @@ export const PlatformSiteAdminHub: React.FC<{
   const applySelectiveRoleDefaults = (nextLevel: PermissionLevel, nextRole: string) => {
     const defaults = getDefaultModulesForRole(nextLevel, nextRole);
     setUserFormAllowedModules(
-      defaults.includes('all') ? SYSTEM_SELECTIVE_MODULE_LIST.map((m) => m.id) : defaults
+      defaults.includes('all')
+        ? SYSTEM_SELECTIVE_MODULE_LIST.map((m) => m.id)
+        : expandLegacyTransactionModule(defaults)
     );
     setUserFormReadOnly(isUserReadOnlyRole({ role: nextRole, permissionLevel: nextLevel }));
   };
@@ -1613,7 +1616,7 @@ export const PlatformSiteAdminHub: React.FC<{
         : getDefaultModulesForRole(normLvl, normRole);
       const expandedMods = existingMods.includes('all')
         ? SYSTEM_SELECTIVE_MODULE_LIST.map((m) => m.id)
-        : existingMods;
+        : expandLegacyTransactionModule(existingMods);
 
       setSelectedUserToEdit(userToEdit);
       setUserFormUsername(userToEdit.username || '');
@@ -1704,13 +1707,18 @@ export const PlatformSiteAdminHub: React.FC<{
         ? Array.from(new Set([effectiveCampusId, ...userFormDelegatedSubCampuses].filter(Boolean) as string[]))
         : [effectiveCampusId || 'all'];
 
+      const selectableIdSet = new Set(SYSTEM_SELECTIVE_MODULE_LIST.map((m) => m.id));
+      const normalizedSelectedModules = Array.from(
+        new Set(userFormAllowedModules.filter((m) => m !== 'transaction'))
+      );
+      const selectedSelectableCount = normalizedSelectedModules.filter((m) => selectableIdSet.has(m)).length;
       const allSelectableCount = SYSTEM_SELECTIVE_MODULE_LIST.length;
       const effectiveAllowedModules =
         isLevel1 || normalizedLevel === 'level_2_client_super_admin'
           ? ['all']
-          : userFormAllowedModules.length >= allSelectableCount && !userFormReadOnly
+          : selectedSelectableCount >= allSelectableCount && !userFormReadOnly
           ? ['all']
-          : Array.from(new Set(userFormAllowedModules));
+          : normalizedSelectedModules;
 
       const effectiveReadOnly = Boolean(
         !isLevel1 &&
