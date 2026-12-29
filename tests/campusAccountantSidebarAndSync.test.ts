@@ -430,4 +430,13 @@ test('Selective Role Modules exposes individual BPV/BRV/CPV/CRV/JV checkboxes an
   assert.ok(adminSrc.includes('expandLegacyTransactionModule(defaults)'), 'Role defaults should expand legacy transaction key');
   assert.ok(adminSrc.includes('expandLegacyTransactionModule(existingMods)'), 'Edit modal should expand legacy transaction key');
   assert.ok(adminSrc.includes("userFormAllowedModules.filter((m) => m !== 'transaction')"), 'Saving user should strip stale standalone transaction key');
+
+  const bulkSrc = readSource('src/components/BulkVoucherAndAccessManager.tsx');
+  assert.ok(bulkSrc.includes('const expandedPreviewModules = expandLegacyTransactionModule(previewProfile.modules);'), 'Role preview hook should expand legacy transaction key');
+  assert.ok(bulkSrc.includes('expandLegacyTransactionModule(merged.modules)'), 'Stored visibility loader should expand legacy transaction key');
+  assert.ok(bulkSrc.includes('...VOUCHER_TYPE_MODULE_IDS,'), 'Default visibility profiles and presets should include individual voucher entries');
+  assert.ok(
+    engineSrc.includes("{key:`vouchers`,group:`Voucher Entry`,items:[{id:`voucher_bpv`,label:`BPV — Bank Payment`"),
+    'Sidebar should display the Voucher Entry group with BPV, BRV, CPV, CRV, and JV entries'
+  );
 });

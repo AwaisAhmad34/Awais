@@ -60,6 +60,7 @@ import {
   isCampusAccountantUser,
   CAMPUS_ACCOUNTANT_SIDEBAR_MODULES,
   VOUCHER_TYPE_MODULE_IDS,
+  expandLegacyTransactionModule,
 } from '../services/rolePresets';
 import {
   resolveEffectiveCampusScope,
@@ -288,7 +289,7 @@ export const DEFAULT_VISIBILITY_CONFIG: VisibilityAccessConfig = {
         'erp_budgeting',
         'dashboard',
         'pettycash',
-        'transaction',
+        ...VOUCHER_TYPE_MODULE_IDS,
         'alltransactions',
         'reports',
         'accounts',
@@ -324,7 +325,7 @@ export const DEFAULT_VISIBILITY_CONFIG: VisibilityAccessConfig = {
         'erp_inventory',
         'dashboard',
         'pettycash',
-        'transaction',
+        ...VOUCHER_TYPE_MODULE_IDS,
         'alltransactions',
         'reports',
         'cashreconciliation',
@@ -359,20 +360,38 @@ export function getStoredVisibilityConfig(): VisibilityAccessConfig {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed && parsed.profiles) {
+        const expandProfile = (base: RolePermissionProfile, override?: Partial<RolePermissionProfile>): RolePermissionProfile => {
+          const merged = { ...base, ...(override || {}) };
+          return {
+            ...merged,
+            modules: Array.isArray(merged.modules)
+              ? expandLegacyTransactionModule(merged.modules)
+              : base.modules,
+          };
+        };
+        const rawOverrides = parsed.campusOverrides || {};
+        const normalizedOverrides: Record<string, RolePermissionProfile> = {};
+        for (const [cid, prof] of Object.entries(rawOverrides)) {
+          const p = prof as RolePermissionProfile;
+          normalizedOverrides[cid] = {
+            ...p,
+            modules: Array.isArray(p?.modules) ? expandLegacyTransactionModule(p.modules) : [],
+          };
+        }
         return {
           ...DEFAULT_VISIBILITY_CONFIG,
           ...parsed,
           profiles: {
-            administration: {
-              ...DEFAULT_VISIBILITY_CONFIG.profiles.administration,
-              ...(parsed.profiles?.administration || {}),
-            },
-            campus_head: {
-              ...DEFAULT_VISIBILITY_CONFIG.profiles.campus_head,
-              ...(parsed.profiles?.campus_head || {}),
-            },
+            administration: expandProfile(
+              DEFAULT_VISIBILITY_CONFIG.profiles.administration,
+              parsed.profiles?.administration
+            ),
+            campus_head: expandProfile(
+              DEFAULT_VISIBILITY_CONFIG.profiles.campus_head,
+              parsed.profiles?.campus_head
+            ),
           },
-          campusOverrides: parsed.campusOverrides || {},
+          campusOverrides: normalizedOverrides,
         };
       }
     }
@@ -448,21 +467,21 @@ export function resolveActiveProfileForUser(
         ...VOUCHER_TYPE_MODULE_IDS,
       ]);
       const expandedModules = hasExplicitSelectiveModules
-        ? Array.from(new Set([...currentUser.allowedModules, 'gl_single', 'gl_all']))
-        : [...CAMPUS_ACCOUNTANT_SIDEBAR_MODULES];
+        ? Array.from(new Set([...expandLegacyTransactionModule(currentUser.allowedModules), 'gl_single', 'gl_all']))
+        : expandLegacyTransactionModule([...CAMPUS_ACCOUNTANT_SIDEBAR_MODULES]);
       const restrictedModules = expandedModules.filter((m: string) => accountantCeiling.has(m));
       return {
         ...baseProfile,
         modules:
           restrictedModules.length > 0
             ? restrictedModules
-            : [...CAMPUS_ACCOUNTANT_SIDEBAR_MODULES],
+            : expandLegacyTransactionModule([...CAMPUS_ACCOUNTANT_SIDEBAR_MODULES]),
       };
     }
 
     const effectiveModules = hasExplicitSelectiveModules
-      ? currentUser.allowedModules
-      : baseProfile.modules;
+      ? expandLegacyTransactionModule(currentUser.allowedModules)
+      : expandLegacyTransactionModule(baseProfile.modules);
 
     if (isUserReadOnlyRole(currentUser)) {
       return {
@@ -498,10 +517,17 @@ export function installGlobalVisibilityHook() {
     if (cfg.previewRole !== 'super_admin') {
       const previewProfile = resolveActiveProfileForUser(cfg, user);
       if (!previewProfile) return true;
+      const expandedPreviewModules = expandLegacyTransactionModule(previewProfile.modules);
       if (moduleId === 'gl_single' || moduleId === 'gl_all') {
-        return previewProfile.modules.includes(moduleId) || previewProfile.modules.includes('reports');
+        return expandedPreviewModules.includes(moduleId) || expandedPreviewModules.includes('reports');
       }
-      return previewProfile.modules.includes(moduleId);
+      if (moduleId === 'transaction') {
+        return (
+          expandedPreviewModules.includes('transaction') ||
+          VOUCHER_TYPE_MODULE_IDS.some((id) => expandedPreviewModules.includes(id))
+        );
+      }
+      return expandedPreviewModules.includes(moduleId);
     }
     if (isLevel1SuperAdminUser(user)) return true;
     const profile = resolveActiveProfileForUser(cfg, user);
@@ -1382,7 +1408,7 @@ export const BulkVoucherAndAccessManager: React.FC<{
         modules: [
           'dashboard',
           'pettycash',
-          'transaction',
+          ...VOUCHER_TYPE_MODULE_IDS,
           'alltransactions',
           'reports',
           'accounts',
