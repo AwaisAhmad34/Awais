@@ -273,12 +273,14 @@ export const FloatingAccountantNotesWidget: React.FC = () => {
   useEffect(() => {
     const unsubscribe = subscribeAccountantQuickNotes({
       clientId: effectiveClientId,
+      userId: currentUser?.uid || currentUser?.id || null,
+      campusId: currentUser?.campusId || currentCampusId || null,
       onNotesUpdate: (next) => {
         setNotes(sortQuickNotes(next));
       },
     });
     return unsubscribe;
-  }, [effectiveClientId]);
+  }, [effectiveClientId, currentUser?.uid, currentUser?.id, currentUser?.campusId, currentCampusId]);
 
   // Listen for Alt+M shortcut, Escape to close, and custom window open/prefill event
   useEffect(() => {

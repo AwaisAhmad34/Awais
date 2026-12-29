@@ -2,6 +2,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDoc,
   limit,
   onSnapshot,
   query,
@@ -132,8 +133,106 @@ export function getAccountantNotesCollectionPath(clientId: string): string {
   return `organizations/${safeClient}/accountant_notes`;
 }
 
+const READ_ONLY_ROLES = new Set([
+  'viewer',
+  'auditor',
+  'senior_auditor',
+  'internal_auditor',
+  'read_only',
+  'readonly',
+  'observer',
+]);
+
+type NotesCloudScope =
+  | { mode: 'none' }
+  | { mode: 'tenant_all' }
+  | { mode: 'campuses'; campusIds: string[] };
+
+function isPermissionDeniedError(error: unknown): boolean {
+  const code = String((error as { code?: unknown } | null)?.code || '').toLowerCase();
+  const message = String(
+    error instanceof Error
+      ? error.message
+      : (error as { message?: unknown } | null)?.message || error || ''
+  ).toLowerCase();
+  return code === 'permission-denied' || message.includes('missing or insufficient permissions');
+}
+
+async function resolveAccountantNotesQueryScope(safeClientId: string): Promise<NotesCloudScope> {
+  const user = auth.currentUser;
+  if (!user?.uid) return { mode: 'none' };
+
+  if (
+    user.emailVerified === true &&
+    String(user.email || '').trim().toLowerCase() === 'bajwaahmedsaad345@gmail.com'
+  ) {
+    return { mode: 'tenant_all' };
+  }
+
+  try {
+    const membershipSnap = await getDoc(doc(db, 'memberships', user.uid));
+    if (!membershipSnap.exists()) {
+      return { mode: 'none' };
+    }
+    const membership = membershipSnap.data() as Record<string, any>;
+    if (membership?.status !== 'active') {
+      return { mode: 'none' };
+    }
+
+    const permissionLevel = String(membership?.permissionLevel || '').trim();
+    const role = String(membership?.role || '').trim();
+    const isPlatformAdmin =
+      permissionLevel === 'level_1_platform_super_admin' || membership?.isPlatformAdmin === true;
+
+    if (isPlatformAdmin) {
+      return { mode: 'tenant_all' };
+    }
+
+    const membershipClientId =
+      membership?.clientId === null || membership?.clientId === undefined
+        ? ''
+        : String(membership.clientId).trim();
+    const belongsToTenant =
+      membershipClientId === safeClientId ||
+      (safeClientId === 'client-aplus' && !membershipClientId);
+
+    if (!belongsToTenant) {
+      return { mode: 'none' };
+    }
+
+    const isWritable = membership?.readOnly !== true && !READ_ONLY_ROLES.has(role);
+    const isClientAdmin =
+      isWritable &&
+      (permissionLevel === 'level_2_client_super_admin' || role === 'level_2_client_super_admin');
+
+    const ownCampusId = String(membership?.campusId || '').trim();
+    if (isClientAdmin || ownCampusId === 'all') {
+      return { mode: 'tenant_all' };
+    }
+
+    const delegated = Array.isArray(membership?.delegatedCampusIds)
+      ? membership.delegatedCampusIds
+          .map((c: unknown) => String(c || '').trim())
+          .filter((c: string) => Boolean(c) && c !== 'all')
+      : [];
+    const allowedCampusIds = Array.from(
+      new Set([...(ownCampusId && ownCampusId !== 'all' ? [ownCampusId] : []), ...delegated])
+    );
+
+    if (allowedCampusIds.length === 0) {
+      return { mode: 'none' };
+    }
+
+    return { mode: 'campuses', campusIds: allowedCampusIds };
+  } catch {
+    return { mode: 'none' };
+  }
+}
+
 export function subscribeAccountantQuickNotes(params: {
   clientId: string;
+  userId?: string | null;
+  campusId?: string | null;
   onNotesUpdate: (notes: AccountantQuickNote[], source: 'local' | 'cloud') => void;
   onSyncError?: (errorInfo: FirestoreErrorInfo) => void;
 }): () => void {
@@ -144,72 +243,141 @@ export function subscribeAccountantQuickNotes(params: {
   const initialLocal = loadLocalQuickNotes(safeClientId);
   onNotesUpdate(initialLocal, 'local');
 
-  let snapshotUnsub: Unsubscribe | null = null;
+  let snapshotUnsubs: Unsubscribe[] = [];
   let cancelled = false;
+  let attachGeneration = 0;
 
-  const attachCloudListener = () => {
-    if (cancelled || snapshotUnsub) return;
+  const detachSnapshots = () => {
+    if (snapshotUnsubs.length === 0) return;
+    const toClose = snapshotUnsubs;
+    snapshotUnsubs = [];
+    toClose.forEach((unsub) => {
+      try {
+        unsub();
+      } catch {
+        // Ignore cleanup errors
+      }
+    });
+  };
+
+  const mapSnapshotDocs = (snapshot: {
+    forEach: (cb: (docSnap: { id: string; data: () => unknown }) => void) => void;
+  }): AccountantQuickNote[] => {
+    const cloudNotes: AccountantQuickNote[] = [];
+    snapshot.forEach((docSnap) => {
+      const data = docSnap.data() as Record<string, any> | undefined;
+      if (data && typeof data.text === 'string' && data.text.trim()) {
+        cloudNotes.push(
+          sanitizeQuickNotePayload({
+            ...(data as Partial<AccountantQuickNote>),
+            id: docSnap.id,
+            clientId: safeClientId,
+            text: data.text,
+          })
+        );
+      }
+    });
+    return cloudNotes;
+  };
+
+  const attachCloudListener = async () => {
+    if (cancelled || snapshotUnsubs.length > 0) return;
     if (!auth.currentUser?.uid) return;
 
+    const currentGen = ++attachGeneration;
+    const scope = await resolveAccountantNotesQueryScope(safeClientId);
+    if (cancelled || currentGen !== attachGeneration || !auth.currentUser?.uid) return;
+    if (scope.mode === 'none') return;
+
     const colPath = getAccountantNotesCollectionPath(safeClientId);
-    const notesQuery = query(
-      collection(db, colPath),
-      where('clientId', '==', safeClientId),
-      limit(120)
-    );
+    const colRef = collection(db, colPath);
+    const campusBuckets = new Map<string, AccountantQuickNote[]>();
 
-    snapshotUnsub = onSnapshot(
-      notesQuery,
-      (snapshot) => {
-        if (cancelled) return;
-        const cloudNotes: AccountantQuickNote[] = [];
-        snapshot.forEach((docSnap) => {
-          const data = docSnap.data();
-          if (data && typeof data.text === 'string' && data.text.trim()) {
-            cloudNotes.push(
-              sanitizeQuickNotePayload({
-                ...(data as Partial<AccountantQuickNote>),
-                id: docSnap.id,
-                clientId: safeClientId,
-                text: data.text,
-              })
-            );
-          }
-        });
+    const emitMerged = () => {
+      if (cancelled || currentGen !== attachGeneration) return;
+      const allCloudNotes: AccountantQuickNote[] = [];
+      campusBuckets.forEach((bucket) => {
+        allCloudNotes.push(...bucket);
+      });
+      const merged = mergeQuickNotesLists(allCloudNotes, loadLocalQuickNotes(safeClientId));
+      saveLocalQuickNotes(safeClientId, merged);
+      onNotesUpdate(merged, 'cloud');
+    };
 
-        const merged = mergeQuickNotesLists(cloudNotes, loadLocalQuickNotes(safeClientId));
-        saveLocalQuickNotes(safeClientId, merged);
-        onNotesUpdate(merged, 'cloud');
-      },
-      (error) => {
-        const errInfo = buildFirestoreErrorInfo(error, OperationType.LIST, colPath);
+    const handleListenerError = (error: unknown) => {
+      if (cancelled || currentGen !== attachGeneration) return;
+      const errInfo = buildFirestoreErrorInfo(error, OperationType.LIST, colPath);
+      if (isPermissionDeniedError(error)) {
+        detachSnapshots();
+        console.warn('[QuickNotes] Cloud listener skipped due to access scope:', colPath);
+      } else {
         console.error('Firestore Error: ', JSON.stringify(errInfo));
-        onSyncError?.(errInfo);
       }
+      onSyncError?.(errInfo);
+    };
+
+    const queries: Array<{ key: string; q: ReturnType<typeof query> }> =
+      scope.mode === 'tenant_all'
+        ? [
+            {
+              key: '__all__',
+              q: query(colRef, where('clientId', '==', safeClientId), limit(120)),
+            },
+          ]
+        : scope.campusIds.length <= 10
+        ? scope.campusIds.map((cid) => ({
+            key: cid,
+            q: query(
+              colRef,
+              where('clientId', '==', safeClientId),
+              where('campusId', '==', cid),
+              limit(120)
+            ),
+          }))
+        : [
+            {
+              key: '__multi__',
+              q: query(
+                colRef,
+                where('clientId', '==', safeClientId),
+                where('campusId', 'in', scope.campusIds.slice(0, 30)),
+                limit(120)
+              ),
+            },
+          ];
+
+    snapshotUnsubs = queries.map(({ key, q }) =>
+      onSnapshot(
+        q,
+        (snapshot) => {
+          if (cancelled || currentGen !== attachGeneration) return;
+          campusBuckets.set(key, mapSnapshotDocs(snapshot));
+          emitMerged();
+        },
+        handleListenerError
+      )
     );
   };
 
   if (auth.currentUser?.uid) {
-    attachCloudListener();
+    void attachCloudListener();
   }
 
   const authUnsub = onAuthStateChanged(auth, (firebaseUser) => {
     if (cancelled) return;
     if (firebaseUser?.uid) {
-      attachCloudListener();
-    } else if (snapshotUnsub) {
-      snapshotUnsub();
-      snapshotUnsub = null;
+      void attachCloudListener();
+    } else {
+      attachGeneration += 1;
+      detachSnapshots();
     }
   });
 
   return () => {
     cancelled = true;
+    attachGeneration += 1;
     authUnsub();
-    if (snapshotUnsub) {
-      snapshotUnsub();
-      snapshotUnsub = null;
-    }
+    detachSnapshots();
   };
 }
 
