@@ -16,6 +16,8 @@ export const MODULE_TAB_TO_PATH: Record<string, string> = {
   pettycash: '/petty-cash',
   alltransactions: '/voucher-audit',
   cashreconciliation: '/cash-reconciliation',
+  gl_single: '/general-ledger/single-account',
+  gl_all: '/general-ledger/all-accounts',
   reports: '/reports',
   signatures: '/signatures',
   accounts: '/chart-of-accounts',

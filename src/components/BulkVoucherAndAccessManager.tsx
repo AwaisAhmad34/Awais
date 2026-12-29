@@ -419,9 +419,10 @@ export function resolveActiveProfileForUser(
 
     if (isCampusAccountantUser(currentUser)) {
       const accountantCeiling = new Set<string>(CAMPUS_ACCOUNTANT_SIDEBAR_MODULES);
-      const restrictedModules = hasExplicitSelectiveModules
-        ? currentUser.allowedModules.filter((m: string) => accountantCeiling.has(m))
+      const expandedModules = hasExplicitSelectiveModules
+        ? Array.from(new Set([...currentUser.allowedModules, 'gl_single', 'gl_all']))
         : [...CAMPUS_ACCOUNTANT_SIDEBAR_MODULES];
+      const restrictedModules = expandedModules.filter((m: string) => accountantCeiling.has(m));
       return {
         ...baseProfile,
         modules:
@@ -468,7 +469,11 @@ export function installGlobalVisibilityHook() {
     const cfg = getStoredVisibilityConfig();
     if (cfg.previewRole !== 'super_admin') {
       const previewProfile = resolveActiveProfileForUser(cfg, user);
-      return previewProfile ? previewProfile.modules.includes(moduleId) : true;
+      if (!previewProfile) return true;
+      if (moduleId === 'gl_single' || moduleId === 'gl_all') {
+        return previewProfile.modules.includes(moduleId) || previewProfile.modules.includes('reports');
+      }
+      return previewProfile.modules.includes(moduleId);
     }
     if (isLevel1SuperAdminUser(user)) return true;
     const profile = resolveActiveProfileForUser(cfg, user);

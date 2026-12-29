@@ -268,3 +268,44 @@ test('non-super global_users sync avoids permission crashes and petty cash offsc
   assert.ok(engineSrc.includes('style:{position:`fixed`,left:`-99999px`,top:0,width:`0px`,height:`0px`,overflow:`hidden`,opacity:0,pointerEvents:`none`}'), 'Petty cash offscreen PDF wrapper must have 0 height and overflow hidden');
 });
 
+test('Single Account (gl_single) and All Accounts (gl_all) General Ledger stay active without redirecting back to Petty Cash', () => {
+  // Campus accountant with legacy allowedModules (missing gl_single/gl_all)
+  const tariqLegacy = {
+    role: 'Accountant',
+    permissionLevel: 'level_5_departmental_staff',
+    allowedModules: ['pettycash', 'transaction', 'alltransactions', 'reports'],
+  };
+  assert.equal(isUserPermittedForModule('gl_single', tariqLegacy), true);
+  assert.equal(isUserPermittedForModule('gl_all', tariqLegacy), true);
+  assert.equal(isUserPermittedForModule('reports', tariqLegacy), false);
+
+  // Non-accountant Level 4 sub-campus admin with explicit reports module
+  const subAdminLegacy = {
+    role: 'Principal',
+    permissionLevel: 'level_4_sub_campus_admin',
+    allowedModules: ['dashboard', 'pettycash', 'reports'],
+  };
+  assert.equal(isUserPermittedForModule('gl_single', subAdminLegacy), true);
+  assert.equal(isUserPermittedForModule('gl_all', subAdminLegacy), true);
+
+  // Level 2 & 3 admins with selective list still allowed GL views
+  const mainAdmin = {
+    role: 'level_3_main_campus_admin',
+    permissionLevel: 'level_3_main_campus_admin',
+    allowedModules: ['dashboard', 'pettycash'],
+  };
+  assert.equal(isUserPermittedForModule('gl_single', mainAdmin), true);
+  assert.equal(isUserPermittedForModule('gl_all', mainAdmin), true);
+
+  const engineSrc = readSource('src/core/aplusEngine.js');
+  assert.ok(engineSrc.includes('{id:`gl_single`,label:`General Ledger — Single Account`'), 'Module registry b must include gl_single');
+  assert.ok(engineSrc.includes('{id:`gl_all`,label:`General Ledger — All Accounts`'), 'Module registry b must include gl_all');
+  assert.ok(engineSrc.includes('(e===`gl_single`||e===`gl_all`)?(_isSup||'), 'isModuleAllowed ($e) must permit gl_single and gl_all');
+  assert.ok(engineSrc.includes('Array.from(new Set([..._m,`gl_single`,`gl_all`]))'), 'getUserAllowedModules (Qe) must include gl_single/gl_all for accountants or reports users');
+
+  const routesSrc = readSource('src/utils/appRoutes.ts');
+  assert.ok(routesSrc.includes("gl_single: '/general-ledger/single-account'"), 'appRoutes should map gl_single');
+  assert.ok(routesSrc.includes("gl_all: '/general-ledger/all-accounts'"), 'appRoutes should map gl_all');
+});
+
+

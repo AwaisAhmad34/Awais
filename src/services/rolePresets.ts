@@ -302,10 +302,10 @@ export function isUserPermittedForModule(
   if (isCampusAccountantUser(user)) {
     const allowedSet = new Set<string>(CAMPUS_ACCOUNTANT_SIDEBAR_MODULES);
     if (!allowedSet.has(moduleId)) return false;
+    if (moduleId === 'gl_single' || moduleId === 'gl_all') {
+      return true;
+    }
     if (Array.isArray(user.allowedModules) && user.allowedModules.length > 0 && !user.allowedModules.includes('all')) {
-      if (moduleId === 'gl_single' || moduleId === 'gl_all') {
-        return user.allowedModules.includes(moduleId) || user.allowedModules.includes('reports');
-      }
       return user.allowedModules.includes(moduleId);
     }
     return true;
@@ -319,6 +319,22 @@ export function isUserPermittedForModule(
     );
   }
 
+  if (moduleId === 'gl_single' || moduleId === 'gl_all') {
+    if (
+      user.permissionLevel === 'level_2_client_super_admin' ||
+      user.permissionLevel === 'level_2_client_admin' ||
+      user.permissionLevel === 'level_3_main_campus_admin' ||
+      user.role === 'level_2_client_super_admin' ||
+      user.role === 'level_3_main_campus_admin'
+    ) {
+      return true;
+    }
+    if (Array.isArray(user.allowedModules) && user.allowedModules.length > 0 && !user.allowedModules.includes('all')) {
+      return user.allowedModules.includes(moduleId) || user.allowedModules.includes('reports');
+    }
+    return true;
+  }
+
   // If the user was explicitly granted a selective module list (i.e. not ['all']), enforce it strictly
   if (Array.isArray(user.allowedModules) && user.allowedModules.length > 0 && !user.allowedModules.includes('all')) {
     return user.allowedModules.includes(moduleId);
@@ -327,13 +343,6 @@ export function isUserPermittedForModule(
   // Read-only users without explicit module list default to their read-only preset modules
   if (isUserReadOnlyRole(user)) {
     return getDefaultModulesForRole(user.permissionLevel, user.role).includes(moduleId);
-  }
-
-  if (moduleId === 'gl_single' || moduleId === 'gl_all') {
-    if (Array.isArray(user.allowedModules) && user.allowedModules.length > 0 && !user.allowedModules.includes('all')) {
-      return user.allowedModules.includes(moduleId) || user.allowedModules.includes('reports');
-    }
-    return true;
   }
 
   if (moduleId === 'reports' && isLevel4Or5User(user)) {
