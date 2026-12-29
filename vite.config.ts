@@ -140,6 +140,8 @@ export default defineConfig(() => {
       },
     },
     build: {
+      target: ['es2019', 'chrome87', 'edge88', 'firefox78', 'safari14'],
+      cssTarget: ['chrome87', 'edge88', 'firefox78', 'safari14'],
       chunkSizeWarningLimit: 1200,
       rollupOptions: {
         output: {

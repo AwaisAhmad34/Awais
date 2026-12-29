@@ -50,12 +50,17 @@
   }
   .voucher-print-modal-backdrop {
     position: static !important;
+    top: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    left: auto !important;
     inset: auto !important;
     background: #fff !important;
     padding: 0 !important;
     margin: 0 !important;
     overflow: visible !important;
     display: block !important;
+    -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
   }
   .voucher-print-modal-card {
@@ -267,17 +272,99 @@
 /* ========================================================================== */
 
 @layer base {
+  *,
+  *::before,
+  *::after {
+    -webkit-box-sizing: border-box;
+    -moz-box-sizing: border-box;
+    box-sizing: border-box;
+  }
+
   html {
     scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-text-size-adjust: 100%;
+    -moz-text-size-adjust: 100%;
+    -ms-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    overflow-x: hidden;
+    height: 100%;
   }
 
   body {
-    font-family: 'Plus Jakarta Sans', 'Public Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+    font-family: 'Plus Jakarta Sans', 'Public Sans', 'Segoe UI', Tahoma, Geneva, Verdana, ui-sans-serif, system-ui, -apple-system, sans-serif;
     background-color: #f8f9fc;
     color: #0f172a;
+    -webkit-font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -moz-font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-transition: background-color 0.22s ease, color 0.22s ease;
+    -o-transition: background-color 0.22s ease, color 0.22s ease;
     transition: background-color 0.22s ease, color 0.22s ease;
+    overflow-x: hidden;
+    min-height: 100%;
+    min-height: 100vh;
+    margin: 0;
+  }
+
+  /* Windows 7/8/10/11 Cross-Browser Form Controls & Dropdown Legibility */
+  button,
+  input,
+  select,
+  textarea {
+    font-family: inherit;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  select {
+    background-color: #ffffff;
+    color: #0f172a;
+  }
+
+  select option,
+  select optgroup {
+    background-color: #ffffff;
+    color: #0f172a;
+  }
+
+  .dark select {
+    background-color: #0f172a;
+    color: #f1f5f9;
+    color-scheme: dark;
+  }
+
+  .dark select option,
+  .dark select optgroup {
+    background-color: #0f172a;
+    color: #f1f5f9;
+  }
+
+  input[type="date"],
+  input[type="month"],
+  input[type="time"] {
+    min-height: 1.5rem;
+    color-scheme: light;
+  }
+
+  .dark input[type="date"],
+  .dark input[type="month"],
+  .dark input[type="time"] {
+    color-scheme: dark;
+  }
+
+  /* Remove IE / legacy Edge clear/reveal duplicate buttons */
+  input::-ms-clear,
+  input::-ms-reveal {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+
+  button::-moz-focus-inner {
+    border: 0;
+    padding: 0;
   }
 
   .dark body {
@@ -289,7 +376,36 @@
 .smooth-scroll {
   scroll-behavior: smooth;
   -webkit-overflow-scrolling: touch;
+  -ms-overflow-style: -ms-autohiding-scrollbar;
   overscroll-behavior: contain;
+}
+
+/* Cross-browser backdrop-blur & user-select prefixes for older Windows 7/8/10 browsers */
+.backdrop-blur-xs,
+.backdrop-blur-sm,
+.backdrop-blur,
+.backdrop-blur-md,
+.backdrop-blur-lg {
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.select-none {
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+}
+
+/* Flexbox & Grid min-size stability on Windows Chrome/Firefox/Edge */
+.flex > *,
+.inline-flex > * {
+  min-width: 0;
+}
+
+.tabular-nums {
+  -webkit-font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
 }
 
 .aurora-page-bg {
@@ -326,41 +442,81 @@
 }
 
 .aurora-btn-primary {
+  background: #4f46e5;
+  background: -webkit-linear-gradient(315deg, #6d28d9 0%, #4f46e5 55%, #0ea5e9 100%);
+  background: -o-linear-gradient(315deg, #6d28d9 0%, #4f46e5 55%, #0ea5e9 100%);
   background: linear-gradient(135deg, #6d28d9 0%, #4f46e5 55%, #0ea5e9 100%);
   color: #ffffff;
+  -webkit-box-shadow: 0 8px 18px -6px rgba(99, 102, 241, 0.45);
   box-shadow: 0 8px 18px -6px rgba(99, 102, 241, 0.45);
+  -webkit-transition: -webkit-transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), -webkit-filter 0.16s ease, -webkit-box-shadow 0.16s ease;
+  -o-transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), filter 0.16s ease, box-shadow 0.16s ease;
   transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), filter 0.16s ease, box-shadow 0.16s ease;
 }
 .aurora-btn-primary:hover {
+  -webkit-filter: brightness(1.06);
   filter: brightness(1.06);
+  -webkit-transform: translateY(-1px);
+  -ms-transform: translateY(-1px);
   transform: translateY(-1px);
+  -webkit-box-shadow: 0 10px 22px -6px rgba(99, 102, 241, 0.55);
   box-shadow: 0 10px 22px -6px rgba(99, 102, 241, 0.55);
 }
 .aurora-btn-primary:active {
+  -webkit-transform: translateY(0) scale(0.985);
+  -ms-transform: translateY(0) scale(0.985);
   transform: translateY(0) scale(0.985);
 }
 
-@keyframes auroraKpiEnter {
+@-webkit-keyframes auroraKpiEnter {
   0% {
     opacity: 0;
-    translate: 0 18px;
-    scale: 0.96;
+    -webkit-transform: translate3d(0, 18px, 0) scale(0.96);
+    transform: translate3d(0, 18px, 0) scale(0.96);
   }
   65% {
     opacity: 1;
   }
   100% {
     opacity: 1;
-    translate: 0 0;
-    scale: 1;
+    -webkit-transform: translate3d(0, 0, 0) scale(1);
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes auroraKpiEnter {
+  0% {
+    opacity: 0;
+    -webkit-transform: translate3d(0, 18px, 0) scale(0.96);
+    -ms-transform: translateY(18px) scale(0.96);
+    transform: translate3d(0, 18px, 0) scale(0.96);
+  }
+  65% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    -webkit-transform: translate3d(0, 0, 0) scale(1);
+    -ms-transform: translateY(0) scale(1);
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
 .aurora-kpi-card,
 .campus-kpi-card {
   position: relative;
+  -webkit-transform-style: preserve-3d;
   transform-style: preserve-3d;
+  -webkit-animation: auroraKpiEnter 360ms cubic-bezier(0.16, 1, 0.3, 1) both;
   animation: auroraKpiEnter 360ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  -webkit-transition: -webkit-transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    -webkit-box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 150ms ease,
+    background-color 160ms ease;
+  -o-transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 150ms ease,
+    background-color 160ms ease;
   transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
     box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),
     border-color 150ms ease,
@@ -608,18 +764,22 @@
 }
 
 .aurora-modal-enter {
+  -webkit-animation: auroraModalEnter 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
   animation: auroraModalEnter 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .aurora-panel-enter {
+  -webkit-animation: auroraPanelEnter 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
   animation: auroraPanelEnter 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .aurora-success-pop {
+  -webkit-animation: auroraSuccessPop 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
   animation: auroraSuccessPop 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .aurora-theme-icon {
+  -webkit-animation: auroraThemeIcon 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
   animation: auroraThemeIcon 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
@@ -922,6 +1082,8 @@ html.dark body,
   display: block;
   width: 100%;
   overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  -ms-overflow-style: auto;
   contain: layout style paint;
   overscroll-behavior: contain;
   scrollbar-width: thin;
@@ -929,11 +1091,13 @@ html.dark body,
 }
 
 .table-screen-scroll {
+  max-height: 60vh;
   max-height: clamp(260px, 60vh, 720px);
   max-height: clamp(260px, 60dvh, 720px);
 }
 
 .table-screen-scroll-compact {
+  max-height: 42vh;
   max-height: clamp(200px, 42vh, 440px);
   max-height: clamp(200px, 42dvh, 440px);
 }
@@ -998,6 +1162,8 @@ html.dark body,
 
 /* Sidebar Minimized Mode */
 aside.w-72 {
+  -webkit-transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
+  -o-transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
   transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
 }
 
@@ -1015,13 +1181,21 @@ body.sidebar-minimized aside.w-72 select,
 body.sidebar-minimized aside.w-72 input,
 body.sidebar-minimized aside.w-72 .sidebar-hide-min,
 body.sidebar-minimized aside.w-72 .truncate,
-body.sidebar-minimized aside.w-72 span:not(:has(svg)) {
+body.sidebar-minimized aside.w-72 nav button > span {
   display: none !important;
+}
+
+@supports selector(:has(*)) {
+  body.sidebar-minimized aside.w-72 span:not(:has(svg)) {
+    display: none !important;
+  }
 }
 
 /* Center nav icons and improve touch / click UX */
 body.sidebar-minimized aside.w-72 nav button,
 body.sidebar-minimized aside.w-72 button {
+  -webkit-box-pack: center !important;
+  -ms-flex-pack: center !important;
   justify-content: center !important;
   padding-left: 0.5rem !important;
   padding-right: 0.5rem !important;
@@ -1030,5 +1204,37 @@ body.sidebar-minimized aside.w-72 button {
 
 body.sidebar-minimized aside.w-72 svg {
   margin: 0 auto !important;
+}
+
+/* Sticky header compatibility prefix for older WebKit / Windows browsers */
+.table-screen-scroll > table > thead,
+.table-screen-scroll-compact > table > thead,
+.sticky {
+  position: -webkit-sticky;
+  position: sticky;
+}
+
+/* Safe background-clip prefix for scrollbar thumbs and gradient text */
+::-webkit-scrollbar-thumb,
+.table-screen-scroll::-webkit-scrollbar-thumb,
+.table-screen-scroll-compact::-webkit-scrollbar-thumb {
+  -webkit-background-clip: content-box;
+  background-clip: content-box;
+}
+
+/* Active sidebar gradient cross-browser prefix fallback */
+.aurora-sidebar-active {
+  background: #4f46e5 !important;
+  background: -webkit-linear-gradient(338deg, #6d28d9 0%, #6366f1 52%, #38bdf8 100%) !important;
+  background: -o-linear-gradient(338deg, #6d28d9 0%, #6366f1 52%, #38bdf8 100%) !important;
+  background: linear-gradient(112deg, #6d28d9 0%, #6366f1 52%, #38bdf8 100%) !important;
+  -webkit-box-shadow: 0 10px 22px -8px rgba(99, 102, 241, 0.52);
+  box-shadow: 0 10px 22px -8px rgba(99, 102, 241, 0.52);
+}
+
+/* Ensure modals stay centered and scrollable on smaller Windows 7/8 1366x768 displays */
+.max-h-\[94vh\],
+.max-h-\[96vh\] {
+  max-height: 92vh;
 }
 

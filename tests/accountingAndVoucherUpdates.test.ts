@@ -452,7 +452,7 @@ test('Update 7: single-page A4 voucher export, bottom-only Sign Out, Account Hea
 
   // 4. Petty cash Recent Transactions Delete works without blocked window.confirm
   const pwStart = engine.indexOf('Pw=()=>{');
-  const pwEnd = engine.indexOf('Yw=()=>{');
+  const pwEnd = engine.indexOf(',Yw=(');
   const pwFull = engine.slice(pwStart, pwEnd);
   assert.equal(pwFull.includes('window.confirm'), false);
   assert.ok(pwFull.includes('Recent Transactions ('));

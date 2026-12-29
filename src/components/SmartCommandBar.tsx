@@ -199,18 +199,18 @@ export const SmartCommandBar: React.FC<SmartCommandBarProps> = ({
         dateFilters: [],
         actions: [
           {
-            id: 'act-express-voucher',
+            id: 'act-voucher-entry',
             type: 'action',
-            title: 'Create Express Voucher',
-            description: 'Fast double-entry entry modal for your assigned campus',
-            action: () => onOpenExpressVoucher?.(),
+            title: 'Voucher Entry',
+            description: 'Open standard BPV, BRV, CPV, CRV, and JV entry form',
+            action: () => onNavigate?.('transaction'),
           },
           {
             id: 'act-petty-cash',
             type: 'action',
-            title: 'Record or Refill Petty Cash',
-            description: 'Instant imprest expense or float refill entry',
-            action: () => onOpenExpressPettyCash?.(),
+            title: 'Petty Cash Ledger',
+            description: 'Open campus imprest float and expense register',
+            action: () => onNavigate?.('pettycash'),
           },
           {
             id: 'act-all-vouchers',
@@ -282,31 +282,31 @@ export const SmartCommandBar: React.FC<SmartCommandBarProps> = ({
 
     // 4. Quick Actions based on query
     const actions: any[] = [];
-    if (q.includes('voucher') || q.includes('new') || q.includes('create') || q.includes('express')) {
+    if (q.includes('voucher') || q.includes('new') || q.includes('create')) {
       actions.push({
-        id: 'act-express-voucher',
+        id: 'act-voucher-entry',
         type: 'action',
-        title: 'Open Express Voucher Entry',
-        description: 'Rapid data entry modal for your active campus',
-        action: () => onOpenExpressVoucher?.(),
+        title: 'Open Voucher Entry',
+        description: 'Open BPV, BRV, CPV, CRV, and JV entry form',
+        action: () => onNavigate?.('transaction'),
       });
     }
     if (q.includes('petty') || q.includes('cash') || q.includes('float') || q.includes('refill')) {
       actions.push({
         id: 'act-petty-cash',
         type: 'action',
-        title: 'Record or Refill Petty Cash',
-        description: 'Instant imprest entry or float refill without page reload',
-        action: () => onOpenExpressPettyCash?.(),
+        title: 'Open Petty Cash Ledger',
+        description: 'Open campus imprest ledger and expense register',
+        action: () => onNavigate?.('pettycash'),
       });
     }
     if (q.includes('report') || q.includes('trial') || q.includes('balance') || q.includes('ledger')) {
       actions.push({
         id: 'act-reports',
         type: 'action',
-        title: 'Open Financial Reports Suite',
-        description: 'Trial Balance, General Ledgers & Financial Position',
-        action: () => onNavigate?.('reports'),
+        title: 'Open General Ledger (All Accounts)',
+        description: 'View General Ledger account statements and running balances',
+        action: () => onNavigate?.('gl_all'),
       });
     }
 

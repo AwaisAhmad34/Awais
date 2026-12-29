@@ -571,7 +571,7 @@ export const ExpressVoucherModal: React.FC<ExpressVoucherModalProps> = ({
         entries,
         totalDebit: totals.debit,
         totalCredit: totals.credit,
-        status: 'Posted',
+        status: 'Pending',
         preparedBy: currentUser?.name || currentUser?.username || 'Campus Accountant',
       };
 

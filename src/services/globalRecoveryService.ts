@@ -263,7 +263,7 @@ export function softDeleteRecord(params: {
     deletedByUserRole,
     deletionReason,
     financialImpact,
-    originalPayload: structuredClone(originalPayload),
+    originalPayload: typeof structuredClone === 'function' ? structuredClone(originalPayload) : JSON.parse(JSON.stringify(originalPayload ?? null)),
     status: 'soft_deleted',
   };
 
@@ -492,7 +492,7 @@ export function executeRecordRestore(
   if (!['VOUCHER', 'PETTY_CASH', 'ACCOUNT_HEAD', 'CAMPUS'].includes(trashItem.recordType) || trashItem.status !== 'soft_deleted') {
     return { success: false, message: 'This record cannot be restored by this workflow.', restoredRecordId: trashRecordId, restoredEntityPayload: null };
   }
-  const payload = structuredClone(trashItem.originalPayload);
+  const payload = typeof structuredClone === 'function' ? structuredClone(trashItem.originalPayload) : JSON.parse(JSON.stringify(trashItem.originalPayload ?? null));
   if (options?.overrideDuplicateVoucherNo) {
     payload.voucherNo = options.overrideDuplicateVoucherNo.trim();
     if (!payload.voucherNo) return { success: false, message: 'Voucher number is required.', restoredRecordId: trashRecordId, restoredEntityPayload: null };

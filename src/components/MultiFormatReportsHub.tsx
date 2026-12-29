@@ -36,6 +36,7 @@ import {
   getStoredClientReportPermissions,
 } from '../services/tenantIsolationService';
 import { useTenantAuth } from '../context/TenantAuthContext';
+import { isLevel4Or5User } from '../services/rolePresets';
 import {
   DynamicReportSignatureBlock,
   ReportSignatureConfigPanel,
@@ -290,9 +291,34 @@ export const MultiFormatReportsHub: React.FC<{
     [scopedCampusList]
   );
 
-  const [selectedFormat, setSelectedFormat] = useState<ReportFormatId>('format_1_main');
-  const [format1Tab, setFormat1Tab] = useState<'trial_balance' | 'profit_loss' | 'balance_sheet' | 'ledger_summary'>('trial_balance');
+  const isRestrictedLedgerOnly = isLevel4Or5User(currentUser);
+  const visibleReportFormats = useMemo(
+    () =>
+      isRestrictedLedgerOnly
+        ? TEN_REPORT_FORMATS.filter(
+            (f) => f.id === 'format_12_all_general_ledgers' || f.id === 'format_4_t_account'
+          )
+        : TEN_REPORT_FORMATS,
+    [isRestrictedLedgerOnly]
+  );
+
+  const [selectedFormat, setSelectedFormat] = useState<ReportFormatId>(
+    isRestrictedLedgerOnly ? 'format_12_all_general_ledgers' : 'format_1_main'
+  );
+  const [format1Tab, setFormat1Tab] = useState<'trial_balance' | 'profit_loss' | 'balance_sheet' | 'ledger_summary'>(
+    isRestrictedLedgerOnly ? 'ledger_summary' : 'trial_balance'
+  );
   const [trialBalanceScope, setTrialBalanceScope] = useState<'active' | 'with_tx' | 'all'>('active');
+
+  useEffect(() => {
+    if (
+      isRestrictedLedgerOnly &&
+      selectedFormat !== 'format_12_all_general_ledgers' &&
+      selectedFormat !== 'format_4_t_account'
+    ) {
+      setSelectedFormat('format_12_all_general_ledgers');
+    }
+  }, [isRestrictedLedgerOnly, selectedFormat]);
 
   // Validate if currently authenticated user / client has permissions to view this financial report
   const reportAccess = useMemo(() => {
@@ -859,12 +885,20 @@ export const MultiFormatReportsHub: React.FC<{
               </div>
               <div>
                 <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300">
-                  <span>18 Official Financial Report Formats & Multi-Pattern Templates</span>
-                  <span>·</span>
-                  <span>Format #1 is Our Main Standard Format</span>
+                  {isRestrictedLedgerOnly ? (
+                    <span>General Ledger — Single &amp; All Accounts</span>
+                  ) : (
+                    <>
+                      <span>18 Official Financial Report Formats &amp; Multi-Pattern Templates</span>
+                      <span>·</span>
+                      <span>Format #1 is Our Main Standard Format</span>
+                    </>
+                  )}
                 </div>
                 <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
-                  Select Report Format (1 to 18) — Covers All Trial Balances, All General Ledgers, P&L, B/S, Cash Flow & Visual Print Themes
+                  {isRestrictedLedgerOnly
+                    ? 'General Ledger Views (Other Financial Reports Restricted for Level 4 & 5 Users)'
+                    : 'Select Report Format (1 to 18) — Covers All Trial Balances, All General Ledgers, P&L, B/S, Cash Flow & Visual Print Themes'}
                 </h2>
               </div>
             </div>
@@ -875,9 +909,9 @@ export const MultiFormatReportsHub: React.FC<{
             </div>
           </div>
 
-          {/* 10 Format Buttons Grid */}
+          {/* Report Format Buttons Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
-            {TEN_REPORT_FORMATS.map((fmt) => {
+            {visibleReportFormats.map((fmt) => {
               const IconComp = fmt.icon;
               const isSelected = selectedFormat === fmt.id;
               return (
@@ -1004,13 +1038,15 @@ export const MultiFormatReportsHub: React.FC<{
                   compact
                 />
 
-                <button
-                  type="button"
-                  onClick={() => setSelectedFormat('format_1_main')}
-                  className="px-3 py-1.5 rounded-lg bg-amber-400/20 hover:bg-amber-400/30 border border-amber-400/40 text-amber-700 dark:text-amber-300 text-xs font-bold cursor-pointer"
-                >
-                  ★ Back to Format 1 (Main Format)
-                </button>
+                {!isRestrictedLedgerOnly && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedFormat('format_1_main')}
+                    className="px-3 py-1.5 rounded-lg bg-amber-400/20 hover:bg-amber-400/30 border border-amber-400/40 text-amber-700 dark:text-amber-300 text-xs font-bold cursor-pointer"
+                  >
+                    ★ Back to Format 1 (Main Format)
+                  </button>
+                )}
               </div>
 
               <div className="flex flex-wrap items-center gap-2">

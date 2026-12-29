@@ -532,7 +532,7 @@ export const DailyCashSummary: React.FC<{
         ],
         totalDebit: amt,
         totalCredit: amt,
-        status: 'Posted' as const,
+        status: 'Pending' as const,
         preparedBy: currentUser?.name || 'Cashier',
       };
       addTransaction(newTx);
@@ -576,7 +576,7 @@ export const DailyCashSummary: React.FC<{
         ],
         totalDebit: amt,
         totalCredit: amt,
-        status: 'Posted' as const,
+        status: 'Pending' as const,
         preparedBy: currentUser?.name || 'Cashier',
       };
       addTransaction(newTx);

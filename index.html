@@ -2,7 +2,10 @@
 <html lang="en" class="no-scrollbar">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+    <meta name="format-detection" content="telephone=no" />
+    <meta name="msapplication-TileColor" content="#0f172a" />
     <meta name="robots" content="noindex, nofollow, noarchive" />
     <meta name="googlebot" content="noindex, nofollow, noarchive" />
     <meta name="theme-color" content="#f8f9fc" />
@@ -106,7 +109,7 @@
         var isWsError = function(str) {
           if (!str) return false;
           var s = String(str).toLowerCase();
-          return s.includes('websocket') || s.includes('vite') || s.includes('closed without opened');
+          return s.indexOf('websocket') !== -1 || s.indexOf('vite') !== -1 || s.indexOf('closed without opened') !== -1;
         };
         window.addEventListener('error', function(e) {
           var msg = (e && (e.message || (e.error && e.error.message))) || '';
@@ -153,7 +156,7 @@
       })();
     </script>
   </head>
-  <body class="bg-[#F8F9FC] dark:bg-slate-950 text-slate-800 dark:text-slate-100 antialiased font-['Plus_Jakarta_Sans','Public_Sans',sans-serif] transition-colors duration-200 no-scrollbar">
+  <body class="bg-[#F8F9FC] dark:bg-slate-950 text-slate-800 dark:text-slate-100 antialiased font-['Plus_Jakarta_Sans','Public_Sans','Segoe_UI',Tahoma,Geneva,Verdana,sans-serif] transition-colors duration-200 no-scrollbar">
     <div id="root" class="no-scrollbar"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

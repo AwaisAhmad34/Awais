@@ -12,7 +12,7 @@ export function DataTable({ rows }: { rows: Row[] }) {
 export function DownloadCsv({rows,name}:{rows:Row[];name:string}){
   function download(){
     const keys=[...new Set(rows.flatMap(r=>Object.keys(r)))].filter(k=>!['entries','original','details'].includes(k));
-    const cell=(x:any)=>{let s=typeof x==='object'?JSON.stringify(x):String(x??'');if(/^[=+@\-\t\r]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"';};
+    const cell=(x:any)=>{let s=typeof x==='object'?JSON.stringify(x):String(x??'');if(/^[=+@\-\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};
     const blob=new Blob(['\ufeff'+[keys.map(cell).join(','),...rows.map(r=>keys.map(k=>cell(r[k])).join(','))].join('\r\n')],{type:'text/csv;charset=utf-8'});
     const url=URL.createObjectURL(blob), a=document.createElement('a');a.href=url;a.download=`${name}.csv`;a.click();URL.revokeObjectURL(url);
   }
@@ -34,7 +34,7 @@ export function TenantWorkspace({profile,onLogout,onLegacy}:{profile:Row;onLogou
   const [from,setFrom]=useState(new Date().toISOString().slice(0,7)+'-01'),[to,setTo]=useState(new Date().toISOString().slice(0,10));
   const [setupLink,setSetupLink]=useState('');
   const cashRequest=useRef({payload:'',id:''});
-  async function saveCash(data:Row){const payload=JSON.stringify({clientId,...data});if(cashRequest.current.payload!==payload)cashRequest.current={payload,id:crypto.randomUUID()};const result=await tenantApi('/petty_cash',clientId,{...data,amount:Number(data.amount),requestId:cashRequest.current.id});cashRequest.current={payload:'',id:''};return result;}
+  async function saveCash(data:Row){const payload=JSON.stringify({clientId,...data});const makeId=()=>typeof crypto!=='undefined'&&typeof crypto.randomUUID==='function'?crypto.randomUUID():`req-${Date.now()}-${Math.random().toString(36).slice(2,10)}`;if(cashRequest.current.payload!==payload)cashRequest.current={payload,id:makeId()};const result=await tenantApi('/petty_cash',clientId,{...data,amount:Number(data.amount),requestId:cashRequest.current.id});cashRequest.current={payload:'',id:''};return result;}
   useEffect(()=>{let active=true;tenantApi('/clients').then(data=>{if(active){setClients(data);if(!clientId&&!owner)setClientId(data[0]?.id||'');}}).catch(e=>active&&setError(e.message));return()=>{active=false;};},[reload]);
   useEffect(()=>{let active=true;setRows([]);setReportData(null);setSetupLink('');setError('');if(!clientId){setCampuses([]);return;}
     setBusy(true);
@@ -57,8 +57,8 @@ export function TenantWorkspace({profile,onLogout,onLegacy}:{profile:Row;onLogou
     {owner&&<div className="no-print mb-4 flex flex-wrap gap-3 items-end"><label className="flex flex-col text-sm gap-1">Client organization<select value={clientId} onChange={e=>{setClientId(e.target.value);setNotice('');}}><option value="">Select a client</option>{clients.map(c=><option value={c.id} key={c.id}>{c.name}</option>)}</select></label><span className="text-sm text-slate-400">{clients.length} registered organizations</span></div>}
     {error&&<div role="alert" className="p-3 mb-3 bg-rose-950 border border-rose-700 rounded">{error}</div>}{notice&&<div role="status" className="p-3 mb-3 bg-emerald-50 rounded">{notice}</div>}
     {owner&&!clientId&&<section className="space-y-4 max-w-3xl"><h2 className="font-bold">Create a new organization</h2><p className="text-sm text-slate-400">Existing school data must be imported with the verified migration workflow. Creating an organization does not import or replace its records.</p><SimpleForm label="Create organization" fields={[{name:'id',label:'Unique client ID (letters, numbers, hyphens)'},{name:'name',label:'School / organization name'}]} onSubmit={submit(data=>tenantApi('/clients',undefined,data))}/><DataTable rows={clients}/></section>}
-    {clientId&&<><nav className="flex gap-2 flex-wrap mb-5 no-print">{tabs.map(t=><button key={t} aria-pressed={t===tab} style={{background:t===tab?'#6366f1':'#1e293b'}} onClick={()=>setTab(t)}>{t.replaceAll('_',' ').replaceAll('-',' ')}</button>)}<button disabled={busy} onClick={()=>setReload(n=>n+1)}>Refresh</button></nav>
-    <h2 className="text-lg font-bold mb-4">{clients.find(c=>c.id===clientId)?.name||'Organization'} · {tab.replaceAll('_',' ')}</h2>
+    {clientId&&<><nav className="flex gap-2 flex-wrap mb-5 no-print">{tabs.map(t=><button key={t} aria-pressed={t===tab} style={{background:t===tab?'#6366f1':'#1e293b'}} onClick={()=>setTab(t)}>{t.replace(/[_-]/g,' ')}</button>)}<button disabled={busy} onClick={()=>setReload(n=>n+1)}>Refresh</button></nav>
+    <h2 className="text-lg font-bold mb-4">{clients.find(c=>c.id===clientId)?.name||'Organization'} · {tab.replace(/_/g,' ')}</h2>
     {busy?<p role="status">Loading verified records…</p>:<div className="space-y-4">
     {tab==='overview'&&<><p>{campuses.length} accessible campuses. Choose a module to view or enter records.</p><DataTable rows={campuses.map(c=>({code:c.code,name:c.name,status:c.status,parentCampusId:c.parentCampusId}))}/></>}
     {tab==='vouchers'&&<VoucherWorkspace key={clientId} clientId={clientId} campuses={campuses} manager={manager}/>}

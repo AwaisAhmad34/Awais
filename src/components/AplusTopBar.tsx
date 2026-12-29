@@ -827,16 +827,6 @@ export const AplusTopBar: React.FC<AplusTopBarProps> = ({
         <div className="flex items-center gap-2 shrink-0 ml-auto">
           <ThemeToggleButton compact />
 
-          <button
-            type="button"
-            onClick={() => setIsGlobalSearchOpen(true)}
-            className="px-2.5 py-1.5 rounded-lg bg-[#F8FAFC] dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-[#E8ECF4] dark:border-slate-700 text-slate-700 dark:text-slate-200 font-medium text-[11px] flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
-            title="Power-User Global Search & Keyboard Shortcuts (Ctrl+F / Ctrl+N)"
-          >
-            <Search className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
-            <span className="hidden sm:inline">Shortcuts</span>
-          </button>
-
           {!isReadOnlyRole &&
             searchCampusScope.authorizedCampuses.length >= 2 &&
             isModuleAllowed('transaction') && (
@@ -880,18 +870,6 @@ export const AplusTopBar: React.FC<AplusTopBarProps> = ({
                   ({replenishmentBadgeCount})
                 </span>
               )}
-            </button>
-          )}
-
-          {!isReadOnlyRole && isModuleAllowed('transaction') && (
-            <button
-              type="button"
-              onClick={() => setIsExpressVoucherOpen(true)}
-              className="px-3.5 py-1.5 rounded-lg aurora-sidebar-active text-white font-semibold text-[11px] flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap"
-              title="Open Express Voucher overlay for rapid entry (Alt+N)"
-            >
-              <Zap className="w-3.5 h-3.5 text-white" />
-              <span>Express Voucher</span>
             </button>
           )}
         </div>

@@ -141,12 +141,71 @@ function getRecordSigKey(orgId: string, collectionName: string, id: string): str
 function seedRecordSyncSigs(orgId: string, collectionName: string, items: any[] = []) {
   for (const item of items) {
     if (item?.id) {
+      const normalized = { ...item, clientId: orgId };
       lastSyncedRecordSigs.set(
         getRecordSigKey(orgId, collectionName, String(item.id)),
-        computeRecordSyncSignature(item)
+        computeRecordSyncSignature(normalized)
       );
     }
   }
+}
+
+function isPermissionDeniedError(err: any): boolean {
+  const code = String(err?.code || '').toLowerCase();
+  const msg = String(err?.message || '').toLowerCase();
+  return code.includes('permission-denied') || msg.includes('permission-denied') || msg.includes('insufficient permissions');
+}
+
+function isImmutableFinalizedVoucherStatus(status: any): boolean {
+  const s = String(status || '').trim();
+  return s === 'Posted' || s === 'Approved' || s === 'Rejected';
+}
+
+async function commitBatchedSetOpsResilient(
+  ops: Array<{ ref: any; data: any }>,
+  onCommitted?: (op: { ref: any; data: any }) => void
+): Promise<{ committed: number; denied: number }> {
+  if (!ops || ops.length === 0) return { committed: 0, denied: 0 };
+  const CHUNK_SIZE = 400;
+  let committed = 0;
+  let denied = 0;
+  for (let i = 0; i < ops.length; i += CHUNK_SIZE) {
+    const chunk = ops.slice(i, i + CHUNK_SIZE);
+    try {
+      const batch = writeBatch(db);
+      for (const op of chunk) {
+        batch.set(op.ref, op.data, { merge: true });
+      }
+      await batch.commit();
+      committed += chunk.length;
+      if (onCommitted) {
+        for (const op of chunk) onCommitted(op);
+      }
+    } catch (batchErr: any) {
+      if (!isPermissionDeniedError(batchErr) || chunk.length === 1) {
+        if (isPermissionDeniedError(batchErr)) {
+          denied += chunk.length;
+          continue;
+        }
+        throw batchErr;
+      }
+      // Fall back to individual writes so one rejected/immutable record never blocks valid vouchers or petty cash.
+      for (const op of chunk) {
+        try {
+          await setDoc(op.ref, op.data, { merge: true });
+          committed += 1;
+          onCommitted?.(op);
+        } catch (itemErr: any) {
+          if (isPermissionDeniedError(itemErr)) {
+            denied += 1;
+          } else {
+            throw itemErr;
+          }
+        }
+      }
+    }
+  }
+  return { committed, denied };
 }
 
 async function bumpLiveStateHeartbeat(orgId: string, reason: string): Promise<string> {
@@ -1023,6 +1082,7 @@ async function flushMasterSnapshotToCloud(state: any): Promise<void> {
   await drainOfflineOutbox().catch(() => 0);
 
   const profile = getVerifiedProfile();
+  const isAdmin = isClientAdminProfile(profile);
   const primaryClientId = getEffectiveClientId();
   const isSuperSession = Boolean(
     profile?.isSuperAdmin ||
@@ -1040,6 +1100,8 @@ async function flushMasterSnapshotToCloud(state: any): Promise<void> {
     getStoredSchoolClients() || []
   );
 
+  let totalDenied = 0;
+
   for (const [orgId, orgState] of orgSlices.entries()) {
     const cleanTx = sanitizeForFirestore(orgState?.transactions || []);
     const cleanPc = sanitizeForFirestore(orgState?.pettyCashTransactions || []);
@@ -1048,8 +1110,7 @@ async function flushMasterSnapshotToCloud(state: any): Promise<void> {
 
     // 1. ALWAYS write new/changed records to authoritative tenant subcollections FIRST
     //    so a large live_state document can NEVER block cross-device persistence.
-    const writeOps: Array<{ ref: any; data: any }> = [];
-    const pendingSigUpdates: Array<[string, string]> = [];
+    const writeOps: Array<{ ref: any; data: any; sigKey: string; sig: string }> = [];
 
     const enqueueIfChanged = (collectionName: string, items: any[]) => {
       for (const item of items) {
@@ -1061,67 +1122,96 @@ async function flushMasterSnapshotToCloud(state: any): Promise<void> {
         if (lastSyncedRecordSigs.get(sigKey) === sig) continue;
         const stamped = {
           ...candidate,
+          ...(collectionName === 'vouchers' && auth.currentUser?.uid && !candidate.createdByUid
+            ? { createdByUid: auth.currentUser.uid }
+            : {}),
           updatedAt: item.updatedAt || nowIso,
         };
         writeOps.push({
           ref: doc(db, 'organizations', orgId, collectionName, idStr),
           data: stamped,
+          sigKey,
+          sig: computeRecordSyncSignature(stamped),
         });
-        pendingSigUpdates.push([sigKey, computeRecordSyncSignature(stamped)]);
       }
     };
 
-    enqueueIfChanged('vouchers', cleanTx);
-    enqueueIfChanged('petty_cash', cleanPc);
-    enqueueIfChanged('campuses', cleanCamp);
-    enqueueIfChanged('account_heads', cleanCoa);
-
-    if (writeOps.length > 0) {
-      await commitBatchedSetOps(writeOps);
-      for (const [k, s] of pendingSigUpdates) {
-        lastSyncedRecordSigs.set(k, s);
+    if (!profile?.readOnly) {
+      enqueueIfChanged('vouchers', cleanTx);
+      enqueueIfChanged('petty_cash', cleanPc);
+      // Only org/platform admins may write campuses and chart of accounts under firestore.rules.
+      if (isAdmin) {
+        enqueueIfChanged('campuses', cleanCamp);
+        enqueueIfChanged('account_heads', cleanCoa);
       }
     }
 
-    // 2. Write bounded live_state snapshot (< 800 KB) or compact heartbeat with snapshotOverflow: true
-    //    so other systems ALWAYS observe updatedAt advancing even for large multi-campus ledgers.
-    const liveStatePayload = buildBoundedLiveStateSnapshot({
-      orgId,
-      updatedAt: nowIso,
-      updatedBy: profile?.username || profile?.email || 'authenticated_user',
-      transactions: cleanTx,
-      campuses: cleanCamp,
-      pettyCashTransactions: cleanPc,
-      accountHeads: cleanCoa,
-      orgSettings: sanitizeForFirestore(orgState?.orgSettings || {}),
-      periods: sanitizeForFirestore(orgState?.periods || []),
-    });
+    if (writeOps.length > 0) {
+      const result = await commitBatchedSetOpsResilient(writeOps, (op: any) => {
+        if (op?.sigKey && op?.sig) {
+          lastSyncedRecordSigs.set(op.sigKey, op.sig);
+        }
+      });
+      totalDenied += result.denied;
+    }
 
-    await setDoc(
-      doc(db, 'organizations', orgId, 'snapshots', 'live_state'),
-      liveStatePayload,
-      { merge: true }
-    );
-
-    // 3. Organization root heartbeat
-    await setDoc(
-      doc(db, 'organizations', orgId),
-      {
-        id: orgId,
-        status: 'active',
-        migrationStatus: 'ready',
-        lastActivityAt: nowIso,
-        voucherCount: cleanTx.length,
-        campusCount: cleanCamp.length,
+    // 2. Admins write full bounded live_state & org root heartbeat.
+    //    Non-admins only bump the 4 permitted heartbeat fields so firestore.rules never blocks sync.
+    if (isAdmin) {
+      const liveStatePayload = buildBoundedLiveStateSnapshot({
+        orgId,
         updatedAt: nowIso,
-      },
-      { merge: true }
-    );
+        updatedBy: profile?.username || profile?.email || 'authenticated_user',
+        transactions: cleanTx,
+        campuses: cleanCamp,
+        pettyCashTransactions: cleanPc,
+        accountHeads: cleanCoa,
+        orgSettings: sanitizeForFirestore(orgState?.orgSettings || {}),
+        periods: sanitizeForFirestore(orgState?.periods || []),
+      });
+
+      await setDoc(
+        doc(db, 'organizations', orgId, 'snapshots', 'live_state'),
+        liveStatePayload,
+        { merge: true }
+      ).catch((err) => {
+        if (!isPermissionDeniedError(err)) throw err;
+      });
+
+      await setDoc(
+        doc(db, 'organizations', orgId),
+        {
+          id: orgId,
+          status: 'active',
+          migrationStatus: 'ready',
+          lastActivityAt: nowIso,
+          voucherCount: cleanTx.length,
+          campusCount: cleanCamp.length,
+          updatedAt: nowIso,
+        },
+        { merge: true }
+      ).catch((err) => {
+        if (!isPermissionDeniedError(err)) throw err;
+      });
+    } else if (!profile?.readOnly && writeOps.length > 0) {
+      await bumpLiveStateHeartbeat(orgId, `auto_sync:${writeOps.length}`);
+    }
   }
 
   lastOwnWriteStamp = Date.now();
   await saveSnapshotToIndexedDB(state, false);
   broadcastLocalStateUpdate(state);
+
+  if (totalDenied > 0) {
+    notify({
+      status: 'saved_to_cloud',
+      offlinePendingCount: 0,
+      indexedDbCached: true,
+      lastSyncedAt: nowIso,
+      message: `Synced to cloud (${totalDenied} locked or posted record(s) skipped by security rules)`,
+    });
+    return;
+  }
 
   notify({
     status: 'saved_to_cloud',
@@ -1151,7 +1241,8 @@ async function pullDeltaCloudUpdate(): Promise<void> {
     const remoteUpdatedAt = String(data?.updatedAt || '');
     const remoteResetEpoch = Number(data?.dataResetEpoch || 0);
     const hasNewResetEpoch = remoteResetEpoch > lastSeenDataResetEpoch;
-    const withinOwnEchoWindow = Date.now() - lastOwnWriteStamp < 1200;
+    const withinOwnEchoWindow =
+      Date.now() - lastOwnWriteStamp < 1200 && remoteUpdatedAt === lastAppliedCloudUpdatedAt;
 
     if (
       (hasNewResetEpoch ||
@@ -1720,25 +1811,35 @@ export async function syncAllRemainingSubCampusData(
     registeredClients
   );
 
+  const isAdminSession = isClientAdminProfile(profile);
+
   for (const [orgId, slice] of orgSlices.entries()) {
     const subV = subVoucherMap.get(orgId) || new Set<string>();
     const subP = subPettyMap.get(orgId) || new Set<string>();
     const subC = subCampusMap.get(orgId) || new Set<string>();
     const subA = subCoaMap.get(orgId) || new Set<string>();
 
-    for (const c of slice.campuses || []) {
-      if (c?.id && !subC.has(String(c.id))) {
-        writeOps.push({
-          ref: doc(db, 'organizations', orgId, 'campuses', String(c.id)),
-          data: { ...sanitizeForFirestore(c), clientId: orgId, updatedAt: completedAt },
-        });
+    if (isAdminSession) {
+      for (const c of slice.campuses || []) {
+        if (c?.id && !subC.has(String(c.id))) {
+          writeOps.push({
+            ref: doc(db, 'organizations', orgId, 'campuses', String(c.id)),
+            data: { ...sanitizeForFirestore(c), clientId: orgId, updatedAt: completedAt },
+          });
+        }
       }
     }
     for (const v of slice.transactions || []) {
       if (v?.id && (!subV.has(String(v.id)) || changedVIds.has(String(v.id)))) {
+        if (!subV.has(String(v.id)) && isImmutableFinalizedVoucherStatus(v.status)) continue;
         writeOps.push({
           ref: doc(db, 'organizations', orgId, 'vouchers', String(v.id)),
-          data: { ...sanitizeForFirestore(v), clientId: orgId, updatedAt: completedAt },
+          data: {
+            ...sanitizeForFirestore(v),
+            clientId: orgId,
+            ...(auth.currentUser?.uid && !v.createdByUid ? { createdByUid: auth.currentUser.uid } : {}),
+            updatedAt: completedAt,
+          },
         });
       }
     }
@@ -1750,7 +1851,7 @@ export async function syncAllRemainingSubCampusData(
         });
       }
     }
-    if (subA.size < finalCOA.length) {
+    if (isAdminSession && subA.size < finalCOA.length) {
       for (const a of finalCOA) {
         if (a?.id && !subA.has(String(a.id))) {
           writeOps.push({
@@ -1760,7 +1861,6 @@ export async function syncAllRemainingSubCampusData(
         }
       }
     }
-
   }
 
   const canWriteCloud = Boolean(auth.currentUser && !profile?.readOnly && !hasFatalPermError);
@@ -1769,8 +1869,8 @@ export async function syncAllRemainingSubCampusData(
   if (canWriteCloud && writeOps.length > 0) {
     const filteredOps = writeOps.filter((op) => !op.data?._isCredentialFallback);
     if (filteredOps.length > 0) {
-      await commitBatchedSetOps(filteredOps);
-      pushedCount = filteredOps.length;
+      const res = await commitBatchedSetOpsResilient(filteredOps);
+      pushedCount = res.committed;
     }
   }
 
@@ -1780,26 +1880,30 @@ export async function syncAllRemainingSubCampusData(
     seedRecordSyncSigs(orgId, 'petty_cash', slice.pettyCashTransactions || []);
     seedRecordSyncSigs(orgId, 'account_heads', finalCOA);
 
-    // Refresh bounded snapshots/live_state so other devices & campus logins immediately see reconciled data
+    // Refresh bounded snapshots/live_state (full for admins; heartbeat-only for non-admins)
     if (canWriteCloud) {
-      try {
-        const liveStatePayload = buildBoundedLiveStateSnapshot({
-          orgId,
-          updatedAt: completedAt,
-          updatedBy: profile?.username || profile?.email || 'authenticated_user',
-          transactions: sanitizeForFirestore(slice.transactions || []),
-          campuses: sanitizeForFirestore((slice.campuses || []).filter((c: any) => !c?._isCredentialFallback)),
-          pettyCashTransactions: sanitizeForFirestore(slice.pettyCashTransactions || []),
-          accountHeads: sanitizeForFirestore(finalCOA),
-          orgSettings: sanitizeForFirestore(localState?.orgSettings || {}),
-          periods: sanitizeForFirestore(localState?.periods || []),
-        });
-        await setDoc(
-          doc(db, 'organizations', orgId, 'snapshots', 'live_state'),
-          liveStatePayload,
-          { merge: true }
-        );
-      } catch {}
+      if (isAdminSession) {
+        try {
+          const liveStatePayload = buildBoundedLiveStateSnapshot({
+            orgId,
+            updatedAt: completedAt,
+            updatedBy: profile?.username || profile?.email || 'authenticated_user',
+            transactions: sanitizeForFirestore(slice.transactions || []),
+            campuses: sanitizeForFirestore((slice.campuses || []).filter((c: any) => !c?._isCredentialFallback)),
+            pettyCashTransactions: sanitizeForFirestore(slice.pettyCashTransactions || []),
+            accountHeads: sanitizeForFirestore(finalCOA),
+            orgSettings: sanitizeForFirestore(localState?.orgSettings || {}),
+            periods: sanitizeForFirestore(localState?.periods || []),
+          });
+          await setDoc(
+            doc(db, 'organizations', orgId, 'snapshots', 'live_state'),
+            liveStatePayload,
+            { merge: true }
+          );
+        } catch {}
+      } else if (pushedCount > 0) {
+        await bumpLiveStateHeartbeat(orgId, `resync:${pushedCount}`);
+      }
     }
   }
 
@@ -2203,19 +2307,21 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
 
     notify({ status: 'synchronizing', message: `Loading global records for ${clientId}...` });
 
-    // Ensure organization root document exists
-    try {
-      await setDoc(
-        doc(db, 'organizations', clientId),
-        {
-          id: clientId,
-          status: 'active',
-          migrationStatus: 'ready',
-          updatedAt: new Date().toISOString(),
-        },
-        { merge: true }
-      );
-    } catch {}
+    // Ensure organization root document exists (admin-only write under firestore.rules)
+    if (isClientAdminProfile(profile)) {
+      try {
+        await setDoc(
+          doc(db, 'organizations', clientId),
+          {
+            id: clientId,
+            status: 'active',
+            migrationStatus: 'ready',
+            updatedAt: new Date().toISOString(),
+          },
+          { merge: true }
+        );
+      } catch {}
+    }
 
     // Load active school clients registry
     let registeredClients: any[] = getStoredSchoolClients() || [];
@@ -2459,7 +2565,8 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
     await saveSnapshotToIndexedDB(finalState, false);
 
     // Repair/backfill subcollections across PRIMARY and ALL EXTRA organizations/sub-campuses
-    // Also pushes local-only records (e.g. from Chrome's cache) if cloud subcollections are still missing them
+    // Admins backfill campuses/COA too; non-admins only upload missing draft/pending vouchers & petty cash.
+    const isAdminBoot = isClientAdminProfile(profile);
     if (auth.currentUser && !profile?.readOnly && !primaryOrgData.hadPermissionError) {
       const allDatasets = [primaryOrgData, ...extraOrgDatasets];
       const backfillOps: Array<{ ref: any; data: any }> = [];
@@ -2467,12 +2574,21 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
       const queuedKeySet = new Set<string>();
       const enqueueBackfill = (oid: string, col: string, item: any) => {
         if (!item?.id || item?._isCredentialFallback) return;
+        if (!isAdminBoot && (col === 'campuses' || col === 'account_heads')) return;
+        if (col === 'vouchers' && isImmutableFinalizedVoucherStatus(item.status)) return;
         const k = `${oid}:${col}:${String(item.id)}`;
         if (queuedKeySet.has(k)) return;
         queuedKeySet.add(k);
         backfillOps.push({
           ref: doc(db, 'organizations', oid, col, String(item.id)),
-          data: { ...sanitizeForFirestore(item), clientId: oid, updatedAt: item.updatedAt || healIso },
+          data: {
+            ...sanitizeForFirestore(item),
+            clientId: oid,
+            ...(col === 'vouchers' && auth.currentUser?.uid && !item.createdByUid
+              ? { createdByUid: auth.currentUser.uid }
+              : {}),
+            updatedAt: item.updatedAt || healIso,
+          },
         });
       };
 
@@ -2495,8 +2611,10 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
         for (const p of ds.pettyCash) {
           if (p?.id && !subPSet.has(String(p.id))) enqueueBackfill(oid, 'petty_cash', p);
         }
-        for (const c of ds.campuses) {
-          if (c?.id && !subCSet.has(String(c.id))) enqueueBackfill(oid, 'campuses', c);
+        if (isAdminBoot) {
+          for (const c of ds.campuses) {
+            if (c?.id && !subCSet.has(String(c.id))) enqueueBackfill(oid, 'campuses', c);
+          }
         }
       }
 
@@ -2515,8 +2633,10 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
         const subVSet = subVByOrg.get(oid) || new Set<string>();
         const subPSet = subPByOrg.get(oid) || new Set<string>();
         const subCSet = subCByOrg.get(oid) || new Set<string>();
-        for (const c of slice.campuses || []) {
-          if (c?.id && !subCSet.has(String(c.id))) enqueueBackfill(oid, 'campuses', c);
+        if (isAdminBoot) {
+          for (const c of slice.campuses || []) {
+            if (c?.id && !subCSet.has(String(c.id))) enqueueBackfill(oid, 'campuses', c);
+          }
         }
         for (const v of slice.transactions || []) {
           if (v?.id && !subVSet.has(String(v.id))) enqueueBackfill(oid, 'vouchers', v);
@@ -2528,22 +2648,23 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
 
       if (backfillOps.length > 0) {
         const touchedOrgs = Array.from(new Set(Array.from(queuedKeySet).map((k) => k.split(':')[0])));
-        void commitBatchedSetOps(backfillOps)
-          .then(() =>
-            Promise.all(touchedOrgs.map((oid) => bumpLiveStateHeartbeat(oid, `backfill:${backfillOps.length}`)))
-          )
+        void commitBatchedSetOpsResilient(backfillOps)
+          .then((res) => {
+            if (res.committed > 0) {
+              return Promise.all(
+                touchedOrgs.map((oid) => bumpLiveStateHeartbeat(oid, `backfill:${res.committed}`))
+              );
+            }
+            return [];
+          })
           .catch((bfErr: any) => {
             console.warn('[CloudSync] Local-to-cloud backfill failed:', bfErr?.code || bfErr?.message);
-            notify({
-              status: 'sync_failed',
-              message: `Could not upload ${backfillOps.length} local entries to cloud: ${bfErr?.message || bfErr?.code || 'Write rejected'}`,
-            });
           });
       }
     }
 
-    // Backfill missing official 157 Chart of Accounts heads into Firestore if cloud had fewer than 157
-    if (primaryOrgData.accountHeads.length < OFFICIAL_157_CHART_OF_ACCOUNTS.length && auth.currentUser) {
+    // Backfill missing official 157 Chart of Accounts heads into Firestore (admin-only write)
+    if (isAdminBoot && primaryOrgData.accountHeads.length < OFFICIAL_157_CHART_OF_ACCOUNTS.length && auth.currentUser) {
       void importAll157ChartOfAccountsToCloud({
         clientId,
         includeAllOrganizations: false,
@@ -2551,12 +2672,13 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
       }).catch(() => {});
     }
 
-    // Seed delta record signature cache so subsequent auto-saves only push modified/new records
+    // Seed delta record signature cache from BOTH subcollections and hydrated snapshot records
+    // so subsequent auto-saves only push genuinely modified/new entries (never re-writing immutable Posted records).
     lastSyncedRecordSigs.clear();
     for (const ds of [primaryOrgData, ...extraOrgDatasets]) {
-      seedRecordSyncSigs(ds.orgId, 'vouchers', ds.subVouchers);
-      seedRecordSyncSigs(ds.orgId, 'petty_cash', ds.subPettyCash);
-      seedRecordSyncSigs(ds.orgId, 'campuses', ds.subCampuses);
+      seedRecordSyncSigs(ds.orgId, 'vouchers', ds.vouchers);
+      seedRecordSyncSigs(ds.orgId, 'petty_cash', ds.pettyCash);
+      seedRecordSyncSigs(ds.orgId, 'campuses', ds.campuses);
       seedRecordSyncSigs(ds.orgId, 'account_heads', ds.accountHeads);
     }
 
@@ -2582,30 +2704,32 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
     }
 
     // 3. REAL-TIME ON-SNAPSHOT LISTENERS for cross-device & cross-terminal synchronization (<1s)
-    // 3A. Live Trash Listener so deleted records stay deleted across all sessions
-    const unsubTrash = onSnapshot(
-      collection(db, 'organizations', clientId, 'trash'),
-      (snap) => {
-        activeTrashIds = new Set(snap.docs.map((d) => d.id));
-        const cur = window.__APLUS_GET_CURRENT_STATE__?.();
-        if (cur && activeTrashIds.size > 0) {
-          const nextTx = (cur.transactions || []).filter((t: any) => !activeTrashIds.has(String(t?.id)));
-          const nextPc = (cur.pettyCashTransactions || []).filter((p: any) => !activeTrashIds.has(String(p?.id)));
-          const nextCamp = (cur.campuses || []).filter((c: any) => !activeTrashIds.has(String(c?.id)));
-          if (
-            nextTx.length !== (cur.transactions || []).length ||
-            nextPc.length !== (cur.pettyCashTransactions || []).length ||
-            nextCamp.length !== (cur.campuses || []).length
-          ) {
-            const next = { ...cur, transactions: nextTx, pettyCashTransactions: nextPc, campuses: nextCamp };
-            window.__APLUS_HYDRATE_FROM_CLOUD__?.(next);
-            syncScheduler?.markHydratedFromCloud({ ...next, schoolClients: getStoredSchoolClients() });
+    // 3A. Live Trash Listener (admin-only under firestore.rules so non-admins never hit permission-denied)
+    if (isAdminBoot) {
+      const unsubTrash = onSnapshot(
+        collection(db, 'organizations', clientId, 'trash'),
+        (snap) => {
+          activeTrashIds = new Set(snap.docs.map((d) => d.id));
+          const cur = window.__APLUS_GET_CURRENT_STATE__?.();
+          if (cur && activeTrashIds.size > 0) {
+            const nextTx = (cur.transactions || []).filter((t: any) => !activeTrashIds.has(String(t?.id)));
+            const nextPc = (cur.pettyCashTransactions || []).filter((p: any) => !activeTrashIds.has(String(p?.id)));
+            const nextCamp = (cur.campuses || []).filter((c: any) => !activeTrashIds.has(String(c?.id)));
+            if (
+              nextTx.length !== (cur.transactions || []).length ||
+              nextPc.length !== (cur.pettyCashTransactions || []).length ||
+              nextCamp.length !== (cur.campuses || []).length
+            ) {
+              const next = { ...cur, transactions: nextTx, pettyCashTransactions: nextPc, campuses: nextCamp };
+              window.__APLUS_HYDRATE_FROM_CLOUD__?.(next);
+              syncScheduler?.markHydratedFromCloud({ ...next, schoolClients: getStoredSchoolClients() });
+            }
           }
-        }
-      },
-      (err) => console.warn('Trash onSnapshot notice:', err.message)
-    );
-    activeUnsubscribers.push(unsubTrash);
+        },
+        (err) => console.warn('Trash onSnapshot notice:', err.message)
+      );
+      activeUnsubscribers.push(unsubTrash);
+    }
 
     // 3B. Master Live Snapshot Listener
     const unsubMaster = onSnapshot(
@@ -2635,6 +2759,7 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
         const needsOverflowSubPull =
           !hasNewResetEpoch &&
           (Boolean(data.snapshotOverflow) ||
+            Boolean(data.lastEntityChange) ||
             (Number(data.voucherCount) || 0) > (Array.isArray(data.transactions) ? data.transactions.length : 0) ||
             (Number(data.pettyCashCount) || 0) > (Array.isArray(data.pettyCashTransactions) ? data.pettyCashTransactions.length : 0));
 
@@ -2728,6 +2853,11 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
             orgSettings: data.orgSettings || cur.orgSettings,
             periods: Array.isArray(data.periods) && data.periods.length > 0 ? data.periods : cur.periods,
           };
+          if (!hasNewResetEpoch) {
+            seedRecordSyncSigs(clientId, 'vouchers', nextTransactions);
+            seedRecordSyncSigs(clientId, 'petty_cash', nextPettyCash);
+            seedRecordSyncSigs(clientId, 'campuses', nextCampuses);
+          }
           window.__APLUS_HYDRATE_FROM_CLOUD__?.(nextState);
           syncScheduler?.markHydratedFromCloud({
             ...nextState,
@@ -2991,17 +3121,20 @@ export async function pushMasterCloudSnapshotLegacy(systemState: any): Promise<v
   await saveSnapshotToIndexedDB(fullState, !navigator.onLine);
   const clientId = getEffectiveClientId();
 
+  const isAdmin = isClientAdminProfile(getVerifiedProfile());
   try {
     notify({ status: 'synchronizing', message: 'Saving master records to Cloud...' });
     const ops: Array<{ ref: any; data: any }> = [];
 
-    for (const c of fullState?.campuses || []) {
-      if (c?.id) {
-        const targetOrg = getEffectiveClientId(c);
-        ops.push({
-          ref: doc(db, `organizations/${targetOrg}/campuses`, String(c.id)),
-          data: { ...sanitizeForFirestore(c), clientId: targetOrg },
-        });
+    if (isAdmin) {
+      for (const c of fullState?.campuses || []) {
+        if (c?.id) {
+          const targetOrg = getEffectiveClientId(c);
+          ops.push({
+            ref: doc(db, `organizations/${targetOrg}/campuses`, String(c.id)),
+            data: { ...sanitizeForFirestore(c), clientId: targetOrg },
+          });
+        }
       }
     }
 
@@ -3010,7 +3143,11 @@ export async function pushMasterCloudSnapshotLegacy(systemState: any): Promise<v
         const targetOrg = getEffectiveClientId(v) || clientId;
         ops.push({
           ref: doc(db, `organizations/${targetOrg}/vouchers`, String(v.id)),
-          data: { ...sanitizeForFirestore(v), clientId: targetOrg },
+          data: {
+            ...sanitizeForFirestore(v),
+            clientId: targetOrg,
+            ...(auth.currentUser?.uid && !v.createdByUid ? { createdByUid: auth.currentUser.uid } : {}),
+          },
         });
       }
     }
@@ -3025,7 +3162,7 @@ export async function pushMasterCloudSnapshotLegacy(systemState: any): Promise<v
       }
     }
 
-    await commitBatchedSetOps(ops);
+    await commitBatchedSetOpsResilient(ops);
     await saveSnapshotToIndexedDB(fullState, false);
 
     notify({

@@ -349,9 +349,8 @@ export const ModernErpSuite: React.FC<{
       ],
       totalDebit: totalFee,
       totalCredit: totalFee,
-      status: 'Posted',
+      status: 'Pending',
       preparedBy: currentUser?.name || 'Campus Accountant',
-      approvedBy: 'Principal / Finance Controller',
     });
 
     logActivity(
@@ -418,9 +417,8 @@ export const ModernErpSuite: React.FC<{
       ],
       totalDebit: netSalary,
       totalCredit: netSalary,
-      status: 'Posted',
+      status: 'Pending',
       preparedBy: currentUser?.name || 'HR & Payroll Officer',
-      approvedBy: 'Principal / Finance Controller',
     });
 
     logActivity(
@@ -484,9 +482,8 @@ export const ModernErpSuite: React.FC<{
       ],
       totalDebit: po.totalAmount,
       totalCredit: po.totalAmount,
-      status: 'Posted',
+      status: 'Pending',
       preparedBy: currentUser?.name || 'Procurement Officer',
-      approvedBy: 'Principal / Finance Controller',
     });
 
     logActivity(

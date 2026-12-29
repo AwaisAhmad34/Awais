@@ -57,6 +57,8 @@ import {
   isLevel1SuperAdminUser,
   isUserReadOnlyRole,
   isUserPermittedForModule,
+  isCampusAccountantUser,
+  CAMPUS_ACCOUNTANT_SIDEBAR_MODULES,
 } from '../services/rolePresets';
 import {
   resolveEffectiveCampusScope,
@@ -414,6 +416,20 @@ export function resolveActiveProfileForUser(
       Array.isArray(currentUser.allowedModules) &&
       currentUser.allowedModules.length > 0 &&
       !currentUser.allowedModules.includes('all');
+
+    if (isCampusAccountantUser(currentUser)) {
+      const accountantCeiling = new Set<string>(CAMPUS_ACCOUNTANT_SIDEBAR_MODULES);
+      const restrictedModules = hasExplicitSelectiveModules
+        ? currentUser.allowedModules.filter((m: string) => accountantCeiling.has(m))
+        : [...CAMPUS_ACCOUNTANT_SIDEBAR_MODULES];
+      return {
+        ...baseProfile,
+        modules:
+          restrictedModules.length > 0
+            ? restrictedModules
+            : [...CAMPUS_ACCOUNTANT_SIDEBAR_MODULES],
+      };
+    }
 
     const effectiveModules = hasExplicitSelectiveModules
       ? currentUser.allowedModules

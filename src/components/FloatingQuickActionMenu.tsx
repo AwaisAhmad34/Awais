@@ -109,12 +109,16 @@ export const FloatingQuickActionMenu: React.FC<FloatingQuickActionMenuProps> = (
               <span>Alt+Q</span>
             </div>
 
-            {/* Action 1: Express Voucher Overlay */}
+            {/* Action 1: Voucher Entry */}
             <button
               type="button"
               onClick={() => {
                 setIsMenuOpen(false);
-                setIsExpressVoucherOpen(true);
+                if (onNavigate) {
+                  onNavigate('transaction');
+                } else {
+                  window.dispatchEvent(new CustomEvent('aplus-navigate-tab', { detail: { tab: 'transaction' } }));
+                }
               }}
               className="w-full text-left px-3 py-2 rounded-xl aurora-sidebar-active text-white font-semibold text-xs flex items-center justify-between gap-2 transition-all cursor-pointer group"
             >
@@ -123,23 +127,27 @@ export const FloatingQuickActionMenu: React.FC<FloatingQuickActionMenuProps> = (
                   <Zap className="w-3.5 h-3.5 fill-current" />
                 </div>
                 <div>
-                  <div className="leading-tight">Express Voucher</div>
+                  <div className="leading-tight">Voucher Entry</div>
                   <div className="text-[10px] text-indigo-100 font-normal">
-                    Pre-filled campus defaults
+                    Create BPV, BRV, CPV, CRV, JV
                   </div>
                 </div>
               </div>
               <kbd className="text-[9px] font-mono bg-white/20 px-1.5 py-0.5 rounded text-white">
-                Alt+N
+                New
               </kbd>
             </button>
 
-            {/* Action 2: Record Petty Cash */}
+            {/* Action 2: Petty Cash Ledger */}
             <button
               type="button"
               onClick={() => {
                 setIsMenuOpen(false);
-                setIsExpressPettyCashOpen(true);
+                if (onNavigate) {
+                  onNavigate('pettycash');
+                } else {
+                  window.dispatchEvent(new CustomEvent('aplus-navigate-tab', { detail: { tab: 'pettycash' } }));
+                }
               }}
               className="w-full text-left px-3 py-2 rounded-xl bg-[#F8FAFC] dark:bg-slate-950 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 border border-[#E8ECF4] dark:border-slate-800 hover:border-emerald-200 dark:hover:border-emerald-800 text-slate-800 dark:text-slate-100 font-semibold text-xs flex items-center justify-between gap-2 transition-all cursor-pointer"
             >
@@ -148,14 +156,14 @@ export const FloatingQuickActionMenu: React.FC<FloatingQuickActionMenuProps> = (
                   <Wallet className="w-3.5 h-3.5" />
                 </div>
                 <div>
-                  <div className="leading-tight">Record Petty Cash</div>
+                  <div className="leading-tight">Petty Cash Ledger</div>
                   <div className="text-[10px] text-slate-500 dark:text-slate-400 font-normal">
-                    Imprest float expense slip
+                    Imprest float & expenses
                   </div>
                 </div>
               </div>
               <kbd className="text-[9px] font-mono bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 px-1.5 py-0.5 rounded text-emerald-700 dark:text-emerald-300">
-                Alt+P
+                Cash
               </kbd>
             </button>
 

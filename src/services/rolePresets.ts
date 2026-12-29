@@ -92,24 +92,9 @@ export const SELECTIVE_ROLE_PRESETS: SelectiveRolePreset[] = [
     label: 'Campus Accountant',
     shortLabel: 'Accountant',
     permissionLevel: 'level_5_departmental_staff',
-    description: 'Records vouchers, manages petty cash, reconciles bank/cash ledgers, and views financial reports.',
+    description: 'Restricted to General overview, Petty Cash, Voucher Entry, Edit & Update Voucher, and General Ledger (Single & All Accounts).',
     readOnly: false,
-    defaultModules: [
-      'dashboard',
-      'erp_overview',
-      'erp_fees',
-      'erp_payroll',
-      'erp_procurement',
-      'pettycash',
-      'transaction',
-      'alltransactions',
-      'reports',
-      'accounts',
-      'reconciliation',
-      'cashreconciliation',
-      'depreciation',
-      'docs',
-    ],
+    defaultModules: ['dashboard', 'pettycash', 'transaction', 'alltransactions', 'gl_single', 'gl_all'],
   },
   {
     id: 'cashier',
@@ -255,6 +240,57 @@ export function getDefaultModulesForRole(permissionLevel?: string, role?: string
   return preset ? [...preset.defaultModules] : ['dashboard', 'pettycash', 'transaction', 'reports', 'docs'];
 }
 
+export const CAMPUS_ACCOUNTANT_SIDEBAR_MODULES = [
+  'dashboard',
+  'pettycash',
+  'transaction',
+  'alltransactions',
+  'gl_single',
+  'gl_all',
+] as const;
+
+export function isLevel4Or5User(user: any): boolean {
+  if (!user) return false;
+  if (isLevel1SuperAdminUser(user)) return false;
+  const level = String(user.permissionLevel || '').trim().toLowerCase();
+  const roleStr = String(user.role || user.departmentalRole || '').trim().toLowerCase();
+  if (
+    level === 'level_2_client_super_admin' ||
+    level === 'level_2_client_admin' ||
+    level === 'level_3_main_campus_admin' ||
+    roleStr === 'level_2_client_super_admin' ||
+    roleStr === 'level_3_main_campus_admin' ||
+    roleStr.includes('client_super_admin') ||
+    roleStr === 'owner' ||
+    roleStr === 'superadmin' ||
+    roleStr === 'super_admin'
+  ) {
+    return false;
+  }
+  return true;
+}
+
+export function isCampusAccountantUser(user: any): boolean {
+  if (!user) return false;
+  if (isLevel1SuperAdminUser(user)) return false;
+  const level = String(user.permissionLevel || '').trim().toLowerCase();
+  if (level === 'level_2_client_super_admin' || level === 'level_2_client_admin' || level === 'level_3_main_campus_admin') {
+    return false;
+  }
+  const roleStr = String(user.role || user.departmentalRole || user.designation || '').trim().toLowerCase();
+  if (!roleStr.includes('accountant')) return false;
+  if (
+    roleStr.includes('level_2_client_super_admin') ||
+    roleStr.includes('level_3_main_campus_admin') ||
+    roleStr.includes('chief') ||
+    roleStr.includes('director') ||
+    roleStr.includes('controller')
+  ) {
+    return false;
+  }
+  return true;
+}
+
 export function isUserPermittedForModule(
   moduleId: string,
   user: any,
@@ -262,6 +298,18 @@ export function isUserPermittedForModule(
 ): boolean {
   if (!user) return false;
   if (isLevel1SuperAdminUser(user)) return true;
+
+  if (isCampusAccountantUser(user)) {
+    const allowedSet = new Set<string>(CAMPUS_ACCOUNTANT_SIDEBAR_MODULES);
+    if (!allowedSet.has(moduleId)) return false;
+    if (Array.isArray(user.allowedModules) && user.allowedModules.length > 0 && !user.allowedModules.includes('all')) {
+      if (moduleId === 'gl_single' || moduleId === 'gl_all') {
+        return user.allowedModules.includes(moduleId) || user.allowedModules.includes('reports');
+      }
+      return user.allowedModules.includes(moduleId);
+    }
+    return true;
+  }
 
   if (moduleId === 'campuses') {
     return (
@@ -279,6 +327,17 @@ export function isUserPermittedForModule(
   // Read-only users without explicit module list default to their read-only preset modules
   if (isUserReadOnlyRole(user)) {
     return getDefaultModulesForRole(user.permissionLevel, user.role).includes(moduleId);
+  }
+
+  if (moduleId === 'gl_single' || moduleId === 'gl_all') {
+    if (Array.isArray(user.allowedModules) && user.allowedModules.length > 0 && !user.allowedModules.includes('all')) {
+      return user.allowedModules.includes(moduleId) || user.allowedModules.includes('reports');
+    }
+    return true;
+  }
+
+  if (moduleId === 'reports' && isLevel4Or5User(user)) {
+    return false;
   }
 
   if (Array.isArray(fallbackProfileModules)) {

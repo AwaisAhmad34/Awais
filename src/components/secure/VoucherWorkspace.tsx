@@ -8,7 +8,8 @@ export function VoucherWorkspace({clientId,campuses,manager}:{clientId:string;ca
  useEffect(()=>{void reload().catch(e=>setError(e.message));},[clientId]);
  useEffect(()=>{const guard=(e:BeforeUnloadEvent)=>{if(dirty){e.preventDefault();e.returnValue='';}};window.addEventListener('beforeunload',guard);return()=>window.removeEventListener('beforeunload',guard);},[dirty]);
  const change=(key:string,value:any)=>{setDraft(d=>({...d,[key]:value}));setDirty(true);};
- function open(row:Row|null){if(dirty&&!window.confirm('Discard unsaved voucher changes?'))return;setSelected(row);setDraft(row?Object.fromEntries(['voucherNo','campusId','date','voucherType','narration','status','entries'].map(k=>[k,structuredClone(row[k])])):blank());setDirty(false);setError('');}
+ function cloneVal(v:any){return typeof structuredClone==='function'?structuredClone(v):JSON.parse(JSON.stringify(v??null));}
+ function open(row:Row|null){if(dirty&&!window.confirm('Discard unsaved voucher changes?'))return;setSelected(row);setDraft(row?Object.fromEntries(['voucherNo','campusId','date','voucherType','narration','status','entries'].map(k=>[k,cloneVal(row[k])])):blank());setDirty(false);setError('');}
  async function perform(fn:()=>Promise<any>){setBusy(true);setError('');try{await fn();await reload();setSelected(null);setDraft(blank());setDirty(false);setReason('');}catch(e:any){setError(e.message);}finally{setBusy(false);}}
  const posted=selected?.status==='Posted';
  return <section className="space-y-4">{error&&<p role="alert" className="text-rose-300">{error}</p>}<div className="flex gap-3"><button onClick={()=>open(null)} disabled={busy}>New voucher</button><span>{rows.length} vouchers</span></div>

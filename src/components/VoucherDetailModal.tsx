@@ -110,7 +110,7 @@ export const VoucherDetailModal: React.FC<VoucherDetailModalProps> = ({
         entries: reversedEntries,
         totalDebit: Number(voucher.totalCredit) || Number(voucher.totalDebit) || 0,
         totalCredit: Number(voucher.totalDebit) || Number(voucher.totalCredit) || 0,
-        status: 'Posted',
+        status: 'Pending',
         preparedBy: currentUser?.name || currentUser?.username || 'Authorized Approver',
         reversalOfVoucherId: voucher.id,
         reversalOfVoucherNo: voucher.voucherNo,
@@ -127,7 +127,7 @@ export const VoucherDetailModal: React.FC<VoucherDetailModalProps> = ({
         voucher.campusId,
         revTx.totalDebit
       );
-      setReverseSuccess(`Reversing entry ${revNo} created and posted.`);
+      setReverseSuccess(`Reversing entry ${revNo} created and submitted for approval.`);
       setShowReverseConfirm(false);
       setReverseReason('');
     } catch (err: any) {
