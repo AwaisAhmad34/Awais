@@ -299,6 +299,17 @@ export function isUserPermittedForModule(
   if (!user) return false;
   if (isLevel1SuperAdminUser(user)) return true;
 
+  if (
+    moduleId === 'voucher_bpv' ||
+    moduleId === 'voucher_brv' ||
+    moduleId === 'voucher_cpv' ||
+    moduleId === 'voucher_crv' ||
+    moduleId === 'voucher_jv'
+  ) {
+    if (isUserReadOnlyRole(user)) return false;
+    return isUserPermittedForModule('transaction', user, fallbackProfileModules);
+  }
+
   if (isCampusAccountantUser(user)) {
     const allowedSet = new Set<string>(CAMPUS_ACCOUNTANT_SIDEBAR_MODULES);
     if (!allowedSet.has(moduleId)) return false;

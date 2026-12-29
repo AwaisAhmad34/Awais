@@ -690,7 +690,7 @@ export function buildSingleAccountLedgerPdfDoc(
   payload: SingleAccountLedgerPdfPayload,
   logo?: LoadedPdfLogo | null
 ): jsPDF {
-  const orientation = payload.orientation || 'landscape';
+  const orientation = payload.orientation || 'portrait';
   const doc = new jsPDF({ orientation, unit: 'mm', format: 'a4' });
   const pageW = doc.internal.pageSize.getWidth();
   const pageH = doc.internal.pageSize.getHeight();
@@ -753,7 +753,7 @@ export function buildAllAccountsLedgerPdfDoc(
   payload: AllAccountsLedgerPdfPayload,
   logo?: LoadedPdfLogo | null
 ): jsPDF {
-  const orientation = payload.orientation || 'landscape';
+  const orientation = payload.orientation || 'portrait';
   const doc = new jsPDF({ orientation, unit: 'mm', format: 'a4' });
   const pageW = doc.internal.pageSize.getWidth();
   const pageH = doc.internal.pageSize.getHeight();

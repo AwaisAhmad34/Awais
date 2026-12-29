@@ -301,7 +301,7 @@ test('Single Account (gl_single) and All Accounts (gl_all) General Ledger stay a
   assert.ok(engineSrc.includes('{id:`gl_single`,label:`General Ledger — Single Account`'), 'Module registry b must include gl_single');
   assert.ok(engineSrc.includes('{id:`gl_all`,label:`General Ledger — All Accounts`'), 'Module registry b must include gl_all');
   assert.ok(engineSrc.includes('(e===`gl_single`||e===`gl_all`)?(_isSup||'), 'isModuleAllowed ($e) must permit gl_single and gl_all');
-  assert.ok(engineSrc.includes('Array.from(new Set([..._m,`gl_single`,`gl_all`]))'), 'getUserAllowedModules (Qe) must include gl_single/gl_all for accountants or reports users');
+  assert.ok(engineSrc.includes("_ex.push(`gl_single`,`gl_all`)"), 'getUserAllowedModules (Qe) must include gl_single/gl_all for accountants or reports users');
 
   const routesSrc = readSource('src/utils/appRoutes.ts');
   assert.ok(routesSrc.includes("gl_single: '/general-ledger/single-account'"), 'appRoutes should map gl_single');
@@ -346,6 +346,39 @@ test('General Ledger Single & All Accounts PDF downloads use vector jsPDF matchi
 
   const cssSrc = readSource('src/index.css');
   assert.ok(cssSrc.includes('.official-report-header img'), 'Print CSS should constrain report header logo dimensions');
+});
+
+test('Sidebar exposes BPV, BRV, CPV, CRV, and JV directly and opens Voucher Entry pre-selected for each type', () => {
+  const routesSrc = readSource('src/utils/appRoutes.ts');
+  for (const [tab, route] of [
+    ['voucher_bpv', '/voucher-entry/bpv'],
+    ['voucher_brv', '/voucher-entry/brv'],
+    ['voucher_cpv', '/voucher-entry/cpv'],
+    ['voucher_crv', '/voucher-entry/crv'],
+    ['voucher_jv', '/voucher-entry/jv'],
+  ]) {
+    assert.ok(routesSrc.includes(`${tab}: '${route}'`), `Missing route for ${tab}`);
+  }
+
+  const accountant = { role: 'Accountant', permissionLevel: 'level_5_departmental_staff', allowedModules: ['pettycash', 'transaction', 'alltransactions'] };
+  const auditor = { role: 'Auditor', permissionLevel: 'level_5_departmental_staff', readOnly: true, allowedModules: ['dashboard', 'transaction', 'alltransactions'] };
+  const noTxAccountant = { role: 'Accountant', permissionLevel: 'level_5_departmental_staff', allowedModules: ['pettycash'] };
+  for (const mod of ['voucher_bpv', 'voucher_brv', 'voucher_cpv', 'voucher_crv', 'voucher_jv']) {
+    assert.equal(isUserPermittedForModule(mod, accountant), true, `Expected ${mod} allowed for accountant`);
+    assert.equal(isUserPermittedForModule(mod, auditor), false, `Expected ${mod} blocked for read-only auditor`);
+    assert.equal(isUserPermittedForModule(mod, noTxAccountant), false, `Expected ${mod} blocked when transaction is disallowed`);
+  }
+
+  const engineSrc = readSource('src/core/aplusEngine.js');
+  assert.ok(engineSrc.includes('group:`Voucher Entry`'), 'Missing Voucher Entry sidebar group');
+  for (const id of ['voucher_bpv', 'voucher_brv', 'voucher_cpv', 'voucher_crv', 'voucher_jv']) {
+    assert.ok(engineSrc.includes(`id:\`${id}\``), `Missing sidebar/registry item ${id}`);
+  }
+  assert.ok(engineSrc.includes('kw=({initialVoucherType:_initVt}={})=>'), 'kw should accept initialVoucherType');
+  assert.ok(engineSrc.includes('(0,v.useEffect)(()=>{if(_initVt)T(_initVt)},[_initVt])'), 'kw should sync voucherType on sidebar switch');
+  assert.ok(engineSrc.includes('!_pwIsL45&&(0,K.jsxs)(`div`,{className:`flex flex-wrap items-center gap-2`,children:[_pwCanAll?'), 'Petty Cash top action buttons should be hidden for Level 4/5 users');
+  assert.ok(engineSrc.includes('!_kwIsL45&&(0,K.jsxs)(`div`,{className:`flex flex-wrap items-center gap-1.5`,children:[(0,K.jsx)(`button`,{type:`button`,onClick:()=>oe(`bankPayment`)'), 'Voucher Entry top action buttons should be hidden for Level 4/5 users');
+  assert.ok(engineSrc.includes('orientation:`portrait`,ledgers:Array.isArray(_vw.ledgers)'), 'All Accounts GL PDF should export in portrait mode');
 });
 
 

@@ -251,7 +251,15 @@ export const AplusTopBar: React.FC<AplusTopBarProps> = ({
       // Ctrl+S or Ctrl+Enter -> Save Voucher or Save Petty Cash Entry
       if ((ctrlOrMeta && key === 's') || (ctrlOrMeta && e.key === 'Enter')) {
         if (isReadOnlyRole) return;
-        if (activeTab === 'transaction' && window.__APLUS_TRIGGER_VOUCHER_SAVE__) {
+        if (
+          (activeTab === 'transaction' ||
+            activeTab === 'voucher_bpv' ||
+            activeTab === 'voucher_brv' ||
+            activeTab === 'voucher_cpv' ||
+            activeTab === 'voucher_crv' ||
+            activeTab === 'voucher_jv') &&
+          window.__APLUS_TRIGGER_VOUCHER_SAVE__
+        ) {
           e.preventDefault();
           window.__APLUS_TRIGGER_VOUCHER_SAVE__();
           triggerShortcutToast('Shortcut Save → Triggered Voucher Save & Post');
@@ -615,7 +623,13 @@ export const AplusTopBar: React.FC<AplusTopBarProps> = ({
           const defaultTab: ImportCategoryTab =
             activeTab === 'accounts'
               ? 'coa'
-              : activeTab === 'transaction' || activeTab === 'alltransactions'
+              : activeTab === 'transaction' ||
+                  activeTab === 'voucher_bpv' ||
+                  activeTab === 'voucher_brv' ||
+                  activeTab === 'voucher_cpv' ||
+                  activeTab === 'voucher_crv' ||
+                  activeTab === 'voucher_jv' ||
+                  activeTab === 'alltransactions'
               ? 'vouchers'
               : activeTab === 'pettycash'
               ? 'pettycash'

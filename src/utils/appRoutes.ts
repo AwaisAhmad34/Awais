@@ -12,6 +12,11 @@ export const OWNER_SETUP_PATHS = [
 export const MODULE_TAB_TO_PATH: Record<string, string> = {
   dashboard: '/dashboard',
   transaction: '/voucher-entry',
+  voucher_bpv: '/voucher-entry/bpv',
+  voucher_brv: '/voucher-entry/brv',
+  voucher_cpv: '/voucher-entry/cpv',
+  voucher_crv: '/voucher-entry/crv',
+  voucher_jv: '/voucher-entry/jv',
   recurringvouchers: '/recurring-vouchers',
   pettycash: '/petty-cash',
   alltransactions: '/voucher-audit',
