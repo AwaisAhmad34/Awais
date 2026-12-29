@@ -187,6 +187,10 @@
     background-color: #ffffff !important;
     color: #000000 !important;
   }
+  #financial-report-sheet,
+  .print-landscape {
+    page: landscape;
+  }
   .official-report-header img {
     width: 56px !important;
     height: 56px !important;
