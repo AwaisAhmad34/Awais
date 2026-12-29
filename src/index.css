@@ -764,18 +764,18 @@
 }
 
 .aurora-modal-enter {
-  -webkit-animation: auroraModalEnter 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
-  animation: auroraModalEnter 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+  -webkit-animation: auroraModalEnter 0.22s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation: auroraModalEnter 0.22s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 .aurora-panel-enter {
-  -webkit-animation: auroraPanelEnter 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
-  animation: auroraPanelEnter 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+  -webkit-animation: auroraPanelEnter 0.2s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation: auroraPanelEnter 0.2s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 .aurora-success-pop {
-  -webkit-animation: auroraSuccessPop 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
-  animation: auroraSuccessPop 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+  -webkit-animation: auroraSuccessPop 0.22s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation: auroraSuccessPop 0.22s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 .aurora-theme-icon {
@@ -848,11 +848,11 @@
 }
 
 .ledger-rows-transition {
-  animation: ledgerRowsEnter 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: ledgerRowsEnter 0.24s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 .ledger-row-enter {
-  animation: ledgerRowEnter 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: ledgerRowEnter 0.22s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 .ledger-row-enter:nth-child(2) { animation-delay: 8ms; }

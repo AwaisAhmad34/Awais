@@ -201,3 +201,70 @@ test('new voucher creation flows default to Pending status to satisfy Segregatio
   assert.ok(!/status:\s*'Posted'/.test(voucherDetail), 'VoucherDetailModal should not create Posted vouchers');
   assert.ok(/submitted for approval/i.test(voucherDetail), 'VoucherDetailModal should mention submitted for approval');
 });
+
+test('Single Account and All Accounts General Ledger fix calculation, filtering, dark-mode contrast, and CSV bugs', () => {
+  const engineSrc = readSource('src/core/aplusEngine.js');
+
+  // Fw engine fixes: excludes rejected/cancelled/deleted, guards entries array, uses __doesRecordMatchCampus, numeric coercion, runningSide
+  assert.ok(engineSrc.includes('_st===`rejected`||_st===`cancelled`||_st===`deleted`'), 'Fw should exclude rejected/cancelled/deleted vouchers');
+  assert.ok(engineSrc.includes('__doesRecordMatchCampus(t.campusId,n,_cmList)'), 'Fw should match campus via __doesRecordMatchCampus');
+  assert.ok(engineSrc.includes('Number(en.debit)||0') && engineSrc.includes('Number(en.credit)||0'), 'Fw should coerce debit/credit numerically');
+  assert.ok(engineSrc.includes('runningSide:_rs'), 'Fw should compute runningSide Dr/Cr per row');
+  assert.ok(engineSrc.includes('a1.voucherNo.localeCompare(b1.voucherNo)'), 'Fw should tie-break same-day rows by voucherNo');
+
+  // Uw All Accounts Ledger fixes: filtered totals over `y`, no dark:bg-slate-900 contrast conflict, dynamic All Accounts label
+  const uwStart = engineSrc.indexOf('Uw=({ledgers');
+  const uwEnd = engineSrc.indexOf(',Ww=({data:', uwStart);
+  const uwBlock = engineSrc.slice(uwStart, uwEnd);
+  assert.ok(uwBlock.includes('y.reduce((sum,it)=>sum+(Number(it.totalDebit)||0),0)'), 'Uw totals should sum filtered accounts y');
+  assert.ok(!uwBlock.includes('bg-white dark:bg-slate-900'), 'Uw white printable sheet should not use dark:bg-slate-900');
+  assert.ok(uwBlock.includes('All Accounts ('), 'Uw should use dynamic All Accounts label');
+  assert.ok(uwBlock.includes('e.runningSide||'), 'Uw detailed rows should show Dr/Cr running side');
+
+  // Yw singleLedger fixes: sync selected account ID, Dr/Cr running balance, safe CSV exports with OPENING-B/F
+  assert.ok(engineSrc.includes('if(e.length>0&&!e.some(hd=>hd.id===m))h(e[0].id)'), 'Yw should sync selected account ID when accountHeads change');
+  assert.ok(engineSrc.includes('_cq=val=>String(val??``).replace'), 'CSV export should escape quotes safely');
+  assert.ok(engineSrc.includes('"Running Balance (PKR)","Dr/Cr"'), 'CSV export should include Dr/Cr column');
+  assert.ok(engineSrc.includes('"OPENING-B/F","Balance B/F"'), 'CSV export should include OPENING-B/F row');
+
+  // Format 12 General Ledger template removes 50-row truncation and adds totals footer + empty state
+  const extSrc = readSource('src/components/ExtendedLedgerAndTrialBalanceTemplates.tsx');
+  assert.ok(!extSrc.includes('scopedVouchers.slice(0, 50)'), 'Format 12 should not truncate at 50 rows');
+  assert.ok(extSrc.includes('No ledger transactions found'), 'Format 12 should render empty state');
+  assert.ok(extSrc.includes('Net Running'), 'Format 12 should display Net Running column');
+});
+
+test('non-super global_users sync avoids permission crashes and petty cash offscreen PDF wrapper adds no bottom whitespace', () => {
+  const globalSyncSrc = readSource('src/services/globalUserSyncService.ts');
+  assert.ok(globalSyncSrc.includes('function buildGlobalUsersQuery('), 'Missing buildGlobalUsersQuery helper');
+  assert.ok(globalSyncSrc.includes("where('clientId', '==', cleanClientId)"), 'Expected tenant-scoped global_users query');
+  assert.ok(globalSyncSrc.includes("where('uid', '==', cleanUid)"), 'Expected self-scoped global_users fallback query');
+  assert.ok(
+    !globalSyncSrc.slice(globalSyncSrc.indexOf('export async function fetchGlobalUsersFromCloud'), globalSyncSrc.indexOf('export function subscribeToGlobalUsersFromCloud')).includes('handleFirestoreError'),
+    'fetchGlobalUsersFromCloud should not throw raw handleFirestoreError JSON during sync'
+  );
+  assert.ok(
+    globalSyncSrc.slice(globalSyncSrc.indexOf('export function subscribeToGlobalUsersFromCloud'), globalSyncSrc.indexOf('export async function deleteGlobalUserAccount')).includes('detachSnapshot();'),
+    'subscribeToGlobalUsersFromCloud should detach on permission-denied'
+  );
+
+  const syncSrc = readSource('src/services/firebaseSync.ts');
+  assert.ok(syncSrc.includes('function formatSyncErrorMessage('), 'Missing formatSyncErrorMessage helper');
+  assert.ok(syncSrc.includes('await updateDoc(doc(db, \'organizations\', orgId, \'snapshots\', \'live_state\')'), 'bumpLiveStateHeartbeat should use updateDoc');
+  assert.ok(syncSrc.includes('fetchGlobalUsersFromCloud(userQueryScope).catch('), 'Startup sync should guard fetchGlobalUsersFromCloud');
+  assert.ok(syncSrc.includes('if (auth.currentUser && isClientAdminProfile(getVerifiedProfile()))'), 'aplus-coa-imported listener should be admin-gated');
+  assert.ok(syncSrc.includes('getCampusScopedCollectionQuery(listenOrgId, \'vouchers\', serverMembershipCampusId)'), 'Realtime voucher listener should pass serverMembershipCampusId');
+
+  const topBarSrc = readSource('src/components/AplusTopBar.tsx');
+  assert.ok(topBarSrc.includes('parsed && typeof parsed.error === \'string\''), 'TopBar should format JSON Firestore errors into readable text');
+
+  const ownerHubSrc = readSource('src/components/ClientOwnerManagementHub.tsx');
+  assert.ok(ownerHubSrc.includes('{ clientId: userClientId, isPlatformSuperAdmin: false }'), 'ClientOwnerManagementHub should scope global_users subscription');
+
+  const cssSrc = readSource('src/index.css');
+  assert.ok(cssSrc.includes('animation: auroraPanelEnter 0.2s cubic-bezier(0.16, 1, 0.3, 1) backwards;'), 'aurora-panel-enter should release transform after entrance');
+
+  const engineSrc = readSource('src/core/aplusEngine.js');
+  assert.ok(engineSrc.includes('style:{position:`fixed`,left:`-99999px`,top:0,width:`0px`,height:`0px`,overflow:`hidden`,opacity:0,pointerEvents:`none`}'), 'Petty cash offscreen PDF wrapper must have 0 height and overflow hidden');
+});
+

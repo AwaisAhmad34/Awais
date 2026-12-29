@@ -177,15 +177,18 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
     return () => window.removeEventListener('aplus-clients-updated', handleClientsUpdated);
   }, []);
 
-  React.useEffect(() => {
-    const unsub = subscribeToGlobalUsersFromCloud((list) => {
-      setCloudOrgUsers(list);
-    });
-    return unsub;
-  }, []);
-
   // Client resolution from currentUser
   const userClientId = currentUser?.clientId || 'client-aplus';
+
+  React.useEffect(() => {
+    const unsub = subscribeToGlobalUsersFromCloud(
+      (list) => {
+        setCloudOrgUsers(list);
+      },
+      { clientId: userClientId, isPlatformSuperAdmin: false }
+    );
+    return unsub;
+  }, [userClientId]);
 
   // Client metadata (reads live from Platform Admin configuration if present)
   const clientInfo: SchoolClientOrganization = useMemo(() => {

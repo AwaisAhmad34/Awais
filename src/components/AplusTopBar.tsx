@@ -902,7 +902,20 @@ export const AplusTopBar: React.FC<AplusTopBarProps> = ({
               <strong className="text-rose-950 dark:text-rose-100 uppercase tracking-wide">
                 Sync Issue:
               </strong>{' '}
-              {syncStats.message || 'Could not synchronize entries with the cloud datastore.'}
+              {(() => {
+                const raw = syncStats.message || 'Could not synchronize entries with the cloud datastore.';
+                const jsonIdx = raw.indexOf('{');
+                if (jsonIdx !== -1) {
+                  try {
+                    const parsed = JSON.parse(raw.slice(jsonIdx));
+                    if (parsed && typeof parsed.error === 'string') {
+                      const prefix = raw.slice(0, jsonIdx).trim().replace(/:$/, '');
+                      return prefix ? `${prefix}: ${parsed.error}` : parsed.error;
+                    }
+                  } catch {}
+                }
+                return raw;
+              })()}
             </span>
           </div>
           <button

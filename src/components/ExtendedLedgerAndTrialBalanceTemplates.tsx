@@ -176,6 +176,15 @@ export const ExtendedLedgerAndTrialBalanceTemplates: React.FC<
 
   // Format 12: General Ledger Suite
   if (selectedFormat === 'format_12_all_general_ledgers') {
+    let runningNet = 0;
+    const totalDr = (scopedVouchers || []).reduce((sum, v) => sum + (Number(v?.totalDebit) || 0), 0);
+    const totalCr = (scopedVouchers || []).reduce((sum, v) => sum + (Number(v?.totalCredit) || 0), 0);
+    const ledgerRows = (scopedVouchers || []).map((v) => {
+      const dr = Number(v?.totalDebit) || 0;
+      const cr = Number(v?.totalCredit) || 0;
+      runningNet += dr - cr;
+      return { v, dr, cr, runningNet };
+    });
     return (
       <div className="space-y-4 my-4">
         <div className="bg-slate-900 text-white px-4 py-3 rounded-lg flex items-center justify-between">
@@ -186,51 +195,78 @@ export const ExtendedLedgerAndTrialBalanceTemplates: React.FC<
             </h3>
           </div>
           <span className="text-xs bg-slate-800 border border-slate-700 px-2.5 py-1 rounded font-mono">
-            {scopedVouchers.length} Transactions
+            {ledgerRows.length} Transactions
           </span>
         </div>
 
         <div className="table-screen-scroll border border-black rounded">
           <table className="w-full text-xs border-collapse">
             <thead>
-              <tr className="bg-slate-100 border-b border-black font-bold">
+              <tr className="bg-slate-100 border-b border-black font-bold text-slate-900">
                 <th className="border-r border-black p-2 text-left w-24">Date</th>
                 <th className="border-r border-black p-2 text-left w-24">Voucher No</th>
                 <th className="border-r border-black p-2 text-left w-16">Type</th>
-                <th className="border-r border-black p-2 text-left">Narration & Description</th>
+                <th className="border-r border-black p-2 text-left">Narration &amp; Description</th>
                 <th className="border-r border-black p-2 text-right w-28">Debit (PKR)</th>
                 <th className="border-r border-black p-2 text-right w-28">Credit (PKR)</th>
+                <th className="border-r border-black p-2 text-right w-32">Net Running</th>
                 <th className="p-2 text-center w-24">Status</th>
               </tr>
             </thead>
             <tbody>
-              {scopedVouchers.slice(0, 50).map((v, i) => (
-                <tr
-                  key={v.id || i}
-                  className={`border-b border-slate-200 ${i % 2 === 0 ? 'bg-white' : 'bg-slate-50/50'}`}
-                >
-                  <td className="border-r border-black p-2 font-mono">{v.date}</td>
-                  <td className="border-r border-black p-2 font-mono font-bold text-indigo-700">
-                    {v.voucherNo}
-                  </td>
-                  <td className="border-r border-black p-2 font-bold">{v.voucherType}</td>
-                  <td className="border-r border-black p-2 text-slate-800 truncate max-w-xs">
-                    {v.narration || 'General Voucher Entry'}
-                  </td>
-                  <td className="border-r border-black p-2 text-right font-mono font-bold text-emerald-700">
-                    {v.totalDebit > 0 ? formatPKR(v.totalDebit) : '-'}
-                  </td>
-                  <td className="border-r border-black p-2 text-right font-mono font-bold text-rose-700">
-                    {v.totalCredit > 0 ? formatPKR(v.totalCredit) : '-'}
-                  </td>
-                  <td className="p-2 text-center">
-                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-800">
-                      {v.status || 'Posted'}
-                    </span>
+              {ledgerRows.length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="p-6 text-center text-slate-500 italic bg-white">
+                    No ledger transactions found for the selected campus and date range.
                   </td>
                 </tr>
-              ))}
+              ) : (
+                ledgerRows.map(({ v, dr, cr, runningNet: rn }, i) => (
+                  <tr
+                    key={v?.id || i}
+                    className={`border-b border-slate-200 text-slate-900 ${i % 2 === 0 ? 'bg-white' : 'bg-slate-50/50'}`}
+                  >
+                    <td className="border-r border-black p-2 font-mono whitespace-nowrap">{v?.date || '-'}</td>
+                    <td className="border-r border-black p-2 font-mono font-bold text-indigo-700 whitespace-nowrap">
+                      {v?.voucherNo || '-'}
+                    </td>
+                    <td className="border-r border-black p-2 font-bold">{v?.voucherType || '-'}</td>
+                    <td className="border-r border-black p-2 text-slate-800 max-w-xs break-words">
+                      {v?.narration || 'General Voucher Entry'}
+                    </td>
+                    <td className="border-r border-black p-2 text-right font-mono font-bold text-emerald-700 whitespace-nowrap">
+                      {dr > 0 ? formatPKR(dr) : '-'}
+                    </td>
+                    <td className="border-r border-black p-2 text-right font-mono font-bold text-rose-700 whitespace-nowrap">
+                      {cr > 0 ? formatPKR(cr) : '-'}
+                    </td>
+                    <td className="border-r border-black p-2 text-right font-mono font-bold text-slate-900 whitespace-nowrap">
+                      {formatPKR(Math.abs(rn))} {rn >= 0 ? 'Dr' : 'Cr'}
+                    </td>
+                    <td className="p-2 text-center">
+                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-800">
+                        {v?.status || 'Pending'}
+                      </span>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
+            <tfoot>
+              <tr className="bg-slate-200 border-t-2 border-black font-bold text-slate-900">
+                <td colSpan={4} className="border-r border-black p-2 text-right uppercase">
+                  Total ({ledgerRows.length} Vouchers)
+                </td>
+                <td className="border-r border-black p-2 text-right font-mono">{formatPKR(totalDr)}</td>
+                <td className="border-r border-black p-2 text-right font-mono">{formatPKR(totalCr)}</td>
+                <td className="border-r border-black p-2 text-right font-mono">
+                  {formatPKR(Math.abs(totalDr - totalCr))} {totalDr - totalCr >= 0 ? 'Dr' : 'Cr'}
+                </td>
+                <td className="p-2 text-center text-[10px] font-mono">
+                  {Math.abs(totalDr - totalCr) < 1 ? 'BALANCED' : 'CHECK'}
+                </td>
+              </tr>
+            </tfoot>
           </table>
         </div>
       </div>

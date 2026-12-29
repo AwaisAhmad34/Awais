@@ -1070,13 +1070,40 @@ export async function findGlobalUserInCloudByEmailOrUid(
   return null;
 }
 
+export interface GlobalUserQueryScope {
+  clientId?: string | null;
+  isPlatformSuperAdmin?: boolean;
+  uid?: string | null;
+}
+
+function buildGlobalUsersQuery(scope?: GlobalUserQueryScope) {
+  const colRef = collection(db, 'global_users');
+  if (!scope || scope.isPlatformSuperAdmin) {
+    return colRef;
+  }
+  const cleanClientId = scope.clientId ? String(scope.clientId).trim() : '';
+  if (cleanClientId) {
+    return query(colRef, where('clientId', '==', cleanClientId));
+  }
+  const cleanUid = scope.uid ? String(scope.uid).trim() : (auth.currentUser?.uid || '');
+  if (cleanUid) {
+    return query(colRef, where('uid', '==', cleanUid));
+  }
+  return null;
+}
+
 /**
- * Fetches all globally synced user accounts directly from Firestore `global_users`.
+ * Fetches globally synced user accounts from Firestore `global_users`,
+ * scoped by tenant/uid for non-Platform-Super-Admin roles so rules are satisfied.
  */
-export async function fetchGlobalUsersFromCloud(): Promise<GlobalUserRecord[]> {
+export async function fetchGlobalUsersFromCloud(
+  scope?: GlobalUserQueryScope
+): Promise<GlobalUserRecord[]> {
   if (!auth.currentUser) return [];
+  const targetQuery = buildGlobalUsersQuery(scope);
+  if (!targetQuery) return [];
   try {
-    const snap = await getDocs(collection(db, 'global_users'));
+    const snap = await getDocs(targetQuery);
     const raw = snap.docs.map((d) => ({
       ...(d.data() as GlobalUserRecord),
       id: d.id,
@@ -1085,17 +1112,19 @@ export async function fetchGlobalUsersFromCloud(): Promise<GlobalUserRecord[]> {
     return normalizeAndDeduplicateGlobalUsers(raw);
   } catch (err: any) {
     if (err?.code === 'permission-denied' || String(err?.message).includes('Missing or insufficient permissions')) {
-      handleFirestoreError(err, OperationType.LIST, 'global_users');
+      console.warn('[GlobalUsers] Directory read skipped by security rules for current role.');
+      return [];
     }
     return [];
   }
 }
 
 /**
- * Real-time Firestore listener for `global_users`.
+ * Real-time Firestore listener for `global_users`, scoped to tenant/uid for non-super users.
  */
 export function subscribeToGlobalUsersFromCloud(
-  onUpdate: (users: GlobalUserRecord[]) => void
+  onUpdate: (users: GlobalUserRecord[]) => void,
+  scope?: GlobalUserQueryScope
 ): Unsubscribe {
   let disposed = false;
   let unsubSnapshot: Unsubscribe | null = null;
@@ -1111,8 +1140,10 @@ export function subscribeToGlobalUsersFromCloud(
 
   const attachSnapshot = () => {
     if (disposed || unsubSnapshot || !auth.currentUser) return;
+    const targetQuery = buildGlobalUsersQuery(scope);
+    if (!targetQuery) return;
     unsubSnapshot = onSnapshot(
-      collection(db, 'global_users'),
+      targetQuery,
       (snap) => {
         if (disposed) return;
         const list = snap.docs.map((d) => ({
@@ -1131,7 +1162,8 @@ export function subscribeToGlobalUsersFromCloud(
           err?.code === 'permission-denied' ||
           String(err?.message).includes('Missing or insufficient permissions')
         ) {
-          handleFirestoreError(err, OperationType.LIST, 'global_users');
+          console.warn('[GlobalUsers] Live directory subscription skipped by security rules for current role.');
+          detachSnapshot();
         }
       }
     );

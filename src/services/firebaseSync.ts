@@ -2,6 +2,7 @@ import { getVerifiedProfile } from './secureAuthentication';
 import {
   doc,
   setDoc,
+  updateDoc,
   deleteDoc,
   getDoc,
   writeBatch,
@@ -156,6 +157,21 @@ function isPermissionDeniedError(err: any): boolean {
   return code.includes('permission-denied') || msg.includes('permission-denied') || msg.includes('insufficient permissions');
 }
 
+function formatSyncErrorMessage(err: any, fallback: string): string {
+  const raw = String(err?.message || err?.code || '').trim();
+  if (!raw) return fallback;
+  const jsonIdx = raw.indexOf('{');
+  if (jsonIdx !== -1) {
+    try {
+      const parsed = JSON.parse(raw.slice(jsonIdx));
+      if (parsed && typeof parsed.error === 'string') {
+        return parsed.error;
+      }
+    } catch {}
+  }
+  return raw;
+}
+
 function isImmutableFinalizedVoucherStatus(status: any): boolean {
   const s = String(status || '').trim();
   return s === 'Posted' || s === 'Approved' || s === 'Rejected';
@@ -214,16 +230,12 @@ async function bumpLiveStateHeartbeat(orgId: string, reason: string): Promise<st
   lastAppliedCloudUpdatedAt = nowIso;
   try {
     const profile = getVerifiedProfile();
-    await setDoc(
-      doc(db, 'organizations', orgId, 'snapshots', 'live_state'),
-      {
-        clientId: orgId,
-        updatedAt: nowIso,
-        updatedBy: profile?.username || profile?.email || 'authenticated_user',
-        lastEntityChange: reason,
-      },
-      { merge: true }
-    );
+    await updateDoc(doc(db, 'organizations', orgId, 'snapshots', 'live_state'), {
+      clientId: orgId,
+      updatedAt: nowIso,
+      updatedBy: profile?.username || profile?.email || 'authenticated_user',
+      lastEntityChange: reason,
+    });
   } catch {}
   return nowIso;
 }
@@ -1010,7 +1022,7 @@ export function initFirebaseCloudSync() {
       void triggerInstantCloudSyncAndLoad();
     });
     window.addEventListener('aplus-coa-imported', () => {
-      if (auth.currentUser) {
+      if (auth.currentUser && isClientAdminProfile(getVerifiedProfile())) {
         void importAll157ChartOfAccountsToCloud({
           clientId: getEffectiveClientId(),
           includeAllOrganizations: false,
@@ -1994,8 +2006,18 @@ export async function triggerInstantCloudSyncAndLoad(
       });
     }
     try {
-      const cloudUsers = await fetchGlobalUsersFromCloud();
-      const finalUsers = normalizeAndDeduplicateGlobalUsers(cloudUsers, getVerifiedProfile());
+      const currentProfile = getVerifiedProfile();
+      const isSuperScope = Boolean(
+        currentProfile?.isSuperAdmin ||
+          currentProfile?.permissionLevel === 'level_1_platform_super_admin' ||
+          !currentProfile?.clientId
+      );
+      const cloudUsers = await fetchGlobalUsersFromCloud({
+        clientId: currentProfile?.clientId || getEffectiveClientId(),
+        isPlatformSuperAdmin: isSuperScope,
+        uid: auth.currentUser?.uid || null,
+      });
+      const finalUsers = normalizeAndDeduplicateGlobalUsers(cloudUsers, currentProfile);
       syncLocalUsersCache(finalUsers);
       reconcileGlobalUsersLoginDirectory(finalUsers).catch(() => {});
       const cur = window.__APLUS_GET_CURRENT_STATE__?.();
@@ -2040,12 +2062,16 @@ function isClientAdminProfile(profile: any): boolean {
   );
 }
 
-function getCampusScopedCollectionQuery(orgId: string, collectionName: string) {
+function getCampusScopedCollectionQuery(
+  orgId: string,
+  collectionName: string,
+  campusOverride?: string | null
+) {
   const colRef = collection(db, 'organizations', orgId, collectionName);
   const profile: any = getVerifiedProfile();
   if (!profile || isClientAdminProfile(profile)) return colRef;
 
-  const ownCampusId = String(profile.campusId || '').trim();
+  const ownCampusId = String(campusOverride || profile.campusId || '').trim();
   if (!ownCampusId || ownCampusId === 'all') return colRef;
 
   const delegated = Array.isArray(profile.delegatedCampusIds)
@@ -2062,12 +2088,12 @@ function getCampusScopedCollectionQuery(orgId: string, collectionName: string) {
   return colRef;
 }
 
-async function fetchOrgCollectionsFromFirestore(orgId: string) {
+async function fetchOrgCollectionsFromFirestore(orgId: string, campusOverride?: string | null) {
   const canReadTrash = isClientAdminProfile(getVerifiedProfile());
   const [liveSnapRes, vouchersRes, pettyRes, campusesRes, coaRes, trashRes] = await Promise.allSettled([
     getDoc(doc(db, 'organizations', orgId, 'snapshots', 'live_state')),
-    getDocs(getCampusScopedCollectionQuery(orgId, 'vouchers')),
-    getDocs(getCampusScopedCollectionQuery(orgId, 'petty_cash')),
+    getDocs(getCampusScopedCollectionQuery(orgId, 'vouchers', campusOverride)),
+    getDocs(getCampusScopedCollectionQuery(orgId, 'petty_cash', campusOverride)),
     getDocs(collection(db, 'organizations', orgId, 'campuses')),
     getDocs(collection(db, 'organizations', orgId, 'account_heads')),
     canReadTrash
@@ -2336,14 +2362,19 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
     if (syncGen !== activeSyncGeneration) return;
 
     // 2. Fetch authoritative master live snapshot + subcollections (and multi-client orgs for Level 1 Super Admin)
+    const userQueryScope = {
+      clientId,
+      isPlatformSuperAdmin: isSuperSession,
+      uid: auth.currentUser?.uid || null,
+    };
     let [primaryOrgData, cloudGlobalUsers] = await Promise.all([
       fetchOrgCollectionsFromFirestore(clientId),
-      fetchGlobalUsersFromCloud(),
+      fetchGlobalUsersFromCloud(userQueryScope).catch(() => [] as GlobalUserRecord[]),
     ]);
 
     if (syncGen !== activeSyncGeneration) return;
 
-    // Retry with refreshed ID token AND check authoritative server membership clientId if permission-denied occurred
+    // Retry with refreshed ID token AND check authoritative server membership clientId/campusId if permission-denied occurred
     let serverMembershipCampusId: string | undefined;
     if (primaryOrgData.hadPermissionError && auth.currentUser) {
       await auth.currentUser.getIdToken(true).catch(() => {});
@@ -2361,7 +2392,7 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
       } catch {}
       await new Promise((resolve) => setTimeout(resolve, 800));
       if (syncGen !== activeSyncGeneration) return;
-      primaryOrgData = await fetchOrgCollectionsFromFirestore(clientId);
+      primaryOrgData = await fetchOrgCollectionsFromFirestore(clientId, serverMembershipCampusId);
       if (syncGen !== activeSyncGeneration) return;
     }
 
@@ -2898,7 +2929,7 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
 
     for (const listenOrgId of listenOrgIds) {
       const unsubVouchers = onSnapshot(
-        getCampusScopedCollectionQuery(listenOrgId, 'vouchers'),
+        getCampusScopedCollectionQuery(listenOrgId, 'vouchers', serverMembershipCampusId),
         (snap) => {
           const cur = window.__APLUS_GET_CURRENT_STATE__?.();
           const cList = cur?.campuses || [];
@@ -2937,7 +2968,7 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
 
       // 3D. Petty Cash Real-Time Listener (merges incremental docs & canonicalizes campusId)
       const unsubPetty = onSnapshot(
-        getCampusScopedCollectionQuery(listenOrgId, 'petty_cash'),
+        getCampusScopedCollectionQuery(listenOrgId, 'petty_cash', serverMembershipCampusId),
         (snap) => {
           const cur = window.__APLUS_GET_CURRENT_STATE__?.();
           const cList = cur?.campuses || [];
@@ -3058,19 +3089,26 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
     });
     activeUnsubscribers.push(unsubClients);
 
-    // 3H. Global Users Real-Time Listener (syncs logins live across browsers)
-    const unsubGlobalUsers = subscribeToGlobalUsersFromCloud((cloudList) => {
-      const merged = mergeUsersWithCloud(cloudList, []);
-      syncLocalUsersCache(merged);
-      const cur = window.__APLUS_GET_CURRENT_STATE__?.();
-      if (cur) {
-        const next = { ...cur, users: merged };
-        window.__APLUS_HYDRATE_FROM_CLOUD__?.(next);
-        syncScheduler?.markHydratedFromCloud({ ...next, schoolClients: getStoredSchoolClients() });
+    // 3H. Global Users Real-Time Listener (scoped to tenant/uid for non-super users)
+    const unsubGlobalUsers = subscribeToGlobalUsersFromCloud(
+      (cloudList) => {
+        const merged = mergeUsersWithCloud(cloudList, []);
+        syncLocalUsersCache(merged);
+        const cur = window.__APLUS_GET_CURRENT_STATE__?.();
+        if (cur) {
+          const next = { ...cur, users: merged };
+          window.__APLUS_HYDRATE_FROM_CLOUD__?.(next);
+          syncScheduler?.markHydratedFromCloud({ ...next, schoolClients: getStoredSchoolClients() });
+        }
+        dispatchGlobalUsersSyncedEvent(merged);
+        notify({ lastCloudLoadAt: new Date().toISOString() });
+      },
+      {
+        clientId,
+        isPlatformSuperAdmin: isSuperSession,
+        uid: auth.currentUser?.uid || null,
       }
-      dispatchGlobalUsersSyncedEvent(merged);
-      notify({ lastCloudLoadAt: new Date().toISOString() });
-    });
+    );
     activeUnsubscribers.push(unsubGlobalUsers);
 
   } catch (err: any) {
@@ -3078,7 +3116,7 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
     window.__APLUS_MARK_CLOUD_READY__?.();
     notify({
       status: 'sync_failed',
-      message: `Synchronization failed: ${err.message || 'Cannot load tenant cloud records'}`,
+      message: `Synchronization failed: ${formatSyncErrorMessage(err, 'Cannot load tenant cloud records')}`,
     });
   }
 }
