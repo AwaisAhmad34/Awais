@@ -22,8 +22,9 @@
     width: 100% !important;
     height: auto !important;
     max-height: none !important;
-    font-size: 11pt !important;
+    font-size: 10pt !important;
     overflow: visible !important;
+    display: block !important;
   }
   * {
     -webkit-print-color-adjust: exact !important;
@@ -186,16 +187,107 @@
   #financial-report-sheet {
     background-color: #ffffff !important;
     color: #000000 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  #financial-report-sheet *,
+  #financial-report-sheet *::before,
+  #financial-report-sheet *::after {
+    box-sizing: border-box !important;
+  }
+  #financial-report-sheet table {
+    width: 100% !important;
+    max-width: 100% !important;
+    border-collapse: collapse !important;
+    table-layout: fixed !important;
+    font-size: 7.5pt !important;
+    line-height: 1.25 !important;
+    page-break-inside: auto !important;
+    break-inside: auto !important;
+  }
+  #financial-report-sheet thead {
+    display: table-header-group !important;
+  }
+  #financial-report-sheet tfoot {
+    display: table-row-group !important;
+  }
+  #financial-report-sheet th,
+  #financial-report-sheet td {
+    min-width: 0 !important;
+    max-width: none !important;
+    padding: 2.5px 3.5px !important;
+    word-wrap: break-word !important;
+    overflow-wrap: break-word !important;
+  }
+  #financial-report-sheet .all-ledger-cards {
+    display: block !important;
+    margin: 6px 0 !important;
+  }
+  #financial-report-sheet .all-ledger-cards > * + * {
+    margin-top: 8px !important;
+  }
+  #financial-report-sheet .all-ledger-card {
+    display: block !important;
+    box-shadow: none !important;
+    border: 1.25pt solid #000000 !important;
+    page-break-inside: auto !important;
+    break-inside: auto !important;
+    margin: 0 0 8px 0 !important;
+    background: #ffffff !important;
+  }
+  #financial-report-sheet .all-ledger-card table th:nth-child(1),
+  #financial-report-sheet .all-ledger-card table td:nth-child(1) { width: 4.5% !important; }
+  #financial-report-sheet .all-ledger-card table th:nth-child(2),
+  #financial-report-sheet .all-ledger-card table td:nth-child(2) { width: 10.5% !important; }
+  #financial-report-sheet .all-ledger-card table th:nth-child(3),
+  #financial-report-sheet .all-ledger-card table td:nth-child(3) { width: 13.5% !important; }
+  #financial-report-sheet .all-ledger-card table th:nth-child(4),
+  #financial-report-sheet .all-ledger-card table td:nth-child(4) { width: 26% !important; }
+  #financial-report-sheet .all-ledger-card table th:nth-child(5),
+  #financial-report-sheet .all-ledger-card table td:nth-child(5) { width: 11.5% !important; }
+  #financial-report-sheet .all-ledger-card table th:nth-child(6),
+  #financial-report-sheet .all-ledger-card table td:nth-child(6) { width: 10.5% !important; }
+  #financial-report-sheet .all-ledger-card table th:nth-child(7),
+  #financial-report-sheet .all-ledger-card table td:nth-child(7) { width: 10.5% !important; }
+  #financial-report-sheet .all-ledger-card table th:nth-child(8),
+  #financial-report-sheet .all-ledger-card table td:nth-child(8) { width: 13% !important; }
+  #financial-report-sheet .all-ledger-card-head {
+    page-break-after: avoid !important;
+    break-after: avoid !important;
+    padding: 4px 6px !important;
+    font-size: 7.8pt !important;
+    gap: 6px !important;
+  }
+  #financial-report-sheet .space-y-6 > * + *,
+  #financial-report-sheet .space-y-4 > * + * {
+    margin-top: 8px !important;
+  }
+  #financial-report-sheet .official-report-header {
+    padding-bottom: 4px !important;
+    margin-bottom: 4px !important;
+  }
+  #financial-report-sheet .official-report-header h1 {
+    font-size: 14pt !important;
+    line-height: 1.15 !important;
+  }
+  #financial-report-sheet .border-2 {
+    border-width: 1pt !important;
   }
   .print-landscape {
     page: landscape;
   }
   .official-report-header img {
-    width: 56px !important;
-    height: 56px !important;
-    max-width: 56px !important;
-    max-height: 56px !important;
+    width: 48px !important;
+    height: 48px !important;
+    max-width: 48px !important;
+    max-height: 48px !important;
     object-fit: contain !important;
+  }
+  .official-report-signatures-block {
+    margin-top: 10px !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
   }
   .official-report-signatures-block table,
   .official-report-signatures-block th,
