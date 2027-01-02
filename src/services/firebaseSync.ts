@@ -204,7 +204,8 @@ function resetSessionSyncCursors() {
 function canWriteRecordForCurrentUser(
   item: any,
   isAdmin: boolean,
-  profile: any
+  profile: any,
+  campusesList: any[] = []
 ): boolean {
   if (isAdmin) return true;
   if (profile?.readOnly) return false;
@@ -212,13 +213,15 @@ function canWriteRecordForCurrentUser(
   if (!ownCid || ownCid === 'all') return true;
   const recCid = String(item?.campusId || '').trim();
   if (!recCid) return false;
-  if (recCid === ownCid) return true;
+  if (recCid === ownCid || recCid.toLowerCase() === ownCid.toLowerCase()) return true;
   const delegated = Array.isArray(lastServerMembershipDelegatedCampusIds)
     ? lastServerMembershipDelegatedCampusIds
     : Array.isArray(profile?.delegatedCampusIds)
     ? profile.delegatedCampusIds
     : [];
-  if (delegated.some((d: any) => String(d || '').trim() === recCid)) return true;
+  if (delegated.some((d: any) => String(d || '').trim().toLowerCase() === recCid.toLowerCase())) return true;
+  const allowedSet = getAllowedCampusIdsForCurrentUser(campusesList, lastServerMembershipCampusId);
+  if (allowedSet && isRecordInAllowedCampuses(item, allowedSet, campusesList)) return true;
   return false;
 }
 
@@ -1140,14 +1143,15 @@ export function initFirebaseCloudSync() {
       const isOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
 
       const docId = sanitizeFirestoreDocId(pettyCash.id);
-      if (!docId) return;
+      if (!docId || isRecordTrashed(pettyCash, docId)) return;
       const path = `organizations/${clientId}/petty_cash/${docId}`;
+      const nowIso = new Date().toISOString();
       const payload = {
         ...sanitizeForFirestore(pettyCash),
         id: docId,
         clientId,
         revision: (Number(pettyCash.revision) || 0) + 1,
-        updatedAt: new Date().toISOString(),
+        updatedAt: pettyCash.updatedAt || nowIso,
       };
 
       if (!isOnline) {
@@ -1165,8 +1169,7 @@ export function initFirebaseCloudSync() {
         return;
       }
 
-      try {
-        notify({ status: 'synchronizing', message: `Synchronizing petty cash ${pettyCash.voucherNo || docId}...` });
+      const writeOnce = async () => {
         await setDoc(doc(db, path), payload, { merge: true });
         lastSyncedRecordSigs.set(
           getRecordSigKey(clientId, 'petty_cash', docId),
@@ -1178,17 +1181,46 @@ export function initFirebaseCloudSync() {
           lastSyncedAt: bumpedAt,
           message: `Saved to cloud (Petty cash ${pettyCash.voucherNo || docId})`,
         });
+      };
+
+      try {
+        notify({ status: 'synchronizing', message: `Synchronizing petty cash ${pettyCash.voucherNo || docId}...` });
+        await writeOnce();
       } catch (err: any) {
+        if (isPermissionDeniedError(err) && auth.currentUser) {
+          try {
+            await auth.currentUser.getIdToken(true);
+            await writeOnce();
+            return;
+          } catch (retryErr: any) {
+            console.error('Petty cash sync failure after token refresh:', retryErr);
+            notify({
+              status: 'sync_failed',
+              message: `Petty cash sync denied (${pettyCash.voucherNo || docId}): ${formatSyncErrorMessage(retryErr, 'Check campus access')}`,
+            });
+            return;
+          }
+        }
         console.error('Petty cash sync failure:', err);
+        await queueOfflineOperation({
+          action: 'savePettyCash',
+          clientId,
+          targetId: docId,
+          path,
+          payload,
+        }).catch(() => {});
         notify({
-          status: 'sync_failed',
-          message: `Synchronization failed: ${err.message || 'Write rejected'}`,
+          status: 'saved_locally_pending',
+          message: `Queued for retry: Petty cash ${pettyCash.voucherNo || docId} (${formatSyncErrorMessage(err, 'Cloud write failed')})`,
         });
       }
     },
 
     async syncPettyCashBatch(items: any[]) {
-      const valid = (items || []).filter((p) => p?.id && sanitizeFirestoreDocId(p.id));
+      const valid = (items || []).filter((p) => {
+        const docId = sanitizeFirestoreDocId(p?.id);
+        return Boolean(p?.id && docId && !isRecordTrashed(p, docId));
+      });
       if (valid.length === 0) return;
       const isOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
       const nowIso = new Date().toISOString();
@@ -1203,7 +1235,7 @@ export function initFirebaseCloudSync() {
             clientId,
             targetId: docId,
             path,
-            payload: { ...sanitizeForFirestore(p), id: docId, clientId, revision: (Number(p.revision) || 0) + 1, updatedAt: nowIso },
+            payload: { ...sanitizeForFirestore(p), id: docId, clientId, revision: (Number(p.revision) || 0) + 1, updatedAt: p.updatedAt || nowIso },
           });
         }
         notify({
@@ -1213,8 +1245,7 @@ export function initFirebaseCloudSync() {
         return;
       }
 
-      try {
-        notify({ status: 'synchronizing', message: `Batch syncing ${valid.length} petty cash entries to Cloud...` });
+      const runBatch = async () => {
         const ops = valid.map((p) => {
           const docId = sanitizeFirestoreDocId(p.id);
           const clientId = getEffectiveClientId(p);
@@ -1255,11 +1286,34 @@ export function initFirebaseCloudSync() {
           lastSyncedAt: nowIso,
           message: `Saved ${result.committed} petty cash slips to cloud`,
         });
+      };
+
+      try {
+        notify({ status: 'synchronizing', message: `Batch syncing ${valid.length} petty cash entries to Cloud...` });
+        await runBatch();
       } catch (err: any) {
+        if (isPermissionDeniedError(err) && auth.currentUser) {
+          try {
+            await auth.currentUser.getIdToken(true);
+            await runBatch();
+            return;
+          } catch {}
+        }
         console.error('Batch petty cash sync failure:', err);
+        for (const p of valid) {
+          const docId = sanitizeFirestoreDocId(p.id);
+          const clientId = getEffectiveClientId(p);
+          await queueOfflineOperation({
+            action: 'savePettyCash',
+            clientId,
+            targetId: docId,
+            path: `organizations/${clientId}/petty_cash/${docId}`,
+            payload: { ...sanitizeForFirestore(p), id: docId, clientId, revision: Number(p.revision) || 1, updatedAt: p.updatedAt || nowIso },
+          }).catch(() => {});
+        }
         notify({
-          status: 'sync_failed',
-          message: `Batch sync failed: ${err?.message || 'Write rejected'}`,
+          status: 'saved_locally_pending',
+          message: `Batch sync queued for retry: ${err?.message || 'Write rejected'}`,
         });
       }
     },
@@ -1700,7 +1754,7 @@ async function flushMasterSnapshotToCloud(state: any): Promise<void> {
         if (!item?.id) continue;
         if (
           (collectionName === 'vouchers' || collectionName === 'petty_cash') &&
-          !canWriteRecordForCurrentUser(item, isAdmin, profile)
+          !canWriteRecordForCurrentUser(item, isAdmin, profile, cleanCamp)
         ) {
           continue;
         }
@@ -1724,7 +1778,7 @@ async function flushMasterSnapshotToCloud(state: any): Promise<void> {
           ...(collectionName === 'vouchers' && auth.currentUser?.uid && !candidate.createdByUid
             ? { createdByUid: auth.currentUser.uid }
             : {}),
-          updatedAt: item.updatedAt || nowIso,
+          updatedAt: nowIso,
         };
         writeOps.push({
           ref: doc(db, 'organizations', orgId, collectionName, idStr),
@@ -1883,27 +1937,85 @@ async function pullDeltaCloudUpdate(options?: { forceSubPull?: boolean }): Promi
             (Number(data.pettyCashCount) || 0) > (Array.isArray(data.pettyCashTransactions) ? data.pettyCashTransactions.length : 0));
 
         let subData: Awaited<ReturnType<typeof fetchOrgCollectionsFromFirestore>> | null = null;
+        let extraDeltaDatasets: Array<Awaited<ReturnType<typeof fetchOrgCollectionsFromFirestore>>> = [];
         if (remoteNeedsSubcollectionPull) {
           lastSubcollectionPullAt = Date.now();
           subData = await fetchOrgCollectionsFromFirestore(clientId, lastServerMembershipCampusId).catch(() => null);
+          const profileForDelta = getVerifiedProfile();
+          const isSuperDelta = Boolean(
+            profileForDelta?.isSuperAdmin ||
+              profileForDelta?.permissionLevel === 'level_1_platform_super_admin' ||
+              !profileForDelta?.clientId
+          );
+          if (isSuperDelta && forceSubPull) {
+            const extraIds = collectAuthorizedOrgIds(
+              profileForDelta,
+              clientId,
+              true,
+              getStoredSchoolClients() || [],
+              cur
+            ).filter((id) => id && id !== clientId);
+            if (extraIds.length > 0) {
+              const settledExtra = await Promise.allSettled(
+                extraIds.map((oid) => fetchOrgCollectionsFromFirestore(oid))
+              );
+              extraDeltaDatasets = settledExtra
+                .filter(
+                  (r): r is PromiseFulfilledResult<Awaited<ReturnType<typeof fetchOrgCollectionsFromFirestore>>> =>
+                    r.status === 'fulfilled'
+                )
+                .map((r) => r.value);
+            }
+          }
         }
+
+        const mergedExtraTrash = new Set<string>();
+        if (subData) {
+          for (const id of subData.trashIds) mergedExtraTrash.add(id);
+        }
+        for (const extra of extraDeltaDatasets) {
+          for (const id of extra.trashIds) mergedExtraTrash.add(id);
+        }
+
+        const combinedSubCampuses = subData
+          ? extraDeltaDatasets.reduce(
+              (acc, extra) => mergeCloudCollections(acc, extra.campuses, extra.trashIds),
+              subData.campuses
+            )
+          : [];
+        const combinedSubVouchers = subData
+          ? extraDeltaDatasets.reduce(
+              (acc, extra) => mergeCloudCollections(acc, extra.vouchers, extra.trashIds),
+              subData.vouchers
+            )
+          : [];
+        const combinedSubPetty = subData
+          ? extraDeltaDatasets.reduce(
+              (acc, extra) => mergeCloudCollections(acc, extra.pettyCash, extra.trashIds),
+              subData.pettyCash
+            )
+          : [];
+        const combinedSubHeads =
+          subData && subData.accountHeads.length > 0
+            ? subData.accountHeads
+            : extraDeltaDatasets.find((e) => e.accountHeads.length > 0)?.accountHeads || [];
 
         const refCampuses = mergeCloudCollections(
           cur.campuses || [],
-          subData && subData.campuses.length > 0
-            ? subData.campuses
+          subData && combinedSubCampuses.length > 0
+            ? combinedSubCampuses
             : Array.isArray(data.campuses)
             ? data.campuses
             : [],
-          subData ? subData.trashIds : activeTrashIds
+          subData ? mergedExtraTrash : activeTrashIds
         );
         const allowedDeltaSet = getAllowedCampusIdsForCurrentUser(
           refCampuses,
           lastServerMembershipCampusId
         );
 
-        const rawIncomingCampuses = subData && subData.campuses.length > 0
-          ? mergeCloudCollections(cur.campuses || [], subData.campuses, subData.trashIds)
+        const rawIncomingCampuses = subData && combinedSubCampuses.length > 0
+          ? mergeCloudCollections(cur.campuses || [], combinedSubCampuses, mergedExtraTrash)
           : Array.isArray(data.campuses) && data.campuses.length > 0
           ? mergeCloudCollections(cur.campuses || [], data.campuses, activeTrashIds)
           : cur.campuses || [];
@@ -1911,8 +2023,8 @@ async function pullDeltaCloudUpdate(options?: { forceSubPull?: boolean }): Promi
           ? rawIncomingCampuses.filter((c: any) => isCampusInAllowedSet(c, allowedDeltaSet))
           : rawIncomingCampuses;
 
-        const rawIncomingHeads = subData && subData.accountHeads.length > 0
-          ? subData.accountHeads
+        const rawIncomingHeads = combinedSubHeads.length > 0
+          ? combinedSubHeads
           : Array.isArray(data.accountHeads) && data.accountHeads.length > 0
           ? data.accountHeads
           : cur.accountHeads;
@@ -1923,8 +2035,44 @@ async function pullDeltaCloudUpdate(options?: { forceSubPull?: boolean }): Promi
           return canon && canon !== item.campusId ? { ...item, campusId: canon } : item;
         };
 
-        const activeTrash = subData ? mergeTrashSets(clientId, subData.trashIds) : mergeTrashSets(clientId);
+        const activeTrash = subData ? mergeTrashSets(clientId, mergedExtraTrash) : mergeTrashSets(clientId);
         activeTrashIds = activeTrash;
+
+        // Prune records that were previously confirmed synced with Firestore but are now missing
+        // from an authoritative, error-free subcollection fetch (deleted on another IP/device).
+        const remoteRemovedVIds = new Set<string>();
+        const remoteRemovedPIds = new Set<string>();
+        const canPruneMissingFromCloud = Boolean(
+          subData && !subData.hadPermissionError && Date.now() - lastOwnWriteStamp > 10000
+        );
+        if (canPruneMissingFromCloud && subData) {
+          const allCloudVIds = new Set<string>(combinedSubVouchers.map((v: any) => String(v?.id || '')));
+          const allCloudPIds = new Set<string>(combinedSubPetty.map((p: any) => String(p?.id || '')));
+          const cleanOrgIds = new Set<string>([clientId]);
+          for (const extra of extraDeltaDatasets) {
+            if (!extra.hadPermissionError) cleanOrgIds.add(extra.orgId);
+          }
+          for (const t of cur.transactions || []) {
+            const tid = String(t?.id || '');
+            const tDocId = sanitizeFirestoreDocId(tid) || tid;
+            const tOrg = String(t?.clientId || clientId);
+            if (!tid || !cleanOrgIds.has(tOrg)) continue;
+            if (!allCloudVIds.has(tid) && !allCloudVIds.has(tDocId) && lastSyncedRecordSigs.has(getRecordSigKey(tOrg, 'vouchers', tDocId))) {
+              remoteRemovedVIds.add(tid);
+              lastSyncedRecordSigs.delete(getRecordSigKey(tOrg, 'vouchers', tDocId));
+            }
+          }
+          for (const p of cur.pettyCashTransactions || []) {
+            const pid = String(p?.id || '');
+            const pDocId = sanitizeFirestoreDocId(pid) || pid;
+            const pOrg = String(p?.clientId || clientId);
+            if (!pid || !cleanOrgIds.has(pOrg)) continue;
+            if (!allCloudPIds.has(pid) && !allCloudPIds.has(pDocId) && lastSyncedRecordSigs.has(getRecordSigKey(pOrg, 'petty_cash', pDocId))) {
+              remoteRemovedPIds.add(pid);
+              lastSyncedRecordSigs.delete(getRecordSigKey(pOrg, 'petty_cash', pDocId));
+            }
+          }
+        }
 
         const scopeDeltaCurTx = allowedDeltaSet
           ? (cur.transactions || []).filter((t: any) => isRecordInAllowedCampuses(t, allowedDeltaSet, refCampuses))
@@ -1936,15 +2084,15 @@ async function pullDeltaCloudUpdate(options?: { forceSubPull?: boolean }): Promi
           : [];
         const scopeDeltaSubTx = subData
           ? allowedDeltaSet
-            ? subData.vouchers.filter((t: any) => isRecordInAllowedCampuses(t, allowedDeltaSet, refCampuses))
-            : subData.vouchers
+            ? combinedSubVouchers.filter((t: any) => isRecordInAllowedCampuses(t, allowedDeltaSet, refCampuses))
+            : combinedSubVouchers
           : [];
 
         const nextTransactions = hasNewResetEpoch
           ? []
           : subData
           ? sortRecordsByDateDesc(
-              mergeCloudCollections(scopeDeltaCurTx, scopeDeltaSubTx, activeTrash)
+              mergeCloudCollections(scopeDeltaCurTx, scopeDeltaSubTx, activeTrash, remoteRemovedVIds)
             ).map(normCampusRef)
           : scopeDeltaMasterTx.length > 0
           ? sortRecordsByDateDesc(
@@ -1966,15 +2114,15 @@ async function pullDeltaCloudUpdate(options?: { forceSubPull?: boolean }): Promi
           : [];
         const scopeDeltaSubPc = subData
           ? allowedDeltaSet
-            ? subData.pettyCash.filter((p: any) => isRecordInAllowedCampuses(p, allowedDeltaSet, refCampuses))
-            : subData.pettyCash
+            ? combinedSubPetty.filter((p: any) => isRecordInAllowedCampuses(p, allowedDeltaSet, refCampuses))
+            : combinedSubPetty
           : [];
 
         const nextPettyCash = hasNewResetEpoch
           ? []
           : subData
           ? sortRecordsByDateDesc(
-              mergeCloudCollections(scopeDeltaCurPc, scopeDeltaSubPc, activeTrash)
+              mergeCloudCollections(scopeDeltaCurPc, scopeDeltaSubPc, activeTrash, remoteRemovedPIds)
             ).map(normCampusRef)
           : scopeDeltaMasterPc.length > 0
           ? sortRecordsByDateDesc(
@@ -2003,9 +2151,14 @@ async function pullDeltaCloudUpdate(options?: { forceSubPull?: boolean }): Promi
           seedRecordSyncSigs(clientId, 'vouchers', subData.vouchers);
           seedRecordSyncSigs(clientId, 'petty_cash', subData.pettyCash);
           seedRecordSyncSigs(clientId, 'campuses', subData.campuses);
+          for (const extra of extraDeltaDatasets) {
+            seedRecordSyncSigs(extra.orgId, 'vouchers', extra.vouchers);
+            seedRecordSyncSigs(extra.orgId, 'petty_cash', extra.pettyCash);
+            seedRecordSyncSigs(extra.orgId, 'campuses', extra.campuses);
+          }
         }
         window.__APLUS_HYDRATE_FROM_CLOUD__?.(hydrated);
-        syncScheduler?.markHydratedFromCloud({
+        syncScheduler?.markAppliedFromCloud({
           ...hydrated,
           schoolClients: getStoredSchoolClients(),
         });
@@ -2524,7 +2677,7 @@ export async function syncAllRemainingSubCampusData(
     }
     let skippedFinalizedCount = 0;
     for (const v of slice.transactions || []) {
-      if (!canWriteRecordForCurrentUser(v, isAdminSession, profile)) continue;
+      if (!canWriteRecordForCurrentUser(v, isAdminSession, profile, mergedCampuses)) continue;
       const docId = sanitizeFirestoreDocId(v?.id);
       if (isRecordTrashed(v, docId)) continue;
       if (docId && (!subV.has(docId) || changedVIds.has(String(v.id)))) {
@@ -2550,7 +2703,7 @@ export async function syncAllRemainingSubCampusData(
       );
     }
     for (const p of slice.pettyCashTransactions || []) {
-      if (!canWriteRecordForCurrentUser(p, isAdminSession, profile)) continue;
+      if (!canWriteRecordForCurrentUser(p, isAdminSession, profile, mergedCampuses)) continue;
       const pDocId = sanitizeFirestoreDocId(p?.id);
       if (isRecordTrashed(p, pDocId)) continue;
       if (pDocId && (!subP.has(pDocId) || changedPIds.has(String(p.id)))) {
@@ -2574,21 +2727,34 @@ export async function syncAllRemainingSubCampusData(
 
   const canWriteCloud = Boolean(auth.currentUser && !profile?.readOnly && !hasFatalPermError);
   let pushedCount = 0;
+  let deniedCount = 0;
+
+  // Seed signatures ONLY from authoritative cloud subcollection reads + ops that actually committed
+  for (const ds of datasets) {
+    seedRecordSyncSigs(ds.orgId, 'campuses', ds.subCampuses || []);
+    seedRecordSyncSigs(ds.orgId, 'vouchers', ds.subVouchers || []);
+    seedRecordSyncSigs(ds.orgId, 'petty_cash', ds.subPettyCash || []);
+    seedRecordSyncSigs(ds.orgId, 'account_heads', ds.accountHeads || []);
+  }
 
   if (canWriteCloud && writeOps.length > 0) {
     const filteredOps = writeOps.filter((op) => !op.data?._isCredentialFallback);
     if (filteredOps.length > 0) {
-      const res = await commitBatchedSetOpsResilient(filteredOps);
+      const res = await commitBatchedSetOpsResilient(filteredOps, (op: any) => {
+        const pathParts = String(op?.ref?.path || '').split('/');
+        if (pathParts.length >= 4 && pathParts[0] === 'organizations') {
+          const opOrg = pathParts[1];
+          const opCol = pathParts[2];
+          const opId = pathParts[3];
+          lastSyncedRecordSigs.set(getRecordSigKey(opOrg, opCol, opId), computeRecordSyncSignature(op.data));
+        }
+      });
       pushedCount = res.committed;
+      deniedCount = res.denied;
     }
   }
 
   for (const [orgId, slice] of orgSlices.entries()) {
-    seedRecordSyncSigs(orgId, 'campuses', slice.campuses || []);
-    seedRecordSyncSigs(orgId, 'vouchers', slice.transactions || []);
-    seedRecordSyncSigs(orgId, 'petty_cash', slice.pettyCashTransactions || []);
-    seedRecordSyncSigs(orgId, 'account_heads', finalCOA);
-
     // Refresh bounded snapshots/live_state (full for admins; heartbeat-only for non-admins)
     if (canWriteCloud) {
       if (isAdminSession) {
@@ -2628,7 +2794,7 @@ export async function syncAllRemainingSubCampusData(
   lastOwnWriteStamp = Date.now();
   lastAppliedCloudUpdatedAt = completedAt;
   window.__APLUS_HYDRATE_FROM_CLOUD__?.(nextState);
-  syncScheduler?.markHydratedFromCloud({
+  syncScheduler?.markAppliedFromCloud({
     ...nextState,
     schoolClients: getStoredSchoolClients(),
   });
@@ -2645,7 +2811,7 @@ export async function syncAllRemainingSubCampusData(
     pushedBackToCloud: pushedCount,
     unassignedVouchers,
     unassignedPettyCash,
-    hadPermissionError: datasets.some((d) => d.hadPermissionError),
+    hadPermissionError: deniedCount > 0 || datasets.some((d) => d.hadPermissionError),
     campusScopeLabel,
     isBranchLocked: Boolean(allowedSyncCampusSet),
     completedAt,
@@ -2726,7 +2892,7 @@ export async function triggerInstantCloudSyncAndLoad(
       if (cur && window.__APLUS_HYDRATE_FROM_CLOUD__) {
         const next = { ...cur, users: finalUsers };
         window.__APLUS_HYDRATE_FROM_CLOUD__(next);
-        syncScheduler?.markHydratedFromCloud({ ...next, schoolClients: getStoredSchoolClients() });
+        syncScheduler?.markAppliedFromCloud({ ...next, schoolClients: getStoredSchoolClients() });
       }
       dispatchGlobalUsersSyncedEvent(finalUsers);
     } catch {}
@@ -3381,7 +3547,7 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
       const enqueueBackfill = (oid: string, col: string, item: any) => {
         if (!item?.id || item?._isCredentialFallback) return;
         if (!isAdminBoot && (col === 'campuses' || col === 'account_heads')) return;
-        if ((col === 'vouchers' || col === 'petty_cash') && !canWriteRecordForCurrentUser(item, isAdminBoot, profile)) return;
+        if ((col === 'vouchers' || col === 'petty_cash') && !canWriteRecordForCurrentUser(item, isAdminBoot, profile, finalCampuses)) return;
         if (col === 'vouchers' && isImmutableFinalizedVoucherStatus(item.status)) return;
         const docId = sanitizeFirestoreDocId(item.id);
         if (!docId) return;
@@ -3537,7 +3703,7 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
             ) {
               const next = { ...cur, transactions: nextTx, pettyCashTransactions: nextPc, campuses: nextCamp };
               window.__APLUS_HYDRATE_FROM_CLOUD__?.(next);
-              syncScheduler?.markHydratedFromCloud({ ...next, schoolClients: getStoredSchoolClients() });
+              syncScheduler?.markAppliedFromCloud({ ...next, schoolClients: getStoredSchoolClients() });
             }
           }
         },
@@ -3646,7 +3812,7 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
               seedRecordSyncSigs(clientId, 'petty_cash', fresh.pettyCash);
               seedRecordSyncSigs(clientId, 'campuses', fresh.campuses);
               window.__APLUS_HYDRATE_FROM_CLOUD__?.(nextMerged);
-              syncScheduler?.markHydratedFromCloud({
+              syncScheduler?.markAppliedFromCloud({
                 ...nextMerged,
                 schoolClients: getStoredSchoolClients(),
               });
@@ -3746,12 +3912,12 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
             periods: Array.isArray(data.periods) && data.periods.length > 0 ? data.periods : cur.periods,
           };
           if (!hasNewResetEpoch) {
-            seedRecordSyncSigs(clientId, 'vouchers', nextTransactions);
-            seedRecordSyncSigs(clientId, 'petty_cash', nextPettyCash);
-            seedRecordSyncSigs(clientId, 'campuses', nextCampuses);
+            seedRecordSyncSigs(clientId, 'vouchers', scopedDataTx);
+            seedRecordSyncSigs(clientId, 'petty_cash', scopedDataPc);
+            seedRecordSyncSigs(clientId, 'campuses', scopedDataCampuses);
           }
           window.__APLUS_HYDRATE_FROM_CLOUD__?.(nextState);
-          syncScheduler?.markHydratedFromCloud({
+          syncScheduler?.markAppliedFromCloud({
             ...nextState,
             schoolClients: getStoredSchoolClients(),
           });
@@ -3817,7 +3983,7 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
             );
             const next = { ...cur, transactions: merged };
             window.__APLUS_HYDRATE_FROM_CLOUD__?.(next);
-            syncScheduler?.markHydratedFromCloud({ ...next, schoolClients: getStoredSchoolClients() });
+            syncScheduler?.markAppliedFromCloud({ ...next, schoolClients: getStoredSchoolClients() });
             if (removedIds.size > 0) {
               void saveSnapshotToIndexedDB(next, false);
             }
@@ -3865,7 +4031,7 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
             );
             const next = { ...cur, pettyCashTransactions: merged };
             window.__APLUS_HYDRATE_FROM_CLOUD__?.(next);
-            syncScheduler?.markHydratedFromCloud({ ...next, schoolClients: getStoredSchoolClients() });
+            syncScheduler?.markAppliedFromCloud({ ...next, schoolClients: getStoredSchoolClients() });
             if (removedIds.size > 0) {
               void saveSnapshotToIndexedDB(next, false);
             }
@@ -3891,7 +4057,7 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
               const merged = mergeCloudCollections(cur.campuses || [], updated, activeTrashIds);
               const next = { ...cur, campuses: merged };
               window.__APLUS_HYDRATE_FROM_CLOUD__?.(next);
-              syncScheduler?.markHydratedFromCloud({ ...next, schoolClients: getStoredSchoolClients() });
+              syncScheduler?.markAppliedFromCloud({ ...next, schoolClients: getStoredSchoolClients() });
             }
           },
           (err) => console.warn('Extra campuses onSnapshot notice:', err.message)
@@ -3933,7 +4099,7 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
           );
           const next = { ...cur, campuses: merged };
           window.__APLUS_HYDRATE_FROM_CLOUD__?.(next);
-          syncScheduler?.markHydratedFromCloud({ ...next, schoolClients: getStoredSchoolClients() });
+          syncScheduler?.markAppliedFromCloud({ ...next, schoolClients: getStoredSchoolClients() });
         }
       },
       (err) => {
@@ -3957,7 +4123,7 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
             const mergedHeads = mergeOfficial157ChartOfAccounts(updated as any[]).merged;
             const next = { ...cur, accountHeads: mergedHeads };
             window.__APLUS_HYDRATE_FROM_CLOUD__?.(next);
-            syncScheduler?.markHydratedFromCloud({ ...next, schoolClients: getStoredSchoolClients() });
+            syncScheduler?.markAppliedFromCloud({ ...next, schoolClients: getStoredSchoolClients() });
           }
         }
       },
@@ -3985,7 +4151,7 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
         if (cur) {
           const next = { ...cur, users: merged };
           window.__APLUS_HYDRATE_FROM_CLOUD__?.(next);
-          syncScheduler?.markHydratedFromCloud({ ...next, schoolClients: getStoredSchoolClients() });
+          syncScheduler?.markAppliedFromCloud({ ...next, schoolClients: getStoredSchoolClients() });
         }
         dispatchGlobalUsersSyncedEvent(merged);
         notify({ lastCloudLoadAt: new Date().toISOString() });

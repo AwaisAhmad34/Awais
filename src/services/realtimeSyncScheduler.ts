@@ -90,7 +90,7 @@ export function computeSyncFingerprint(input: SyncFingerprintInput | null | unde
     `${c?.id || ''}:${c?.clientId || ''}:${c?.code || ''}:${c?.name || ''}:${c?.status || ''}:${c?.pettyCashFloat || 0}:${c?.currentPettyCash || 0}:${c?.address || ''}:${c?.phone || ''}:${c?.updatedAt || ''}`
   );
   const pcSig = summarizeArray(input.pettyCashTransactions, (p) =>
-    `${p?.id || ''}:${p?.clientId || ''}:${p?.campusId || ''}:${p?.voucherNo || ''}:${p?.date || ''}:${p?.type || ''}:${p?.amount || 0}:${p?.category || ''}:${p?.accountCode || ''}:${p?.description || p?.narration || ''}:${p?.updatedAt || ''}`
+    `${p?.id || ''}:${p?.clientId || ''}:${p?.campusId || ''}:${p?.voucherNo || ''}:${p?.date || ''}:${p?.type || ''}:${p?.amount || 0}:${p?.category || ''}:${p?.accountCode || ''}:${p?.accountId || ''}:${p?.receiptNo || ''}:${p?.trNo || ''}:${p?.balanceAfter ?? ''}:${p?.description || p?.narration || ''}:${p?.updatedAt || ''}:${p?.revision || 0}`
   );
   const coaSig = summarizeArray(input.accountHeads, (a) =>
     `${a?.id || ''}:${a?.code || ''}:${a?.name || ''}:${a?.type || ''}:${a?.balance || 0}:${a?.openingBalance || 0}`
@@ -146,6 +146,19 @@ export class RealtimeAutoSyncScheduler {
     this.dirty = false;
     this.firstDirtyAt = null;
     this.lastPulledAt = Date.now();
+  }
+
+  /**
+   * Records an incoming cloud snapshot merge WITHOUT clearing pending unsynced local edits.
+   * Prevents onSnapshot or periodic delta pulls from silently dropping local writes before flush.
+   */
+  public markAppliedFromCloud(snapshot: SyncFingerprintInput | null): void {
+    const fp = computeSyncFingerprint(snapshot);
+    this.lastAppliedCloudFingerprint = fp;
+    this.lastPulledAt = Date.now();
+    if (!this.dirty && !this.isFlushing) {
+      this.lastPushedFingerprint = fp;
+    }
   }
 
   /** Marks state as dirty and schedules a sub-second debounced flush capped by maxWaitMs (1s). */

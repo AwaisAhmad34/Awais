@@ -6992,3 +6992,95 @@ test('Petty Cash delete permanently removes entries without auto-recovery across
   );
 });
 
+test('Cross-IP auto-sync preserves pending edits, syncs petty cash metadata & batch edits, and prunes remote deletions', async () => {
+  const { computeRecordSyncSignature } = await import('../src/utils/cloudCollectionMerge');
+  const { RealtimeAutoSyncScheduler } = await import('../src/services/realtimeSyncScheduler');
+
+  // 1. Petty cash metadata changes MUST alter sync signature
+  const basePc = {
+    id: 'pc-10',
+    clientId: 'client-aplus',
+    campusId: 'campus-wc',
+    voucherNo: 'PC-10',
+    date: '2027-01-02',
+    type: 'Disbursement',
+    amount: 500,
+    accountId: 'acc-1',
+    accountCode: '500-4-08',
+    receiptNo: 'TR-1',
+    trNo: '1',
+    balanceAfter: 49500,
+  };
+  assert.notEqual(
+    computeRecordSyncSignature(basePc),
+    computeRecordSyncSignature({ ...basePc, receiptNo: 'TR-2' }),
+    'Editing receiptNo must change computeRecordSyncSignature'
+  );
+  assert.notEqual(
+    computeRecordSyncSignature(basePc),
+    computeRecordSyncSignature({ ...basePc, trNo: '2' }),
+    'Editing trNo must change computeRecordSyncSignature'
+  );
+  assert.notEqual(
+    computeRecordSyncSignature(basePc),
+    computeRecordSyncSignature({ ...basePc, accountId: 'acc-2' }),
+    'Editing accountId must change computeRecordSyncSignature'
+  );
+  assert.notEqual(
+    computeRecordSyncSignature(basePc),
+    computeRecordSyncSignature({ ...basePc, balanceAfter: 48000 }),
+    'Editing balanceAfter must change computeRecordSyncSignature'
+  );
+
+  // 2. markAppliedFromCloud MUST NOT clear pending dirty local writes
+  let flushed = 0;
+  let stateSnap: any = { pettyCashTransactions: [basePc] };
+  const scheduler = new RealtimeAutoSyncScheduler({
+    tickIntervalMs: 60000,
+    debounceMs: 60000,
+    maxWaitMs: 60000,
+    cloudLoadIntervalMs: 60000,
+    getSnapshot: () => stateSnap,
+    canSyncNetwork: () => true,
+    onFlushChanges: async () => {
+      flushed += 1;
+    },
+    onPullLatest: async () => {},
+  });
+  scheduler.markHydratedFromCloud(stateSnap);
+  stateSnap = { pettyCashTransactions: [{ ...basePc, amount: 750 }] };
+  scheduler.markDirty(stateSnap);
+  // Incoming cloud snapshot arrives before flush completes
+  scheduler.markAppliedFromCloud({ pettyCashTransactions: [basePc, { ...basePc, id: 'pc-remote' }] });
+  assert.equal(scheduler.getDebugState().dirty, true, 'markAppliedFromCloud must preserve dirty flag when local edit is pending');
+  const didFlush = await scheduler.flushIfDirty();
+  assert.equal(didFlush, true, 'Pending local edit must still flush after incoming cloud snapshot');
+  assert.equal(flushed, 1, 'onFlushChanges must run once for pending local edit');
+  scheduler.stop();
+
+  // 3. Source guards in firebaseSync.ts
+  const syncSrc = readSource('src/services/firebaseSync.ts');
+  assert.ok(syncSrc.includes('markAppliedFromCloud('), 'firebaseSync must use markAppliedFromCloud on background snapshot merges');
+  assert.ok(syncSrc.includes('const canPruneMissingFromCloud = Boolean('), 'pullDeltaCloudUpdate must prune remotely hard-deleted records');
+  assert.ok(syncSrc.includes('let extraDeltaDatasets:'), 'pullDeltaCloudUpdate must also refresh secondary orgs for Level 1 Super Admin');
+  assert.ok(syncSrc.includes('canWriteRecordForCurrentUser(item, isAdmin, profile, cleanCamp)'), 'flushMasterSnapshotToCloud must match campus aliases canonically');
+  assert.ok(syncSrc.includes("seedRecordSyncSigs(clientId, 'vouchers', scopedDataTx);"), 'unsubMaster must seed signatures only from cloud records');
+  assert.ok(syncSrc.includes("Petty cash sync failure after token refresh:"), 'syncPettyCash must refresh token and retry on permission-denied');
+
+  // 4. Source guards in aplusEngine.js for ct, ctBatch, lt, ut, dt
+  const engineSrc = readSource('src/core/aplusEngine.js');
+  assert.ok(
+    engineSrc.includes('_removed.forEach(x=>U(x.id,x));c.length>0&&HBatch(c)'),
+    'updatePettyCashBatch (ut) must delete removed TR lines and batch-sync updated lines to Firestore'
+  );
+  assert.ok(
+    engineSrc.includes('let _pcList=hRef.current||h,a=_pcList.find(t=>t.id===e);if(!a)return;'),
+    'updatePettyCashTransaction (lt) must read hRef.current and avoid stale closures'
+  );
+  assert.ok(
+    engineSrc.includes('cm.id===r.id?{...cm,currentPettyCash:_bal}:cm'),
+    'addPettyCashTransaction (ct) must update campus balance using canonical campus id r.id'
+  );
+});
+
+
