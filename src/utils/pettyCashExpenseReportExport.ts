@@ -437,7 +437,7 @@ export function buildStyledPettyCashExpenseXlsx(
   merges.push(`A${metaRowNum}:C${metaRowNum}`, `D${metaRowNum}:E${metaRowNum}`);
 
   // Olive-green EXPENSES banner
-  const bannerRowNum = pushMergedRow('EXPENSES', 8, 22);
+  const bannerRowNum = pushMergedRow('DETAILS OF EXPENSES', 8, 22);
 
   // Column header row
   const colHeaderRowNum = rows.length + 1;
@@ -834,7 +834,7 @@ export function buildPettyCashExpensePdfDoc(
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(10);
     doc.setTextColor(255, 255, 255);
-    doc.text('EXPENSES', pageW / 2, y + 4.9, { align: 'center' });
+    doc.text('DETAILS OF EXPENSES', pageW / 2, y + 4.9, { align: 'center' });
     y += 7.2;
 
     // Column headers

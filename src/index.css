@@ -1,6 +1,14 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+@theme {
+  --font-sans: "Book Antiqua", "Palatino Linotype", Palatino, Georgia, serif;
+  --font-serif: "Book Antiqua", "Palatino Linotype", Palatino, Georgia, serif;
+  --font-mono: "Book Antiqua", "Palatino Linotype", Palatino, Georgia, serif;
+  --default-font-family: "Book Antiqua", "Palatino Linotype", Palatino, Georgia, serif;
+  --default-mono-font-family: "Book Antiqua", "Palatino Linotype", Palatino, Georgia, serif;
+}
+
 @media print {
   @page {
     size: A4 portrait;
@@ -27,6 +35,7 @@
     display: block !important;
   }
   * {
+    font-family: "Book Antiqua", "Palatino Linotype", Palatino, Georgia, serif !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
@@ -323,7 +332,7 @@
   max-width: 210mm;
   color: #0f172a;
   background-color: #ffffff;
-  font-family: 'Public Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  font-family: "Book Antiqua", "Palatino Linotype", Palatino, Georgia, serif;
   font-variant-numeric: tabular-nums;
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
@@ -408,12 +417,9 @@
   }
 
   body {
-    font-family: 'Plus Jakarta Sans', 'Public Sans', 'Segoe UI', Tahoma, Geneva, Verdana, ui-sans-serif, system-ui, -apple-system, sans-serif;
+    font-family: "Book Antiqua", "Palatino Linotype", Palatino, Georgia, serif;
     background-color: #f8f9fc;
     color: #0f172a;
-    -webkit-font-feature-settings: "cv02", "cv03", "cv04", "cv11";
-    -moz-font-feature-settings: "cv02", "cv03", "cv04", "cv11";
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     -webkit-transition: background-color 0.22s ease, color 0.22s ease;
     -o-transition: background-color 0.22s ease, color 0.22s ease;
     transition: background-color 0.22s ease, color 0.22s ease;

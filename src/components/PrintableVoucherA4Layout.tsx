@@ -479,13 +479,13 @@ export const PrintableVoucherA4Layout: React.FC<PrintableVoucherA4LayoutProps> =
                 <th className="border-r border-slate-800 py-1.5 px-1 w-[9%] text-center font-mono whitespace-nowrap">
                   Acc#
                 </th>
-                <th className="border-r border-slate-800 py-1.5 px-1.5 w-[14%] text-left whitespace-nowrap">
+                <th className="border-r border-slate-800 py-1.5 px-1.5 w-[22%] text-left whitespace-nowrap">
                   Account Name
                 </th>
                 <th className="border-r border-slate-800 py-1.5 px-1 w-[9%] text-center whitespace-nowrap">
                   Ref / Chq
                 </th>
-                <th className="border-r border-slate-800 py-1.5 px-2 w-[40%] text-left whitespace-nowrap">
+                <th className="border-r border-slate-800 py-1.5 px-2 w-[32%] text-left whitespace-nowrap">
                   Description / Particulars
                 </th>
                 <th className="border-r border-slate-800 py-1.5 px-1.5 w-[12%] text-right font-mono whitespace-nowrap">
@@ -508,7 +508,10 @@ export const PrintableVoucherA4Layout: React.FC<PrintableVoucherA4LayoutProps> =
                   <td className="border-r border-slate-800 py-1.5 px-1 text-center font-mono font-bold text-[0.9em] text-slate-900 tabular-nums whitespace-nowrap">
                     {entry.accountCode}
                   </td>
-                  <td className="border-r border-slate-800 py-1.5 px-1.5 font-semibold text-left leading-snug break-words">
+                  <td
+                    className="border-r border-slate-800 py-1.5 px-1.5 font-semibold text-left whitespace-nowrap truncate"
+                    title={entry.accountName || ''}
+                  >
                     {entry.accountName}
                   </td>
                   <td className="border-r border-slate-800 py-1.5 px-1 text-center font-mono text-[0.8em] leading-tight text-slate-700 break-all">
