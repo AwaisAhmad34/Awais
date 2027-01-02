@@ -440,3 +440,43 @@ test('Selective Role Modules exposes individual BPV/BRV/CPV/CRV/JV checkboxes an
     'Sidebar should display the Voucher Entry group with BPV, BRV, CPV, CRV, and JV entries'
   );
 });
+
+test('BulkVoucherApprovalHub locks campus display to login branch, Voucher Entry locks Voucher Type to sidebar, and sync retry passes serverMembershipCampusId', () => {
+  const bulkHubSrc = readSource('src/components/BulkVoucherApprovalHub.tsx');
+  assert.ok(
+    bulkHubSrc.includes('title="Campus is locked to your assigned login branch"'),
+    'BulkVoucherApprovalHub should render a locked campus display for campus-scoped users'
+  );
+  assert.ok(
+    bulkHubSrc.includes('All Campuses ({scopedCampuses.length})'),
+    'BulkVoucherApprovalHub dropdown should count scopedCampuses instead of unfiltered campuses'
+  );
+  assert.ok(
+    bulkHubSrc.includes('{scopedCampuses.map((c) => ('),
+    'BulkVoucherApprovalHub dropdown should list only scopedCampuses'
+  );
+  assert.ok(
+    bulkHubSrc.includes('if (!canSwitchCampuses) return;'),
+    'BulkVoucherApprovalHub onChange should ignore campus switching when locked'
+  );
+
+  const engineSrc = readSource('src/core/aplusEngine.js');
+  assert.ok(
+    engineSrc.includes('title:`Select voucher type from the sidebar`'),
+    'Voucher Entry (kw) should replace the Voucher Type dropdown with a locked display box'
+  );
+  const vtIdx = engineSrc.indexOf('children:`Voucher Type`');
+  const vnIdx = engineSrc.indexOf('children:`Voucher #`', vtIdx);
+  assert.ok(vtIdx > -1 && vnIdx > vtIdx, 'Expected Voucher Type and Voucher # fields in kw');
+  assert.ok(
+    !engineSrc.slice(vtIdx, vnIdx).includes('`select`'),
+    'Voucher Entry Voucher Type field must not render a select dropdown'
+  );
+
+  const syncSrc = readSource('src/services/firebaseSync.ts');
+  assert.ok(
+    syncSrc.includes('orgIds.map((oid) => fetchOrgCollectionsFromFirestore(oid, serverMembershipCampusId))'),
+    'syncAllRemainingSubCampusData retry should pass serverMembershipCampusId'
+  );
+});
+

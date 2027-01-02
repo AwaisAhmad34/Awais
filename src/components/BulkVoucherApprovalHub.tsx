@@ -165,6 +165,25 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
       setSelectedCampus(currentCampusId);
     }
   }, [canSwitchCampuses, resolveBranchCampusId, currentCampusId]);
+
+  const lockedCampusObj = useMemo(() => {
+    if (canSwitchCampuses) return null;
+    const matchId = resolveBranchCampusId || selectedCampus;
+    return (
+      scopedCampuses.find((c) => c.id === matchId) ||
+      (campuses || []).find(
+        (c) =>
+          c.id === matchId ||
+          (c.code && String(c.code).toLowerCase() === String(matchId).toLowerCase())
+      ) ||
+      scopedCampuses[0] ||
+      null
+    );
+  }, [canSwitchCampuses, resolveBranchCampusId, selectedCampus, scopedCampuses, campuses]);
+
+  const lockedCampusLabel = lockedCampusObj?.code
+    ? `${lockedCampusObj.code} — ${lockedCampusObj.name}`
+    : lockedCampusObj?.name || currentUser?.campusName || resolveBranchCampusId || 'Assigned Campus';
   const [voucherTypeFilter, setVoucherTypeFilter] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState<string>('');
 
@@ -1238,25 +1257,38 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
             )}
           </div>
 
-          {/* Campus Scoping Dropdown */}
-          <div className="lg:col-span-3 flex items-center gap-1.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2">
-            <Building2 className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
-            <select
-              value={selectedCampus}
-              onChange={(e) => {
-                setSelectedCampus(e.target.value);
-                if (setCurrentCampusId) setCurrentCampusId(e.target.value);
-              }}
-              className="w-full bg-transparent text-xs font-bold text-slate-800 dark:text-slate-100 focus:outline-hidden cursor-pointer"
+          {/* Campus Scoping Display / Dropdown */}
+          {!canSwitchCampuses ? (
+            <div
+              className="lg:col-span-3 flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 cursor-default select-none"
+              title="Campus is locked to your assigned login branch"
             >
-              <option value="all" className="dark:bg-slate-900">All Campuses ({campuses.length})</option>
-              {campuses.map((c) => (
-                <option key={c.id} value={c.id} className="dark:bg-slate-900">
-                  {c.code} — {c.name}
-                </option>
-              ))}
-            </select>
-          </div>
+              <Building2 className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
+              <span className="w-full text-xs font-bold text-slate-700 dark:text-slate-200 truncate">
+                {lockedCampusLabel}
+              </span>
+            </div>
+          ) : (
+            <div className="lg:col-span-3 flex items-center gap-1.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2">
+              <Building2 className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
+              <select
+                value={selectedCampus}
+                onChange={(e) => {
+                  if (!canSwitchCampuses) return;
+                  setSelectedCampus(e.target.value);
+                  if (setCurrentCampusId) setCurrentCampusId(e.target.value);
+                }}
+                className="w-full bg-transparent text-xs font-bold text-slate-800 dark:text-slate-100 focus:outline-hidden cursor-pointer"
+              >
+                <option value="all" className="dark:bg-slate-900">All Campuses ({scopedCampuses.length})</option>
+                {scopedCampuses.map((c) => (
+                  <option key={c.id} value={c.id} className="dark:bg-slate-900">
+                    {c.code} — {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           {/* Voucher Type Filter */}
           <div className="lg:col-span-4 flex items-center gap-1.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2">

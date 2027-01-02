@@ -1711,7 +1711,7 @@ export async function syncAllRemainingSubCampusData(
       }
     } catch {}
     settled = await Promise.allSettled(
-      orgIds.map((oid) => fetchOrgCollectionsFromFirestore(oid))
+      orgIds.map((oid) => fetchOrgCollectionsFromFirestore(oid, serverMembershipCampusId))
     );
     datasets = settled
       .filter(
