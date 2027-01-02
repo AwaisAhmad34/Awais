@@ -7083,4 +7083,60 @@ test('Cross-IP auto-sync preserves pending edits, syncs petty cash metadata & ba
   );
 });
 
+test('Authoritative cloud subcollections prune stale deleted local records across browsers without resurrecting them and keep Safe balances synced', () => {
+  const syncSrc = readSource('src/services/firebaseSync.ts');
 
+  // 1. Outbox protection helper & recent write grace check exist
+  assert.ok(
+    syncSrc.includes('async function getPendingOutboxTargetIds(): Promise<Set<string>>'),
+    'firebaseSync must expose getPendingOutboxTargetIds to protect queued offline writes during stale cache pruning'
+  );
+  assert.ok(
+    syncSrc.includes('function isRecentlyModifiedLocalRecord(rec: any, nowMs: number): boolean'),
+    'firebaseSync must protect brand-new in-flight local writes during stale cache pruning'
+  );
+
+  // 2. Fulfilled subcollections take precedence over stale live_state snapshot arrays
+  assert.ok(
+    syncSrc.includes('const vouchersSubAuthoritative =') &&
+      syncSrc.includes('const pettySubAuthoritative ='),
+    'fetchOrgCollectionsFromFirestore must treat fulfilled subcollections as authoritative over live_state'
+  );
+
+  // 3. Sync Now, login/reload boot, pullDeltaCloudUpdate, and unsubMaster overflow pull all prune stale local records
+  assert.ok(
+    syncSrc.includes('const keepLocalIfAuthoritative = ('),
+    'syncAllRemainingSubCampusData must prune stale non-outbox local records missing from authoritative cloud'
+  );
+  assert.ok(
+    syncSrc.includes('const keepBootLocalRecord = ('),
+    'runCrossBrowserRealtimeSyncInternal must prune stale non-outbox local records instead of re-uploading them in backfillOps'
+  );
+  assert.ok(
+    syncSrc.includes('const pendingOutboxIds = await getPendingOutboxTargetIds();'),
+    'pullDeltaCloudUpdate and Sync Now must consult pendingOutboxIds before pruning'
+  );
+  assert.ok(
+    syncSrc.includes('const bootPendingOutboxIds = await getPendingOutboxTargetIds();'),
+    'runCrossBrowserRealtimeSyncInternal must consult bootPendingOutboxIds before pruning'
+  );
+  assert.ok(
+    syncSrc.includes('if (pushedCount > 0) {\n    lastOwnWriteStamp = Date.now();\n  }'),
+    'syncAllRemainingSubCampusData must only bump lastOwnWriteStamp when records were actually pushed'
+  );
+  assert.ok(
+    syncSrc.includes('removedFreshP'),
+    'unsubMaster overflow pull must prune stale local petty cash records missing from fresh authoritative cloud fetch'
+  );
+
+  // 4. Campus Safe balance is recomputed consistently on all sync & realtime listener paths
+  const recomputeCalls = syncSrc.match(/recomputeCampusPettyBalances\(/g) || [];
+  assert.ok(
+    recomputeCalls.length >= 6,
+    `recomputeCampusPettyBalances must be defined and called across pullDeltaCloudUpdate, Sync Now, boot sync, unsubMaster, and unsubPetty (found ${recomputeCalls.length})`
+  );
+  assert.ok(
+    syncSrc.includes('!snap.metadata.fromCache'),
+    'unsubPetty must recompute Safe balance cleanly against non-cached server snapshots'
+  );
+});

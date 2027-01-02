@@ -676,6 +676,96 @@ async function drainOfflineOutbox(): Promise<number> {
   return drained;
 }
 
+const RECENT_LOCAL_WRITE_GRACE_MS = 15000;
+
+function isRecentlyModifiedLocalRecord(rec: any, nowMs: number): boolean {
+  const tsRaw = rec?.updatedAt || rec?.createdAt;
+  if (!tsRaw) return false;
+  const parsed = Date.parse(String(tsRaw));
+  return (
+    Number.isFinite(parsed) &&
+    parsed > 0 &&
+    nowMs - parsed >= 0 &&
+    nowMs - parsed < RECENT_LOCAL_WRITE_GRACE_MS
+  );
+}
+
+async function getPendingOutboxTargetIds(): Promise<Set<string>> {
+  const ids = new Set<string>();
+  const idb = await openOfflineIndexedDB();
+  if (!idb) return ids;
+  const ops = await new Promise<any[]>((resolve) => {
+    try {
+      const tx = idb.transaction(IDB_STORE_OUTBOX, 'readonly');
+      const req = tx.objectStore(IDB_STORE_OUTBOX).getAll();
+      req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
+      req.onerror = () => resolve([]);
+    } catch {
+      resolve([]);
+    }
+  });
+  for (const op of ops) {
+    if (
+      op?.action === 'saveVoucher' ||
+      op?.action === 'savePettyCash' ||
+      op?.action === 'saveCampus'
+    ) {
+      const rawId = String(op?.targetId || op?.payload?.id || '').trim();
+      if (rawId) {
+        ids.add(rawId);
+        const safeId = sanitizeFirestoreDocId(rawId);
+        if (safeId) ids.add(safeId);
+      }
+    }
+  }
+  return ids;
+}
+
+function recomputeCampusPettyBalances(
+  campuses: any[],
+  pettyCash: any[],
+  fallbackClientId?: string,
+  resetEmptyToFloat = false
+): any[] {
+  if (!Array.isArray(campuses) || campuses.length === 0) return campuses || [];
+  const slipsByCampus = new Map<string, any[]>();
+  for (const p of Array.isArray(pettyCash) ? pettyCash : []) {
+    if (!p?.campusId) continue;
+    const canonCid = resolveCanonicalCampusId(String(p.campusId), campuses);
+    const key = String(canonCid || p.campusId);
+    const list = slipsByCampus.get(key);
+    if (list) list.push(p);
+    else slipsByCampus.set(key, [p]);
+  }
+  return campuses.map((c: any) => {
+    const cid = String(c?.id || '');
+    const campusSlips = slipsByCampus.get(cid) || [];
+    const baseFloat = Number(c?.pettyCashFloat) || 50000;
+    const nextClientId = c?.clientId || fallbackClientId;
+    if (campusSlips.length === 0) {
+      if (!resetEmptyToFloat) {
+        return nextClientId ? { ...c, clientId: nextClientId } : c;
+      }
+      return {
+        ...c,
+        ...(nextClientId ? { clientId: nextClientId } : {}),
+        currentPettyCash: baseFloat,
+      };
+    }
+    const disb = campusSlips
+      .filter((p) => p.type === 'Disbursement')
+      .reduce((s, p) => s + (Number(p.amount) || 0), 0);
+    const repl = campusSlips
+      .filter((p) => p.type === 'Replenishment')
+      .reduce((s, p) => s + (Number(p.amount) || 0), 0);
+    return {
+      ...c,
+      ...(nextClientId ? { clientId: nextClientId } : {}),
+      currentPettyCash: baseFloat + repl - disb,
+    };
+  });
+}
+
 let currentStats: CloudSyncStats = {
   lastSyncedAt: null,
   lastCloudLoadAt: null,
@@ -2038,16 +2128,34 @@ async function pullDeltaCloudUpdate(options?: { forceSubPull?: boolean }): Promi
         const activeTrash = subData ? mergeTrashSets(clientId, mergedExtraTrash) : mergeTrashSets(clientId);
         activeTrashIds = activeTrash;
 
-        // Prune records that were previously confirmed synced with Firestore but are now missing
-        // from an authoritative, error-free subcollection fetch (deleted on another IP/device).
+        // Prune records missing from an authoritative, error-free subcollection fetch
+        // (deleted on another IP/device), while preserving genuine pending outbox or brand-new local entries.
         const remoteRemovedVIds = new Set<string>();
         const remoteRemovedPIds = new Set<string>();
         const canPruneMissingFromCloud = Boolean(
           subData && !subData.hadPermissionError && Date.now() - lastOwnWriteStamp > 10000
         );
         if (canPruneMissingFromCloud && subData) {
-          const allCloudVIds = new Set<string>(combinedSubVouchers.map((v: any) => String(v?.id || '')));
-          const allCloudPIds = new Set<string>(combinedSubPetty.map((p: any) => String(p?.id || '')));
+          const pendingOutboxIds = await getPendingOutboxTargetIds();
+          const nowMs = Date.now();
+          const allCloudVIds = new Set<string>();
+          for (const v of combinedSubVouchers) {
+            const vid = String(v?.id || '');
+            if (vid) {
+              allCloudVIds.add(vid);
+              const safe = sanitizeFirestoreDocId(vid);
+              if (safe) allCloudVIds.add(safe);
+            }
+          }
+          const allCloudPIds = new Set<string>();
+          for (const p of combinedSubPetty) {
+            const pid = String(p?.id || '');
+            if (pid) {
+              allCloudPIds.add(pid);
+              const safe = sanitizeFirestoreDocId(pid);
+              if (safe) allCloudPIds.add(safe);
+            }
+          }
           const cleanOrgIds = new Set<string>([clientId]);
           for (const extra of extraDeltaDatasets) {
             if (!extra.hadPermissionError) cleanOrgIds.add(extra.orgId);
@@ -2057,7 +2165,14 @@ async function pullDeltaCloudUpdate(options?: { forceSubPull?: boolean }): Promi
             const tDocId = sanitizeFirestoreDocId(tid) || tid;
             const tOrg = String(t?.clientId || clientId);
             if (!tid || !cleanOrgIds.has(tOrg)) continue;
-            if (!allCloudVIds.has(tid) && !allCloudVIds.has(tDocId) && lastSyncedRecordSigs.has(getRecordSigKey(tOrg, 'vouchers', tDocId))) {
+            if (
+              !allCloudVIds.has(tid) &&
+              !allCloudVIds.has(tDocId) &&
+              !pendingOutboxIds.has(tid) &&
+              !pendingOutboxIds.has(tDocId) &&
+              !isRecentlyModifiedLocalRecord(t, nowMs) &&
+              (forceSubPull || lastSyncedRecordSigs.has(getRecordSigKey(tOrg, 'vouchers', tDocId)))
+            ) {
               remoteRemovedVIds.add(tid);
               lastSyncedRecordSigs.delete(getRecordSigKey(tOrg, 'vouchers', tDocId));
             }
@@ -2067,7 +2182,14 @@ async function pullDeltaCloudUpdate(options?: { forceSubPull?: boolean }): Promi
             const pDocId = sanitizeFirestoreDocId(pid) || pid;
             const pOrg = String(p?.clientId || clientId);
             if (!pid || !cleanOrgIds.has(pOrg)) continue;
-            if (!allCloudPIds.has(pid) && !allCloudPIds.has(pDocId) && lastSyncedRecordSigs.has(getRecordSigKey(pOrg, 'petty_cash', pDocId))) {
+            if (
+              !allCloudPIds.has(pid) &&
+              !allCloudPIds.has(pDocId) &&
+              !pendingOutboxIds.has(pid) &&
+              !pendingOutboxIds.has(pDocId) &&
+              !isRecentlyModifiedLocalRecord(p, nowMs) &&
+              (forceSubPull || lastSyncedRecordSigs.has(getRecordSigKey(pOrg, 'petty_cash', pDocId)))
+            ) {
               remoteRemovedPIds.add(pid);
               lastSyncedRecordSigs.delete(getRecordSigKey(pOrg, 'petty_cash', pDocId));
             }
@@ -2130,10 +2252,17 @@ async function pullDeltaCloudUpdate(options?: { forceSubPull?: boolean }): Promi
             ).map(normCampusRef)
           : scopeDeltaCurPc.map(normCampusRef);
 
+        const syncedCampuses = recomputeCampusPettyBalances(
+          incomingCampuses,
+          nextPettyCash,
+          clientId,
+          Boolean(subData && !subData.hadPermissionError)
+        );
+
         const hydrated = {
           ...cur,
           transactions: nextTransactions,
-          campuses: incomingCampuses,
+          campuses: syncedCampuses,
           pettyCashTransactions: nextPettyCash,
           accountHeads: mergeOfficial157ChartOfAccounts(rawIncomingHeads).merged,
           activityLogs: Array.isArray(data.activityLogs) ? data.activityLogs : cur.activityLogs,
@@ -2516,14 +2645,15 @@ export async function syncAllRemainingSubCampusData(
     };
   }
 
-  const allTrashIds = new Set<string>();
-  let mergedCampuses: any[] = Array.isArray(localState.campuses) ? [...localState.campuses] : [];
-  let mergedVouchers: any[] = Array.isArray(localState.transactions) ? [...localState.transactions] : [];
-  let mergedPetty: any[] = Array.isArray(localState.pettyCashTransactions)
-    ? [...localState.pettyCashTransactions]
-    : [];
-  let mergedCOA: any[] = Array.isArray(localState.accountHeads) ? [...localState.accountHeads] : [];
+  // Drain queued offline writes first so pendingOutboxIds only holds entries not yet confirmed in cloud
+  await drainOfflineOutbox().catch(() => 0);
+  const pendingOutboxIds = await getPendingOutboxTargetIds();
+  const syncNowMs = Date.now();
 
+  const allTrashIds = new Set<string>();
+  const cleanCloudOrgIds = new Set<string>();
+  const cloudVoucherIdsByOrg = new Map<string, Set<string>>();
+  const cloudPettyIdsByOrg = new Map<string, Set<string>>();
   const subVoucherMap = new Map<string, Set<string>>();
   const subPettyMap = new Map<string, Set<string>>();
   const subCampusMap = new Map<string, Set<string>>();
@@ -2535,6 +2665,63 @@ export async function syncAllRemainingSubCampusData(
     subPettyMap.set(ds.orgId, new Set(ds.subPettyCash.map((p: any) => String(p.id))));
     subCampusMap.set(ds.orgId, new Set(ds.subCampuses.map((c: any) => String(c.id))));
     subCoaMap.set(ds.orgId, new Set(ds.accountHeads.map((a: any) => String(a.id))));
+    if (!ds.hadPermissionError) {
+      cleanCloudOrgIds.add(ds.orgId);
+      const vIds = new Set<string>();
+      for (const v of ds.vouchers) {
+        const id = String(v?.id || '');
+        if (id) {
+          vIds.add(id);
+          const safe = sanitizeFirestoreDocId(id);
+          if (safe) vIds.add(safe);
+        }
+      }
+      cloudVoucherIdsByOrg.set(ds.orgId, vIds);
+      const pIds = new Set<string>();
+      for (const p of ds.pettyCash) {
+        const id = String(p?.id || '');
+        if (id) {
+          pIds.add(id);
+          const safe = sanitizeFirestoreDocId(id);
+          if (safe) pIds.add(safe);
+        }
+      }
+      cloudPettyIdsByOrg.set(ds.orgId, pIds);
+    }
+  }
+
+  // Keep local records missing from an authoritative cloud fetch ONLY if they are genuinely
+  // queued in the offline outbox or created/updated locally within the last 15 seconds.
+  // This prevents stale browser caches from resurrecting deleted records for non-admins.
+  const keepLocalIfAuthoritative = (
+    rec: any,
+    collectionName: 'vouchers' | 'petty_cash',
+    cloudIdsByOrg: Map<string, Set<string>>
+  ): boolean => {
+    const rawId = String(rec?.id || '');
+    if (!rawId) return false;
+    const safeId = sanitizeFirestoreDocId(rawId) || rawId;
+    const recOrg = String(rec?.clientId || primaryClientId);
+    if (!cleanCloudOrgIds.has(recOrg)) return true;
+    const orgCloudIds = cloudIdsByOrg.get(recOrg);
+    if (orgCloudIds?.has(rawId) || orgCloudIds?.has(safeId)) return true;
+    if (pendingOutboxIds.has(rawId) || pendingOutboxIds.has(safeId)) return true;
+    if (isRecentlyModifiedLocalRecord(rec, syncNowMs)) return true;
+    if (!forceRefresh && Date.now() - lastOwnWriteStamp < 10000) return true;
+    lastSyncedRecordSigs.delete(getRecordSigKey(recOrg, collectionName, safeId));
+    return false;
+  };
+
+  let mergedCampuses: any[] = Array.isArray(localState.campuses) ? [...localState.campuses] : [];
+  let mergedVouchers: any[] = (Array.isArray(localState.transactions) ? localState.transactions : []).filter(
+    (v: any) => keepLocalIfAuthoritative(v, 'vouchers', cloudVoucherIdsByOrg)
+  );
+  let mergedPetty: any[] = (
+    Array.isArray(localState.pettyCashTransactions) ? localState.pettyCashTransactions : []
+  ).filter((p: any) => keepLocalIfAuthoritative(p, 'petty_cash', cloudPettyIdsByOrg));
+  let mergedCOA: any[] = Array.isArray(localState.accountHeads) ? [...localState.accountHeads] : [];
+
+  for (const ds of datasets) {
     mergedCampuses = mergeCloudCollections(mergedCampuses, ds.campuses, ds.trashIds);
     mergedVouchers = mergeCloudCollections(mergedVouchers, ds.vouchers, ds.trashIds);
     mergedPetty = mergeCloudCollections(mergedPetty, ds.pettyCash, ds.trashIds);
@@ -2621,22 +2808,12 @@ export async function syncAllRemainingSubCampusData(
   const scopedMergedCampuses = allowedSyncCampusSet
     ? mergedCampuses.filter((c: any) => isCampusInAllowedSet(c, allowedSyncCampusSet))
     : mergedCampuses;
-  const finalCampuses = scopedMergedCampuses.map((c: any) => {
-    const campusSlips = finalPettyCash.filter((p) => String(p.campusId) === String(c.id));
-    if (campusSlips.length === 0) return { ...c, clientId: c.clientId || primaryClientId };
-    const disb = campusSlips
-      .filter((p) => p.type === 'Disbursement')
-      .reduce((s, p) => s + (Number(p.amount) || 0), 0);
-    const repl = campusSlips
-      .filter((p) => p.type === 'Replenishment')
-      .reduce((s, p) => s + (Number(p.amount) || 0), 0);
-    const baseFloat = Number(c.pettyCashFloat) || 50000;
-    return {
-      ...c,
-      clientId: c.clientId || primaryClientId,
-      currentPettyCash: baseFloat + repl - disb,
-    };
-  });
+  const finalCampuses = recomputeCampusPettyBalances(
+    scopedMergedCampuses,
+    finalPettyCash,
+    primaryClientId,
+    cleanCloudOrgIds.size > 0 && !datasets.some((d) => d.hadPermissionError)
+  );
 
   const finalCOA = mergeOfficial157ChartOfAccounts(mergedCOA).merged;
 
@@ -2791,7 +2968,9 @@ export async function syncAllRemainingSubCampusData(
     accountHeads: finalCOA,
   };
 
-  lastOwnWriteStamp = Date.now();
+  if (pushedCount > 0) {
+    lastOwnWriteStamp = Date.now();
+  }
   lastAppliedCloudUpdatedAt = completedAt;
   window.__APLUS_HYDRATE_FROM_CLOUD__?.(nextState);
   syncScheduler?.markAppliedFromCloud({
@@ -3061,8 +3240,27 @@ async function fetchOrgCollectionsFromFirestore(orgId: string, campusOverride?: 
     ? subPettyCash.filter((p: any) => isRecordInAllowedCampuses(p, allowedCampusSet, allOrgCampuses))
     : subPettyCash;
 
-  const mergedVouchersInit = mergeCloudCollections(scopedMasterVouchers, scopedSubVouchers, trashIds);
-  const mergedPettyInit = mergeCloudCollections(scopedMasterPetty, scopedSubPetty, trashIds);
+  // Treat fulfilled subcollections as authoritative over live_state snapshots so records deleted
+  // by non-admins (who cannot rewrite live_state) are never resurrected from stale snapshot arrays.
+  const vouchersSubAuthoritative =
+    vouchersRes.status === 'fulfilled' &&
+    (scopedSubVouchers.length > 0 ||
+      Boolean(cloudMasterData?.snapshotOverflow) ||
+      scopedMasterVouchers.length === 0 ||
+      Number(cloudMasterData?.voucherCount || 0) === 0);
+  const pettySubAuthoritative =
+    pettyRes.status === 'fulfilled' &&
+    (scopedSubPetty.length > 0 ||
+      Boolean(cloudMasterData?.snapshotOverflow) ||
+      scopedMasterPetty.length === 0 ||
+      Number(cloudMasterData?.pettyCashCount || 0) === 0);
+
+  const mergedVouchersInit = vouchersSubAuthoritative
+    ? scopedSubVouchers.filter((v: any) => !trashIds.has(String(v?.id || '')) && !v?.deletedAt)
+    : mergeCloudCollections(scopedMasterVouchers, scopedSubVouchers, trashIds);
+  const mergedPettyInit = pettySubAuthoritative
+    ? scopedSubPetty.filter((p: any) => !trashIds.has(String(p?.id || '')) && !p?.deletedAt)
+    : mergeCloudCollections(scopedMasterPetty, scopedSubPetty, trashIds);
   let mergedCampusesList = allowedCampusSet
     ? allOrgCampuses.filter((c: any) => isCampusInAllowedSet(c, allowedCampusSet))
     : allOrgCampuses;
@@ -3429,6 +3627,55 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
       return false;
     };
 
+    // Drain queued offline writes before reconciling local cache against authoritative cloud data
+    await drainOfflineOutbox().catch(() => 0);
+    const bootPendingOutboxIds = await getPendingOutboxTargetIds();
+    const bootNowMs = Date.now();
+    const bootCleanDatasets = [primaryOrgData, ...extraOrgDatasets].filter(
+      (ds) => !ds.hadPermissionError
+    );
+    const bootCleanOrgIds = new Set<string>(bootCleanDatasets.map((ds) => ds.orgId));
+    const bootCloudVIdsByOrg = new Map<string, Set<string>>();
+    const bootCloudPIdsByOrg = new Map<string, Set<string>>();
+    for (const ds of bootCleanDatasets) {
+      const vIds = new Set<string>();
+      for (const v of ds.vouchers) {
+        const id = String(v?.id || '');
+        if (id) {
+          vIds.add(id);
+          const safe = sanitizeFirestoreDocId(id);
+          if (safe) vIds.add(safe);
+        }
+      }
+      bootCloudVIdsByOrg.set(ds.orgId, vIds);
+      const pIds = new Set<string>();
+      for (const p of ds.pettyCash) {
+        const id = String(p?.id || '');
+        if (id) {
+          pIds.add(id);
+          const safe = sanitizeFirestoreDocId(id);
+          if (safe) pIds.add(safe);
+        }
+      }
+      bootCloudPIdsByOrg.set(ds.orgId, pIds);
+    }
+
+    const keepBootLocalRecord = (
+      rec: any,
+      cloudIdsByOrg: Map<string, Set<string>>
+    ): boolean => {
+      const rawId = String(rec?.id || '');
+      if (!rawId) return false;
+      const safeId = sanitizeFirestoreDocId(rawId) || rawId;
+      const recOrg = String(rec?.clientId || clientId);
+      if (!bootCleanOrgIds.has(recOrg)) return true;
+      const orgCloudIds = cloudIdsByOrg.get(recOrg);
+      if (orgCloudIds?.has(rawId) || orgCloudIds?.has(safeId)) return true;
+      if (bootPendingOutboxIds.has(rawId) || bootPendingOutboxIds.has(safeId)) return true;
+      if (isRecentlyModifiedLocalRecord(rec, bootNowMs)) return true;
+      return false;
+    };
+
     const allowedBootSet = getAllowedCampusIdsForCurrentUser(
       scopeCampuses,
       serverMembershipCampusId || lastServerMembershipCampusId
@@ -3437,10 +3684,14 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
       ? cleanLocalCampuses.filter((c: any) => belongsToLocalScope(c) && isCampusInAllowedSet(c, allowedBootSet))
       : cleanLocalCampuses.filter(belongsToLocalScope);
     const scopedLocalTx = (Array.isArray(localState.transactions) ? localState.transactions : []).filter((rec: any) =>
-      belongsToLocalScope(rec) && (!allowedBootSet || isRecordInAllowedCampuses(rec, allowedBootSet, scopeCampuses))
+      belongsToLocalScope(rec) &&
+      (!allowedBootSet || isRecordInAllowedCampuses(rec, allowedBootSet, scopeCampuses)) &&
+      keepBootLocalRecord(rec, bootCloudVIdsByOrg)
     );
     const scopedLocalPc = (Array.isArray(localState.pettyCashTransactions) ? localState.pettyCashTransactions : []).filter((rec: any) =>
-      belongsToLocalScope(rec) && (!allowedBootSet || isRecordInAllowedCampuses(rec, allowedBootSet, scopeCampuses))
+      belongsToLocalScope(rec) &&
+      (!allowedBootSet || isRecordInAllowedCampuses(rec, allowedBootSet, scopeCampuses)) &&
+      keepBootLocalRecord(rec, bootCloudPIdsByOrg)
     );
 
     let finalCampuses = hasNewResetEpoch
@@ -3498,6 +3749,12 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
     const finalPettyCash = hasNewResetEpoch
       ? mergedPettyCash
       : sortRecordsByDateDesc(mergeCloudCollections(scopedLocalPc, mergedPettyCash, activeTrashIds));
+    finalCampuses = recomputeCampusPettyBalances(
+      finalCampuses,
+      finalPettyCash,
+      clientId,
+      !primaryOrgData.hadPermissionError
+    );
     const rawFinalCOA = mergedCOA.length > 0 ? mergedCOA : localState.accountHeads || [];
 
     const coaMergeResult = mergeOfficial157ChartOfAccounts(rawFinalCOA);
@@ -3748,17 +4005,76 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
           lastOverflowPullAt = Date.now();
           lastSubcollectionPullAt = Date.now();
           void fetchOrgCollectionsFromFirestore(clientId, lastServerMembershipCampusId || serverMembershipCampusId)
-            .then((fresh) => {
+            .then(async (fresh) => {
               const latestCur = window.__APLUS_GET_CURRENT_STATE__?.();
               if (!latestCur) return;
               activeTrashIds = mergeTrashSets(clientId, fresh.trashIds);
+              const pendingOutboxIds = await getPendingOutboxTargetIds();
+              const pullNowMs = Date.now();
+              const canPruneFresh = !fresh.hadPermissionError && pullNowMs - lastOwnWriteStamp > 10000;
+              const freshVIds = new Set<string>();
+              const freshPIds = new Set<string>();
+              if (canPruneFresh) {
+                for (const v of fresh.vouchers) {
+                  const id = String(v?.id || '');
+                  if (id) {
+                    freshVIds.add(id);
+                    const safe = sanitizeFirestoreDocId(id);
+                    if (safe) freshVIds.add(safe);
+                  }
+                }
+                for (const p of fresh.pettyCash) {
+                  const id = String(p?.id || '');
+                  if (id) {
+                    freshPIds.add(id);
+                    const safe = sanitizeFirestoreDocId(id);
+                    if (safe) freshPIds.add(safe);
+                  }
+                }
+              }
+              const removedFreshV = new Set<string>();
+              const removedFreshP = new Set<string>();
+              if (canPruneFresh) {
+                for (const t of latestCur.transactions || []) {
+                  const tid = String(t?.id || '');
+                  const tDocId = sanitizeFirestoreDocId(tid) || tid;
+                  if (
+                    tid &&
+                    (!t?.clientId || t.clientId === clientId) &&
+                    !freshVIds.has(tid) &&
+                    !freshVIds.has(tDocId) &&
+                    !pendingOutboxIds.has(tid) &&
+                    !pendingOutboxIds.has(tDocId) &&
+                    !isRecentlyModifiedLocalRecord(t, pullNowMs)
+                  ) {
+                    removedFreshV.add(tid);
+                    lastSyncedRecordSigs.delete(getRecordSigKey(clientId, 'vouchers', tDocId));
+                  }
+                }
+                for (const p of latestCur.pettyCashTransactions || []) {
+                  const pid = String(p?.id || '');
+                  const pDocId = sanitizeFirestoreDocId(pid) || pid;
+                  if (
+                    pid &&
+                    (!p?.clientId || p.clientId === clientId) &&
+                    !freshPIds.has(pid) &&
+                    !freshPIds.has(pDocId) &&
+                    !pendingOutboxIds.has(pid) &&
+                    !pendingOutboxIds.has(pDocId) &&
+                    !isRecentlyModifiedLocalRecord(p, pullNowMs)
+                  ) {
+                    removedFreshP.add(pid);
+                    lastSyncedRecordSigs.delete(getRecordSigKey(clientId, 'petty_cash', pDocId));
+                  }
+                }
+              }
               const refCamp = [...(latestCur.campuses || []), ...(fresh.campuses || [])];
               const allowedLiveSet = getAllowedCampusIdsForCurrentUser(
                 refCamp,
                 lastServerMembershipCampusId || serverMembershipCampusId
               );
               const rawCurCamp = latestCur.campuses || [];
-              const nextCamp = fresh.campuses.length > 0
+              const nextCampRaw = fresh.campuses.length > 0
                 ? mergeCloudCollections(
                     allowedLiveSet ? rawCurCamp.filter((c: any) => isCampusInAllowedSet(c, allowedLiveSet)) : rawCurCamp,
                     allowedLiveSet ? fresh.campuses.filter((c: any) => isCampusInAllowedSet(c, allowedLiveSet)) : fresh.campuses,
@@ -3775,7 +4091,8 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
                   allowedLiveSet
                     ? fresh.vouchers.filter((t: any) => isRecordInAllowedCampuses(t, allowedLiveSet, refCamp))
                     : fresh.vouchers,
-                  activeTrashIds
+                  activeTrashIds,
+                  removedFreshV
                 )
               );
               const nextPc = sortRecordsByDateDesc(
@@ -3786,8 +4103,15 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
                   allowedLiveSet
                     ? fresh.pettyCash.filter((p: any) => isRecordInAllowedCampuses(p, allowedLiveSet, refCamp))
                     : fresh.pettyCash,
-                  activeTrashIds
+                  activeTrashIds,
+                  removedFreshP
                 )
+              );
+              const nextCamp = recomputeCampusPettyBalances(
+                nextCampRaw,
+                nextPc,
+                clientId,
+                !fresh.hadPermissionError
               );
               const nextMerged = {
                 ...latestCur,
@@ -3894,10 +4218,17 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
             ? sortRecordsByDateDesc(mergeCloudCollections(scopedDataPc, scopedCurPc, activeTrashIds)).map(normMasterRef)
             : scopedCurPc;
 
+          const nextCampusesBalanced = recomputeCampusPettyBalances(
+            nextCampuses,
+            nextPettyCash,
+            clientId,
+            hasNewResetEpoch
+          );
+
           const nextState = {
             ...cur,
             transactions: nextTransactions,
-            campuses: nextCampuses,
+            campuses: nextCampusesBalanced,
             pettyCashTransactions: nextPettyCash,
             accountHeads: mergeOfficial157ChartOfAccounts(rawHeads).merged,
             activityLogs: Array.isArray(data.activityLogs) ? data.activityLogs : cur.activityLogs,
@@ -4029,7 +4360,13 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
             const merged = sortRecordsByDateDesc(
               mergeCloudCollections(cur.pettyCashTransactions || [], updated, activeTrashIds, removedIds)
             );
-            const next = { ...cur, pettyCashTransactions: merged };
+            const balancedCampuses = recomputeCampusPettyBalances(
+              cur.campuses || [],
+              merged,
+              listenOrgId,
+              !snap.metadata.fromCache
+            );
+            const next = { ...cur, campuses: balancedCampuses, pettyCashTransactions: merged };
             window.__APLUS_HYDRATE_FROM_CLOUD__?.(next);
             syncScheduler?.markAppliedFromCloud({ ...next, schoolClients: getStoredSchoolClients() });
             if (removedIds.size > 0) {
