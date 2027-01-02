@@ -81,8 +81,40 @@ export function estimateSerializedByteSize(value: any): number {
   }
 }
 
+function hashSyncText(value: unknown): string {
+  if (value === null || value === undefined) return '';
+  let str = '';
+  if (typeof value === 'string') {
+    str = value;
+  } else {
+    try {
+      str = JSON.stringify(value);
+    } catch {
+      str = String(value);
+    }
+  }
+  if (!str) return '';
+  let hash = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    hash ^= str.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0).toString(16);
+}
+
 export function computeRecordSyncSignature(record: any): string {
   if (!record || typeof record !== 'object') return '';
+  const entriesSig = Array.isArray(record.entries)
+    ? `${record.entries.length}:${hashSyncText(
+        record.entries.map((e: any) => [
+          e?.accountCode ?? e?.code ?? '',
+          e?.accountName ?? '',
+          e?.debit ?? 0,
+          e?.credit ?? 0,
+          e?.narration ?? e?.description ?? '',
+        ])
+      )}`
+    : '';
   return [
     String(record.id ?? ''),
     String(record.clientId ?? ''),
@@ -90,12 +122,29 @@ export function computeRecordSyncSignature(record: any): string {
     String(record.voucherNo ?? ''),
     String(record.status ?? ''),
     String(record.date ?? ''),
+    String(record.type ?? ''),
     String(record.totalDebit ?? record.amount ?? record.currentPettyCash ?? record.balance ?? ''),
+    String(record.totalCredit ?? ''),
     String(record.pettyCashFloat ?? ''),
+    String(record.openingBalance ?? ''),
     String(record.revision ?? 0),
     String(record.updatedAt ?? ''),
     String(record.name ?? record.code ?? ''),
-    String(Array.isArray(record.entries) ? record.entries.length : ''),
+    String(record.category ?? ''),
+    String(record.accountCode ?? ''),
+    hashSyncText(record.narration ?? record.description ?? ''),
+    hashSyncText([
+      record.payee ?? '',
+      record.chequeNo ?? '',
+      record.paymentMode ?? '',
+      record.bankName ?? '',
+      record.reference ?? '',
+      record.address ?? '',
+      record.phone ?? '',
+      record.email ?? '',
+      record.principal ?? '',
+    ]),
+    entriesSig,
   ].join('|');
 }
 
@@ -115,6 +164,7 @@ export function buildBoundedLiveStateSnapshot(params: {
   accountHeads: any[];
   orgSettings?: any;
   periods?: any[];
+  reconciledBankTxIds?: Record<string, any>;
   maxBytes?: number;
 }): Record<string, any> {
   const maxBytes = params.maxBytes ?? MAX_LIVE_STATE_BYTES;
@@ -136,6 +186,9 @@ export function buildBoundedLiveStateSnapshot(params: {
     accountHeadCount: params.accountHeads.length,
     orgSettings: compactSettings,
     periods: params.periods || [],
+    ...(params.reconciledBankTxIds && typeof params.reconciledBankTxIds === 'object'
+      ? { reconciledBankTxIds: params.reconciledBankTxIds }
+      : {}),
   };
 
   const fullPayload = {

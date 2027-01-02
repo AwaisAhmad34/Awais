@@ -5,6 +5,7 @@ import {
   RealtimeAutoSyncScheduler,
   type SyncFingerprintInput,
 } from '../src/services/realtimeSyncScheduler';
+import { computeRecordSyncSignature } from '../src/utils/cloudCollectionMerge';
 
 function createBaseSnapshot(): SyncFingerprintInput {
   return {
@@ -206,4 +207,45 @@ test('RealtimeAutoSyncScheduler enters quota backoff on Firestore resource-exhau
   const secondOk = await scheduler.flushIfDirty();
   assert.equal(secondOk, false);
   assert.equal(flushAttempts, 1);
+});
+
+test('sync signatures and fingerprints detect field-level edits without revision bumps', () => {
+  const baseVoucher = {
+    id: 'v-10',
+    clientId: 'client-aplus',
+    campusId: 'campus-1',
+    voucherNo: 'CPV-010',
+    status: 'Pending',
+    date: '2026-06-01',
+    totalDebit: 5000,
+    totalCredit: 5000,
+    revision: 1,
+    updatedAt: '2026-06-01T10:00:00.000Z',
+    narration: 'Initial narration',
+    entries: [
+      { accountCode: '5010', debit: 5000, credit: 0 },
+      { accountCode: '100-4-01', debit: 0, credit: 5000 },
+    ],
+  };
+
+  const editedNarration = { ...baseVoucher, narration: 'Corrected narration' };
+  const swappedAccount = {
+    ...baseVoucher,
+    entries: [
+      { accountCode: '5020', debit: 5000, credit: 0 },
+      { accountCode: '100-4-01', debit: 0, credit: 5000 },
+    ],
+  };
+
+  assert.notEqual(computeRecordSyncSignature(baseVoucher), computeRecordSyncSignature(editedNarration));
+  assert.notEqual(computeRecordSyncSignature(baseVoucher), computeRecordSyncSignature(swappedAccount));
+
+  const baseSnap = createBaseSnapshot();
+  const editedEntrySnap = createBaseSnapshot();
+  editedEntrySnap.transactions![0].entries[0].accountCode = '5099';
+  assert.notEqual(computeSyncFingerprint(baseSnap), computeSyncFingerprint(editedEntrySnap));
+
+  const reconSnap = createBaseSnapshot();
+  reconSnap.reconciledBankTxIds = { 'v-1': true };
+  assert.notEqual(computeSyncFingerprint(baseSnap), computeSyncFingerprint(reconSnap));
 });

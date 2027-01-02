@@ -368,44 +368,58 @@ async function queueOfflineOperation(op: {
 async function drainOfflineOutbox(): Promise<number> {
   const idb = await openOfflineIndexedDB();
   if (!idb) return 0;
-  return new Promise((resolve) => {
+
+  const ops = await new Promise<any[]>((resolve) => {
     try {
-      const tx = idb.transaction(IDB_STORE_OUTBOX, 'readwrite');
-      const store = tx.objectStore(IDB_STORE_OUTBOX);
-      const req = store.getAll();
-      req.onsuccess = async () => {
-        const ops = req.result || [];
-        if (ops.length === 0) {
-          resolve(0);
-          return;
-        }
-
-        notify({
-          status: 'synchronizing',
-          message: `Synchronizing ${ops.length} queued offline operations to Cloud...`,
-        });
-
-        for (const op of ops) {
-          try {
-            if (op.action === 'saveVoucher' || op.action === 'savePettyCash' || op.action === 'saveCampus') {
-              await setDoc(doc(db, op.path), op.payload, { merge: true });
-            } else if (op.action === 'deleteVoucher' || op.action === 'deletePettyCash' || op.action === 'deleteCampus') {
-              await deleteDoc(doc(db, op.path));
-            }
-            // Remove from outbox
-            const delTx = idb.transaction(IDB_STORE_OUTBOX, 'readwrite');
-            delTx.objectStore(IDB_STORE_OUTBOX).delete(op.id);
-          } catch (e) {
-            console.warn('Failed draining outbox item:', op.id, e);
-          }
-        }
-        resolve(ops.length);
-      };
-      req.onerror = () => resolve(0);
+      const tx = idb.transaction(IDB_STORE_OUTBOX, 'readonly');
+      const req = tx.objectStore(IDB_STORE_OUTBOX).getAll();
+      req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
+      req.onerror = () => resolve([]);
     } catch {
-      resolve(0);
+      resolve([]);
     }
   });
+
+  if (ops.length === 0) return 0;
+
+  const deleteOutboxItem = (id: string) =>
+    new Promise<void>((resolve) => {
+      try {
+        const delTx = idb.transaction(IDB_STORE_OUTBOX, 'readwrite');
+        delTx.objectStore(IDB_STORE_OUTBOX).delete(id);
+        delTx.oncomplete = () => resolve();
+        delTx.onerror = () => resolve();
+      } catch {
+        resolve();
+      }
+    });
+
+  notify({
+    status: 'synchronizing',
+    message: `Synchronizing ${ops.length} queued offline operations to Cloud...`,
+  });
+
+  let drained = 0;
+  for (const op of ops) {
+    try {
+      if (op.action === 'saveVoucher' || op.action === 'savePettyCash' || op.action === 'saveCampus') {
+        await setDoc(doc(db, op.path), op.payload, { merge: true });
+      } else if (op.action === 'deleteVoucher' || op.action === 'deletePettyCash' || op.action === 'deleteCampus') {
+        await deleteDoc(doc(db, op.path));
+      }
+      await deleteOutboxItem(op.id);
+      drained += 1;
+    } catch (e: any) {
+      if (isPermissionDeniedError(e)) {
+        // Permanently rejected by security rules — drop so outbox never loops infinitely on every 1s tick.
+        console.warn('Dropping permanently denied outbox item:', op.id, e?.message);
+        await deleteOutboxItem(op.id);
+      } else {
+        console.warn('Failed draining outbox item:', op.id, e);
+      }
+    }
+  }
+  return drained;
 }
 
 let currentStats: CloudSyncStats = {
@@ -508,6 +522,22 @@ function getEffectiveClientId(entity?: any): string {
   return 'client-aplus';
 }
 
+function resolveEntityClientIdFromState(
+  stateKey: 'campuses' | 'transactions' | 'pettyCashTransactions',
+  entityId: string
+): string {
+  if (typeof window !== 'undefined' && entityId) {
+    try {
+      const list = window.__APLUS_GET_CURRENT_STATE__?.()?.[stateKey];
+      if (Array.isArray(list)) {
+        const found = list.find((item: any) => String(item?.id) === String(entityId));
+        if (found) return getEffectiveClientId(found);
+      }
+    } catch {}
+  }
+  return getEffectiveClientId();
+}
+
 // ============================================================================
 // MAIN CLOUD SYNC INITIALIZATION & REALTIME ENGINE
 // ============================================================================
@@ -566,25 +596,33 @@ export function initFirebaseCloudSync() {
 
     async deleteCampus(campusId: string) {
       if (!campusId) return;
-      const clientId = getEffectiveClientId();
-      const path = `organizations/${clientId}/campuses/${String(campusId)}`;
-      const trashPath = `organizations/${clientId}/trash/${String(campusId)}`;
+      const idStr = String(campusId);
+      const clientId = resolveEntityClientIdFromState('campuses', idStr);
+      const path = `organizations/${clientId}/campuses/${idStr}`;
+      const trashPath = `organizations/${clientId}/trash/${idStr}`;
+      activeTrashIds.add(idStr);
 
       try {
         await setDoc(doc(db, trashPath), {
-          id: String(campusId),
+          id: idStr,
           collection: 'campuses',
           deletedAt: new Date().toISOString(),
         });
         await deleteDoc(doc(db, path));
-        lastSyncedRecordSigs.delete(getRecordSigKey(clientId, 'campuses', String(campusId)));
-        const bumpedAt = await bumpLiveStateHeartbeat(clientId, `delete_campus:${campusId}`);
+        lastSyncedRecordSigs.delete(getRecordSigKey(clientId, 'campuses', idStr));
+        const bumpedAt = await bumpLiveStateHeartbeat(clientId, `delete_campus:${idStr}`);
         notify({
           status: 'saved_to_cloud',
           lastSyncedAt: bumpedAt,
           message: 'Campus removed and archived to trash in cloud',
         });
-      } catch {}
+      } catch (err: any) {
+        console.warn('Campus delete sync notice:', err?.message);
+        notify({
+          status: 'sync_failed',
+          message: `Campus delete failed: ${formatSyncErrorMessage(err, 'Permission or network error')}`,
+        });
+      }
     },
 
     // 2. Voucher Sync (Tenant-Scoped: organizations/{clientId}/vouchers/{voucherId})
@@ -725,25 +763,33 @@ export function initFirebaseCloudSync() {
 
     async deleteVoucher(voucherId: string) {
       if (!voucherId) return;
-      const clientId = getEffectiveClientId();
-      const path = `organizations/${clientId}/vouchers/${String(voucherId)}`;
-      const trashPath = `organizations/${clientId}/trash/${String(voucherId)}`;
+      const idStr = String(voucherId);
+      const clientId = resolveEntityClientIdFromState('transactions', idStr);
+      const path = `organizations/${clientId}/vouchers/${idStr}`;
+      const trashPath = `organizations/${clientId}/trash/${idStr}`;
+      activeTrashIds.add(idStr);
 
       try {
         await setDoc(doc(db, trashPath), {
-          id: String(voucherId),
+          id: idStr,
           collection: 'vouchers',
           deletedAt: new Date().toISOString(),
         });
         await deleteDoc(doc(db, path));
-        lastSyncedRecordSigs.delete(getRecordSigKey(clientId, 'vouchers', String(voucherId)));
-        const bumpedAt = await bumpLiveStateHeartbeat(clientId, `delete_voucher:${voucherId}`);
+        lastSyncedRecordSigs.delete(getRecordSigKey(clientId, 'vouchers', idStr));
+        const bumpedAt = await bumpLiveStateHeartbeat(clientId, `delete_voucher:${idStr}`);
         notify({
           status: 'saved_to_cloud',
           lastSyncedAt: bumpedAt,
           message: `Voucher archived to trash in cloud datastore`,
         });
-      } catch {}
+      } catch (err: any) {
+        console.warn('Voucher delete sync notice:', err?.message);
+        notify({
+          status: 'sync_failed',
+          message: `Voucher delete failed: ${formatSyncErrorMessage(err, 'Permission or network error')}`,
+        });
+      }
     },
 
     // 3. Petty Cash Sync (Tenant-Scoped: organizations/{clientId}/petty_cash/{id})
@@ -863,25 +909,33 @@ export function initFirebaseCloudSync() {
 
     async deletePettyCash(pettyCashId: string) {
       if (!pettyCashId) return;
-      const clientId = getEffectiveClientId();
-      const path = `organizations/${clientId}/petty_cash/${String(pettyCashId)}`;
-      const trashPath = `organizations/${clientId}/trash/${String(pettyCashId)}`;
+      const idStr = String(pettyCashId);
+      const clientId = resolveEntityClientIdFromState('pettyCashTransactions', idStr);
+      const path = `organizations/${clientId}/petty_cash/${idStr}`;
+      const trashPath = `organizations/${clientId}/trash/${idStr}`;
+      activeTrashIds.add(idStr);
 
       try {
         await setDoc(doc(db, trashPath), {
-          id: String(pettyCashId),
+          id: idStr,
           collection: 'petty_cash',
           deletedAt: new Date().toISOString(),
         });
         await deleteDoc(doc(db, path));
-        lastSyncedRecordSigs.delete(getRecordSigKey(clientId, 'petty_cash', String(pettyCashId)));
-        const bumpedAt = await bumpLiveStateHeartbeat(clientId, `delete_petty:${pettyCashId}`);
+        lastSyncedRecordSigs.delete(getRecordSigKey(clientId, 'petty_cash', idStr));
+        const bumpedAt = await bumpLiveStateHeartbeat(clientId, `delete_petty:${idStr}`);
         notify({
           status: 'saved_to_cloud',
           lastSyncedAt: bumpedAt,
           message: 'Petty cash archived to trash in cloud',
         });
-      } catch {}
+      } catch (err: any) {
+        console.warn('Petty cash delete sync notice:', err?.message);
+        notify({
+          status: 'sync_failed',
+          message: `Petty cash delete failed: ${formatSyncErrorMessage(err, 'Permission or network error')}`,
+        });
+      }
     },
 
     async reconcileBankTx(txId: string, reconciled: boolean) {
@@ -1103,7 +1157,6 @@ async function flushMasterSnapshotToCloud(state: any): Promise<void> {
   );
   const nowIso = new Date().toISOString();
   lastOwnWriteStamp = Date.now();
-  lastAppliedCloudUpdatedAt = nowIso;
 
   const orgSlices = buildOrgScopedStateSlices(
     state,
@@ -1180,15 +1233,20 @@ async function flushMasterSnapshotToCloud(state: any): Promise<void> {
         accountHeads: cleanCoa,
         orgSettings: sanitizeForFirestore(orgState?.orgSettings || {}),
         periods: sanitizeForFirestore(orgState?.periods || []),
+        reconciledBankTxIds: sanitizeForFirestore(orgState?.reconciledBankTxIds || {}),
       });
 
       await setDoc(
         doc(db, 'organizations', orgId, 'snapshots', 'live_state'),
         liveStatePayload,
         { merge: true }
-      ).catch((err) => {
-        if (!isPermissionDeniedError(err)) throw err;
-      });
+      )
+        .then(() => {
+          lastAppliedCloudUpdatedAt = nowIso;
+        })
+        .catch((err) => {
+          if (!isPermissionDeniedError(err)) throw err;
+        });
 
       await setDoc(
         doc(db, 'organizations', orgId),
@@ -1258,9 +1316,7 @@ async function pullDeltaCloudUpdate(): Promise<void> {
 
     if (
       (hasNewResetEpoch ||
-        (remoteUpdatedAt &&
-          remoteUpdatedAt !== lastAppliedCloudUpdatedAt &&
-          remoteUpdatedAt > lastAppliedCloudUpdatedAt)) &&
+        (remoteUpdatedAt && remoteUpdatedAt !== lastAppliedCloudUpdatedAt)) &&
       !withinOwnEchoWindow
     ) {
       const cur = window.__APLUS_GET_CURRENT_STATE__?.();
@@ -1906,6 +1962,7 @@ export async function syncAllRemainingSubCampusData(
             accountHeads: sanitizeForFirestore(finalCOA),
             orgSettings: sanitizeForFirestore(localState?.orgSettings || {}),
             periods: sanitizeForFirestore(localState?.periods || []),
+            reconciledBankTxIds: sanitizeForFirestore(localState?.reconciledBankTxIds || {}),
           });
           await setDoc(
             doc(db, 'organizations', orgId, 'snapshots', 'live_state'),
@@ -2055,10 +2112,19 @@ function cleanupSubscriptions() {
 
 function isClientAdminProfile(profile: any): boolean {
   if (!profile) return false;
+  const role = String(profile.role || '').trim().toLowerCase();
+  const perm = String(profile.permissionLevel || '').trim().toLowerCase();
   return Boolean(
     profile.isPlatformAdmin ||
-      profile.permissionLevel === 'level_1_platform_super_admin' ||
-      profile.permissionLevel === 'level_2_client_super_admin'
+      profile.isSuperAdmin === true ||
+      perm === 'level_1_platform_super_admin' ||
+      perm === 'level_2_client_super_admin' ||
+      perm === 'level_2_client_admin' ||
+      role === 'super_admin' ||
+      role === 'level_1_platform_super_admin' ||
+      role === 'level_2_client_super_admin' ||
+      role === 'level_2_client_admin' ||
+      role.includes('client_super_admin')
   );
 }
 
@@ -2818,6 +2884,16 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
                 accountHeads: mergeOfficial157ChartOfAccounts(
                   fresh.accountHeads.length > 0 ? fresh.accountHeads : latestCur.accountHeads
                 ).merged,
+                activityLogs: Array.isArray(data.activityLogs) ? data.activityLogs : latestCur.activityLogs,
+                reconciledBankTxIds:
+                  data.reconciledBankTxIds && typeof data.reconciledBankTxIds === 'object'
+                    ? data.reconciledBankTxIds
+                    : latestCur.reconciledBankTxIds,
+                backupSnapshots: Array.isArray(data.backupSnapshots)
+                  ? data.backupSnapshots
+                  : latestCur.backupSnapshots,
+                orgSettings: data.orgSettings || latestCur.orgSettings,
+                periods: Array.isArray(data.periods) && data.periods.length > 0 ? data.periods : latestCur.periods,
               };
               seedRecordSyncSigs(clientId, 'vouchers', fresh.vouchers);
               seedRecordSyncSigs(clientId, 'petty_cash', fresh.pettyCash);

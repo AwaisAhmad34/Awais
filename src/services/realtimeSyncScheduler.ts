@@ -14,6 +14,7 @@ export interface SyncFingerprintInput {
   periods?: any[];
   schoolClients?: any[];
   activityLogs?: any[];
+  reconciledBankTxIds?: Record<string, any>;
 }
 
 export interface AutoSyncSchedulerOptions {
@@ -66,17 +67,33 @@ export function computeSyncFingerprint(input: SyncFingerprintInput | null | unde
     return `${arr.length}:${(hash >>> 0).toString(16)}`;
   };
 
+  const hashQuick = (value: unknown): string => {
+    if (value === null || value === undefined) return '';
+    let s = '';
+    try {
+      s = typeof value === 'string' ? value : JSON.stringify(value);
+    } catch {
+      s = String(value);
+    }
+    let h = 2166136261;
+    for (let i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return (h >>> 0).toString(16);
+  };
+
   const txSig = summarizeArray(input.transactions, (v) =>
-    `${v?.id || ''}:${v?.voucherNo || ''}:${v?.status || ''}:${v?.totalDebit || 0}:${v?.updatedAt || ''}:${v?.revision || 0}:${v?.entries?.length || 0}`
+    `${v?.id || ''}:${v?.clientId || ''}:${v?.campusId || ''}:${v?.voucherNo || ''}:${v?.status || ''}:${v?.date || ''}:${v?.totalDebit || 0}:${v?.totalCredit || 0}:${v?.updatedAt || ''}:${v?.revision || 0}:${v?.narration || ''}:${v?.chequeNo || ''}:${v?.payee || ''}:${Array.isArray(v?.entries) ? hashQuick(v.entries) : 0}`
   );
   const campSig = summarizeArray(input.campuses, (c) =>
-    `${c?.id || ''}:${c?.code || ''}:${c?.name || ''}:${c?.status || ''}:${c?.pettyCashFloat || 0}:${c?.currentPettyCash || 0}:${c?.updatedAt || ''}`
+    `${c?.id || ''}:${c?.clientId || ''}:${c?.code || ''}:${c?.name || ''}:${c?.status || ''}:${c?.pettyCashFloat || 0}:${c?.currentPettyCash || 0}:${c?.address || ''}:${c?.phone || ''}:${c?.updatedAt || ''}`
   );
   const pcSig = summarizeArray(input.pettyCashTransactions, (p) =>
-    `${p?.id || ''}:${p?.voucherNo || ''}:${p?.amount || 0}:${p?.updatedAt || ''}`
+    `${p?.id || ''}:${p?.clientId || ''}:${p?.campusId || ''}:${p?.voucherNo || ''}:${p?.date || ''}:${p?.type || ''}:${p?.amount || 0}:${p?.category || ''}:${p?.accountCode || ''}:${p?.description || p?.narration || ''}:${p?.updatedAt || ''}`
   );
   const coaSig = summarizeArray(input.accountHeads, (a) =>
-    `${a?.id || ''}:${a?.code || ''}:${a?.name || ''}:${a?.balance || 0}`
+    `${a?.id || ''}:${a?.code || ''}:${a?.name || ''}:${a?.type || ''}:${a?.balance || 0}:${a?.openingBalance || 0}`
   );
   const userSig = summarizeArray(input.users, (u) =>
     `${u?.id || ''}:${u?.username || ''}:${u?.role || ''}:${u?.status || ''}:${u?.clientId || ''}:${u?.campusId || ''}:${u?.updatedAt || ''}`
@@ -85,11 +102,12 @@ export function computeSyncFingerprint(input: SyncFingerprintInput | null | unde
     `${c?.id || ''}:${c?.code || ''}:${c?.name || ''}:${c?.status || ''}:${c?.updatedAt || ''}`
   );
   const orgSig = input.orgSettings
-    ? `${input.orgSettings.schoolName || ''}:${input.orgSettings.schoolLogo ? '1' : '0'}:${input.orgSettings.currency || ''}`
+    ? `${input.orgSettings.schoolName || ''}:${input.orgSettings.subTitle || ''}:${input.orgSettings.tagline || ''}:${hashQuick(input.orgSettings.schoolLogo || '')}:${input.orgSettings.currency || ''}`
     : '0';
   const periodSig = summarizeArray(input.periods, (p) => `${p?.id || ''}:${p?.status || ''}`);
+  const reconSig = input.reconciledBankTxIds ? hashQuick(input.reconciledBankTxIds) : '0';
 
-  return [txSig, campSig, pcSig, coaSig, userSig, clientSig, orgSig, periodSig].join('||');
+  return [txSig, campSig, pcSig, coaSig, userSig, clientSig, orgSig, periodSig, reconSig].join('||');
 }
 
 export class RealtimeAutoSyncScheduler {
