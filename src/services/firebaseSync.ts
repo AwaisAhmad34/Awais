@@ -113,6 +113,75 @@ function sanitizeFirestoreDocId(rawId: unknown): string {
   return safe.slice(0, 128);
 }
 
+const TRASH_STORAGE_PREFIX = 'aplus_deleted_record_ids_v1:';
+const MAX_PERSISTED_TRASH_IDS = 2000;
+
+function getTrashStorageKey(orgId?: string): string {
+  const safeOrg = String(orgId || getEffectiveClientId() || 'client-aplus').trim() || 'client-aplus';
+  return `${TRASH_STORAGE_PREFIX}${safeOrg}`;
+}
+
+function loadPersistentTrashIds(orgId?: string): Set<string> {
+  const result = new Set<string>();
+  if (typeof localStorage === 'undefined') return result;
+  try {
+    const raw = localStorage.getItem(getTrashStorageKey(orgId));
+    if (!raw) return result;
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      for (const id of parsed) {
+        if (id) result.add(String(id));
+      }
+    }
+  } catch {}
+  return result;
+}
+
+function addPersistentTrashIds(ids: Iterable<string>, orgId?: string): Set<string> {
+  const merged = loadPersistentTrashIds(orgId);
+  let changed = false;
+  for (const rawId of ids) {
+    const id = String(rawId ?? '').trim();
+    if (!id) continue;
+    activeTrashIds.add(id);
+    if (!merged.has(id)) {
+      merged.add(id);
+      changed = true;
+    }
+  }
+  if (changed && typeof localStorage !== 'undefined') {
+    try {
+      const arr = Array.from(merged);
+      const bounded = arr.length > MAX_PERSISTED_TRASH_IDS ? arr.slice(arr.length - MAX_PERSISTED_TRASH_IDS) : arr;
+      localStorage.setItem(getTrashStorageKey(orgId), JSON.stringify(bounded));
+    } catch {}
+  }
+  return merged;
+}
+
+function mergeTrashSets(orgId: string | undefined, ...sets: Array<Set<string> | undefined>): Set<string> {
+  const merged = loadPersistentTrashIds(orgId);
+  for (const id of activeTrashIds) {
+    if (id) merged.add(id);
+  }
+  for (const s of sets) {
+    if (!s) continue;
+    for (const id of s) {
+      if (id) merged.add(String(id));
+    }
+  }
+  return merged;
+}
+
+function isRecordTrashed(item: any, docId?: string): boolean {
+  if (!item) return true;
+  if (item.deletedAt) return true;
+  const rawId = item.id !== undefined && item.id !== null ? String(item.id) : '';
+  if (rawId && activeTrashIds.has(rawId)) return true;
+  if (docId && activeTrashIds.has(docId)) return true;
+  return false;
+}
+
 function resetSessionSyncCursors() {
   cloudHydrated = false;
   lastAppliedCloudUpdatedAt = '';
@@ -1015,21 +1084,41 @@ export function initFirebaseCloudSync() {
 
     async deleteVoucher(voucherId: string) {
       if (!voucherId) return;
-      const idStr = String(voucherId);
-      const clientId = resolveEntityClientIdFromState('transactions', idStr);
-      const path = `organizations/${clientId}/vouchers/${idStr}`;
-      const trashPath = `organizations/${clientId}/trash/${idStr}`;
-      activeTrashIds.add(idStr);
+      const rawIdStr = String(voucherId).trim();
+      if (!rawIdStr) return;
+      const docId = sanitizeFirestoreDocId(rawIdStr) || rawIdStr;
+      const clientId = resolveEntityClientIdFromState('transactions', rawIdStr);
+      const path = `organizations/${clientId}/vouchers/${docId}`;
+      const trashPath = `organizations/${clientId}/trash/${docId}`;
+      const profile = getVerifiedProfile();
+      const isAdmin = isClientAdminProfile(profile);
+      const nowIso = new Date().toISOString();
+      const deletedBy = profile?.username || profile?.email || auth.currentUser?.email || 'authenticated_user';
+
+      addPersistentTrashIds([rawIdStr, docId], clientId);
+      lastSyncedRecordSigs.delete(getRecordSigKey(clientId, 'vouchers', rawIdStr));
+      lastSyncedRecordSigs.delete(getRecordSigKey(clientId, 'vouchers', docId));
 
       try {
-        await setDoc(doc(db, trashPath), {
-          id: idStr,
-          collection: 'vouchers',
-          deletedAt: new Date().toISOString(),
-        });
+        if (isAdmin) {
+          try {
+            await setDoc(doc(db, trashPath), {
+              id: docId,
+              originalId: rawIdStr,
+              collection: 'vouchers',
+              clientId,
+              deletedAt: nowIso,
+              deletedBy,
+            });
+          } catch (trashErr: any) {
+            console.warn('Voucher trash record notice:', trashErr?.message);
+          }
+        }
         await deleteDoc(doc(db, path));
-        lastSyncedRecordSigs.delete(getRecordSigKey(clientId, 'vouchers', idStr));
-        const bumpedAt = await bumpLiveStateHeartbeat(clientId, `delete_voucher:${idStr}`);
+        if (rawIdStr !== docId) {
+          await deleteDoc(doc(db, `organizations/${clientId}/vouchers/${rawIdStr}`)).catch(() => {});
+        }
+        const bumpedAt = await bumpLiveStateHeartbeat(clientId, `delete_voucher:${docId}`);
         notify({
           status: 'saved_to_cloud',
           lastSyncedAt: bumpedAt,
@@ -1175,28 +1264,189 @@ export function initFirebaseCloudSync() {
       }
     },
 
-    async deletePettyCash(pettyCashId: string) {
+    async deletePettyCash(pettyCashId: string, recordHint?: any) {
       if (!pettyCashId) return;
-      const idStr = String(pettyCashId);
-      const clientId = resolveEntityClientIdFromState('pettyCashTransactions', idStr);
-      const path = `organizations/${clientId}/petty_cash/${idStr}`;
-      const trashPath = `organizations/${clientId}/trash/${idStr}`;
-      activeTrashIds.add(idStr);
+      const rawIdStr = String(pettyCashId).trim();
+      if (!rawIdStr) return;
+      const docId = sanitizeFirestoreDocId(rawIdStr) || rawIdStr;
+      const clientId = recordHint
+        ? getEffectiveClientId(recordHint)
+        : resolveEntityClientIdFromState('pettyCashTransactions', rawIdStr);
+      const path = `organizations/${clientId}/petty_cash/${docId}`;
+      const trashPath = `organizations/${clientId}/trash/${docId}`;
+      const profile = getVerifiedProfile();
+      const isAdmin = isClientAdminProfile(profile);
+      const nowIso = new Date().toISOString();
+      const deletedBy = profile?.username || profile?.email || auth.currentUser?.email || 'authenticated_user';
+      const isOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
+
+      // 1. Immediately persist tombstone locally and clear sync signatures so 10s auto-sync
+      //    and live_state snapshots can never resurrect this entry.
+      addPersistentTrashIds([rawIdStr, docId], clientId);
+      lastSyncedRecordSigs.delete(getRecordSigKey(clientId, 'petty_cash', rawIdStr));
+      lastSyncedRecordSigs.delete(getRecordSigKey(clientId, 'petty_cash', docId));
+
+      // 2. Persist filtered state to IndexedDB immediately and notify other tabs.
+      try {
+        const curState = window.__APLUS_GET_CURRENT_STATE__?.();
+        if (curState) {
+          const filteredPc = Array.isArray(curState.pettyCashTransactions)
+            ? curState.pettyCashTransactions.filter((p: any) => {
+                const pid = String(p?.id ?? '');
+                return pid !== rawIdStr && pid !== docId && !activeTrashIds.has(pid);
+              })
+            : [];
+          const nextState = { ...curState, pettyCashTransactions: filteredPc };
+          void saveSnapshotToIndexedDB(nextState, false);
+          broadcastLocalStateUpdate(nextState);
+        }
+      } catch {}
+
+      if (!isOnline) {
+        notify({
+          status: 'saved_locally_pending',
+          message: 'Petty cash entry deleted locally—will sync when back online',
+        });
+        return;
+      }
+
+      if (!auth.currentUser) {
+        notify({
+          status: 'saved_locally_pending',
+          message: 'Petty cash entry removed locally',
+        });
+        return;
+      }
+
+      const isNotFoundErr = (e: any) => {
+        const code = String(e?.code || '').toLowerCase();
+        const msg = String(e?.message || '').toLowerCase();
+        return code.includes('not-found') || msg.includes('no document to update');
+      };
+
+      let removedFromCloud = false;
+      let lastErr: any = null;
 
       try {
-        await setDoc(doc(db, trashPath), {
-          id: idStr,
-          collection: 'petty_cash',
-          deletedAt: new Date().toISOString(),
-        });
-        await deleteDoc(doc(db, path));
-        lastSyncedRecordSigs.delete(getRecordSigKey(clientId, 'petty_cash', idStr));
-        const bumpedAt = await bumpLiveStateHeartbeat(clientId, `delete_petty:${idStr}`);
-        notify({
-          status: 'saved_to_cloud',
-          lastSyncedAt: bumpedAt,
-          message: 'Petty cash archived to trash in cloud',
-        });
+        // 3. Admins archive to /trash in an isolated try/catch so trash failures never abort deletion.
+        if (isAdmin) {
+          try {
+            await setDoc(doc(db, trashPath), {
+              id: docId,
+              originalId: rawIdStr,
+              collection: 'petty_cash',
+              clientId,
+              deletedAt: nowIso,
+              deletedBy,
+            });
+          } catch (trashErr: any) {
+            console.warn('Petty cash trash record notice:', trashErr?.message);
+          }
+
+          try {
+            await deleteDoc(doc(db, path));
+            if (rawIdStr !== docId) {
+              await deleteDoc(doc(db, `organizations/${clientId}/petty_cash/${rawIdStr}`)).catch(() => {});
+            }
+            await deleteDoc(doc(db, 'petty_cash', docId)).catch(() => {});
+            if (rawIdStr !== docId) {
+              await deleteDoc(doc(db, 'petty_cash', rawIdStr)).catch(() => {});
+            }
+            removedFromCloud = true;
+          } catch (delErr: any) {
+            lastErr = delErr;
+            if (isNotFoundErr(delErr)) {
+              removedFromCloud = true;
+            }
+          }
+        }
+
+        // 4. Non-admins (and admins if hard-delete was denied) soft-delete via updateDoc({ deletedAt }),
+        //    which is permitted for writable campus members under firestore.rules.
+        if (!removedFromCloud) {
+          try {
+            await updateDoc(doc(db, path), {
+              deletedAt: nowIso,
+              deletedBy,
+              updatedAt: nowIso,
+            });
+            removedFromCloud = true;
+          } catch (softErr: any) {
+            lastErr = softErr;
+            if (isNotFoundErr(softErr)) {
+              removedFromCloud = true;
+            }
+          }
+          if (!removedFromCloud && rawIdStr !== docId) {
+            try {
+              await updateDoc(doc(db, `organizations/${clientId}/petty_cash/${rawIdStr}`), {
+                deletedAt: nowIso,
+                deletedBy,
+                updatedAt: nowIso,
+              });
+              removedFromCloud = true;
+            } catch (softErr2: any) {
+              if (isNotFoundErr(softErr2)) {
+                removedFromCloud = true;
+              } else if (!lastErr) {
+                lastErr = softErr2;
+              }
+            }
+          }
+        }
+
+        // 5. Remove from live_state for admins (prevents reload/cross-IP resurrection) or bump heartbeat for non-admins.
+        let syncedAt = nowIso;
+        if (isAdmin) {
+          try {
+            const liveRef = doc(db, 'organizations', clientId, 'snapshots', 'live_state');
+            const liveSnap = await getDoc(liveRef);
+            if (liveSnap.exists()) {
+              const liveData = liveSnap.data() || {};
+              const existingPc = Array.isArray(liveData.pettyCashTransactions)
+                ? liveData.pettyCashTransactions
+                : [];
+              const prunedPc = existingPc.filter((p: any) => {
+                const pid = String(p?.id ?? '');
+                return pid !== rawIdStr && pid !== docId && !activeTrashIds.has(pid);
+              });
+              lastOwnWriteStamp = Date.now();
+              await updateDoc(liveRef, {
+                clientId,
+                pettyCashTransactions: prunedPc,
+                pettyCashCount: prunedPc.length,
+                updatedAt: nowIso,
+                updatedBy: deletedBy,
+                lastEntityChange: `delete_petty:${docId}`,
+              });
+              lastAppliedCloudUpdatedAt = nowIso;
+              syncedAt = nowIso;
+            } else {
+              syncedAt = await bumpLiveStateHeartbeat(clientId, `delete_petty:${docId}`);
+            }
+          } catch (liveErr: any) {
+            console.warn('live_state prune notice after petty cash delete:', liveErr?.message);
+            syncedAt = await bumpLiveStateHeartbeat(clientId, `delete_petty:${docId}`);
+          }
+        } else if (removedFromCloud) {
+          syncedAt = await bumpLiveStateHeartbeat(clientId, `delete_petty:${docId}`);
+        }
+
+        if (removedFromCloud) {
+          notify({
+            status: 'saved_to_cloud',
+            lastSyncedAt: syncedAt,
+            message: isAdmin
+              ? 'Petty cash entry permanently deleted from cloud'
+              : 'Petty cash entry deleted and synced across devices',
+          });
+        } else {
+          console.warn('Petty cash delete sync notice:', lastErr?.message);
+          notify({
+            status: 'sync_failed',
+            message: `Petty cash delete failed: ${formatSyncErrorMessage(lastErr, 'Permission or network error')}`,
+          });
+        }
       } catch (err: any) {
         console.warn('Petty cash delete sync notice:', err?.message);
         notify({
@@ -1456,6 +1706,7 @@ async function flushMasterSnapshotToCloud(state: any): Promise<void> {
         }
         const idStr = sanitizeFirestoreDocId(item.id);
         if (!idStr) continue;
+        if (isRecordTrashed(item, idStr)) continue;
         const sigKey = getRecordSigKey(orgId, collectionName, idStr);
         const candidate = { ...item, id: idStr, clientId: orgId };
         const sig = computeRecordSyncSignature(candidate);
@@ -1672,8 +1923,8 @@ async function pullDeltaCloudUpdate(options?: { forceSubPull?: boolean }): Promi
           return canon && canon !== item.campusId ? { ...item, campusId: canon } : item;
         };
 
-        const activeTrash = subData ? subData.trashIds : activeTrashIds;
-        if (subData) activeTrashIds = new Set(subData.trashIds);
+        const activeTrash = subData ? mergeTrashSets(clientId, subData.trashIds) : mergeTrashSets(clientId);
+        activeTrashIds = activeTrash;
 
         const scopeDeltaCurTx = allowedDeltaSet
           ? (cur.transactions || []).filter((t: any) => isRecordInAllowedCampuses(t, allowedDeltaSet, refCampuses))
@@ -2139,7 +2390,7 @@ export async function syncAllRemainingSubCampusData(
     }
   }
 
-  activeTrashIds = allTrashIds;
+  activeTrashIds = mergeTrashSets(primaryClientId, allTrashIds);
 
   // Backfill any missing campus metadata from campus_credentials (especially for Level 2 org owners & branch logins)
   mergedCampuses = await resolveCampusMetadataFromCredentials(
@@ -2275,6 +2526,7 @@ export async function syncAllRemainingSubCampusData(
     for (const v of slice.transactions || []) {
       if (!canWriteRecordForCurrentUser(v, isAdminSession, profile)) continue;
       const docId = sanitizeFirestoreDocId(v?.id);
+      if (isRecordTrashed(v, docId)) continue;
       if (docId && (!subV.has(docId) || changedVIds.has(String(v.id)))) {
         if (!subV.has(docId) && isImmutableFinalizedVoucherStatus(v.status)) {
           skippedFinalizedCount += 1;
@@ -2300,6 +2552,7 @@ export async function syncAllRemainingSubCampusData(
     for (const p of slice.pettyCashTransactions || []) {
       if (!canWriteRecordForCurrentUser(p, isAdminSession, profile)) continue;
       const pDocId = sanitizeFirestoreDocId(p?.id);
+      if (isRecordTrashed(p, pDocId)) continue;
       if (pDocId && (!subP.has(pDocId) || changedPIds.has(String(p.id)))) {
         writeOps.push({
           ref: doc(db, 'organizations', orgId, 'petty_cash', pDocId),
@@ -2571,7 +2824,7 @@ async function fetchOrgCollectionsFromFirestore(orgId: string, campusOverride?: 
   if (coaRes.status === 'rejected') console.warn(`[CloudSync] account_heads read notice (${orgId}):`, coaRes.reason?.message);
   if (trashRes.status === 'rejected') console.warn(`[CloudSync] trash read notice (${orgId}):`, trashRes.reason?.message);
 
-  const trashIds = new Set(
+  const remoteTrashIds = new Set(
     trashRes.status === 'fulfilled' ? trashRes.value.docs.map((d) => d.id) : []
   );
   const cloudMasterData =
@@ -2600,6 +2853,18 @@ async function fetchOrgCollectionsFromFirestore(orgId: string, campusOverride?: 
     coaRes.status === 'fulfilled'
       ? coaRes.value.docs.map((d) => ({ ...d.data(), id: d.id }))
       : [];
+
+  const softDeletedIds = new Set<string>();
+  for (const v of subVouchers) {
+    if ((v as any)?.deletedAt && v?.id) softDeletedIds.add(String(v.id));
+  }
+  for (const p of subPettyCash) {
+    if ((p as any)?.deletedAt && p?.id) softDeletedIds.add(String(p.id));
+  }
+  if (softDeletedIds.size > 0) {
+    addPersistentTrashIds(softDeletedIds, orgId);
+  }
+  const trashIds = mergeTrashSets(orgId, remoteTrashIds, softDeletedIds);
 
   const masterVouchers = Array.isArray(cloudMasterData?.transactions)
     ? cloudMasterData.transactions.map(tagOrg)
@@ -2666,6 +2931,11 @@ async function fetchOrgCollectionsFromFirestore(orgId: string, campusOverride?: 
       const legacyVouchers = legVRes.value.docs
         .map((d) => tagOrg({ ...d.data(), id: d.id }))
         .filter((v: any) => isRecordInAllowedCampuses(v, allowedCampusSet, allOrgCampuses));
+      const legSoftV = legacyVouchers.filter((v: any) => v?.deletedAt && v?.id).map((v: any) => String(v.id));
+      if (legSoftV.length > 0) {
+        legSoftV.forEach((id) => trashIds.add(id));
+        addPersistentTrashIds(legSoftV, orgId);
+      }
       if (legacyVouchers.length > 0) {
         finalRawVouchers = mergeCloudCollections(finalRawVouchers, legacyVouchers, trashIds);
       }
@@ -2674,6 +2944,11 @@ async function fetchOrgCollectionsFromFirestore(orgId: string, campusOverride?: 
       const legacyPetty = legPRes.value.docs
         .map((d) => tagOrg({ ...d.data(), id: d.id }))
         .filter((p: any) => isRecordInAllowedCampuses(p, allowedCampusSet, allOrgCampuses));
+      const legSoftP = legacyPetty.filter((p: any) => p?.deletedAt && p?.id).map((p: any) => String(p.id));
+      if (legSoftP.length > 0) {
+        legSoftP.forEach((id) => trashIds.add(id));
+        addPersistentTrashIds(legSoftP, orgId);
+      }
       if (legacyPetty.length > 0) {
         finalRawPetty = mergeCloudCollections(finalRawPetty, legacyPetty, trashIds);
       }
@@ -2940,7 +3215,7 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
 
     if (syncGen !== activeSyncGeneration) return;
 
-    activeTrashIds = new Set(primaryOrgData.trashIds);
+    activeTrashIds = mergeTrashSets(clientId, primaryOrgData.trashIds);
     const cloudMasterData = primaryOrgData.cloudMasterData;
     if (cloudMasterData?.updatedAt) {
       lastAppliedCloudUpdatedAt = String(cloudMasterData.updatedAt);
@@ -3110,6 +3385,7 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
         if (col === 'vouchers' && isImmutableFinalizedVoucherStatus(item.status)) return;
         const docId = sanitizeFirestoreDocId(item.id);
         if (!docId) return;
+        if (isRecordTrashed(item, docId)) return;
         const k = `${oid}:${col}:${docId}`;
         if (queuedKeySet.has(k)) return;
         queuedKeySet.add(k);
@@ -3248,7 +3524,7 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
       const unsubTrash = onSnapshot(
         collection(db, 'organizations', clientId, 'trash'),
         (snap) => {
-          activeTrashIds = new Set(snap.docs.map((d) => d.id));
+          activeTrashIds = mergeTrashSets(clientId, new Set(snap.docs.map((d) => d.id)));
           const cur = window.__APLUS_GET_CURRENT_STATE__?.();
           if (cur && activeTrashIds.size > 0) {
             const nextTx = (cur.transactions || []).filter((t: any) => !activeTrashIds.has(String(t?.id)));
@@ -3309,7 +3585,7 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
             .then((fresh) => {
               const latestCur = window.__APLUS_GET_CURRENT_STATE__?.();
               if (!latestCur) return;
-              activeTrashIds = new Set(fresh.trashIds);
+              activeTrashIds = mergeTrashSets(clientId, fresh.trashIds);
               const refCamp = [...(latestCur.campuses || []), ...(fresh.campuses || [])];
               const allowedLiveSet = getAllowedCampusIdsForCurrentUser(
                 refCamp,
@@ -3518,15 +3794,21 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
         (snap) => {
           const cur = window.__APLUS_GET_CURRENT_STATE__?.();
           const cList = cur?.campuses || [];
-          const updated = snap.docs
-            .map((d) => normalizeListenerItem({ ...d.data(), id: d.id }, cList, listenOrgId))
-            .filter((v: any) => !activeTrashIds.has(v.id) && !v.deletedAt);
-          const removedIds = new Set(
-            snap
+          const rawDocs = snap.docs.map((d) => normalizeListenerItem({ ...d.data(), id: d.id }, cList, listenOrgId));
+          const softDeletedIds = rawDocs
+            .filter((v: any) => Boolean(v?.deletedAt) && v?.id)
+            .map((v: any) => String(v.id));
+          if (softDeletedIds.length > 0) {
+            addPersistentTrashIds(softDeletedIds, listenOrgId);
+          }
+          const updated = rawDocs.filter((v: any) => !activeTrashIds.has(v.id) && !v.deletedAt);
+          const removedIds = new Set([
+            ...snap
               .docChanges()
               .filter((c) => c.type === 'removed')
-              .map((c) => c.doc.id)
-          );
+              .map((c) => c.doc.id),
+            ...softDeletedIds,
+          ]);
           if ((updated.length > 0 || removedIds.size > 0) && cur) {
             seedRecordSyncSigs(listenOrgId, 'vouchers', updated);
             removedIds.forEach((id) => lastSyncedRecordSigs.delete(getRecordSigKey(listenOrgId, 'vouchers', id)));
@@ -3536,6 +3818,9 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
             const next = { ...cur, transactions: merged };
             window.__APLUS_HYDRATE_FROM_CLOUD__?.(next);
             syncScheduler?.markHydratedFromCloud({ ...next, schoolClients: getStoredSchoolClients() });
+            if (removedIds.size > 0) {
+              void saveSnapshotToIndexedDB(next, false);
+            }
             notify({
               status: 'saved_to_cloud',
               lastSyncedAt: new Date().toISOString(),
@@ -3557,15 +3842,21 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
         (snap) => {
           const cur = window.__APLUS_GET_CURRENT_STATE__?.();
           const cList = cur?.campuses || [];
-          const updated = snap.docs
-            .map((d) => normalizeListenerItem({ ...d.data(), id: d.id }, cList, listenOrgId))
-            .filter((p: any) => !activeTrashIds.has(p.id) && !p.deletedAt);
-          const removedIds = new Set(
-            snap
+          const rawDocs = snap.docs.map((d) => normalizeListenerItem({ ...d.data(), id: d.id }, cList, listenOrgId));
+          const softDeletedIds = rawDocs
+            .filter((p: any) => Boolean(p?.deletedAt) && p?.id)
+            .map((p: any) => String(p.id));
+          if (softDeletedIds.length > 0) {
+            addPersistentTrashIds(softDeletedIds, listenOrgId);
+          }
+          const updated = rawDocs.filter((p: any) => !activeTrashIds.has(p.id) && !p.deletedAt);
+          const removedIds = new Set([
+            ...snap
               .docChanges()
               .filter((c) => c.type === 'removed')
-              .map((c) => c.doc.id)
-          );
+              .map((c) => c.doc.id),
+            ...softDeletedIds,
+          ]);
           if ((updated.length > 0 || removedIds.size > 0) && cur) {
             seedRecordSyncSigs(listenOrgId, 'petty_cash', updated);
             removedIds.forEach((id) => lastSyncedRecordSigs.delete(getRecordSigKey(listenOrgId, 'petty_cash', id)));
@@ -3575,6 +3866,9 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
             const next = { ...cur, pettyCashTransactions: merged };
             window.__APLUS_HYDRATE_FROM_CLOUD__?.(next);
             syncScheduler?.markHydratedFromCloud({ ...next, schoolClients: getStoredSchoolClients() });
+            if (removedIds.size > 0) {
+              void saveSnapshotToIndexedDB(next, false);
+            }
           }
         },
         (err) => {

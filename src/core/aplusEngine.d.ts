@@ -410,7 +410,7 @@ declare global {
       deleteVoucher?: (voucherId: string) => Promise<void>;
       syncPettyCash?: (pettyCash: any) => Promise<void>;
       syncPettyCashBatch?: (items: any[]) => Promise<void>;
-      deletePettyCash?: (pettyCashId: string) => Promise<void>;
+      deletePettyCash?: (pettyCashId: string, recordHint?: any) => Promise<void>;
       reconcileBankTx?: (txId: string, reconciled: boolean) => Promise<void>;
       syncActivityLog?: (log: any) => Promise<void>;
       seedAll?: (campuses: any[], vouchers: any[], pettyCash: any[]) => Promise<void>;

@@ -40,7 +40,10 @@ export function mergeCloudCollections<T extends { id?: string }>(
   for (const item of subcollectionItems || []) {
     if (!item || !item.id) continue;
     const id = String(item.id);
-    if (trashIds.has(id) || removedIds.has(id) || (item as any).deletedAt) continue;
+    if (trashIds.has(id) || removedIds.has(id) || (item as any).deletedAt) {
+      byId.delete(id);
+      continue;
+    }
     const existing = byId.get(id);
     if (!existing || shouldPreferIncomingRecord(existing, item)) {
       byId.set(id, { ...(existing || {}), ...item });

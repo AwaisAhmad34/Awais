@@ -6916,3 +6916,79 @@ test('Petty Cash Code column displays account code across Expense Report, PDF, E
     'BulkVoucherApprovalHub sync toast must use summary.campusScopeLabel'
   );
 });
+
+test('Petty Cash delete permanently removes entries without auto-recovery across syncs and reloads', () => {
+  // 1. Runtime unit test: soft-deleted subcollection record MUST evict live master/local copy
+  const masterPetty = [
+    { id: 'pc-keep', voucherNo: 'PC-1', amount: 500, campusId: 'campus-wc' },
+    { id: 'pc-del', voucherNo: 'PC-2', amount: 1200, campusId: 'campus-wc' },
+  ];
+  const subPetty = [
+    { id: 'pc-del', voucherNo: 'PC-2', amount: 1200, campusId: 'campus-wc', deletedAt: '2027-01-02T10:00:00.000Z' },
+  ];
+  const mergedAfterSoftDelete = mergeCloudCollections(masterPetty, subPetty);
+  assert.deepEqual(
+    mergedAfterSoftDelete.map((p) => p.id),
+    ['pc-keep'],
+    'mergeCloudCollections must evict live master petty cash record when subcollection doc has deletedAt'
+  );
+
+  const mergedWithRemovedId = mergeCloudCollections(masterPetty, [], new Set(), new Set(['pc-del']));
+  assert.deepEqual(
+    mergedWithRemovedId.map((p) => p.id),
+    ['pc-keep'],
+    'mergeCloudCollections must drop IDs in removedIds even when absent from subcollection'
+  );
+
+  const mergedWithTrashId = mergeCloudCollections(masterPetty, [{ id: 'pc-del', amount: 1200 } as any], new Set(['pc-del']));
+  assert.deepEqual(
+    mergedWithTrashId.map((p) => p.id),
+    ['pc-keep'],
+    'mergeCloudCollections must drop IDs present in trashIds from both master and subcollection'
+  );
+
+  // 2. Source guards: persistent tombstones, soft-delete fallback, live_state cleanup, and no overwrites
+  const syncSrc = readSource('src/services/firebaseSync.ts');
+  assert.ok(syncSrc.includes('aplus_deleted_record_ids_v1:'), 'firebaseSync must persist deleted record tombstones per org');
+  assert.ok(syncSrc.includes('function addPersistentTrashIds('), 'firebaseSync must define addPersistentTrashIds');
+  assert.ok(syncSrc.includes('function mergeTrashSets('), 'firebaseSync must define mergeTrashSets');
+  assert.ok(syncSrc.includes('function isRecordTrashed('), 'firebaseSync must define isRecordTrashed');
+  assert.ok(
+    !syncSrc.includes('activeTrashIds = new Set(subData.trashIds);'),
+    'pullDeltaCloudUpdate must not overwrite local/persistent tombstones'
+  );
+  assert.ok(
+    !syncSrc.includes('activeTrashIds = allTrashIds;'),
+    'syncAllRemainingSubCampusData must not overwrite local/persistent tombstones'
+  );
+  assert.ok(
+    !syncSrc.includes('activeTrashIds = new Set(primaryOrgData.trashIds);'),
+    'runCrossBrowserRealtimeSyncInternal must not overwrite local/persistent tombstones'
+  );
+  assert.ok(
+    !syncSrc.includes('activeTrashIds = new Set(snap.docs.map((d) => d.id));'),
+    'unsubTrash must not overwrite local/persistent tombstones'
+  );
+  assert.ok(
+    !syncSrc.includes('activeTrashIds = new Set(fresh.trashIds);'),
+    'unsubMaster overflow pull must not overwrite local/persistent tombstones'
+  );
+  assert.ok(syncSrc.includes('deletedAt: nowIso,'), 'deletePettyCash must support non-admin soft-delete via updateDoc');
+  assert.ok(syncSrc.includes('pettyCashTransactions: prunedPc,'), 'deletePettyCash must prune deleted ID from live_state');
+  assert.ok(syncSrc.includes('const softDeletedIds = rawDocs'), 'onSnapshot listeners must detect soft-deleted docs before filtering');
+  assert.ok(syncSrc.includes('if (isRecordTrashed(item, idStr)) continue;'), 'flushMasterSnapshotToCloud must skip trashed records');
+  assert.ok(syncSrc.includes('if (isRecordTrashed(p, pDocId)) continue;'), 'syncAllRemainingSubCampusData must skip trashed petty cash');
+  assert.ok(syncSrc.includes('if (isRecordTrashed(item, docId)) return;'), 'backfillOps must skip trashed records');
+
+  // 3. Engine guards: synchronous localStorage write & delete outside React state updater
+  const engineSrc = readSource('src/core/aplusEngine.js');
+  assert.ok(
+    engineSrc.includes('let _pcList=hRef.current||h,i=_pcList.find(t=>t.id===e);if(!i)return;let a=_pcList.filter(t=>t.id!==e);hRef.current=a;g(a);__safeStorageSet(q.PETTY_CASH,JSON.stringify(a));'),
+    'deletePettyCashTransaction (dt) must update hRef and persist filtered petty cash synchronously to localStorage'
+  );
+  assert.ok(
+    engineSrc.includes('U(e,i)'),
+    'deletePettyCashTransaction (dt) must invoke cloud delete outside the React state updater with record hint'
+  );
+});
+
