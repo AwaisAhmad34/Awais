@@ -132,6 +132,10 @@ export function computeRecordSyncSignature(record: any): string {
     String(record.name ?? record.code ?? ''),
     String(record.category ?? ''),
     String(record.accountCode ?? ''),
+    String(record.accountingPeriod ?? ''),
+    String(record.approvedBy ?? ''),
+    String(record.rejectedBy ?? ''),
+    String(Array.isArray(record.auditLogs) ? record.auditLogs.length : 0),
     hashSyncText(record.narration ?? record.description ?? ''),
     hashSyncText([
       record.payee ?? '',

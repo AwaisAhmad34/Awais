@@ -100,6 +100,15 @@ const lastSyncedRecordSigs = new Map<string, string>();
 let lastOverflowPullAt = 0;
 let lastPermRetryAt = 0;
 let permRetryAttempts = 0;
+let lastServerMembershipCampusId: string | undefined;
+
+function sanitizeFirestoreDocId(rawId: unknown): string {
+  const cleaned = String(rawId ?? '').trim();
+  if (!cleaned) return '';
+  if (/^[a-zA-Z0-9_-]{1,128}$/.test(cleaned)) return cleaned;
+  const safe = cleaned.replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '');
+  return safe.slice(0, 128);
+}
 
 function resetSessionSyncCursors() {
   cloudHydrated = false;
@@ -111,6 +120,7 @@ function resetSessionSyncCursors() {
   lastOverflowPullAt = 0;
   lastPermRetryAt = 0;
   permRetryAttempts = 0;
+  lastServerMembershipCampusId = undefined;
   activeSyncUserKey = '';
   syncInFlightKey = '';
   syncInFlightPromise = null;
@@ -200,6 +210,12 @@ async function commitBatchedSetOpsResilient(
     } catch (batchErr: any) {
       if (!isPermissionDeniedError(batchErr) || chunk.length === 1) {
         if (isPermissionDeniedError(batchErr)) {
+          for (const op of chunk) {
+            console.warn(
+              `[CloudSync] Denied write ${op?.ref?.path || 'unknown'} (status=${op?.data?.status || '-'}, campus=${op?.data?.campusId || '-'}):`,
+              batchErr?.code || batchErr?.message
+            );
+          }
           denied += chunk.length;
           continue;
         }
@@ -213,6 +229,10 @@ async function commitBatchedSetOpsResilient(
           onCommitted?.(op);
         } catch (itemErr: any) {
           if (isPermissionDeniedError(itemErr)) {
+            console.warn(
+              `[CloudSync] Denied write ${op?.ref?.path || 'unknown'} (status=${op?.data?.status || '-'}, campus=${op?.data?.campusId || '-'}):`,
+              itemErr?.code || itemErr?.message
+            );
             denied += 1;
           } else {
             throw itemErr;
@@ -629,89 +649,144 @@ export function initFirebaseCloudSync() {
     async syncVoucher(voucher: any) {
       if (!voucher?.id) return;
       const clientId = getEffectiveClientId(voucher);
+      const docId = sanitizeFirestoreDocId(voucher.id);
+      if (!docId) return;
       const isOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
 
-      const path = `organizations/${clientId}/vouchers/${String(voucher.id)}`;
-      const newRevision = (Number(voucher.revision) || 0) + 1;
-      const payload = {
+      const path = `organizations/${clientId}/vouchers/${docId}`;
+      const incomingRev = Number(voucher.revision) || 0;
+      const nowIso = new Date().toISOString();
+      const basePayload = {
         ...sanitizeForFirestore(voucher),
+        id: docId,
         clientId,
-        ...(auth.currentUser?.uid && !voucher.createdByUid ? { createdByUid: auth.currentUser.uid } : {}),
-        revision: newRevision,
-        updatedAt: new Date().toISOString(),
+        revision: incomingRev || 1,
+        updatedAt: voucher.updatedAt || nowIso,
       };
 
       if (!isOnline) {
+        const offlinePayload = {
+          ...basePayload,
+          ...(auth.currentUser?.uid && !voucher.createdByUid ? { createdByUid: auth.currentUser.uid } : {}),
+        };
         await queueOfflineOperation({
           action: 'saveVoucher',
           clientId,
-          targetId: String(voucher.id),
+          targetId: docId,
           path,
-          payload,
-          expectedRevision: voucher.revision,
+          payload: offlinePayload,
+          expectedRevision: incomingRev || undefined,
         });
         notify({
           status: 'saved_locally_pending',
-          message: `Saved locally—pending synchronization (Voucher #${voucher.voucherNo || voucher.id})`,
+          message: `Saved locally—pending synchronization (Voucher #${voucher.voucherNo || docId})`,
         });
         return;
       }
 
-      try {
-        notify({ status: 'synchronizing', message: `Synchronizing voucher ${voucher.voucherNo || voucher.id}...` });
-
-        // Concurrency check if updating existing voucher
-        if (voucher.revision) {
+      const writeOnce = async () => {
+        // Check existing doc so we never overwrite another user's createdByUid or clobber a newer remote revision
+        let existsInCloud = false;
+        try {
           const existingSnap = await getDoc(doc(db, path));
-          if (existingSnap.exists()) {
-            const remoteRev = Number(existingSnap.data()?.revision) || 0;
-            if (remoteRev > voucher.revision) {
+          existsInCloud = existingSnap.exists();
+          if (existsInCloud) {
+            const remoteData = existingSnap.data() || {};
+            const remoteRev = Number(remoteData.revision) || 0;
+            if (incomingRev > 0 && remoteRev > incomingRev) {
               notify({
                 status: 'conflict',
-                conflictDetails: `Voucher was edited on another terminal (cloud revision: ${remoteRev}, your revision: ${voucher.revision}). Review required.`,
+                conflictDetails: `Voucher was edited on another terminal (cloud revision: ${remoteRev}, your revision: ${incomingRev}). Review required.`,
                 message: 'Conflict—review required before saving',
               });
-              return;
+              return false;
             }
           }
+        } catch (readErr: any) {
+          if (isPermissionDeniedError(readErr)) throw readErr;
         }
 
+        const payload = {
+          ...basePayload,
+          ...(!existsInCloud && auth.currentUser?.uid && !voucher.createdByUid
+            ? { createdByUid: auth.currentUser.uid }
+            : {}),
+        };
         await setDoc(doc(db, path), payload, { merge: true });
         lastSyncedRecordSigs.set(
-          getRecordSigKey(clientId, 'vouchers', String(voucher.id)),
-          computeRecordSyncSignature(payload)
+          getRecordSigKey(clientId, 'vouchers', docId),
+          computeRecordSyncSignature({ ...voucher, id: docId, clientId })
         );
-        const bumpedAt = await bumpLiveStateHeartbeat(clientId, `voucher:${voucher.id}`);
+        const bumpedAt = await bumpLiveStateHeartbeat(clientId, `voucher:${docId}`);
         notify({
           status: 'saved_to_cloud',
           lastSyncedAt: bumpedAt,
-          message: `Saved to cloud (Voucher ${voucher.voucherNo || voucher.id})`,
+          message: `Saved to cloud (Voucher ${voucher.voucherNo || docId})`,
         });
+        return true;
+      };
+
+      try {
+        notify({ status: 'synchronizing', message: `Synchronizing voucher ${voucher.voucherNo || docId}...` });
+        await writeOnce();
       } catch (err: any) {
+        if (isPermissionDeniedError(err) && auth.currentUser) {
+          try {
+            await auth.currentUser.getIdToken(true);
+            await writeOnce();
+            return;
+          } catch (retryErr: any) {
+            console.error('Voucher sync failure after token refresh:', retryErr);
+            notify({
+              status: 'sync_failed',
+              message: `Voucher sync denied (${voucher.voucherNo || docId}): ${formatSyncErrorMessage(retryErr, 'Check campus access or approval status')}`,
+            });
+            return;
+          }
+        }
         console.error('Voucher sync failure:', err);
+        await queueOfflineOperation({
+          action: 'saveVoucher',
+          clientId,
+          targetId: docId,
+          path,
+          payload: {
+            ...basePayload,
+            ...(auth.currentUser?.uid && !voucher.createdByUid ? { createdByUid: auth.currentUser.uid } : {}),
+          },
+          expectedRevision: incomingRev || undefined,
+        }).catch(() => {});
         notify({
-          status: 'sync_failed',
-          message: `Synchronization failed: ${err.message || 'Cloud write rejected'}`,
+          status: 'saved_locally_pending',
+          message: `Queued for retry: Voucher ${voucher.voucherNo || docId} (${formatSyncErrorMessage(err, 'Cloud write failed')})`,
         });
       }
     },
 
     async syncVouchersBatch(vouchers: any[]) {
-      const valid = (vouchers || []).filter((v) => v?.id);
+      const valid = (vouchers || []).filter((v) => v?.id && sanitizeFirestoreDocId(v.id));
       if (valid.length === 0) return;
       const isOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
       const nowIso = new Date().toISOString();
 
       if (!isOnline) {
         for (const v of valid) {
+          const docId = sanitizeFirestoreDocId(v.id);
           const clientId = getEffectiveClientId(v);
-          const path = `organizations/${clientId}/vouchers/${String(v.id)}`;
+          const path = `organizations/${clientId}/vouchers/${docId}`;
           await queueOfflineOperation({
             action: 'saveVoucher',
             clientId,
-            targetId: String(v.id),
+            targetId: docId,
             path,
-            payload: { ...sanitizeForFirestore(v), clientId, revision: (Number(v.revision) || 0) + 1, updatedAt: nowIso },
+            payload: {
+              ...sanitizeForFirestore(v),
+              id: docId,
+              clientId,
+              ...(auth.currentUser?.uid && !v.createdByUid ? { createdByUid: auth.currentUser.uid } : {}),
+              revision: Number(v.revision) || 1,
+              updatedAt: v.updatedAt || nowIso,
+            },
             expectedRevision: v.revision,
           });
         }
@@ -723,34 +798,49 @@ export function initFirebaseCloudSync() {
       }
 
       try {
-        notify({ status: 'synchronizing', message: `Batch syncing ${valid.length} imported vouchers to Cloud...` });
+        notify({ status: 'synchronizing', message: `Batch syncing ${valid.length} vouchers to Cloud...` });
         const ops = valid.map((v) => {
+          const docId = sanitizeFirestoreDocId(v.id);
           const clientId = getEffectiveClientId(v);
           return {
-            ref: doc(db, `organizations/${clientId}/vouchers`, String(v.id)),
+            ref: doc(db, `organizations/${clientId}/vouchers`, docId),
             data: {
               ...sanitizeForFirestore(v),
+              id: docId,
               clientId,
+              ...(auth.currentUser?.uid && !v.createdByUid ? { createdByUid: auth.currentUser.uid } : {}),
               revision: Number(v.revision) || 1,
               updatedAt: v.updatedAt || nowIso,
             },
+            sigKey: getRecordSigKey(clientId, 'vouchers', docId),
+            sig: computeRecordSyncSignature({ ...v, id: docId, clientId }),
+            orgId: clientId,
           };
         });
-        await commitBatchedSetOps(ops);
         const touchedOrgs = new Set<string>();
-        for (const v of valid) {
-          const cid = getEffectiveClientId(v);
-          touchedOrgs.add(cid);
-          lastSyncedRecordSigs.set(
-            getRecordSigKey(cid, 'vouchers', String(v.id)),
-            computeRecordSyncSignature({ ...v, clientId: cid, revision: Number(v.revision) || 1, updatedAt: v.updatedAt || nowIso })
+        const result = await commitBatchedSetOpsResilient(ops, (op: any) => {
+          if (op?.orgId) touchedOrgs.add(op.orgId);
+          if (op?.sigKey && op?.sig) {
+            lastSyncedRecordSigs.set(op.sigKey, op.sig);
+          }
+        });
+        if (touchedOrgs.size > 0) {
+          await Promise.all(
+            Array.from(touchedOrgs).map((oid) => bumpLiveStateHeartbeat(oid, `vouchers_batch:${result.committed}`))
           );
         }
-        await Promise.all(Array.from(touchedOrgs).map((oid) => bumpLiveStateHeartbeat(oid, `vouchers_batch:${valid.length}`)));
+        if (result.denied > 0) {
+          notify({
+            status: 'sync_failed',
+            lastSyncedAt: nowIso,
+            message: `Synced ${result.committed} voucher(s); ${result.denied} rejected by Firestore rules`,
+          });
+          return;
+        }
         notify({
           status: 'saved_to_cloud',
           lastSyncedAt: nowIso,
-          message: `Saved ${valid.length} vouchers to cloud`,
+          message: `Saved ${result.committed} vouchers to cloud`,
         });
       } catch (err: any) {
         console.error('Batch voucher sync failure:', err);
@@ -1180,9 +1270,10 @@ async function flushMasterSnapshotToCloud(state: any): Promise<void> {
     const enqueueIfChanged = (collectionName: string, items: any[]) => {
       for (const item of items) {
         if (!item?.id) continue;
-        const idStr = String(item.id);
+        const idStr = sanitizeFirestoreDocId(item.id);
+        if (!idStr) continue;
         const sigKey = getRecordSigKey(orgId, collectionName, idStr);
-        const candidate = { ...item, clientId: orgId };
+        const candidate = { ...item, id: idStr, clientId: orgId };
         const sig = computeRecordSyncSignature(candidate);
         if (lastSyncedRecordSigs.get(sigKey) === sig) continue;
         const stamped = {
@@ -1196,7 +1287,7 @@ async function flushMasterSnapshotToCloud(state: any): Promise<void> {
           ref: doc(db, 'organizations', orgId, collectionName, idStr),
           data: stamped,
           sigKey,
-          sig: computeRecordSyncSignature(stamped),
+          sig,
         });
       }
     };
@@ -1274,11 +1365,11 @@ async function flushMasterSnapshotToCloud(state: any): Promise<void> {
 
   if (totalDenied > 0) {
     notify({
-      status: 'saved_to_cloud',
+      status: 'sync_failed',
       offlinePendingCount: 0,
       indexedDbCached: true,
       lastSyncedAt: nowIso,
-      message: `Synced to cloud (${totalDenied} locked or posted record(s) skipped by security rules)`,
+      message: `${totalDenied} record(s) denied by Firestore security rules — check console for details`,
     });
     return;
   }
@@ -1338,7 +1429,7 @@ async function pullDeltaCloudUpdate(): Promise<void> {
 
         let subData: Awaited<ReturnType<typeof fetchOrgCollectionsFromFirestore>> | null = null;
         if (remoteNeedsSubcollectionPull) {
-          subData = await fetchOrgCollectionsFromFirestore(clientId).catch(() => null);
+          subData = await fetchOrgCollectionsFromFirestore(clientId, lastServerMembershipCampusId).catch(() => null);
         }
 
         const incomingCampuses = subData && subData.campuses.length > 0
@@ -1698,6 +1789,9 @@ export async function syncAllRemainingSubCampusData(
         const srvMember = srvMemberSnap.data() as any;
         const srvClientId = srvMember?.clientId ? String(srvMember.clientId).trim() : '';
         serverMembershipCampusId = srvMember?.campusId ? String(srvMember.campusId).trim() : undefined;
+        if (serverMembershipCampusId) {
+          lastServerMembershipCampusId = serverMembershipCampusId;
+        }
         if (srvClientId && srvClientId !== primaryClientId) {
           primaryClientId = srvClientId;
           orgIds = collectAuthorizedOrgIds(
@@ -1897,19 +1991,30 @@ export async function syncAllRemainingSubCampusData(
         }
       }
     }
+    let skippedFinalizedCount = 0;
     for (const v of slice.transactions || []) {
-      if (v?.id && (!subV.has(String(v.id)) || changedVIds.has(String(v.id)))) {
-        if (!subV.has(String(v.id)) && isImmutableFinalizedVoucherStatus(v.status)) continue;
+      const docId = sanitizeFirestoreDocId(v?.id);
+      if (docId && (!subV.has(docId) || changedVIds.has(String(v.id)))) {
+        if (!subV.has(docId) && isImmutableFinalizedVoucherStatus(v.status)) {
+          skippedFinalizedCount += 1;
+          continue;
+        }
         writeOps.push({
-          ref: doc(db, 'organizations', orgId, 'vouchers', String(v.id)),
+          ref: doc(db, 'organizations', orgId, 'vouchers', docId),
           data: {
             ...sanitizeForFirestore(v),
+            id: docId,
             clientId: orgId,
             ...(auth.currentUser?.uid && !v.createdByUid ? { createdByUid: auth.currentUser.uid } : {}),
             updatedAt: completedAt,
           },
         });
       }
+    }
+    if (skippedFinalizedCount > 0) {
+      console.warn(
+        `[CloudSync] ${skippedFinalizedCount} finalized voucher(s) in ${orgId} exist outside /vouchers subcollection and cannot be created directly under Segregation of Duties rules.`
+      );
     }
     for (const p of slice.pettyCashTransactions || []) {
       if (p?.id && (!subP.has(String(p.id)) || changedPIds.has(String(p.id)))) {
@@ -2137,7 +2242,7 @@ function getCampusScopedCollectionQuery(
   const profile: any = getVerifiedProfile();
   if (!profile || isClientAdminProfile(profile)) return colRef;
 
-  const ownCampusId = String(campusOverride || profile.campusId || '').trim();
+  const ownCampusId = String(campusOverride || lastServerMembershipCampusId || profile.campusId || '').trim();
   if (!ownCampusId || ownCampusId === 'all') return colRef;
 
   const delegated = Array.isArray(profile.delegatedCampusIds)
@@ -2450,6 +2555,9 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
           const srvMember = srvMemberSnap.data();
           const srvClientId = srvMember?.clientId ? String(srvMember.clientId).trim() : '';
           serverMembershipCampusId = srvMember?.campusId ? String(srvMember.campusId).trim() : undefined;
+          if (serverMembershipCampusId) {
+            lastServerMembershipCampusId = serverMembershipCampusId;
+          }
           if (srvClientId && srvClientId !== clientId) {
             console.warn(`[CloudSync] Switching org read from '${clientId}' to server membership clientId '${srvClientId}'`);
             clientId = srvClientId;

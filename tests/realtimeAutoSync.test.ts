@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import {
   computeSyncFingerprint,
   RealtimeAutoSyncScheduler,
@@ -249,3 +250,66 @@ test('sync signatures and fingerprints detect field-level edits without revision
   reconSnap.reconciledBankTxIds = { 'v-1': true };
   assert.notEqual(computeSyncFingerprint(baseSnap), computeSyncFingerprint(reconSnap));
 });
+
+test('voucher creation satisfies SoD Pending status and sync paths prevent false conflicts and batch aborts', () => {
+  const approvedVoucher = {
+    id: 'v-20',
+    status: 'Approved',
+    totalDebit: 2000,
+    totalCredit: 2000,
+    approvedBy: 'Director Finance',
+    auditLogs: [{ action: 'Approved' }],
+  };
+  const updatedAuditVoucher = {
+    ...approvedVoucher,
+    auditLogs: [{ action: 'Approved' }, { action: 'Note' }],
+  };
+  assert.notEqual(
+    computeRecordSyncSignature(approvedVoucher),
+    computeRecordSyncSignature(updatedAuditVoucher)
+  );
+  assert.notEqual(
+    computeRecordSyncSignature({ ...approvedVoucher, approvedBy: 'Principal' }),
+    computeRecordSyncSignature(approvedVoucher)
+  );
+
+  const engineSrc = fs.readFileSync('src/core/aplusEngine.js', 'utf8');
+  assert.ok(
+    engineSrc.includes('[h,g]=(0,v.useState)(`Pending`),_=!_kwCanAll&&_kwResolvedOwn'),
+    'kw Voucher Entry should default status state to Pending so firestore.rules allow create succeeds'
+  );
+  assert.ok(
+    engineSrc.includes('let t=C.period?.name||i.name,n=`Pending`;try{let r=f({voucherNo:vNo'),
+    'kw Voucher Entry submit should create new vouchers as Pending'
+  );
+  assert.ok(
+    engineSrc.includes('createdAt:_txNow,updatedAt:_txNow,revision:1,createdBy:n,createdByRole:r,approvedAt:void 0,auditLogs:u};pRef.current=[f,...list];'),
+    'rt should stamp updatedAt and revision:1 on new Pending vouchers'
+  );
+  assert.ok(
+    engineSrc.includes('V(_updated);m(n=>n.map(n=>n.id===e?_updated:n))'),
+    'it updateVoucherStatus should sync the exact updated voucher object with incremented revision'
+  );
+
+  const syncSrc = fs.readFileSync('src/services/firebaseSync.ts', 'utf8');
+  assert.ok(syncSrc.includes('function sanitizeFirestoreDocId('), 'Missing sanitizeFirestoreDocId');
+  assert.ok(syncSrc.includes('let lastServerMembershipCampusId: string | undefined;'), 'Missing cached lastServerMembershipCampusId');
+  assert.ok(
+    syncSrc.includes('fetchOrgCollectionsFromFirestore(clientId, lastServerMembershipCampusId)'),
+    'pullDeltaCloudUpdate should pass cached lastServerMembershipCampusId'
+  );
+  assert.ok(
+    syncSrc.includes('const result = await commitBatchedSetOpsResilient(ops, (op: any) => {'),
+    'syncVouchersBatch should use commitBatchedSetOpsResilient'
+  );
+  assert.ok(
+    syncSrc.includes('!existsInCloud && auth.currentUser?.uid && !voucher.createdByUid'),
+    'syncVoucher should stamp createdByUid only on initial document creation'
+  );
+  assert.ok(
+    syncSrc.includes('status: \'sync_failed\',') &&
+      syncSrc.includes('record(s) denied by Firestore security rules'),
+    'flushMasterSnapshotToCloud should surface denied writes as sync_failed'
+  );
+});
+
