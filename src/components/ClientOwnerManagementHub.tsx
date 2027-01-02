@@ -268,15 +268,21 @@ export const ClientOwnerManagementHub: React.FC<ClientOwnerManagementHubProps> =
       const summary = await triggerInstantCloudSyncAndLoad({ forceRefresh: true });
       setClientRefreshKey((prev) => prev + 1);
       if (summary?.hadPermissionError) {
+        const scopeText =
+          summary.campusScopeLabel ||
+          `${summary.campusesSynced} ${summary.campusesSynced === 1 ? 'campus' : 'campuses'}`;
         showToast(
           'error',
           summary.errorMessage ||
-            `Partial sync (${summary.campusesSynced} campuses · ${summary.vouchersSynced} vouchers). Check access rules.`
+            `Partial sync (${scopeText} · ${summary.vouchersSynced} vouchers). Check access rules.`
         );
       } else if (summary && !silentOnEmpty) {
+        const scopeText =
+          summary.campusScopeLabel ||
+          `${summary.campusesSynced} ${summary.campusesSynced === 1 ? 'campus' : 'campuses'}`;
         showToast(
           'success',
-          `Synced ${summary.campusesSynced} campuses · ${summary.vouchersSynced} vouchers · ${summary.pettyCashSynced} petty cash entries.`
+          `Synced ${scopeText} · ${summary.vouchersSynced} vouchers · ${summary.pettyCashSynced} petty cash entries.`
         );
       } else if (!silentOnEmpty) {
         showToast('success', 'Organization campuses and ledger entries refreshed from cloud.');

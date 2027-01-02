@@ -6892,8 +6892,27 @@ test('Petty Cash Code column displays account code across Expense Report, PDF, E
   assert.ok(topBarSrc.includes('data-testid="topbar-sync-now-btn"'), 'TopBar should expose global Sync Now button');
   assert.ok(topBarSrc.includes('data-testid="topbar-auto-sync-toggle"'), 'TopBar should expose global Auto 10s toggle');
   assert.ok(topBarSrc.includes('}, 10000);'), 'TopBar auto-sync interval should run every 10 seconds');
+  assert.ok(
+    topBarSrc.includes('`Sync ${searchScopeLabel} vouchers and petty cash now`'),
+    'TopBar Sync Now tooltip must show only assigned campus for branch-locked users'
+  );
+
+  const syncSrc = readSource('src/services/firebaseSync.ts');
+  assert.ok(syncSrc.includes('function getAllowedCampusIdsForCurrentUser('), 'firebaseSync must define getAllowedCampusIdsForCurrentUser');
+  assert.ok(syncSrc.includes('function isCampusInAllowedSet('), 'firebaseSync must filter campuses by allowed set');
+  assert.ok(syncSrc.includes('function isRecordInAllowedCampuses('), 'firebaseSync must filter vouchers and petty cash from live_state by allowed set');
+  assert.ok(syncSrc.includes('function formatCampusSyncScopeLabel('), 'firebaseSync must format campus-scoped sync status messages');
+  assert.ok(syncSrc.includes('const allowedSyncCampusSet = getAllowedCampusIdsForCurrentUser('), 'syncAllRemainingSubCampusData must isolate branch-locked users');
+  assert.ok(syncSrc.includes('const allowedDeltaSet = getAllowedCampusIdsForCurrentUser('), 'pullDeltaCloudUpdate must isolate branch-locked users');
+  assert.ok(syncSrc.includes('const allowedMasterSet = getAllowedCampusIdsForCurrentUser('), 'unsubMaster live_state listener must isolate branch-locked users');
+
+  const hubSrc = readSource('src/components/BulkVoucherApprovalHub.tsx');
+  assert.ok(
+    hubSrc.includes('Force-refresh your assigned campus vouchers and petty cash entries from cloud'),
+    'BulkVoucherApprovalHub Sync Now tooltip must be scoped for branch-locked users'
+  );
+  assert.ok(
+    hubSrc.includes('summary.campusScopeLabel'),
+    'BulkVoucherApprovalHub sync toast must use summary.campusScopeLabel'
+  );
 });
-
-
-
-

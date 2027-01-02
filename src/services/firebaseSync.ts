@@ -153,6 +153,111 @@ function canWriteRecordForCurrentUser(
   return false;
 }
 
+function getAllowedCampusIdsForCurrentUser(
+  campusesList: any[] = [],
+  campusOverride?: string | null
+): Set<string> | null {
+  const profile: any = getVerifiedProfile();
+  if (!profile || isClientAdminProfile(profile)) return null;
+  const ownCid = String(campusOverride || lastServerMembershipCampusId || profile.campusId || '').trim();
+  if (!ownCid || ownCid === 'all') return null;
+
+  const delegatedSource = Array.isArray(lastServerMembershipDelegatedCampusIds)
+    ? lastServerMembershipDelegatedCampusIds
+    : Array.isArray(profile.delegatedCampusIds)
+    ? profile.delegatedCampusIds
+    : [];
+  const rawAllowed = [
+    ownCid,
+    ...delegatedSource.map((c: any) => String(c || '').trim()).filter(Boolean),
+  ].filter((c) => Boolean(c) && c !== 'all');
+
+  const allowedSet = new Set<string>();
+  const list = Array.isArray(campusesList) ? campusesList : [];
+  for (const raw of rawAllowed) {
+    const low = raw.toLowerCase();
+    allowedSet.add(raw);
+    allowedSet.add(low);
+    if (list.length > 0) {
+      const canon = resolveCanonicalCampusId(raw, list);
+      if (canon) {
+        allowedSet.add(canon);
+        allowedSet.add(canon.toLowerCase());
+      }
+      for (const c of list) {
+        if (!c) continue;
+        const cId = String(c.id || '').trim();
+        const cCode = String(c.code || '').trim();
+        const cName = String(c.name || '').trim();
+        if (
+          (cId && (cId.toLowerCase() === low || (canon && cId.toLowerCase() === canon.toLowerCase()))) ||
+          (cCode && cCode.toLowerCase() === low) ||
+          (cName && cName.toLowerCase() === low)
+        ) {
+          if (cId) {
+            allowedSet.add(cId);
+            allowedSet.add(cId.toLowerCase());
+          }
+          if (cCode) {
+            allowedSet.add(cCode);
+            allowedSet.add(cCode.toLowerCase());
+          }
+          if (cName) {
+            allowedSet.add(cName.toLowerCase());
+          }
+        }
+      }
+    }
+  }
+  return allowedSet;
+}
+
+function isCampusInAllowedSet(campus: any, allowedSet: Set<string> | null): boolean {
+  if (!allowedSet) return true;
+  if (!campus) return false;
+  const id = String(campus.id || '').trim();
+  const code = String(campus.code || '').trim();
+  const name = String(campus.name || '').trim();
+  return (
+    (Boolean(id) && (allowedSet.has(id) || allowedSet.has(id.toLowerCase()))) ||
+    (Boolean(code) && (allowedSet.has(code) || allowedSet.has(code.toLowerCase()))) ||
+    (Boolean(name) && allowedSet.has(name.toLowerCase()))
+  );
+}
+
+function isRecordInAllowedCampuses(
+  item: any,
+  allowedSet: Set<string> | null,
+  campusesList: any[] = []
+): boolean {
+  if (!allowedSet) return true;
+  if (!item) return false;
+  const rawCid = String(item.campusId || '').trim();
+  if (!rawCid) return false;
+  if (allowedSet.has(rawCid) || allowedSet.has(rawCid.toLowerCase())) return true;
+  if (campusesList.length > 0) {
+    const canon = resolveCanonicalCampusId(rawCid, campusesList);
+    if (canon && (allowedSet.has(canon) || allowedSet.has(canon.toLowerCase()))) return true;
+  }
+  return false;
+}
+
+function formatCampusSyncScopeLabel(campusesList: any[], isBranchLocked: boolean): string {
+  if (!isBranchLocked) {
+    return `${campusesList.length} ${campusesList.length === 1 ? 'campus' : 'campuses'}`;
+  }
+  const profile: any = getVerifiedProfile();
+  const first = campusesList[0];
+  return (
+    first?.name ||
+    first?.code ||
+    profile?.campusName ||
+    lastServerMembershipCampusId ||
+    profile?.campusId ||
+    'assigned campus'
+  );
+}
+
 async function fetchAndCacheServerMembershipScope(): Promise<{
   clientId?: string;
   campusId?: string;
@@ -1461,14 +1566,26 @@ async function flushMasterSnapshotToCloud(state: any): Promise<void> {
     return;
   }
 
+  const flushedScopeSet = getAllowedCampusIdsForCurrentUser(
+    state?.campuses || [],
+    lastServerMembershipCampusId
+  );
+  const flushedScopeLabel = formatCampusSyncScopeLabel(
+    (state?.campuses || []).filter((c: any) => isCampusInAllowedSet(c, flushedScopeSet)),
+    Boolean(flushedScopeSet)
+  );
+  const flushedVoucherCount = flushedScopeSet
+    ? (state?.transactions || []).filter((t: any) =>
+        isRecordInAllowedCampuses(t, flushedScopeSet, state?.campuses || [])
+      ).length
+    : state?.transactions?.length || 0;
+
   notify({
     status: 'saved_to_cloud',
     offlinePendingCount: 0,
     indexedDbCached: true,
     lastSyncedAt: nowIso,
-    message: `Auto-synced to cloud (${state?.transactions?.length || 0} vouchers · ${
-      state?.campuses?.length || 0
-    } campuses)`,
+    message: `Auto-synced to cloud (${flushedVoucherCount} vouchers · ${flushedScopeLabel})`,
   });
 }
 
@@ -1520,11 +1637,28 @@ async function pullDeltaCloudUpdate(options?: { forceSubPull?: boolean }): Promi
           subData = await fetchOrgCollectionsFromFirestore(clientId, lastServerMembershipCampusId).catch(() => null);
         }
 
-        const incomingCampuses = subData && subData.campuses.length > 0
+        const refCampuses = mergeCloudCollections(
+          cur.campuses || [],
+          subData && subData.campuses.length > 0
+            ? subData.campuses
+            : Array.isArray(data.campuses)
+            ? data.campuses
+            : [],
+          subData ? subData.trashIds : activeTrashIds
+        );
+        const allowedDeltaSet = getAllowedCampusIdsForCurrentUser(
+          refCampuses,
+          lastServerMembershipCampusId
+        );
+
+        const rawIncomingCampuses = subData && subData.campuses.length > 0
           ? mergeCloudCollections(cur.campuses || [], subData.campuses, subData.trashIds)
           : Array.isArray(data.campuses) && data.campuses.length > 0
           ? mergeCloudCollections(cur.campuses || [], data.campuses, activeTrashIds)
           : cur.campuses || [];
+        const incomingCampuses = allowedDeltaSet
+          ? rawIncomingCampuses.filter((c: any) => isCampusInAllowedSet(c, allowedDeltaSet))
+          : rawIncomingCampuses;
 
         const rawIncomingHeads = subData && subData.accountHeads.length > 0
           ? subData.accountHeads
@@ -1533,37 +1667,69 @@ async function pullDeltaCloudUpdate(options?: { forceSubPull?: boolean }): Promi
           : cur.accountHeads;
 
         const normCampusRef = <T extends Record<string, any>>(item: T): T => {
-          if (!item || !item.campusId || incomingCampuses.length === 0) return item;
-          const canon = resolveCanonicalCampusId(String(item.campusId), incomingCampuses);
+          if (!item || !item.campusId || refCampuses.length === 0) return item;
+          const canon = resolveCanonicalCampusId(String(item.campusId), refCampuses);
           return canon && canon !== item.campusId ? { ...item, campusId: canon } : item;
         };
 
         const activeTrash = subData ? subData.trashIds : activeTrashIds;
         if (subData) activeTrashIds = new Set(subData.trashIds);
 
+        const scopeDeltaCurTx = allowedDeltaSet
+          ? (cur.transactions || []).filter((t: any) => isRecordInAllowedCampuses(t, allowedDeltaSet, refCampuses))
+          : cur.transactions || [];
+        const scopeDeltaMasterTx = Array.isArray(data.transactions)
+          ? allowedDeltaSet
+            ? data.transactions.filter((t: any) => isRecordInAllowedCampuses(t, allowedDeltaSet, refCampuses))
+            : data.transactions
+          : [];
+        const scopeDeltaSubTx = subData
+          ? allowedDeltaSet
+            ? subData.vouchers.filter((t: any) => isRecordInAllowedCampuses(t, allowedDeltaSet, refCampuses))
+            : subData.vouchers
+          : [];
+
         const nextTransactions = hasNewResetEpoch
           ? []
           : subData
           ? sortRecordsByDateDesc(
-              mergeCloudCollections(cur.transactions || [], subData.vouchers, activeTrash)
+              mergeCloudCollections(scopeDeltaCurTx, scopeDeltaSubTx, activeTrash)
             ).map(normCampusRef)
-          : Array.isArray(data.transactions) && data.transactions.length > 0
+          : scopeDeltaMasterTx.length > 0
           ? sortRecordsByDateDesc(
-              mergeCloudCollections(cur.transactions || [], data.transactions, activeTrash)
+              mergeCloudCollections(scopeDeltaCurTx, scopeDeltaMasterTx, activeTrash)
             ).map(normCampusRef)
-          : (cur.transactions || []).map(normCampusRef);
+          : scopeDeltaCurTx.map(normCampusRef);
+
+        const scopeDeltaCurPc = allowedDeltaSet
+          ? (cur.pettyCashTransactions || []).filter((p: any) =>
+              isRecordInAllowedCampuses(p, allowedDeltaSet, refCampuses)
+            )
+          : cur.pettyCashTransactions || [];
+        const scopeDeltaMasterPc = Array.isArray(data.pettyCashTransactions)
+          ? allowedDeltaSet
+            ? data.pettyCashTransactions.filter((p: any) =>
+                isRecordInAllowedCampuses(p, allowedDeltaSet, refCampuses)
+              )
+            : data.pettyCashTransactions
+          : [];
+        const scopeDeltaSubPc = subData
+          ? allowedDeltaSet
+            ? subData.pettyCash.filter((p: any) => isRecordInAllowedCampuses(p, allowedDeltaSet, refCampuses))
+            : subData.pettyCash
+          : [];
 
         const nextPettyCash = hasNewResetEpoch
           ? []
           : subData
           ? sortRecordsByDateDesc(
-              mergeCloudCollections(cur.pettyCashTransactions || [], subData.pettyCash, activeTrash)
+              mergeCloudCollections(scopeDeltaCurPc, scopeDeltaSubPc, activeTrash)
             ).map(normCampusRef)
-          : Array.isArray(data.pettyCashTransactions) && data.pettyCashTransactions.length > 0
+          : scopeDeltaMasterPc.length > 0
           ? sortRecordsByDateDesc(
-              mergeCloudCollections(cur.pettyCashTransactions || [], data.pettyCashTransactions, activeTrash)
+              mergeCloudCollections(scopeDeltaCurPc, scopeDeltaMasterPc, activeTrash)
             ).map(normCampusRef)
-          : (cur.pettyCashTransactions || []).map(normCampusRef);
+          : scopeDeltaCurPc.map(normCampusRef);
 
         const hydrated = {
           ...cur,
@@ -1660,6 +1826,8 @@ export interface SubCampusSyncSummary {
   unassignedPettyCash: number;
   hadPermissionError?: boolean;
   errorMessage?: string;
+  campusScopeLabel?: string;
+  isBranchLocked?: boolean;
   completedAt: string;
 }
 
@@ -1824,11 +1992,16 @@ export async function syncAllRemainingSubCampusData(
       !profile?.clientId
   );
   const isLevel2Session = !isSuperSession && isLevel2OwnerProfile(profile);
+  const isBranchLockedSync = !isSuperSession && !isLevel2Session && !isClientAdminProfile(profile);
 
   notify({
     status: 'synchronizing',
     message: forceRefresh
-      ? 'Force-refreshing campuses, vouchers, and petty cash from cloud...'
+      ? isBranchLockedSync
+        ? 'Force-refreshing your campus vouchers and petty cash from cloud...'
+        : 'Force-refreshing campuses, vouchers, and petty cash from cloud...'
+      : isBranchLockedSync
+      ? 'Scanning & syncing your campus entries...'
       : 'Scanning & syncing all sub-campuses and remaining entries...',
   });
 
@@ -1980,6 +2153,10 @@ export async function syncAllRemainingSubCampusData(
   );
 
   // Canonicalize campusId & clientId across every voucher and petty cash slip
+  const allowedSyncCampusSet = getAllowedCampusIdsForCurrentUser(
+    mergedCampuses,
+    serverMembershipCampusId || lastServerMembershipCampusId
+  );
   const campusById = new Map<string, any>();
   for (const c of mergedCampuses) {
     if (c?.id) campusById.set(String(c.id), c);
@@ -2017,6 +2194,9 @@ export async function syncAllRemainingSubCampusData(
   const finalVouchers: any[] = [];
   const changedVouchers: any[] = [];
   for (const v of sortRecordsByDateDesc(mergedVouchers)) {
+    if (allowedSyncCampusSet && !isRecordInAllowedCampuses(v, allowedSyncCampusSet, mergedCampuses)) {
+      continue;
+    }
     const res = normalizeRecord(v, 'voucher');
     finalVouchers.push(res.record);
     if (res.changed) changedVouchers.push(res.record);
@@ -2025,13 +2205,19 @@ export async function syncAllRemainingSubCampusData(
   const finalPettyCash: any[] = [];
   const changedPetty: any[] = [];
   for (const p of sortRecordsByDateDesc(mergedPetty)) {
+    if (allowedSyncCampusSet && !isRecordInAllowedCampuses(p, allowedSyncCampusSet, mergedCampuses)) {
+      continue;
+    }
     const res = normalizeRecord(p, 'petty');
     finalPettyCash.push(res.record);
     if (res.changed) changedPetty.push(res.record);
   }
 
-  // Recalculate each campus's currentPettyCash from canonical petty cash slips
-  const finalCampuses = mergedCampuses.map((c: any) => {
+  // Recalculate each authorized campus's currentPettyCash from canonical petty cash slips
+  const scopedMergedCampuses = allowedSyncCampusSet
+    ? mergedCampuses.filter((c: any) => isCampusInAllowedSet(c, allowedSyncCampusSet))
+    : mergedCampuses;
+  const finalCampuses = scopedMergedCampuses.map((c: any) => {
     const campusSlips = finalPettyCash.filter((p) => String(p.campusId) === String(c.id));
     if (campusSlips.length === 0) return { ...c, clientId: c.clientId || primaryClientId };
     const disb = campusSlips
@@ -2196,6 +2382,7 @@ export async function syncAllRemainingSubCampusData(
   await saveSnapshotToIndexedDB(nextState, false);
   broadcastLocalStateUpdate(nextState);
 
+  const campusScopeLabel = formatCampusSyncScopeLabel(finalCampuses, Boolean(allowedSyncCampusSet));
   const summary: SubCampusSyncSummary = {
     orgsSynced: datasets.length,
     campusesSynced: finalCampuses.length,
@@ -2206,6 +2393,8 @@ export async function syncAllRemainingSubCampusData(
     unassignedVouchers,
     unassignedPettyCash,
     hadPermissionError: datasets.some((d) => d.hadPermissionError),
+    campusScopeLabel,
+    isBranchLocked: Boolean(allowedSyncCampusSet),
     completedAt,
   };
 
@@ -2222,8 +2411,8 @@ export async function syncAllRemainingSubCampusData(
     offlinePendingCount: 0,
     indexedDbCached: true,
     message: summary.hadPermissionError
-      ? `Partial sync (${summary.campusesSynced} campuses · ${summary.vouchersSynced} vouchers · ${summary.pettyCashSynced} petty cash) — some collections denied access`
-      : `Synced ${summary.campusesSynced} campuses · ${summary.vouchersSynced} vouchers · ${summary.pettyCashSynced} petty cash slips (${summary.pushedBackToCloud} updated in cloud)`,
+      ? `Partial sync (${campusScopeLabel} · ${summary.vouchersSynced} vouchers · ${summary.pettyCashSynced} petty cash) — some collections denied access`
+      : `Synced ${campusScopeLabel} · ${summary.vouchersSynced} vouchers · ${summary.pettyCashSynced} petty cash slips (${summary.pushedBackToCloud} updated in cloud)`,
   });
 
   return summary;
@@ -2425,9 +2614,27 @@ async function fetchOrgCollectionsFromFirestore(orgId: string, campusOverride?: 
     ? cloudMasterData.accountHeads
     : [];
 
-  const mergedVouchersInit = mergeCloudCollections(masterVouchers, subVouchers, trashIds);
-  const mergedPettyInit = mergeCloudCollections(masterPettyCash, subPettyCash, trashIds);
-  let mergedCampusesList = mergeCloudCollections(masterCampuses, subCampuses, trashIds);
+  const allOrgCampuses = mergeCloudCollections(masterCampuses, subCampuses, trashIds);
+  const allowedCampusSet = getAllowedCampusIdsForCurrentUser(allOrgCampuses, campusOverride);
+
+  const scopedMasterVouchers = allowedCampusSet
+    ? masterVouchers.filter((v: any) => isRecordInAllowedCampuses(v, allowedCampusSet, allOrgCampuses))
+    : masterVouchers;
+  const scopedMasterPetty = allowedCampusSet
+    ? masterPettyCash.filter((p: any) => isRecordInAllowedCampuses(p, allowedCampusSet, allOrgCampuses))
+    : masterPettyCash;
+  const scopedSubVouchers = allowedCampusSet
+    ? subVouchers.filter((v: any) => isRecordInAllowedCampuses(v, allowedCampusSet, allOrgCampuses))
+    : subVouchers;
+  const scopedSubPetty = allowedCampusSet
+    ? subPettyCash.filter((p: any) => isRecordInAllowedCampuses(p, allowedCampusSet, allOrgCampuses))
+    : subPettyCash;
+
+  const mergedVouchersInit = mergeCloudCollections(scopedMasterVouchers, scopedSubVouchers, trashIds);
+  const mergedPettyInit = mergeCloudCollections(scopedMasterPetty, scopedSubPetty, trashIds);
+  let mergedCampusesList = allowedCampusSet
+    ? allOrgCampuses.filter((c: any) => isCampusInAllowedSet(c, allowedCampusSet))
+    : allOrgCampuses;
   let finalRawVouchers = mergedVouchersInit;
   let finalRawPetty = mergedPettyInit;
 
@@ -2448,19 +2655,25 @@ async function fetchOrgCollectionsFromFirestore(orgId: string, campusOverride?: 
         : Promise.resolve(null),
     ]);
     if (legCampRes.status === 'fulfilled' && legCampRes.value) {
-      const legacyCampuses = legCampRes.value.docs.map((d) => tagOrg({ ...d.data(), id: d.id }));
+      const legacyCampuses = legCampRes.value.docs
+        .map((d) => tagOrg({ ...d.data(), id: d.id }))
+        .filter((c: any) => isCampusInAllowedSet(c, allowedCampusSet));
       if (legacyCampuses.length > 0) {
         mergedCampusesList = mergeCloudCollections(mergedCampusesList, legacyCampuses, trashIds);
       }
     }
     if (legVRes.status === 'fulfilled' && legVRes.value) {
-      const legacyVouchers = legVRes.value.docs.map((d) => tagOrg({ ...d.data(), id: d.id }));
+      const legacyVouchers = legVRes.value.docs
+        .map((d) => tagOrg({ ...d.data(), id: d.id }))
+        .filter((v: any) => isRecordInAllowedCampuses(v, allowedCampusSet, allOrgCampuses));
       if (legacyVouchers.length > 0) {
         finalRawVouchers = mergeCloudCollections(finalRawVouchers, legacyVouchers, trashIds);
       }
     }
     if (legPRes.status === 'fulfilled' && legPRes.value) {
-      const legacyPetty = legPRes.value.docs.map((d) => tagOrg({ ...d.data(), id: d.id }));
+      const legacyPetty = legPRes.value.docs
+        .map((d) => tagOrg({ ...d.data(), id: d.id }))
+        .filter((p: any) => isRecordInAllowedCampuses(p, allowedCampusSet, allOrgCampuses));
       if (legacyPetty.length > 0) {
         finalRawPetty = mergeCloudCollections(finalRawPetty, legacyPetty, trashIds);
       }
@@ -2468,8 +2681,8 @@ async function fetchOrgCollectionsFromFirestore(orgId: string, campusOverride?: 
   }
 
   const normalizeCampusRef = <T extends Record<string, any>>(item: T): T => {
-    if (!item || !item.campusId || mergedCampusesList.length === 0) return item;
-    const canonical = resolveCanonicalCampusId(String(item.campusId), mergedCampusesList as any[]);
+    if (!item || !item.campusId || allOrgCampuses.length === 0) return item;
+    const canonical = resolveCanonicalCampusId(String(item.campusId), allOrgCampuses as any[]);
     return canonical && canonical !== item.campusId ? { ...item, campusId: canonical } : item;
   };
 
@@ -2488,9 +2701,11 @@ async function fetchOrgCollectionsFromFirestore(orgId: string, campusOverride?: 
     orgId,
     trashIds,
     cloudMasterData,
-    subVouchers,
-    subPettyCash,
-    subCampuses,
+    subVouchers: scopedSubVouchers,
+    subPettyCash: scopedSubPetty,
+    subCampuses: allowedCampusSet
+      ? subCampuses.filter((c: any) => isCampusInAllowedSet(c, allowedCampusSet))
+      : subCampuses,
     hadPermissionError,
     vouchers: sortRecordsByDateDesc(finalRawVouchers).map(normalizeCampusRef),
     pettyCash: sortRecordsByDateDesc(finalRawPetty).map(normalizeCampusRef),
@@ -2773,13 +2988,23 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
       return false;
     };
 
+    const allowedBootSet = getAllowedCampusIdsForCurrentUser(
+      scopeCampuses,
+      serverMembershipCampusId || lastServerMembershipCampusId
+    );
+    const scopedLocalCampuses = allowedBootSet
+      ? cleanLocalCampuses.filter((c: any) => belongsToLocalScope(c) && isCampusInAllowedSet(c, allowedBootSet))
+      : cleanLocalCampuses.filter(belongsToLocalScope);
+    const scopedLocalTx = (Array.isArray(localState.transactions) ? localState.transactions : []).filter((rec: any) =>
+      belongsToLocalScope(rec) && (!allowedBootSet || isRecordInAllowedCampuses(rec, allowedBootSet, scopeCampuses))
+    );
+    const scopedLocalPc = (Array.isArray(localState.pettyCashTransactions) ? localState.pettyCashTransactions : []).filter((rec: any) =>
+      belongsToLocalScope(rec) && (!allowedBootSet || isRecordInAllowedCampuses(rec, allowedBootSet, scopeCampuses))
+    );
+
     let finalCampuses = hasNewResetEpoch
       ? mergedCampuses
-      : mergeCloudCollections(
-          cleanLocalCampuses.filter(belongsToLocalScope),
-          mergedCampuses,
-          activeTrashIds
-        );
+      : mergeCloudCollections(scopedLocalCampuses, mergedCampuses, activeTrashIds);
 
     // Hydrate missing campus metadata from campus_credentials for branch-locked users AND Level 2 org owners
     const isLevel2Session = !isSuperSession && isLevel2OwnerProfile(profile);
@@ -2825,9 +3050,6 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
         } catch {}
       }
     }
-
-    const scopedLocalTx = (Array.isArray(localState.transactions) ? localState.transactions : []).filter(belongsToLocalScope);
-    const scopedLocalPc = (Array.isArray(localState.pettyCashTransactions) ? localState.pettyCashTransactions : []).filter(belongsToLocalScope);
 
     const finalTransactions = hasNewResetEpoch
       ? mergedTransactions
@@ -3003,13 +3225,17 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
     });
     ensureAutoSyncScheduler().start();
 
+    const bootScopeLabel = formatCampusSyncScopeLabel(
+      finalCampuses,
+      Boolean(allowedBootSet)
+    );
     notify({
       status: 'saved_to_cloud',
       lastSyncedAt: new Date().toISOString(),
       lastCloudLoadAt: new Date().toISOString(),
       offlinePendingCount: 0,
       indexedDbCached: true,
-      message: `Auto-Sync Active (1s) · ${finalTransactions.length} vouchers · ${finalCampuses.length} campuses · ${finalCOA.length} COA · ${finalUsers.length} users`,
+      message: `Auto-Sync Active (1s) · ${finalTransactions.length} vouchers · ${bootScopeLabel} · ${finalCOA.length} COA · ${finalUsers.length} users`,
     });
 
     if (!auth.currentUser || syncGen !== activeSyncGeneration) {
@@ -3084,14 +3310,42 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
               const latestCur = window.__APLUS_GET_CURRENT_STATE__?.();
               if (!latestCur) return;
               activeTrashIds = new Set(fresh.trashIds);
+              const refCamp = [...(latestCur.campuses || []), ...(fresh.campuses || [])];
+              const allowedLiveSet = getAllowedCampusIdsForCurrentUser(
+                refCamp,
+                lastServerMembershipCampusId || serverMembershipCampusId
+              );
+              const rawCurCamp = latestCur.campuses || [];
               const nextCamp = fresh.campuses.length > 0
-                ? mergeCloudCollections(latestCur.campuses || [], fresh.campuses, activeTrashIds)
-                : latestCur.campuses;
+                ? mergeCloudCollections(
+                    allowedLiveSet ? rawCurCamp.filter((c: any) => isCampusInAllowedSet(c, allowedLiveSet)) : rawCurCamp,
+                    allowedLiveSet ? fresh.campuses.filter((c: any) => isCampusInAllowedSet(c, allowedLiveSet)) : fresh.campuses,
+                    activeTrashIds
+                  )
+                : allowedLiveSet
+                ? rawCurCamp.filter((c: any) => isCampusInAllowedSet(c, allowedLiveSet))
+                : rawCurCamp;
               const nextTx = sortRecordsByDateDesc(
-                mergeCloudCollections(latestCur.transactions || [], fresh.vouchers, activeTrashIds)
+                mergeCloudCollections(
+                  allowedLiveSet
+                    ? (latestCur.transactions || []).filter((t: any) => isRecordInAllowedCampuses(t, allowedLiveSet, refCamp))
+                    : latestCur.transactions || [],
+                  allowedLiveSet
+                    ? fresh.vouchers.filter((t: any) => isRecordInAllowedCampuses(t, allowedLiveSet, refCamp))
+                    : fresh.vouchers,
+                  activeTrashIds
+                )
               );
               const nextPc = sortRecordsByDateDesc(
-                mergeCloudCollections(latestCur.pettyCashTransactions || [], fresh.pettyCash, activeTrashIds)
+                mergeCloudCollections(
+                  allowedLiveSet
+                    ? (latestCur.pettyCashTransactions || []).filter((p: any) => isRecordInAllowedCampuses(p, allowedLiveSet, refCamp))
+                    : latestCur.pettyCashTransactions || [],
+                  allowedLiveSet
+                    ? fresh.pettyCash.filter((p: any) => isRecordInAllowedCampuses(p, allowedLiveSet, refCamp))
+                    : fresh.pettyCash,
+                  activeTrashIds
+                )
               );
               const nextMerged = {
                 ...latestCur,
@@ -3137,28 +3391,66 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
             Array.isArray(data.accountHeads) && data.accountHeads.length > 0
               ? data.accountHeads
               : cur.accountHeads;
+          const refMasterCampuses = [
+            ...(Array.isArray(data.campuses) ? data.campuses : []),
+            ...(Array.isArray(cur.campuses) ? cur.campuses : []),
+          ];
+          const allowedMasterSet = getAllowedCampusIdsForCurrentUser(
+            refMasterCampuses,
+            lastServerMembershipCampusId || serverMembershipCampusId
+          );
+          const scopedDataCampuses = Array.isArray(data.campuses)
+            ? allowedMasterSet
+              ? data.campuses.filter((c: any) => isCampusInAllowedSet(c, allowedMasterSet))
+              : data.campuses
+            : [];
+          const scopedCurCampuses = Array.isArray(cur.campuses)
+            ? allowedMasterSet
+              ? cur.campuses.filter((c: any) => isCampusInAllowedSet(c, allowedMasterSet))
+              : cur.campuses
+            : [];
           const nextCampuses = hasNewResetEpoch
-            ? data.campuses || []
-            : Array.isArray(data.campuses) && data.campuses.length > 0
-            ? mergeCloudCollections(data.campuses, cur.campuses || [], activeTrashIds)
-            : cur.campuses;
+            ? scopedDataCampuses
+            : scopedDataCampuses.length > 0
+            ? mergeCloudCollections(scopedDataCampuses, scopedCurCampuses, activeTrashIds)
+            : scopedCurCampuses;
           const normMasterRef = <T extends Record<string, any>>(item: T): T => {
-            if (!item || !item.campusId || !Array.isArray(nextCampuses) || nextCampuses.length === 0) {
+            if (!item || !item.campusId || refMasterCampuses.length === 0) {
               return item;
             }
-            const canon = resolveCanonicalCampusId(String(item.campusId), nextCampuses as any[]);
+            const canon = resolveCanonicalCampusId(String(item.campusId), refMasterCampuses as any[]);
             return canon && canon !== item.campusId ? { ...item, campusId: canon } : item;
           };
+          const scopedDataTx = Array.isArray(data.transactions)
+            ? allowedMasterSet
+              ? data.transactions.filter((t: any) => isRecordInAllowedCampuses(t, allowedMasterSet, refMasterCampuses))
+              : data.transactions
+            : [];
+          const scopedCurTx = Array.isArray(cur.transactions)
+            ? allowedMasterSet
+              ? cur.transactions.filter((t: any) => isRecordInAllowedCampuses(t, allowedMasterSet, refMasterCampuses))
+              : cur.transactions
+            : [];
           const nextTransactions = hasNewResetEpoch
-            ? data.transactions || []
-            : Array.isArray(data.transactions) && data.transactions.length > 0
-            ? sortRecordsByDateDesc(mergeCloudCollections(data.transactions, cur.transactions || [], activeTrashIds)).map(normMasterRef)
-            : cur.transactions;
+            ? scopedDataTx
+            : scopedDataTx.length > 0
+            ? sortRecordsByDateDesc(mergeCloudCollections(scopedDataTx, scopedCurTx, activeTrashIds)).map(normMasterRef)
+            : scopedCurTx;
+          const scopedDataPc = Array.isArray(data.pettyCashTransactions)
+            ? allowedMasterSet
+              ? data.pettyCashTransactions.filter((p: any) => isRecordInAllowedCampuses(p, allowedMasterSet, refMasterCampuses))
+              : data.pettyCashTransactions
+            : [];
+          const scopedCurPc = Array.isArray(cur.pettyCashTransactions)
+            ? allowedMasterSet
+              ? cur.pettyCashTransactions.filter((p: any) => isRecordInAllowedCampuses(p, allowedMasterSet, refMasterCampuses))
+              : cur.pettyCashTransactions
+            : [];
           const nextPettyCash = hasNewResetEpoch
-            ? data.pettyCashTransactions || []
-            : Array.isArray(data.pettyCashTransactions) && data.pettyCashTransactions.length > 0
-            ? sortRecordsByDateDesc(mergeCloudCollections(data.pettyCashTransactions, cur.pettyCashTransactions || [], activeTrashIds)).map(normMasterRef)
-            : cur.pettyCashTransactions;
+            ? scopedDataPc
+            : scopedDataPc.length > 0
+            ? sortRecordsByDateDesc(mergeCloudCollections(scopedDataPc, scopedCurPc, activeTrashIds)).map(normMasterRef)
+            : scopedCurPc;
 
           const nextState = {
             ...cur,
@@ -3318,28 +3610,36 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
     const unsubCampuses = onSnapshot(
       collection(db, 'organizations', clientId, 'campuses'),
       (snap) => {
-        const updated = snap.docs
+        const rawUpdatedCampuses = snap.docs
           .map((d) => ({ ...d.data(), id: d.id, clientId: (d.data() as any)?.clientId || clientId }))
           .filter((c: any) => !activeTrashIds.has(c.id));
+        const cur = window.__APLUS_GET_CURRENT_STATE__?.();
+        const allowedCampListenerSet = getAllowedCampusIdsForCurrentUser(
+          [...rawUpdatedCampuses, ...(cur?.campuses || [])],
+          lastServerMembershipCampusId || serverMembershipCampusId
+        );
+        const updated = allowedCampListenerSet
+          ? rawUpdatedCampuses.filter((c: any) => isCampusInAllowedSet(c, allowedCampListenerSet))
+          : rawUpdatedCampuses;
         const removedIds = new Set(
           snap
             .docChanges()
             .filter((c) => c.type === 'removed')
             .map((c) => c.doc.id)
         );
-        if (updated.length > 0 || removedIds.size > 0) {
-          const cur = window.__APLUS_GET_CURRENT_STATE__?.();
-          if (cur) {
-            const merged = mergeCloudCollections(
-              cur.campuses || [],
-              updated,
-              activeTrashIds,
-              removedIds
-            );
-            const next = { ...cur, campuses: merged };
-            window.__APLUS_HYDRATE_FROM_CLOUD__?.(next);
-            syncScheduler?.markHydratedFromCloud({ ...next, schoolClients: getStoredSchoolClients() });
-          }
+        if ((updated.length > 0 || removedIds.size > 0) && cur) {
+          const curScopedCamp = allowedCampListenerSet
+            ? (cur.campuses || []).filter((c: any) => isCampusInAllowedSet(c, allowedCampListenerSet))
+            : cur.campuses || [];
+          const merged = mergeCloudCollections(
+            curScopedCamp,
+            updated,
+            activeTrashIds,
+            removedIds
+          );
+          const next = { ...cur, campuses: merged };
+          window.__APLUS_HYDRATE_FROM_CLOUD__?.(next);
+          syncScheduler?.markHydratedFromCloud({ ...next, schoolClients: getStoredSchoolClients() });
         }
       },
       (err) => {

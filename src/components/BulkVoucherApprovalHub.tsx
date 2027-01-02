@@ -283,16 +283,22 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
     try {
       const summary = await triggerInstantCloudSyncAndLoad({ forceRefresh: true });
       if (summary?.hadPermissionError) {
+        const scopeText =
+          summary.campusScopeLabel ||
+          `${summary.campusesSynced} ${summary.campusesSynced === 1 ? 'campus' : 'campuses'}`;
         setToastMessage({
           type: 'error',
           text:
             summary.errorMessage ||
-            `Partial sync completed (${summary.campusesSynced} campuses · ${summary.vouchersSynced} vouchers · ${summary.pettyCashSynced} petty cash) — some collections denied access.`,
+            `Partial sync completed (${scopeText} · ${summary.vouchersSynced} vouchers · ${summary.pettyCashSynced} petty cash) — some collections denied access.`,
         });
       } else if (summary) {
+        const scopeText =
+          summary.campusScopeLabel ||
+          `${summary.campusesSynced} ${summary.campusesSynced === 1 ? 'campus' : 'campuses'}`;
         setToastMessage({
           type: 'success',
-          text: `Force-synced ${summary.campusesSynced} campuses · ${summary.vouchersSynced} vouchers · ${summary.pettyCashSynced} petty cash entries from cloud.`,
+          text: `Force-synced ${scopeText} · ${summary.vouchersSynced} vouchers · ${summary.pettyCashSynced} petty cash entries from cloud.`,
         });
       } else {
         setToastMessage({
@@ -897,7 +903,11 @@ export const BulkVoucherApprovalHub: React.FC<BulkVoucherApprovalHubProps> = ({
             disabled={isSyncingCloud}
             data-testid="manual-ledger-sync-btn"
             onClick={() => void handleForceCloudSync()}
-            title="Force-refresh cached vouchers, petty cash entries, and campuses from cloud"
+            title={
+              canSwitchCampuses
+                ? 'Force-refresh cached vouchers, petty cash entries, and campuses from cloud'
+                : 'Force-refresh your assigned campus vouchers and petty cash entries from cloud'
+            }
             className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-bold flex items-center gap-1.5 shadow-2xs transition-colors cursor-pointer"
           >
             <RefreshCw className={`w-4 h-4 ${isSyncingCloud ? 'animate-spin' : ''}`} />

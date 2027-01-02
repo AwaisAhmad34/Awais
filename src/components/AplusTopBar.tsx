@@ -899,7 +899,11 @@ export const AplusTopBar: React.FC<AplusTopBarProps> = ({
                 disabled={isManualSyncing}
                 data-testid="topbar-sync-now-btn"
                 onClick={() => void handleTopBarSyncNow()}
-                title="Sync all vouchers, petty cash, and campuses now"
+                title={
+                  searchCampusScope.isBranchLocked
+                    ? `Sync ${searchScopeLabel} vouchers and petty cash now`
+                    : 'Sync all vouchers, petty cash, and campuses now'
+                }
                 className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-bold text-[11px] flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shadow-2xs"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${isManualSyncing ? 'animate-spin' : ''}`} />
