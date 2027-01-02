@@ -6825,9 +6825,10 @@ test('Petty Cash Code column displays account code across Expense Report, PDF, E
   ];
   const grouped = filterAndGroupPettyCashExpenses(items, []);
   const firstGroup = grouped.groups[0];
+  assert.equal(firstGroup.accountCode, '500-2-05', 'Group head row should carry the account code');
   assert.equal(firstGroup.items[0].accountCode, '500-2-05');
-  assert.equal(firstGroup.items[0].receiptNo, '500-2-05', 'Code column should prioritize accountCode');
-  assert.equal(firstGroup.items[1].receiptNo, 'TR-100', 'Code column should fall back to receiptNo when accountCode is absent');
+  assert.equal(firstGroup.items[0].receiptNo, 'TR-99', 'Item receiptNo should stay receiptNo rather than accountCode');
+  assert.equal(firstGroup.items[1].receiptNo, 'TR-100', 'Fallback receiptNo preserved');
 
   const xlsxBytes = buildStyledPettyCashExpenseXlsx({
     organizationName: 'A+ School System',
@@ -6840,7 +6841,10 @@ test('Petty Cash Code column displays account code across Expense Report, PDF, E
     grandTotal: grouped.grandTotal,
   });
   const xlsxText = new TextDecoder('latin1').decode(xlsxBytes);
-  assert.ok(xlsxText.includes('500-2-05'), 'Styled Petty Cash Excel must include account code in Code column');
+  const codeOccurrences = xlsxText.split('500-2-05').length - 1;
+  assert.equal(codeOccurrences, 1, 'Styled Petty Cash Excel must show account code ONLY on the head row, not repeated on item rows');
+  assert.ok(xlsxText.includes('TR-99'), 'Styled Petty Cash Excel must show TR receipt code on expense rows');
+  assert.ok(xlsxText.includes('TR-100'), 'Styled Petty Cash Excel must show TR receipt code on fallback expense rows');
 
   const pcCsv = buildPettyCashAuditCsv({
     items: [
@@ -6870,7 +6874,17 @@ test('Petty Cash Code column displays account code across Expense Report, PDF, E
   assert.ok(pcCsv.csv.includes('500-2-05'), 'Petty Cash Audit CSV must include account code value');
 
   const engineSrc = readSource('src/core/aplusEngine.js');
-  assert.ok(engineSrc.includes('children:e.accountCode||e.receiptNo||``'), 'Nw Petty Cash report must render accountCode in Code column');
+  assert.equal(
+    engineSrc.split('children:e.accountCode||e.items?.find(x=>x.accountCode)?.accountCode||``').length - 1,
+    2,
+    'Nw Petty Cash report must render accountCode on the head row in both on-screen and printable views'
+  );
+  assert.equal(
+    engineSrc.split('(0,K.jsx)(`td`,{className:`py-0.5 px-2 text-center font-sans text-black`,children:e.receiptNo||``})').length - 1,
+    2,
+    'Nw Petty Cash item rows must render TR receiptNo in both on-screen and printable views'
+  );
+  assert.ok(!engineSrc.includes('children:e.accountCode||e.receiptNo||``'), 'Nw Petty Cash item rows must not repeat accountCode');
   assert.ok(engineSrc.includes('`Auto 10s`'), 'Voucher Entry and Petty Cash auto-sync labels should show Auto 10s');
   assert.ok(!engineSrc.includes('`Auto 5s`'), 'Old Auto 5s label should be replaced with Auto 10s');
 

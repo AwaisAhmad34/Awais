@@ -25,6 +25,7 @@ export interface PettyCashExpenseReportItem {
 export interface PettyCashExpenseReportGroup {
   category: string;
   srNo: string;
+  accountCode?: string;
   items: Array<{
     id?: string;
     date: string;
@@ -135,7 +136,7 @@ function getItemDescription(item: PettyCashExpenseReportItem): string {
 }
 
 function getItemCode(item: PettyCashExpenseReportItem): string {
-  return String(item.accountCode || item.receiptNo || item.voucherNo || '').trim();
+  return String(item.receiptNo || item.voucherNo || '').trim();
 }
 
 function getItemCategory(item: PettyCashExpenseReportItem): string {
@@ -211,9 +212,11 @@ export function filterAndGroupPettyCashExpenses(
       amount: Number(it.amount) || 0,
     }));
     const subtotal = mapped.reduce((sum, r) => sum + r.amount, 0);
+    const groupAccountCode = mapped.find((r) => r.accountCode)?.accountCode || '';
     groups.push({
       category: pref.name,
       srNo: isSelective ? String(seqSr++) : pref.srNo || String(seqSr++),
+      accountCode: groupAccountCode,
       items: mapped,
       subtotal,
     });
@@ -240,9 +243,11 @@ export function filterAndGroupPettyCashExpenses(
       amount: Number(it.amount) || 0,
     }));
     const subtotal = mapped.reduce((sum, r) => sum + r.amount, 0);
+    const groupAccountCode = mapped.find((r) => r.accountCode)?.accountCode || '';
     groups.push({
       category: cat,
       srNo: isSelective ? String(seqSr++) : String(groups.length + 1),
+      accountCode: groupAccountCode,
       items: mapped,
       subtotal,
     });
@@ -464,25 +469,26 @@ export function buildStyledPettyCashExpenseXlsx(
   } else {
     for (const grp of payload.groups) {
       // Group header row
+      const grpCode = grp.accountCode || grp.items.find((x) => x.accountCode)?.accountCode || '';
       rows.push({
         height: 19,
         cells: [
           { value: grp.srNo || '', style: 12 },
           { value: null, style: 14 },
-          { value: null, style: 14 },
+          { value: grpCode || null, style: 12 },
           { value: grp.category, style: 13 },
           { value: null, style: 16 },
         ],
       });
 
-      // Detail line rows
+      // Detail line rows (TR / receipt code in Code column; Account Code stays on head row)
       for (const item of grp.items) {
         rows.push({
           height: 18,
           cells: [
             { value: null, style: 14 },
             { value: formatReportDisplayDate(item.date), style: 14 },
-            { value: item.accountCode || item.receiptNo || '', style: 14 },
+            { value: item.receiptNo || null, style: 14 },
             { value: item.narration || '', style: 15 },
             { value: Number(item.amount) || 0, style: 16 },
           ],
@@ -889,6 +895,10 @@ export function buildPettyCashExpensePdfDoc(
       if (grp.srNo) {
         doc.text(String(grp.srNo), colX[0] + cols[0].w / 2, y + 4.1, { align: 'center' });
       }
+      const grpCode = grp.accountCode || grp.items.find((x) => x.accountCode)?.accountCode || '';
+      if (grpCode) {
+        doc.text(String(grpCode), colX[2] + cols[2].w / 2, y + 4.1, { align: 'center' });
+      }
       doc.text(String(grp.category), colX[3] + 2, y + 4.1);
       y += 6.0;
 
@@ -909,9 +919,11 @@ export function buildPettyCashExpensePdfDoc(
         doc.text(formatReportDisplayDate(item.date), colX[1] + cols[1].w / 2, y + 3.9, {
           align: 'center',
         });
-        doc.text(String(item.accountCode || item.receiptNo || ''), colX[2] + cols[2].w / 2, y + 3.9, {
-          align: 'center',
-        });
+        if (item.receiptNo) {
+          doc.text(String(item.receiptNo), colX[2] + cols[2].w / 2, y + 3.9, {
+            align: 'center',
+          });
+        }
         descLines.forEach((line, li) => {
           doc.text(line, colX[3] + 2, y + 3.9 + li * 3.8);
         });
