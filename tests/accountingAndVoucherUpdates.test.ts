@@ -6433,13 +6433,27 @@ test('Update 52: Level 2 campus visibility, canonical alias matching, force-refr
 });
 
 test('Update 53: Quota-safe 10-second auto-sync with cross-view toggle on Petty Cash, Voucher Entry, and Voucher Approval Hub', () => {
-  // 1. firebaseSync.ts supports lightweight deltaOnly mode that checks live_state without full scans or forced token refreshes
+  // 1. firebaseSync.ts supports deltaOnly mode with periodic 10s subcollection sync pulls
   const syncSrc = readSource('src/services/firebaseSync.ts');
   assert.ok(syncSrc.includes('deltaOnly?: boolean;'));
   assert.ok(syncSrc.includes('const deltaOnly = Boolean(options?.deltaOnly) && !forceRefresh;'));
-  assert.ok(syncSrc.includes('if (deltaOnly) {\n    return null;\n  }'));
+  assert.ok(syncSrc.includes('await pullDeltaCloudUpdate({ forceSubPull: true });'));
+  assert.ok(syncSrc.includes('let lastServerMembershipDelegatedCampusIds: string[] | undefined;'));
+  assert.ok(syncSrc.includes('async function fetchAndCacheServerMembershipScope()'));
+  assert.ok(syncSrc.includes('function canWriteRecordForCurrentUser('));
+  assert.ok(syncSrc.includes("console.warn(`[CloudSync] Heartbeat update skipped (${orgId}):`"));
+  assert.ok(
+    syncSrc.includes('fetchOrgCollectionsFromFirestore(clientId, lastServerMembershipCampusId || serverMembershipCampusId)')
+  );
 
-  // 2. BulkVoucherApprovalHub.tsx auto-syncs every 10s with toggle, visibility/online guards, and deltaOnly mode
+  // 2. secureAuthentication.ts keeps server-confirmed campus/delegated/role/readOnly on deferred self-sync
+  const authSrc = readSource('src/services/secureAuthentication.ts');
+  assert.ok(authSrc.includes('campusId: membership?.campusId ?? syncedMembership.campusId'));
+  assert.ok(
+    authSrc.includes('delegatedCampusIds: membership?.delegatedCampusIds ?? syncedMembership.delegatedCampusIds')
+  );
+
+  // 3. BulkVoucherApprovalHub.tsx & AplusTopBar.tsx auto-sync every 10s with toggle, visibility/online guards, and deltaOnly mode
   const hubSrc = readSource('src/components/BulkVoucherApprovalHub.tsx');
   assert.ok(hubSrc.includes('data-testid="ledger-auto-sync-toggle"'));
   assert.ok(hubSrc.includes('triggerInstantCloudSyncAndLoad({ deltaOnly: true })'));
@@ -6447,14 +6461,19 @@ test('Update 53: Quota-safe 10-second auto-sync with cross-view toggle on Petty 
   assert.ok(hubSrc.includes('aplus-auto-sync-10s-changed'));
   assert.ok(hubSrc.includes('}, 10000);'));
 
-  // 3. aplusEngine.js Petty Cash & Voucher Entry auto-sync every 10s with toggle and parse cleanly
+  const topBarSrc = readSource('src/components/AplusTopBar.tsx');
+  assert.ok(topBarSrc.includes('data-testid="topbar-sync-now-btn"'));
+  assert.ok(topBarSrc.includes('data-testid="topbar-auto-sync-toggle"'));
+  assert.ok(topBarSrc.includes('}, 10000);'));
+
+  // 4. aplusEngine.js Petty Cash & Voucher Entry auto-sync every 10s with toggle and parse cleanly
   const engineSrc = readSource('src/core/aplusEngine.js');
   assert.doesNotThrow(() => parseAst(engineSrc));
   assert.ok(engineSrc.includes('_pcAuto10s'));
   assert.ok(engineSrc.includes('_veAuto10s'));
   assert.ok(engineSrc.includes('fn({deltaOnly:!0})'));
   assert.equal(engineSrc.split('aplus-auto-sync-10s-changed').length - 1, 6);
-  assert.ok(engineSrc.includes('Auto 5s'));
+  assert.ok(engineSrc.includes('Auto 10s'));
   assert.ok(engineSrc.includes('Auto Off'));
 });
 
@@ -6781,6 +6800,86 @@ test('Update 57: Styled olive-green Excel/PDF exports & Account filter across Vo
   assert.ok(engineSrc.includes('__CampusReportBrandingBtn'));
   assert.ok(engineSrc.includes('Overdrawn'));
 });
+
+test('Petty Cash Code column displays account code across Expense Report, PDF, Excel, and Audit exports, and global 10s auto-sync button is wired', () => {
+  const items = [
+    {
+      id: 'pc-code-1',
+      date: '2026-12-10',
+      accountCode: '500-2-05',
+      receiptNo: 'TR-99',
+      voucherNo: 'PCV-99-1',
+      category: 'Entertainment',
+      narration: 'Guest Tea',
+      amount: 750,
+    },
+    {
+      id: 'pc-code-2',
+      date: '2026-12-11',
+      receiptNo: 'TR-100',
+      voucherNo: 'PCV-100-1',
+      category: 'Entertainment',
+      narration: 'Fallback Row',
+      amount: 250,
+    },
+  ];
+  const grouped = filterAndGroupPettyCashExpenses(items, []);
+  const firstGroup = grouped.groups[0];
+  assert.equal(firstGroup.items[0].accountCode, '500-2-05');
+  assert.equal(firstGroup.items[0].receiptNo, '500-2-05', 'Code column should prioritize accountCode');
+  assert.equal(firstGroup.items[1].receiptNo, 'TR-100', 'Code column should fall back to receiptNo when accountCode is absent');
+
+  const xlsxBytes = buildStyledPettyCashExpenseXlsx({
+    organizationName: 'A+ School System',
+    campusName: 'Khiali Campus',
+    campusCode: 'ASS-KH-01',
+    dateFrom: '2026-12-01',
+    dateTo: '2026-12-31',
+    selectedCategories: [],
+    groups: grouped.groups,
+    grandTotal: grouped.grandTotal,
+  });
+  const xlsxText = new TextDecoder('latin1').decode(xlsxBytes);
+  assert.ok(xlsxText.includes('500-2-05'), 'Styled Petty Cash Excel must include account code in Code column');
+
+  const pcCsv = buildPettyCashAuditCsv({
+    items: [
+      {
+        id: 'pc-audit-1',
+        voucherNo: 'PC-201',
+        campusId: 'campus-kh',
+        date: '2026-12-10',
+        type: 'Disbursement',
+        payee: 'Vendor',
+        category: 'Entertainment',
+        accountCode: '500-2-05',
+        amount: 750,
+        narration: 'Guest Tea',
+        receiptNo: 'TR-99',
+        approvedBy: 'Accountant',
+        balanceAfter: 10000,
+      },
+    ],
+    campuses: [{ id: 'campus-kh', name: 'Khiali', code: 'KH-01', address: '', phone: '', email: '', principal: '', accountantName: '', openingBalance: 0, pettyCashFloat: 50000, currentPettyCash: 10000, isMainCampus: true, status: 'active' } as any],
+    organizationName: 'A+ School System',
+    campusScopeLabel: 'Khiali',
+    floatLimit: 50000,
+    currentBalance: 10000,
+  });
+  assert.ok(pcCsv.csv.includes('Account Code'), 'Petty Cash Audit CSV must include Account Code header');
+  assert.ok(pcCsv.csv.includes('500-2-05'), 'Petty Cash Audit CSV must include account code value');
+
+  const engineSrc = readSource('src/core/aplusEngine.js');
+  assert.ok(engineSrc.includes('children:e.accountCode||e.receiptNo||``'), 'Nw Petty Cash report must render accountCode in Code column');
+  assert.ok(engineSrc.includes('`Auto 10s`'), 'Voucher Entry and Petty Cash auto-sync labels should show Auto 10s');
+  assert.ok(!engineSrc.includes('`Auto 5s`'), 'Old Auto 5s label should be replaced with Auto 10s');
+
+  const topBarSrc = readSource('src/components/AplusTopBar.tsx');
+  assert.ok(topBarSrc.includes('data-testid="topbar-sync-now-btn"'), 'TopBar should expose global Sync Now button');
+  assert.ok(topBarSrc.includes('data-testid="topbar-auto-sync-toggle"'), 'TopBar should expose global Auto 10s toggle');
+  assert.ok(topBarSrc.includes('}, 10000);'), 'TopBar auto-sync interval should run every 10 seconds');
+});
+
 
 
 

@@ -1149,6 +1149,7 @@ async function restoreAccountInternal(user: User) {
       membership?.campusId !== syncedMembership.campusId ||
       membership?.campusName !== syncedMembership.campusName ||
       membership?.clientId !== syncedMembership.clientId ||
+      JSON.stringify(membership?.delegatedCampusIds || []) !== JSON.stringify(syncedMembership.delegatedCampusIds || []) ||
       JSON.stringify(membership?.allowedModules || []) !== JSON.stringify(syncedMembership.allowedModules || []) ||
       JSON.stringify(membership?.permittedCampusIds || []) !== JSON.stringify(syncedMembership.permittedCampusIds || [])
     ) {
@@ -1158,11 +1159,15 @@ async function restoreAccountInternal(user: User) {
         membership = syncedMembership;
       } catch (mSyncErr: any) {
         console.warn('[Auth] Membership self-sync deferred:', mSyncErr?.code || mSyncErr?.message);
-        // Keep the server-confirmed membership tenant binding if rules prevented self-updating clientId/permissionLevel
+        // Keep all server-confirmed membership authorization fields if rules prevented self-updating them
         membership = {
           ...syncedMembership,
           clientId: membership?.clientId ?? syncedMembership.clientId,
           permissionLevel: membership?.permissionLevel ?? syncedMembership.permissionLevel,
+          campusId: membership?.campusId ?? syncedMembership.campusId,
+          delegatedCampusIds: membership?.delegatedCampusIds ?? syncedMembership.delegatedCampusIds,
+          role: membership?.role ?? syncedMembership.role,
+          readOnly: membership?.readOnly ?? syncedMembership.readOnly,
         };
       }
     } else {

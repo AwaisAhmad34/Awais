@@ -10,6 +10,8 @@ const utf8Encoder = new TextEncoder();
 export interface PettyCashExpenseReportItem {
   id?: string;
   date?: string;
+  accountCode?: string;
+  accountId?: string;
   receiptNo?: string;
   voucherNo?: string;
   category?: string;
@@ -26,6 +28,7 @@ export interface PettyCashExpenseReportGroup {
   items: Array<{
     id?: string;
     date: string;
+    accountCode?: string;
     receiptNo: string;
     narration: string;
     amount: number;
@@ -132,7 +135,7 @@ function getItemDescription(item: PettyCashExpenseReportItem): string {
 }
 
 function getItemCode(item: PettyCashExpenseReportItem): string {
-  return String(item.receiptNo ?? item.voucherNo ?? '').trim();
+  return String(item.accountCode || item.receiptNo || item.voucherNo || '').trim();
 }
 
 function getItemCategory(item: PettyCashExpenseReportItem): string {
@@ -202,6 +205,7 @@ export function filterAndGroupPettyCashExpenses(
     const mapped = matched.map((it) => ({
       id: it.id,
       date: normalizeExpenseIsoDate(it.date),
+      accountCode: String(it.accountCode || '').trim(),
       receiptNo: getItemCode(it),
       narration: getItemDescription(it),
       amount: Number(it.amount) || 0,
@@ -230,6 +234,7 @@ export function filterAndGroupPettyCashExpenses(
     const mapped = sorted.map((it) => ({
       id: it.id,
       date: normalizeExpenseIsoDate(it.date),
+      accountCode: String(it.accountCode || '').trim(),
       receiptNo: getItemCode(it),
       narration: getItemDescription(it),
       amount: Number(it.amount) || 0,
@@ -477,7 +482,7 @@ export function buildStyledPettyCashExpenseXlsx(
           cells: [
             { value: null, style: 14 },
             { value: formatReportDisplayDate(item.date), style: 14 },
-            { value: item.receiptNo || '', style: 14 },
+            { value: item.accountCode || item.receiptNo || '', style: 14 },
             { value: item.narration || '', style: 15 },
             { value: Number(item.amount) || 0, style: 16 },
           ],
@@ -904,7 +909,7 @@ export function buildPettyCashExpensePdfDoc(
         doc.text(formatReportDisplayDate(item.date), colX[1] + cols[1].w / 2, y + 3.9, {
           align: 'center',
         });
-        doc.text(String(item.receiptNo || ''), colX[2] + cols[2].w / 2, y + 3.9, {
+        doc.text(String(item.accountCode || item.receiptNo || ''), colX[2] + cols[2].w / 2, y + 3.9, {
           align: 'center',
         });
         descLines.forEach((line, li) => {

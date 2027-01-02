@@ -101,6 +101,9 @@ let lastOverflowPullAt = 0;
 let lastPermRetryAt = 0;
 let permRetryAttempts = 0;
 let lastServerMembershipCampusId: string | undefined;
+let lastServerMembershipDelegatedCampusIds: string[] | undefined;
+let lastServerMembershipClientId: string | undefined;
+let lastSubcollectionPullAt = 0;
 
 function sanitizeFirestoreDocId(rawId: unknown): string {
   const cleaned = String(rawId ?? '').trim();
@@ -121,9 +124,61 @@ function resetSessionSyncCursors() {
   lastPermRetryAt = 0;
   permRetryAttempts = 0;
   lastServerMembershipCampusId = undefined;
+  lastServerMembershipDelegatedCampusIds = undefined;
+  lastServerMembershipClientId = undefined;
+  lastSubcollectionPullAt = 0;
   activeSyncUserKey = '';
   syncInFlightKey = '';
   syncInFlightPromise = null;
+}
+
+function canWriteRecordForCurrentUser(
+  item: any,
+  isAdmin: boolean,
+  profile: any
+): boolean {
+  if (isAdmin) return true;
+  if (profile?.readOnly) return false;
+  const ownCid = String(lastServerMembershipCampusId || profile?.campusId || '').trim();
+  if (!ownCid || ownCid === 'all') return true;
+  const recCid = String(item?.campusId || '').trim();
+  if (!recCid) return false;
+  if (recCid === ownCid) return true;
+  const delegated = Array.isArray(lastServerMembershipDelegatedCampusIds)
+    ? lastServerMembershipDelegatedCampusIds
+    : Array.isArray(profile?.delegatedCampusIds)
+    ? profile.delegatedCampusIds
+    : [];
+  if (delegated.some((d: any) => String(d || '').trim() === recCid)) return true;
+  return false;
+}
+
+async function fetchAndCacheServerMembershipScope(): Promise<{
+  clientId?: string;
+  campusId?: string;
+  delegatedCampusIds?: string[];
+}> {
+  if (!auth.currentUser) return {};
+  try {
+    const srvMemberSnap = await getDoc(doc(db, 'memberships', auth.currentUser.uid));
+    if (!srvMemberSnap.exists()) return {};
+    const srvMember = srvMemberSnap.data() as any;
+    const srvClientId = srvMember?.clientId ? String(srvMember.clientId).trim() : undefined;
+    const srvCampusId = srvMember?.campusId ? String(srvMember.campusId).trim() : undefined;
+    const srvDelegated = Array.isArray(srvMember?.delegatedCampusIds)
+      ? srvMember.delegatedCampusIds.map((c: any) => String(c || '').trim()).filter(Boolean)
+      : undefined;
+    if (srvClientId) lastServerMembershipClientId = srvClientId;
+    if (srvCampusId) lastServerMembershipCampusId = srvCampusId;
+    if (srvDelegated) lastServerMembershipDelegatedCampusIds = srvDelegated;
+    return {
+      clientId: srvClientId,
+      campusId: srvCampusId,
+      delegatedCampusIds: srvDelegated,
+    };
+  } catch {
+    return {};
+  }
 }
 
 function schedulePermissionRecovery(sourceLabel: string, err: any) {
@@ -247,7 +302,6 @@ async function commitBatchedSetOpsResilient(
 async function bumpLiveStateHeartbeat(orgId: string, reason: string): Promise<string> {
   const nowIso = new Date().toISOString();
   lastOwnWriteStamp = Date.now();
-  lastAppliedCloudUpdatedAt = nowIso;
   try {
     const profile = getVerifiedProfile();
     await updateDoc(doc(db, 'organizations', orgId, 'snapshots', 'live_state'), {
@@ -256,7 +310,10 @@ async function bumpLiveStateHeartbeat(orgId: string, reason: string): Promise<st
       updatedBy: profile?.username || profile?.email || 'authenticated_user',
       lastEntityChange: reason,
     });
-  } catch {}
+    lastAppliedCloudUpdatedAt = nowIso;
+  } catch (err: any) {
+    console.warn(`[CloudSync] Heartbeat update skipped (${orgId}):`, err?.code || err?.message);
+  }
   return nowIso;
 }
 
@@ -888,9 +945,12 @@ export function initFirebaseCloudSync() {
       const clientId = getEffectiveClientId(pettyCash);
       const isOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
 
-      const path = `organizations/${clientId}/petty_cash/${String(pettyCash.id)}`;
+      const docId = sanitizeFirestoreDocId(pettyCash.id);
+      if (!docId) return;
+      const path = `organizations/${clientId}/petty_cash/${docId}`;
       const payload = {
         ...sanitizeForFirestore(pettyCash),
+        id: docId,
         clientId,
         revision: (Number(pettyCash.revision) || 0) + 1,
         updatedAt: new Date().toISOString(),
@@ -900,29 +960,29 @@ export function initFirebaseCloudSync() {
         await queueOfflineOperation({
           action: 'savePettyCash',
           clientId,
-          targetId: String(pettyCash.id),
+          targetId: docId,
           path,
           payload,
         });
         notify({
           status: 'saved_locally_pending',
-          message: `Saved locally—pending synchronization (Petty cash ${pettyCash.voucherNo || pettyCash.id})`,
+          message: `Saved locally—pending synchronization (Petty cash ${pettyCash.voucherNo || docId})`,
         });
         return;
       }
 
       try {
-        notify({ status: 'synchronizing', message: `Synchronizing petty cash ${pettyCash.voucherNo || pettyCash.id}...` });
+        notify({ status: 'synchronizing', message: `Synchronizing petty cash ${pettyCash.voucherNo || docId}...` });
         await setDoc(doc(db, path), payload, { merge: true });
         lastSyncedRecordSigs.set(
-          getRecordSigKey(clientId, 'petty_cash', String(pettyCash.id)),
-          computeRecordSyncSignature(payload)
+          getRecordSigKey(clientId, 'petty_cash', docId),
+          computeRecordSyncSignature({ ...pettyCash, id: docId, clientId })
         );
-        const bumpedAt = await bumpLiveStateHeartbeat(clientId, `petty_cash:${pettyCash.id}`);
+        const bumpedAt = await bumpLiveStateHeartbeat(clientId, `petty_cash:${docId}`);
         notify({
           status: 'saved_to_cloud',
           lastSyncedAt: bumpedAt,
-          message: `Saved to cloud (Petty cash ${pettyCash.voucherNo || pettyCash.id})`,
+          message: `Saved to cloud (Petty cash ${pettyCash.voucherNo || docId})`,
         });
       } catch (err: any) {
         console.error('Petty cash sync failure:', err);
@@ -934,21 +994,22 @@ export function initFirebaseCloudSync() {
     },
 
     async syncPettyCashBatch(items: any[]) {
-      const valid = (items || []).filter((p) => p?.id);
+      const valid = (items || []).filter((p) => p?.id && sanitizeFirestoreDocId(p.id));
       if (valid.length === 0) return;
       const isOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
       const nowIso = new Date().toISOString();
 
       if (!isOnline) {
         for (const p of valid) {
+          const docId = sanitizeFirestoreDocId(p.id);
           const clientId = getEffectiveClientId(p);
-          const path = `organizations/${clientId}/petty_cash/${String(p.id)}`;
+          const path = `organizations/${clientId}/petty_cash/${docId}`;
           await queueOfflineOperation({
             action: 'savePettyCash',
             clientId,
-            targetId: String(p.id),
+            targetId: docId,
             path,
-            payload: { ...sanitizeForFirestore(p), clientId, revision: (Number(p.revision) || 0) + 1, updatedAt: nowIso },
+            payload: { ...sanitizeForFirestore(p), id: docId, clientId, revision: (Number(p.revision) || 0) + 1, updatedAt: nowIso },
           });
         }
         notify({
@@ -961,32 +1022,44 @@ export function initFirebaseCloudSync() {
       try {
         notify({ status: 'synchronizing', message: `Batch syncing ${valid.length} petty cash entries to Cloud...` });
         const ops = valid.map((p) => {
+          const docId = sanitizeFirestoreDocId(p.id);
           const clientId = getEffectiveClientId(p);
           return {
-            ref: doc(db, `organizations/${clientId}/petty_cash`, String(p.id)),
+            ref: doc(db, `organizations/${clientId}/petty_cash`, docId),
             data: {
               ...sanitizeForFirestore(p),
+              id: docId,
               clientId,
               revision: Number(p.revision) || 1,
               updatedAt: p.updatedAt || nowIso,
             },
+            sigKey: getRecordSigKey(clientId, 'petty_cash', docId),
+            sig: computeRecordSyncSignature({ ...p, id: docId, clientId }),
+            orgId: clientId,
           };
         });
-        await commitBatchedSetOps(ops);
         const touchedOrgs = new Set<string>();
-        for (const p of valid) {
-          const cid = getEffectiveClientId(p);
-          touchedOrgs.add(cid);
-          lastSyncedRecordSigs.set(
-            getRecordSigKey(cid, 'petty_cash', String(p.id)),
-            computeRecordSyncSignature({ ...p, clientId: cid, revision: Number(p.revision) || 1, updatedAt: p.updatedAt || nowIso })
-          );
+        const result = await commitBatchedSetOpsResilient(ops, (op: any) => {
+          if (op?.orgId) touchedOrgs.add(op.orgId);
+          if (op?.sigKey && op?.sig) {
+            lastSyncedRecordSigs.set(op.sigKey, op.sig);
+          }
+        });
+        if (touchedOrgs.size > 0) {
+          await Promise.all(Array.from(touchedOrgs).map((oid) => bumpLiveStateHeartbeat(oid, `petty_batch:${result.committed}`)));
         }
-        await Promise.all(Array.from(touchedOrgs).map((oid) => bumpLiveStateHeartbeat(oid, `petty_batch:${valid.length}`)));
+        if (result.denied > 0) {
+          notify({
+            status: 'sync_failed',
+            lastSyncedAt: nowIso,
+            message: `Synced ${result.committed} petty cash slip(s); ${result.denied} rejected by Firestore rules`,
+          });
+          return;
+        }
         notify({
           status: 'saved_to_cloud',
           lastSyncedAt: nowIso,
-          message: `Saved ${valid.length} petty cash slips to cloud`,
+          message: `Saved ${result.committed} petty cash slips to cloud`,
         });
       } catch (err: any) {
         console.error('Batch petty cash sync failure:', err);
@@ -1270,12 +1343,26 @@ async function flushMasterSnapshotToCloud(state: any): Promise<void> {
     const enqueueIfChanged = (collectionName: string, items: any[]) => {
       for (const item of items) {
         if (!item?.id) continue;
+        if (
+          (collectionName === 'vouchers' || collectionName === 'petty_cash') &&
+          !canWriteRecordForCurrentUser(item, isAdmin, profile)
+        ) {
+          continue;
+        }
         const idStr = sanitizeFirestoreDocId(item.id);
         if (!idStr) continue;
         const sigKey = getRecordSigKey(orgId, collectionName, idStr);
         const candidate = { ...item, id: idStr, clientId: orgId };
         const sig = computeRecordSyncSignature(candidate);
         if (lastSyncedRecordSigs.get(sigKey) === sig) continue;
+        if (
+          !isAdmin &&
+          collectionName === 'vouchers' &&
+          !lastSyncedRecordSigs.has(sigKey) &&
+          isImmutableFinalizedVoucherStatus(candidate.status)
+        ) {
+          continue;
+        }
         const stamped = {
           ...candidate,
           ...(collectionName === 'vouchers' && auth.currentUser?.uid && !candidate.createdByUid
@@ -1385,20 +1472,16 @@ async function flushMasterSnapshotToCloud(state: any): Promise<void> {
   });
 }
 
-async function pullDeltaCloudUpdate(): Promise<void> {
+async function pullDeltaCloudUpdate(options?: { forceSubPull?: boolean }): Promise<void> {
   if (!auth.currentUser || !cloudHydrated) return;
   if (typeof navigator !== 'undefined' && !navigator.onLine) return;
 
-  const clientId = getEffectiveClientId();
+  const clientId = lastServerMembershipClientId || getEffectiveClientId();
+  const forceSubPull = Boolean(options?.forceSubPull) || Date.now() - lastSubcollectionPullAt >= 10000;
   try {
     const snap = await getDoc(doc(db, 'organizations', clientId, 'snapshots', 'live_state'));
     const nowIso = new Date().toISOString();
-    if (!snap.exists()) {
-      notify({ lastCloudLoadAt: nowIso });
-      return;
-    }
-
-    const data = snap.data();
+    const data = snap.exists() ? snap.data() || {} : {};
     const remoteUpdatedAt = String(data?.updatedAt || '');
     const remoteResetEpoch = Number(data?.dataResetEpoch || 0);
     const hasNewResetEpoch = remoteResetEpoch > lastSeenDataResetEpoch;
@@ -1406,13 +1489,15 @@ async function pullDeltaCloudUpdate(): Promise<void> {
       Date.now() - lastOwnWriteStamp < 1200 && remoteUpdatedAt === lastAppliedCloudUpdatedAt;
 
     if (
-      (hasNewResetEpoch ||
-        (remoteUpdatedAt && remoteUpdatedAt !== lastAppliedCloudUpdatedAt)) &&
-      !withinOwnEchoWindow
+      hasNewResetEpoch ||
+      forceSubPull ||
+      ((remoteUpdatedAt && remoteUpdatedAt !== lastAppliedCloudUpdatedAt) && !withinOwnEchoWindow)
     ) {
       const cur = window.__APLUS_GET_CURRENT_STATE__?.();
       if (cur) {
-        lastAppliedCloudUpdatedAt = remoteUpdatedAt || nowIso;
+        if (remoteUpdatedAt) {
+          lastAppliedCloudUpdatedAt = remoteUpdatedAt;
+        }
         if (hasNewResetEpoch) {
           lastSeenDataResetEpoch = remoteResetEpoch;
           lastSyncedRecordSigs.clear();
@@ -1422,13 +1507,16 @@ async function pullDeltaCloudUpdate(): Promise<void> {
 
         const remoteNeedsSubcollectionPull =
           !hasNewResetEpoch &&
-          (Boolean(data.snapshotOverflow) ||
+          (forceSubPull ||
+            !snap.exists() ||
+            Boolean(data.snapshotOverflow) ||
             Boolean(data.lastEntityChange) ||
             (Number(data.voucherCount) || 0) > (Array.isArray(data.transactions) ? data.transactions.length : 0) ||
             (Number(data.pettyCashCount) || 0) > (Array.isArray(data.pettyCashTransactions) ? data.pettyCashTransactions.length : 0));
 
         let subData: Awaited<ReturnType<typeof fetchOrgCollectionsFromFirestore>> | null = null;
         if (remoteNeedsSubcollectionPull) {
+          lastSubcollectionPullAt = Date.now();
           subData = await fetchOrgCollectionsFromFirestore(clientId, lastServerMembershipCampusId).catch(() => null);
         }
 
@@ -1768,8 +1856,23 @@ export async function syncAllRemainingSubCampusData(
     localState
   );
 
+  // Proactively resolve authoritative server membership campus scope for non-admins so first read matches Firestore rules
+  if (!isSuperSession && !isLevel2Session && !lastServerMembershipCampusId && auth.currentUser) {
+    const srv = await fetchAndCacheServerMembershipScope();
+    if (srv.clientId && srv.clientId !== primaryClientId) {
+      primaryClientId = srv.clientId;
+      orgIds = collectAuthorizedOrgIds(
+        profile,
+        primaryClientId,
+        isSuperSession,
+        registeredClients,
+        localState
+      );
+    }
+  }
+
   let settled = await Promise.allSettled(
-    orgIds.map((oid) => fetchOrgCollectionsFromFirestore(oid))
+    orgIds.map((oid) => fetchOrgCollectionsFromFirestore(oid, lastServerMembershipCampusId))
   );
   let datasets = settled
     .filter(
@@ -1778,32 +1881,23 @@ export async function syncAllRemainingSubCampusData(
     )
     .map((r) => r.value);
 
-  // Reconcile server membership clientId if any org read hit permission-denied
-  let serverMembershipCampusId: string | undefined;
+  // Reconcile server membership clientId/campusId/delegatedCampusIds if any org read hit permission-denied
+  let serverMembershipCampusId: string | undefined = lastServerMembershipCampusId;
   const initialPermErr = datasets.some((d) => d.hadPermissionError);
   if (initialPermErr && auth.currentUser) {
     await auth.currentUser.getIdToken(true).catch(() => {});
-    try {
-      const srvMemberSnap = await getDoc(doc(db, 'memberships', auth.currentUser.uid));
-      if (srvMemberSnap.exists()) {
-        const srvMember = srvMemberSnap.data() as any;
-        const srvClientId = srvMember?.clientId ? String(srvMember.clientId).trim() : '';
-        serverMembershipCampusId = srvMember?.campusId ? String(srvMember.campusId).trim() : undefined;
-        if (serverMembershipCampusId) {
-          lastServerMembershipCampusId = serverMembershipCampusId;
-        }
-        if (srvClientId && srvClientId !== primaryClientId) {
-          primaryClientId = srvClientId;
-          orgIds = collectAuthorizedOrgIds(
-            profile,
-            primaryClientId,
-            isSuperSession,
-            registeredClients,
-            localState
-          );
-        }
-      }
-    } catch {}
+    const srv = await fetchAndCacheServerMembershipScope();
+    serverMembershipCampusId = srv.campusId || lastServerMembershipCampusId;
+    if (srv.clientId && srv.clientId !== primaryClientId) {
+      primaryClientId = srv.clientId;
+      orgIds = collectAuthorizedOrgIds(
+        profile,
+        primaryClientId,
+        isSuperSession,
+        registeredClients,
+        localState
+      );
+    }
     settled = await Promise.allSettled(
       orgIds.map((oid) => fetchOrgCollectionsFromFirestore(oid, serverMembershipCampusId))
     );
@@ -1993,6 +2087,7 @@ export async function syncAllRemainingSubCampusData(
     }
     let skippedFinalizedCount = 0;
     for (const v of slice.transactions || []) {
+      if (!canWriteRecordForCurrentUser(v, isAdminSession, profile)) continue;
       const docId = sanitizeFirestoreDocId(v?.id);
       if (docId && (!subV.has(docId) || changedVIds.has(String(v.id)))) {
         if (!subV.has(docId) && isImmutableFinalizedVoucherStatus(v.status)) {
@@ -2017,10 +2112,12 @@ export async function syncAllRemainingSubCampusData(
       );
     }
     for (const p of slice.pettyCashTransactions || []) {
-      if (p?.id && (!subP.has(String(p.id)) || changedPIds.has(String(p.id)))) {
+      if (!canWriteRecordForCurrentUser(p, isAdminSession, profile)) continue;
+      const pDocId = sanitizeFirestoreDocId(p?.id);
+      if (pDocId && (!subP.has(pDocId) || changedPIds.has(String(p.id)))) {
         writeOps.push({
-          ref: doc(db, 'organizations', orgId, 'petty_cash', String(p.id)),
-          data: { ...sanitizeForFirestore(p), clientId: orgId, updatedAt: completedAt },
+          ref: doc(db, 'organizations', orgId, 'petty_cash', pDocId),
+          data: { ...sanitizeForFirestore(p), id: pDocId, clientId: orgId, updatedAt: completedAt },
         });
       }
     }
@@ -2152,10 +2249,11 @@ export async function triggerInstantCloudSyncAndLoad(
   if (!profile?.readOnly) {
     await scheduler.flushIfDirty();
   }
-  await scheduler.pullNow();
   if (deltaOnly) {
+    await pullDeltaCloudUpdate({ forceSubPull: true });
     return null;
   }
+  await scheduler.pullNow();
   let summary: SubCampusSyncSummary | null = null;
   if (auth.currentUser && (typeof navigator === 'undefined' || navigator.onLine)) {
     try {
@@ -2245,9 +2343,14 @@ function getCampusScopedCollectionQuery(
   const ownCampusId = String(campusOverride || lastServerMembershipCampusId || profile.campusId || '').trim();
   if (!ownCampusId || ownCampusId === 'all') return colRef;
 
-  const delegated = Array.isArray(profile.delegatedCampusIds)
-    ? profile.delegatedCampusIds.map((c: any) => String(c || '').trim()).filter(Boolean)
+  const delegatedSource = Array.isArray(lastServerMembershipDelegatedCampusIds)
+    ? lastServerMembershipDelegatedCampusIds
+    : Array.isArray(profile.delegatedCampusIds)
+    ? profile.delegatedCampusIds
     : [];
+  const delegated = delegatedSource
+    .map((c: any) => String(c || '').trim())
+    .filter((c: string) => Boolean(c) && c !== 'all');
   const allowedList = Array.from(new Set([ownCampusId, ...delegated]));
 
   if (allowedList.length === 1) {
@@ -2532,6 +2635,17 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
 
     if (syncGen !== activeSyncGeneration) return;
 
+    // Proactively hydrate authoritative server membership scope for non-admins before first read/listener
+    let serverMembershipCampusId: string | undefined = lastServerMembershipCampusId;
+    if (!isSuperSession && !isClientAdminProfile(profile) && auth.currentUser) {
+      const srvBoot = await fetchAndCacheServerMembershipScope();
+      if (srvBoot.campusId) serverMembershipCampusId = srvBoot.campusId;
+      if (srvBoot.clientId && srvBoot.clientId !== clientId) {
+        console.warn(`[CloudSync] Switching org read from '${clientId}' to server membership clientId '${srvBoot.clientId}'`);
+        clientId = srvBoot.clientId;
+      }
+    }
+
     // 2. Fetch authoritative master live snapshot + subcollections (and multi-client orgs for Level 1 Super Admin)
     const userQueryScope = {
       clientId,
@@ -2539,31 +2653,21 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
       uid: auth.currentUser?.uid || null,
     };
     let [primaryOrgData, cloudGlobalUsers] = await Promise.all([
-      fetchOrgCollectionsFromFirestore(clientId),
+      fetchOrgCollectionsFromFirestore(clientId, serverMembershipCampusId),
       fetchGlobalUsersFromCloud(userQueryScope).catch(() => [] as GlobalUserRecord[]),
     ]);
 
     if (syncGen !== activeSyncGeneration) return;
 
-    // Retry with refreshed ID token AND check authoritative server membership clientId/campusId if permission-denied occurred
-    let serverMembershipCampusId: string | undefined;
+    // Retry with refreshed ID token AND check authoritative server membership clientId/campusId/delegatedCampusIds if permission-denied occurred
     if (primaryOrgData.hadPermissionError && auth.currentUser) {
       await auth.currentUser.getIdToken(true).catch(() => {});
-      try {
-        const srvMemberSnap = await getDoc(doc(db, 'memberships', auth.currentUser.uid));
-        if (srvMemberSnap.exists()) {
-          const srvMember = srvMemberSnap.data();
-          const srvClientId = srvMember?.clientId ? String(srvMember.clientId).trim() : '';
-          serverMembershipCampusId = srvMember?.campusId ? String(srvMember.campusId).trim() : undefined;
-          if (serverMembershipCampusId) {
-            lastServerMembershipCampusId = serverMembershipCampusId;
-          }
-          if (srvClientId && srvClientId !== clientId) {
-            console.warn(`[CloudSync] Switching org read from '${clientId}' to server membership clientId '${srvClientId}'`);
-            clientId = srvClientId;
-          }
-        }
-      } catch {}
+      const srvRetry = await fetchAndCacheServerMembershipScope();
+      serverMembershipCampusId = srvRetry.campusId || lastServerMembershipCampusId;
+      if (srvRetry.clientId && srvRetry.clientId !== clientId) {
+        console.warn(`[CloudSync] Switching org read from '${clientId}' to server membership clientId '${srvRetry.clientId}'`);
+        clientId = srvRetry.clientId;
+      }
       await new Promise((resolve) => setTimeout(resolve, 800));
       if (syncGen !== activeSyncGeneration) return;
       primaryOrgData = await fetchOrgCollectionsFromFirestore(clientId, serverMembershipCampusId);
@@ -2780,14 +2884,18 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
       const enqueueBackfill = (oid: string, col: string, item: any) => {
         if (!item?.id || item?._isCredentialFallback) return;
         if (!isAdminBoot && (col === 'campuses' || col === 'account_heads')) return;
+        if ((col === 'vouchers' || col === 'petty_cash') && !canWriteRecordForCurrentUser(item, isAdminBoot, profile)) return;
         if (col === 'vouchers' && isImmutableFinalizedVoucherStatus(item.status)) return;
-        const k = `${oid}:${col}:${String(item.id)}`;
+        const docId = sanitizeFirestoreDocId(item.id);
+        if (!docId) return;
+        const k = `${oid}:${col}:${docId}`;
         if (queuedKeySet.has(k)) return;
         queuedKeySet.add(k);
         backfillOps.push({
-          ref: doc(db, 'organizations', oid, col, String(item.id)),
+          ref: doc(db, 'organizations', oid, col, docId),
           data: {
             ...sanitizeForFirestore(item),
+            id: docId,
             clientId: oid,
             ...(col === 'vouchers' && auth.currentUser?.uid && !item.createdByUid
               ? { createdByUid: auth.currentUser.uid }
@@ -2970,7 +3078,8 @@ async function runCrossBrowserRealtimeSyncInternal(userKey: string) {
 
         if (needsOverflowSubPull && Date.now() - lastOverflowPullAt > 1500) {
           lastOverflowPullAt = Date.now();
-          void fetchOrgCollectionsFromFirestore(clientId)
+          lastSubcollectionPullAt = Date.now();
+          void fetchOrgCollectionsFromFirestore(clientId, lastServerMembershipCampusId || serverMembershipCampusId)
             .then((fresh) => {
               const latestCur = window.__APLUS_GET_CURRENT_STATE__?.();
               if (!latestCur) return;

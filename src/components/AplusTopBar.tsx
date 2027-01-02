@@ -117,6 +117,48 @@ export const AplusTopBar: React.FC<AplusTopBarProps> = ({
   });
   const [busy, setBusy] = useState(false);
   const [clientsVersion, setClientsVersion] = useState(0);
+  const [isManualSyncing, setIsManualSyncing] = useState(false);
+  const [autoSync10s, setAutoSync10s] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem('aplus_auto_sync_10s_enabled') !== 'false';
+    } catch {
+      return true;
+    }
+  });
+
+  useEffect(() => {
+    const onAutoSyncToggle = (ev: Event) => {
+      const detail = (ev as CustomEvent<boolean>).detail;
+      if (typeof detail === 'boolean') setAutoSync10s(detail);
+    };
+    window.addEventListener('aplus-auto-sync-10s-changed', onAutoSyncToggle);
+    return () => window.removeEventListener('aplus-auto-sync-10s-changed', onAutoSyncToggle);
+  }, []);
+
+  const toggleTopBarAutoSync10s = () => {
+    setAutoSync10s((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem('aplus_auto_sync_10s_enabled', String(next));
+        window.dispatchEvent(new CustomEvent('aplus-auto-sync-10s-changed', { detail: next }));
+      } catch {
+        // Ignore storage restrictions
+      }
+      return next;
+    });
+  };
+
+  const handleTopBarSyncNow = async () => {
+    if (isManualSyncing || !currentUser) return;
+    setIsManualSyncing(true);
+    try {
+      await triggerInstantCloudSyncAndLoad({ forceRefresh: true });
+    } catch {
+      // Errors surface via sync banner
+    } finally {
+      setIsManualSyncing(false);
+    }
+  };
 
   useEffect(() => {
     const handleUpdated = () => setClientsVersion((v) => v + 1);
@@ -734,8 +776,9 @@ export const AplusTopBar: React.FC<AplusTopBarProps> = ({
     };
   }, []);
 
-  // Silent global background auto-sync every 5 seconds across all views
+  // Silent global background auto-sync every 10 seconds across all views
   useEffect(() => {
+    if (!autoSync10s || !currentUser) return;
     let inFlight = false;
     const intervalId = window.setInterval(() => {
       if (inFlight) return;
@@ -746,16 +789,15 @@ export const AplusTopBar: React.FC<AplusTopBarProps> = ({
       } catch {
         // Proceed when storage is restricted
       }
-      if (!currentUser) return;
       inFlight = true;
       void Promise.resolve(triggerInstantCloudSyncAndLoad({ deltaOnly: true }))
         .catch(() => {})
         .finally(() => {
           inFlight = false;
         });
-    }, 5000);
+    }, 10000);
     return () => window.clearInterval(intervalId);
-  }, [currentUser]);
+  }, [currentUser, autoSync10s]);
 
   useEffect(() => {
     const meta = {
@@ -848,8 +890,42 @@ export const AplusTopBar: React.FC<AplusTopBarProps> = ({
           />
         </div>
 
-        {/* Right Zone: Minimal Quick Actions + Dark Mode Toggle */}
+        {/* Right Zone: Minimal Quick Actions + Sync Controls + Dark Mode Toggle */}
         <div className="flex items-center gap-2 shrink-0 ml-auto">
+          {currentUser && (
+            <>
+              <button
+                type="button"
+                disabled={isManualSyncing}
+                data-testid="topbar-sync-now-btn"
+                onClick={() => void handleTopBarSyncNow()}
+                title="Sync all vouchers, petty cash, and campuses now"
+                className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-bold text-[11px] flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shadow-2xs"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${isManualSyncing ? 'animate-spin' : ''}`} />
+                <span className="hidden sm:inline">{isManualSyncing ? 'Syncing...' : 'Sync Now'}</span>
+              </button>
+              <button
+                type="button"
+                data-testid="topbar-auto-sync-toggle"
+                aria-pressed={autoSync10s}
+                onClick={toggleTopBarAutoSync10s}
+                title={
+                  autoSync10s
+                    ? 'Auto-sync runs every 10 seconds while online. Click to pause.'
+                    : 'Auto-sync is paused. Click to resume every 10 seconds.'
+                }
+                className={`px-2 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1 border transition-colors cursor-pointer whitespace-nowrap ${
+                  autoSync10s
+                    ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50'
+                    : 'bg-[#F8FAFC] dark:bg-slate-800 border-[#E8ECF4] dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700'
+                }`}
+              >
+                <Clock className="w-3 h-3" />
+                <span>{autoSync10s ? 'Auto 10s' : 'Auto Off'}</span>
+              </button>
+            </>
+          )}
           <ThemeToggleButton compact />
 
           {!isReadOnlyRole &&
